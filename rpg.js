@@ -9,7 +9,10 @@ const WEAPONS = [ // nome, ataque, alcance, preço em ouro (0 = só em masmorra)
   { n: 'Foice das almas', atk: 17, range: 1.8, price: 0, myth: 'almas', col: '#b7a0ff', d: 'Devolve parte do dano como vida' },
   { n: 'Lâmina do inverno', atk: 16, price: 0, myth: 'inverno', col: '#bfeaff', d: 'Congela quem é atingido' },
   { n: 'Espada do sol', atk: 19, price: 0, myth: 'sol', col: '#ff8a2b', d: 'Explode em fogo em volta do alvo' },
-  { n: 'Cajado do vazio', atk: 15, range: 5.5, price: 0, magic: 1, myth: 'vazio', col: '#c04dff', d: 'Abre um vazio que puxa e fere os inimigos' }
+  { n: 'Cajado do vazio', atk: 15, range: 5.5, price: 0, magic: 1, myth: 'vazio', col: '#c04dff', d: 'Abre um vazio que puxa e fere os inimigos' },
+  // mais variedade (no fim da lista para não mudar os itens já salvos)
+  { n: 'Lança', atk: 5, range: 1.9, price: 90 }, { n: 'Maça', atk: 6, price: 100 }, { n: 'Katana', atk: 9, price: 190 }, { n: 'Alabarda', atk: 8, range: 2, price: 170 }, { n: 'Besta', atk: 7, range: 5, price: 180 },
+  { n: 'Martelo de guerra', atk: 10, price: 260 }, { n: 'Foice', atk: 8, range: 1.7, price: 160 }, { n: 'Orbe astral', atk: 9, range: 4.8, price: 240, magic: 1 }, { n: 'Rapieira', atk: 7, price: 120 }, { n: 'Arco longo', atk: 6, range: 6, price: 200 }
 ];
 const MYTHS = WEAPONS.map((w, i) => w.myth ? i : 0).filter(Boolean);
 // o poder de cada arma mítica, a cada golpe
@@ -28,9 +31,10 @@ function mythStrike(a, b) {
 }
 const HEROIC = [['Escudo sagrado', 'Você e os aliados próximos ficam imunes por 5 segundos'], ['Salto élfico', 'Salta vários passos na direção em que anda'], ['Pele de pedra', 'Imune por 8 segundos'], ['Investida', 'Avança derrubando tudo pelo caminho']];
 // recarga de cada poder do Deus, em segundos
-const COOL = { rain: 3, bless: 8, evolve: 20, peace: 25, bolt: 2, burn: 10, meteor: 25, tornado: 20, quake: 30, volcano: 40, plague: 35, portal: 45, chefe: 90, cata: 60, mal: 180, mago: 30, b11: 15, b12: 15, b13: 45, b14: 60, b15: 180, b16: 20, b17: 15, b18: 20, b19: 30, b20: 90, b22: 10, b23: 90 };
+const COOL = { marchar: 2, horda: 6, ogro: 15, demonio: 25, dragao: 90, rain: 3, bless: 8, evolve: 20, peace: 25, bolt: 2, burn: 10, meteor: 25, tornado: 20, quake: 30, volcano: 40, plague: 35, portal: 45, chefe: 90, cata: 60, mal: 180, mago: 30, b11: 15, b12: 15, b13: 45, b14: 60, b15: 180, b16: 20, b17: 15, b18: 20, b19: 30, b20: 90, b22: 10, b23: 90 };
 function godCast(id, x, y) {
   x |= 0; y |= 0; if (!(id in COOL) || !inside(x, y) || (G.cool[id] || 0) > G.t) return false;
+  if (G.dark) { if (!evilCast(id, x, y)) return false; G.cool[id] = G.t + COOL[id] * 20; return true; } // na sala, o antigo Deus é o Rei do Mal
   if (id === 'mago') { if (!walk(at(x, y), 0)) return false; const u = spawn(pick([0, 1, 1, 2, 3]), x, y, { job: 'mago' }); u.st[3] += 6; }
   else if (id[0] === 'b' && id !== 'bless' && id !== 'bolt' && id !== 'burn') { const k = +id.slice(1); if (!walk(at(x, y), k)) return false; spawn(k, x, y); puff(x + .5, y + .5, '#ff4a5e', 8, 1); }
   else divine(id, x, y, 2);

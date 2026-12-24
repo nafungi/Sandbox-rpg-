@@ -284,3 +284,11 @@ html #top #zoom{display:none}
 html.zoomon #top #zoom{display:flex;order:3}
 #lupa[aria-pressed=true]{filter:brightness(1.4)}
 .w500 #lupa{order:2}
+
+/* árvore de habilidades */
+.tree{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tree .node{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:14px;line-height:1.1;min-width:0}
+.tree .node small{opacity:.7;font-size:12px}
+.tree .has{box-shadow:inset 0 0 0 2px #8df0d0}.tree .lock{opacity:.5}.tree .on{filter:brightness(1.35)}
+.sklist{display:flex;flex-wrap:wrap;gap:6px}.sklist .skchip{display:flex;align-items:center;gap:4px;padding:4px 8px;font-size:15px}
+.sklist .skchip.on{box-shadow:inset 0 0 0 2px #ffd23f}.sklist .skchip:not(.on){opacity:.6}

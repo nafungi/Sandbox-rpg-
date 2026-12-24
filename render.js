@@ -157,7 +157,7 @@ function drawUnit(u) {
   const M = u.wp && WEAPONS[u.wp] && WEAPONS[u.wp].myth ? WEAPONS[u.wp].col : null;
   if (M) { cx.fillStyle = M; cx.globalAlpha = .22 + .1 * Math.sin(frame / 8); cx.fillRect(x - 6, y - h + 1, 12, h); cx.globalAlpha = 1; for (let n = 0; n < 5; n++) { const q = (frame / 40 + n / 5) % 1; cx.globalAlpha = 1 - q; cx.fillRect(Math.round(x + Math.sin(n * 2.4 + frame / 23) * 7), Math.round(y - q * (h + 6)), 1, 2); } cx.globalAlpha = 1; }
   if (u.party && u.pl !== meId()) { cx.fillStyle = '#8df0d0'; cx.fillRect(x - 2, y + 3, 4, 1); }
-  if (u.job && JOB_HAT(u.job) && !baby && !(A && A.helm)) cx.drawImage(S[JOB_HAT(u.job)], x - (S[JOB_HAT(u.job)].width >> 1), y - h - (u.job === 'mago' ? 1 : 0)); else if (u.k < 4 && G.realms[u.k].king === u.id) cx.drawImage(S.crown, x - 3, y - h - 1);
+  if (u.job && JOB_HAT(u.job) && !baby && !(A && A.helm)) cx.drawImage(S[JOB_HAT(u.job)], x - (S[JOB_HAT(u.job)].width >> 1), y - h - (u.job === 'mago' ? 1 : 0)); else if (u.k < 4 && (G.realms[u.k].king === u.id || isRoyal(u))) cx.drawImage(S.crown, x - 3, y - h - 1);
   if (u.pl) { const m = Math.round(Math.sin(frame / 12)); cx.fillStyle = OUT; cx.fillRect(x - 4, y - h - 9 + m, 8, 3); cx.fillRect(x - 3, y - h - 6 + m, 6, 1); cx.fillRect(x - 2, y - h - 5 + m, 4, 1); cx.fillStyle = u.pl === meId() ? '#ffffff' : '#ff6f61'; cx.fillRect(x - 3, y - h - 8 + m, 6, 1); cx.fillRect(x - 2, y - h - 7 + m, 4, 1); cx.fillRect(x - 1, y - h - 6 + m, 2, 1); }
   if (u.w > 0 && u.pl) { cx.fillStyle = OUT; cx.fillRect(x - 5, y + 3, 10, 2); cx.fillStyle = '#ffe14a'; cx.fillRect(x - 5, y + 3, Math.max(1, 10 - u.w / 3 | 0), 1); }
   if (u.carry) { cx.fillStyle = OUT; cx.fillRect(x - 3, y - h - 1, 6, 4); cx.fillStyle = LOAD[u.carry]; cx.fillRect(x - 2, y - h, 4, 2); }
@@ -183,7 +183,17 @@ function drawTarget() {
 }
 let boxes = [];
 // a noite escurece um pouco o mapa
-function nightTint() { const n = under || !OPT.noite ? 0 : nightness(); if (!n) return; cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = `rgba(20,24,80,${(n * .28).toFixed(3)})`; cx.fillRect(0, 0, cv.width, cv.height); cx.restore(); }
+function nightTint() {
+  if (under) return; const n = OPT.noite ? darkness() : 0, q = season(), W_ = cv.width, H_ = cv.height;
+  cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0);
+  cx.fillStyle = ['rgba(150,255,170,.06)', 'rgba(255,210,90,.10)', 'rgba(230,120,30,.17)', 'rgba(225,238,255,.30)'][q]; cx.fillRect(0, 0, W_, H_);
+  if (OPT.particulas && q !== 1) { // pétalas, folhas ou neve
+    cx.fillStyle = ['#ffc2dc', '', '#e08a2e', '#ffffff'][q]; const z = Math.max(2, W_ / 220 | 0);
+    for (let k = 0; k < (q === 3 ? 90 : 30); k++) { const sp = 1 + k % 3 * .5, x = (k * 137.5 + Math.sin(frame / 30 + k) * 18 + (q === 2 ? frame * .8 : 0)) % W_, y = (k * 71.3 + frame * sp) % H_; cx.fillRect(x, y, z, q === 3 ? z : z * .7); }
+  }
+  if (n) { cx.fillStyle = `rgba(10,14,60,${(n * .55).toFixed(3)})`; cx.fillRect(0, 0, W_, H_); }
+  cx.restore();
+}
 function bubbles(v) {
   if (!OPT.emoji) return;
   cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.textBaseline = 'middle';

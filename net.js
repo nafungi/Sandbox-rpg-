@@ -17,7 +17,7 @@ async function openRoom(code, host, opts) {
   if (host) net.off.push(room.onPeers(c => hostPeers(c.peers), dead)); else { net.off.push(room.on(TOPIC, m => hear(m), dead)); pushInput(true); }
   net.timer = setInterval(host ? hostPump : guestPump, 100); return room;
 }
-function leaveRoom() { if (!net.room) return; clearInterval(net.timer); net.off.forEach(f => f()); if (net.guest) net.room.presence({ g: null }).catch(() => {}); if (net.room.leave) net.room.leave().catch(() => {}); for (const p of [...PL.values()]) if (p.peer) dropPlayer(p.id); Object.assign(net, { room: null, host: false, guest: false, ready: false, me: null, code: '' }); }
+function leaveRoom() { if (!net.room) return; G.dark = null; clearInterval(net.timer); net.off.forEach(f => f()); if (net.guest) net.room.presence({ g: null }).catch(() => {}); if (net.room.leave) net.room.leave().catch(() => {}); for (const p of [...PL.values()]) if (p.peer) dropPlayer(p.id); Object.assign(net, { room: null, host: false, guest: false, ready: false, me: null, code: '' }); }
 
 // ---- anfitrião ----
 function send(o) { net.queue.push(o); }
@@ -26,9 +26,9 @@ function hostPeers(peers) {
   const seen = new Set();
   for (const q of peers) {
     const g = q.presence && q.presence.g; if (q.sameTab || !g || typeof g !== 'object') continue; const id = 'p' + q.peer; seen.add(id);
-    if (g.god) { // um único Deus por sala
+    if (g.god) { // um único Rei do Mal por sala
       if (net.godPeer && net.godPeer !== q.peer || mode === 'deus') { send({ k: 'X', to: q.peer, why: 'deus' }); continue; }
-      if (net.godPeer !== q.peer) { net.godPeer = q.peer; net.godSeq = 0; say('Um jogador assume o papel de Deus', '#ffe98a'); }
+      if (net.godPeer !== q.peer) { net.godPeer = q.peer; net.godSeq = 0; G.dark = G.dark || newDark(); say('Um jogador é o Rei do Mal', '#c04dff'); }
       net.godView = [Number(g.cx) || 0, Number(g.cy) || 0]; net.godSel = Number(g.s) || 0;
       for (const e of Array.isArray(g.q) ? g.q.slice(-8) : []) if (Array.isArray(e) && e[0] > net.godSeq) { net.godSeq = e[0]; godCast(String(e[1]), Number(e[2]), Number(e[3])); }
       if (g.need && !(net.godSnap > performance.now() - 6000)) { net.godSnap = performance.now(); snapshot(q.peer); }
@@ -39,14 +39,14 @@ function hostPeers(peers) {
     for (const e of Array.isArray(g.q) ? g.q.slice(-8) : []) if (Array.isArray(e) && e[0] > p.seqIn) { p.seqIn = e[0]; if (p.q.length < 8) p.q.push([String(e[1]), Number(e[2]) | 0]); }
     if (g.need && !(p.snapAt > performance.now() - 6000)) { p.snapAt = performance.now(); snapshot(q.peer); }
   }
-  if (net.godPeer && !peers.some(q => q.peer === net.godPeer && q.presence && q.presence.g)) net.godPeer = '';
+  if (net.godPeer && !peers.some(q => q.peer === net.godPeer && q.presence && q.presence.g)) { net.godPeer = ''; G.dark = null; }
   for (const p of [...PL.values()]) if (p.peer && !seen.has(p.id)) { say(`${p.name} saiu do mundo`, '#c9bfd6'); dropPlayer(p.id); }
 }
 const sig = i => ter[i] | obj[i] << 4 | (obj[i] === OB.ORE ? od[i] & 3 : obj[i] === OB.FARM ? od[i] / 67 | 0 : obj[i] === OB.BUSH ? +!!od[i] : obj[i] < OB.FARM ? od[i] % 3 : obj[i] >= OB.WALL ? 0 : od[i] & 31) << 9 | (fire[i] ? 1 : 0) << 14;
 function snapshot(to) { net.shadow = net.shadow || new Uint32Array(N); for (let i = 0; i < N; i++) net.shadow[i] = sig(i) | own[i] << 15; sendBig('S', { ter: pack(ter), obj: pack(obj), od: pack(od), own: pack(own), name: G.name, soc: social() }, to); }
 const VK = ['id', 'r', 'n', 'x', 'y', 'pop', 'food', 'wood', 'stone', 'gold', 'houses', 'arms', 'born'];
-const social = () => ({ v: [...vils.values()].map(v => VK.map(k => typeof v[k] === 'number' ? Math.floor(v[k]) : v[k])), g: { t: G.t, rel: G.rel, ally: G.ally, war: G.war, realms: G.realms, trades: G.trades, mixed: G.mixed, ev: G.ev, dens: G.dens, lairs: G.lairs, cool: G.cool, mis: G.mis, evil: G.evil, modo: G.modo, round: G.round, saga: G.saga, hot: G.hot, log: G.log.slice(0, 6) } });
-function detail(u) { const v = vils.get(u.v); return { id: u.id, k: u.k, n: u.n, age: u.age, st: u.st, trait: u.trait, lvl: u.lvl, xp: u.xp, pts: u.pts, hp: u.hp, hun: u.hun, v: u.v, mix: u.mix, job: u.job, story: u.story, like: u.like, anger: u.anger, act: u.act, foe: u.foe ? 1 : 0, kills: u.kills, mate: u.mate, sick: u.sick, mp: u.mp, ar: u.ar, cls: u.cls, main: u.main, rank: u.rank, cp: u.cp, ccd: u.ccd, party: u.party, hero: u.hero, skills: u.skills, cds: u.cds, sk: u.sk, wp: u.wp, carry: u.carry, cn: u.cn, x: u.x, y: u.y }; }
+const social = () => ({ v: [...vils.values()].map(v => VK.map(k => typeof v[k] === 'number' ? Math.floor(v[k]) : v[k])), g: { t: G.t, rel: G.rel, ally: G.ally, war: G.war, realms: G.realms, trades: G.trades, mixed: G.mixed, ev: G.ev, dens: G.dens, lairs: G.lairs, cool: G.cool, mis: G.mis, evil: G.evil, modo: G.modo, round: G.round, saga: G.saga, dark: G.dark, central: G.central, hot: G.hot, log: G.log.slice(0, 6) } });
+function detail(u) { const v = vils.get(u.v); return { id: u.id, k: u.k, n: u.n, age: u.age, st: u.st, trait: u.trait, lvl: u.lvl, xp: u.xp, pts: u.pts, hp: u.hp, hun: u.hun, v: u.v, mix: u.mix, job: u.job, story: u.story, like: u.like, anger: u.anger, act: u.act, foe: u.foe ? 1 : 0, kills: u.kills, mate: u.mate, sick: u.sick, mp: u.mp, ar: u.ar, cls: u.cls, main: u.main, rank: u.rank, cp: u.cp, ccd: u.ccd, party: u.party, hero: u.hero, skills: u.skills, known: u.known, cds: u.cds, sk: u.sk, wp: u.wp, carry: u.carry, cn: u.cn, x: u.x, y: u.y }; }
 function packUnits(list) { const b = new Uint8Array(list.length * 15); list.forEach((u, n) => { const o = n * 15, x = u.x * 256 | 0, y = u.y * 256 | 0; b.set([u.id & 255, u.id >> 8 & 255, u.id >> 16 & 255, u.k, x & 255, x >> 8, y & 255, y >> 8, u.dir | (u.moving ? 1 : 0) | (u.carry || 0) << 2 | (u.raid ? 16 : 0) | (u.age < (u.k < 4 ? 9 : 1.5) ? 64 : 0) | (u.hit && G.t - u.hit < 5 ? 128 : 0), Math.max(0, Math.min(255, u.hp / maxHp(u) * 255)), u.pl ? 1 : 0, u.mix >= 0 ? u.mix + 1 : 0, (u.sick ? 1 : 0) | (u.frozen > G.t ? 2 : 0) | (u.swim ? 4 : 0) | (u.hidden > G.t ? 8 : 0) | Math.max(0, JOBS.indexOf(u.job || '')) << 4 | (u.wb ? 128 : 0), u.ar || 0, u.wp || 0], o); }); return b64(b); }
 const team = p => !p.party ? [] : members(p.party).filter(w => w.id !== p.uid).slice(0, 5).map(w => [w.n, w.cls || '', Math.round(w.hp / maxHp(w) * 100)]);
 const spare = () => 3 - Math.min(3, net.queue.length / 4 | 0);

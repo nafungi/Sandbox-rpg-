@@ -16,7 +16,7 @@ function embodyHero(p) {
   let i = v ? find(at(v.x, v.y), r, j => walk(j, r) && !obj[j] && !fire[j], 200) : null; i = i ? i[i.length - 1] : goodSpot(RACES[r], false); if (i < 0) i = randomSpot([3, 4, 5, 6]);
   if (!p.hero) p.hero = { n: p.name, st: RACES[r].st.map(x => x + 4), trait: 'corajoso', lvl: 1, xp: 0, pts: 2 };
   const u = spawn(r, X(i), Y(i), { ...p.hero, st: [...p.hero.st], age: 22, v: v ? v.id : 0, hero: 1, pl: p.id }); u.shield = G.t + 80; outfit(p, u); p.uid = u.id; p.lives++; p.home = u.v; byId.set(u.id, u);
-  if (!u.skills || !u.skills.length) u.skills = [p.special || rollSkill(1)]; u.cds = {}; puff(u.x, u.y - .5, '#ffffff', 16, 1); tell(p, p.lives > 1 ? `${u.n} renasce${mainText(p, u)}` : `Você é ${u.n}, herói dos ${RACES[r].n}${mainText(p, u)}`);
+  if (!u.known && (!u.skills || !u.skills.length)) u.skills = [p.special || rollSkill(1)]; knownOf(u); u.skills = [...(u.skills || [])]; u.cds = {}; puff(u.x, u.y - .5, '#ffffff', 16, 1); tell(p, p.lives > 1 ? `${u.n} renasce${mainText(p, u)}` : `Você é ${u.n}, herói dos ${RACES[r].n}${mainText(p, u)}`);
 }
 function embody(p, chosen) {
   return embodyHero(p);
@@ -32,7 +32,7 @@ function buried(u) {
   if (u.wb) bossDown(u);
   if (u.k < 4 && G.realms[u.k].king === u.id && G.realms[u.k].lvl) say(`Morre ${u.n}, líder dos ${RACES[u.k].n}`, '#c9bfd6');
   const p = u.pl && PL.get(u.pl); if (!p) return; outOfRound(p); p.uid = 0; p.last = u.id; p.prog = p.style === 'heroi' ? { cls: u.cls, main: u.main, rank: u.rank, cp: u.cp } : null;
-  if (u.hero) { p.hero = { classed: 1, n: u.n, st: u.st, skills: u.skills, trait: u.trait, lvl: u.lvl, xp: u.xp, pts: u.pts }; p.wait = 100; p.home = u.v; p.gold = Math.floor(p.gold * .8); return tell(p, `${u.n} caiu. Você renasce em 5 segundos e perde um quinto do ouro`); } p.wait = 60; p.home = u.v; p.legacy = u.lvl - 1 + u.pts;
+  if (u.hero) { p.hero = { classed: 1, n: u.n, st: u.st, skills: u.skills, known: u.known, trait: u.trait, lvl: u.lvl, xp: u.xp, pts: u.pts }; p.wait = 100; p.home = u.v; p.gold = Math.floor(p.gold * .8); return tell(p, `${u.n} caiu. Você renasce em 5 segundos e perde um quinto do ouro`); } p.wait = 60; p.home = u.v; p.legacy = u.lvl - 1 + u.pts;
   tell(p, `${u.n} morreu ${u.old ? 'de velhice' : 'em ação'} aos ${Math.floor(u.age)} anos. Você deixa ${p.legacy} pontos de herança`);
 }
 function players() { for (const p of PL.values()) { if (p.cd > 0) p.cd--; if (p.cd2 > 0) p.cd2--; if (!p.uid && !p.out && --p.wait <= 0) embody(p); } }
@@ -86,6 +86,8 @@ function use1(p, u, v, i) {
 }
 function command(p, u, v, i, c, x) {
   if (c === 'ir') return goTo(p, u, x);
+  if (c === 'aprender') return learnNode(p, u, x);
+  if (c === 'vestir') return wearSkill(p, u, x);
   if (c === 'skill') return useSkill(p, u, x);
   if (c === 'alvo') return setTarget(p, u, x);
   if (c === 'falar') return talk(p, u, byId.get(x));

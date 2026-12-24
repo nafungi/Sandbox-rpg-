@@ -14,12 +14,16 @@ const needLevel = (slot, rank, main = 0) => SLOT_LVL[slot === main ? 0 : slot < 
 const ARMORS = [ // defesa, mod de atributos, preço (0 = só em masmorra), cor
   { n: 'Roupa comum', def: 0, price: null }, { n: 'Couro', def: 3, mod: [1, 0, 0, 0, 1, 0], price: 40, col: '#a5764a' }, { n: 'Cota de malha', def: 6, mod: [2, 0, 0, 0, -1, 0], price: 110, col: '#9aa3b5', helm: 'mail' },
   { n: 'Armadura de placas', def: 11, mod: [4, 1, 0, 0, -2, 0], price: 240, col: '#dfe6f0', helm: 'plate' }, { n: 'Manto arcano', def: 2, mod: [0, 0, 0, 6, 0, 1], price: 130, col: '#6a48c8', helm: 'hat' }, { n: 'Capa das sombras', def: 3, mod: [0, 1, 0, 0, 5, 0], price: 130, col: '#2e2844', helm: 'hood' },
-  { n: 'Armadura de dragão', def: 17, mod: [8, 3, 0, 2, 0, 2], price: 0, col: '#c23b4e', helm: 'dragon' }
+  { n: 'Armadura de dragão', def: 17, mod: [8, 3, 0, 2, 0, 2], price: 0, col: '#c23b4e', helm: 'dragon' },
+  { n: 'Gibão de ladino', def: 4, mod: [0, 0, 0, 0, 3, 0], price: 70, col: '#2f6b4f', helm: 'hood' }, { n: 'Brigantina', def: 8, mod: [3, 0, 1, 0, 0, 0], price: 170, col: '#8a3b2e', helm: 'mail' },
+  { n: 'Escamas de aço', def: 13, mod: [4, 2, 0, 0, -1, 0], price: 300, col: '#4f7d9c', helm: 'plate' }, { n: 'Manto das sombras', def: 5, mod: [0, 0, 0, 3, 3, 0], price: 200, col: '#2b2440', helm: 'hood' },
+  { n: 'Armadura élfica', def: 10, mod: [1, 0, 0, 3, 3, 2], price: 320, col: '#7fc9a0', helm: 'mail' }
 ];
 // colares (nk) e anéis (rg): guardam o índice + 1 no personagem, 0 = nenhum
 const JEWELRY = [
   { n: 'Colar de ferro', slot: 'n', mod: [0, 1, 0, 0, 0, 0], price: 60, col: '#c9ced8' }, { n: 'Colar de prata', slot: 'n', mod: [0, 0, 0, 2, 0, 1], price: 140, col: '#e8f0ff' },
-  { n: 'Anel de ouro', slot: 'r', mod: [0, 0, 0, 0, 0, 2], price: 80, col: '#ffd23f' }, { n: 'Anel de mithril', slot: 'r', mod: [1, 1, 1, 1, 1, 1], price: 260, col: '#6fe8d8' }
+  { n: 'Anel de ouro', slot: 'r', mod: [0, 0, 0, 0, 0, 2], price: 80, col: '#ffd23f' }, { n: 'Anel de mithril', slot: 'r', mod: [1, 1, 1, 1, 1, 1], price: 260, col: '#6fe8d8' },
+  { n: 'Colar de esmeralda', slot: 'n', mod: [0, 0, 3, 0, 0, 1], price: 200, col: '#2fd68a' }, { n: 'Anel de rubi', slot: 'r', mod: [3, 0, 1, 0, 0, 0], price: 200, col: '#ff3b5c' }, { n: 'Anel de safira', slot: 'r', mod: [0, 0, 0, 3, 1, 0], price: 200, col: '#3b7bff' }
 ];
 const gearMod = (u, i) => (u.ar ? (ARMORS[u.ar].mod || [])[i] || 0 : 0) + (u.nk ? JEWELRY[u.nk - 1].mod[i] : 0) + (u.rg ? JEWELRY[u.rg - 1].mod[i] : 0) + (u.buff ? u.buff.mod[i] : 0);
 const stat = (u, i) => Math.max(1, u.st[i] + gearMod(u, i));

@@ -13,7 +13,7 @@ const SKILLS = { // nome, nível, recarga em segundos, descrição
   tremor: ['Tremor', 3, 18, 'O chão treme: fere e atordoa quem está perto'],
   tempestade: ['Tempestade de raios', 4, 40, 'Raios atingem todos os inimigos à vista'], imortal: ['Fúria imortal', 4, 60, 'Cura, escudo e velocidade ao mesmo tempo']
 };
-function rollSkill(min, max = min, have = []) { const c = Object.keys(SKILLS).filter(k => SKILLS[k][1] >= min && SKILLS[k][1] <= max && !have.includes(k)); return pick(c.length ? c : Object.keys(SKILLS)); }
+function rollSkill(min, max = min, have = []) { const c = Object.keys(SKILLS).filter(k => !k.includes(':') && SKILLS[k][1] >= min && SKILLS[k][1] <= max && !have.includes(k)); return pick(c.length ? c : Object.keys(SKILLS)); }
 const npcSkill = () => { const r = rnd(), t = r < .7 ? 1 : r < .92 ? 2 : r < .99 ? 3 : 4; return rollSkill(t); };
 function learn(u, id) {
   u.skills = u.skills || []; if (u.skills.includes(id)) return false;
@@ -21,6 +21,7 @@ function learn(u, id) {
   const p = u.pl && PL.get(u.pl); if (p) tell(p, `Novo poder ${TIER[SKILLS[id][1]].toLowerCase()}: ${SKILLS[id][0]}`); return true;
 }
 function levelSkill(u) {
+  if (u.pl) return; // herói aprende pela árvore
   const l = u.lvl; if (![4, 8, 12, 16, 20].includes(l) && !(l > 20 && l % 6 === 0)) return;
   const [a, b] = l === 4 ? [1, 2] : l === 8 ? [2, 2] : l === 12 ? [2, 3] : l === 16 ? [3, 3] : [3, 4];
   learn(u, rnd() < .08 ? rollSkill(4, 4, u.skills) : rollSkill(a, b, u.skills));
@@ -28,6 +29,7 @@ function levelSkill(u) {
 function summon(u, k, n, secs) { for (let a = 0; a < n; a++) { const x = u.x + rnd() * 2 - 1 | 0, y = u.y + rnd() * 2 - 1 | 0, ok = inside(x, y) && walk(at(x, y), k), w = spawn(k, ok ? x : u.x | 0, ok ? y : u.y | 0, { age: 1 }); w.ally = u.id; w.ttl = G.t + secs * 20; byId.set(w.id, w); puff(w.x, w.y - .4, '#b7a0ff', 8, 1); } }
 function cast(u, id) {
   const S_ = SKILLS[id]; if (!S_) return false; if (u.pl && typeof sfx === 'function') sfx('spell');
+  if (id.includes(':')) return castTree(u, id);
   const power = u.k < 4 ? 5 + u.st[3] * .5 + (u.lvl || 1) * 1.2 : kind(u.k).atk * 1.3, atk = atkOf(u);
   const aim = u.pl && PL.get(u.pl) ? PL.get(u.pl).target : 0;
   const foes = r => units.filter(w => w.hp > 0 && hostile(u, w) && dist(u.x, u.y, w.x, w.y) < r).sort((a, b) => (b.id === aim) - (a.id === aim) || dist(u.x, u.y, a.x, a.y) - dist(u.x, u.y, b.x, b.y));
