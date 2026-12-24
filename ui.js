@@ -350,3 +350,41 @@ const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.sna
 setTimeout(() => hot && hot.ready ? hot.ready(start) : start(hot && hot.data), 0);
 // com amigos conectados, o mundo não pode parar quando a aba do anfitrião fica escondida
 try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),100)'], { type: 'text/javascript' }))); w.onmessage = () => { if (document.hidden && net.host) { tick(); tick(); stepFx(); hostPump(); } }; } catch { }
+
+/* Convite para instalar na tela inicial. Não aparece no app instalado nem dentro do artefato. "Agora não" some por 7 dias. */
+(() => {
+  const ja = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (ja || (window.claude && window.claude.use)) return;
+  const adiado = +localStorage.getItem('instalar-adiado') || 0;
+  if (adiado && Date.now() - adiado < 7 * 864e5) return;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  let evt = null;
+  const box = document.createElement('div');
+  box.id = 'instalar';
+  box.style.cssText = 'position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(340px,calc(100% - 24px));background:#2a1d3b;color:#fff;border:3px solid #ff7a66;border-radius:6px;padding:12px;z-index:20;font-size:15px;line-height:1.35;box-shadow:0 4px 0 #120a1e';
+  const p = document.createElement('p');
+  p.style.margin = '0 0 10px';
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:8px;justify-content:flex-end';
+  const btn = (txt, primary) => { const b = document.createElement('button'); b.textContent = txt; b.style.cssText = `min-height:36px;padding:4px 12px;border:0;border-radius:4px;font:inherit;color:#fff;background:${primary ? '#ff7a66' : '#4a3a64'}`; return b; };
+  const fechar = () => { localStorage.setItem('instalar-adiado', String(Date.now())); box.remove(); };
+  const agora = btn('Agora não', false);
+  agora.onclick = fechar;
+  row.append(agora);
+  if (ios) {
+    p.textContent = 'Para abrir em tela cheia, toque em Compartilhar e depois em "Adicionar à Tela de Início".';
+    const ok = btn('Entendi', true); ok.onclick = fechar; row.append(ok);
+    box.append(p, row);
+    setTimeout(() => document.body.append(box), 2500);
+  } else {
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault(); evt = e;
+      p.textContent = 'Quer instalar o jogo no celular? Ele abre como app, em tela cheia.';
+      const sim = btn('Instalar', true);
+      sim.onclick = () => { evt.prompt(); evt.userChoice.then(() => box.remove()); };
+      row.append(sim);
+      box.append(p, row);
+      setTimeout(() => document.body.append(box), 2500);
+    });
+  }
+})();
