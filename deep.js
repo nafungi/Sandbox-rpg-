@@ -76,7 +76,7 @@ function openChest(p, u, i) {
   const gold = 60 + d.lvl * 30 + (rnd() * 40 | 0), wp = n === 3 ? 7 : n === 2 || d.lvl > 1 ? 6 : n + 3; p.gold += gold; obj[i] = 0; d.full = false; d.back = year() + 15;
   const ar = n === 3 ? 6 : [2, 4, 5, 3][n], got = [];
   for (const [t, id] of [['w', rnd() < .25 ? pick(MYTHS) : wp], ['a', ar]]) { if (gainGear(p, u, t, id)) got.push(itemName({ t, i: id })); else p.gold += sellPrice({ t, i: id }); }
-  gain(u, 40 + n * 30); say(`${u.n} saqueia: ${DEN_NAME[n]}`, '#b7a0ff'); tell(p, got.length ? `Baú: ${gold} de ouro, ${got.join(' e ')}` : `Baú: ${gold} de ouro. Mochila cheia, o resto virou ouro`); learn(u, rollSkill(Math.min(3, 2 + (n >> 1)), Math.min(4, 2 + n), u.skills)); puff(X(i) + .5, Y(i), '#ffd23f', 24, 2);
+  gain(u, 40 + n * 30); say(`${u.n} saqueia: ${DEN_NAME[n]}`, '#b7a0ff'); tell(p, got.length ? `Baú: ${gold} de ouro, ${got.join(' e ')}` : `Baú: ${gold} de ouro. Mochila cheia, o resto virou ouro`); learn(u, rollSkill(Math.min(3, 2 + (n >> 1)), Math.min(4, 2 + n), u.known || u.skills)); puff(X(i) + .5, Y(i), '#ffd23f', 24, 2);
 }
 // ---- passagens ----
 function teleport(u, x, y) {

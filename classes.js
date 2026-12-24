@@ -17,13 +17,19 @@ const ARMORS = [ // defesa, mod de atributos, preço (0 = só em masmorra), cor
   { n: 'Armadura de dragão', def: 17, mod: [8, 3, 0, 2, 0, 2], price: 0, col: '#c23b4e', helm: 'dragon' },
   { n: 'Gibão de ladino', def: 4, mod: [0, 0, 0, 0, 3, 0], price: 70, col: '#2f6b4f', helm: 'hood' }, { n: 'Brigantina', def: 8, mod: [3, 0, 1, 0, 0, 0], price: 170, col: '#8a3b2e', helm: 'mail' },
   { n: 'Escamas de aço', def: 13, mod: [4, 2, 0, 0, -1, 0], price: 300, col: '#4f7d9c', helm: 'plate' }, { n: 'Manto das sombras', def: 5, mod: [0, 0, 0, 3, 3, 0], price: 200, col: '#2b2440', helm: 'hood' },
-  { n: 'Armadura élfica', def: 10, mod: [1, 0, 0, 3, 3, 2], price: 320, col: '#7fc9a0', helm: 'mail' }
+  { n: 'Armadura élfica', def: 10, mod: [1, 0, 0, 3, 3, 2], price: 320, col: '#7fc9a0', helm: 'mail' },
+  { n: 'Armadura do Rei', def: 16, mod: [5, 2, 2, 1, -1, 4], price: 1400, col: '#e8b92e', helm: 'plate' }, { n: 'Manto celestial', def: 8, mod: [0, 0, 1, 8, 2, 3], price: 1200, col: '#4fa8ff', helm: 'hat' },
+  { n: 'Armadura da fênix', def: 15, mod: [6, 4, 1, 0, 1, 0], price: 1500, col: '#ff6a2b', helm: 'dragon' }
 ];
 // colares (nk) e anéis (rg): guardam o índice + 1 no personagem, 0 = nenhum
 const JEWELRY = [
-  { n: 'Colar de ferro', slot: 'n', mod: [0, 1, 0, 0, 0, 0], price: 60, col: '#c9ced8' }, { n: 'Colar de prata', slot: 'n', mod: [0, 0, 0, 2, 0, 1], price: 140, col: '#e8f0ff' },
-  { n: 'Anel de ouro', slot: 'r', mod: [0, 0, 0, 0, 0, 2], price: 80, col: '#ffd23f' }, { n: 'Anel de mithril', slot: 'r', mod: [1, 1, 1, 1, 1, 1], price: 260, col: '#6fe8d8' },
-  { n: 'Colar de esmeralda', slot: 'n', mod: [0, 0, 3, 0, 0, 1], price: 200, col: '#2fd68a' }, { n: 'Anel de rubi', slot: 'r', mod: [3, 0, 1, 0, 0, 0], price: 200, col: '#ff3b5c' }, { n: 'Anel de safira', slot: 'r', mod: [0, 0, 0, 3, 1, 0], price: 200, col: '#3b7bff' }
+  { n: 'Colar de ferro', ico: 'necklace', slot: 'n', mod: [0, 1, 0, 0, 0, 0], price: 60, col: '#c9ced8' }, { n: 'Colar de prata', ico: 'amulet', slot: 'n', mod: [0, 0, 0, 2, 0, 1], price: 140, col: '#e8f0ff' },
+  { n: 'Anel de ouro', ico: 'ring', slot: 'r', mod: [0, 0, 0, 0, 0, 2], price: 80, col: '#ffd23f' }, { n: 'Anel de mithril', ico: 'band', slot: 'r', mod: [1, 1, 1, 1, 1, 1], price: 260, col: '#6fe8d8' },
+  { n: 'Colar de esmeralda', ico: 'amulet', slot: 'n', mod: [0, 0, 3, 0, 0, 1], price: 200, col: '#2fd68a' }, { n: 'Anel de rubi', ico: 'ring2', slot: 'r', mod: [3, 0, 1, 0, 0, 0], price: 200, col: '#ff3b5c' }, { n: 'Anel de safira', ico: 'ring', slot: 'r', mod: [0, 0, 0, 3, 1, 0], price: 200, col: '#3b7bff' },
+  { n: 'Anel de ametista', ico: 'ring2', slot: 'r', mod: [0, 0, 1, 2, 2, 0], price: 160, col: '#b05cff' }, { n: 'Colar de pérolas', ico: 'pearls', slot: 'n', mod: [0, 0, 1, 2, 0, 3], price: 190, col: '#ffe9f2' },
+  { n: 'Amuleto do lobo', ico: 'fang', slot: 'n', mod: [2, 3, 0, 0, 1, 0], price: 230, col: '#f4ecd8' }, { n: 'Anel de topázio', ico: 'ring', slot: 'r', mod: [0, 3, 0, 0, 2, 0], price: 180, col: '#ffa020' },
+  { n: 'Anel do dragão', ico: 'dragonring', slot: 'r', mod: [5, 4, 2, 0, 0, 2], price: 900, col: '#ff3b3b' }, { n: 'Amuleto da fênix', ico: 'phoenix', slot: 'n', mod: [0, 0, 5, 4, 0, 3], price: 1000, col: '#ff7a1f' },
+  { n: 'Colar das estrelas', ico: 'stars', slot: 'n', mod: [0, 0, 2, 6, 2, 4], price: 1100, col: '#8fd0ff' }
 ];
 const gearMod = (u, i) => (u.ar ? (ARMORS[u.ar].mod || [])[i] || 0 : 0) + (u.nk ? JEWELRY[u.nk - 1].mod[i] : 0) + (u.rg ? JEWELRY[u.rg - 1].mod[i] : 0) + (u.buff ? u.buff.mod[i] : 0);
 const stat = (u, i) => Math.max(1, u.st[i] + gearMod(u, i));

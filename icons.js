@@ -46,9 +46,32 @@ const SHAPE = { // # cor principal, + brilho, o sombra
   bone: ['##.......', '###......', '.###.....', '..+#.....', '...+#....', '....+#...', '.....###.', '......###', '.......##'],
   gem: ['.........', '..#####..', '.#++###o.', '#++####oo', '.#+###oo.', '..#+#oo..', '...#oo...', '....o....', '.........']
 };
+// ícones trabalhados (12x12): # cor do item, + brilho, o sombra, y/d ouro, s/k aço, w branco, b/n madeira
+Object.assign(SHAPE, {
+  sword: ['..........ws', '.........ws#', '........ws#o', '.......ws#o.', '......ws#o..', '.y...ws#o...', '.yy.ws#o....', '..yy##o.....', '...yyo......', '..nbyyd.....', '.nb..dyd....', 'yd....d.....'],
+  dagger: ['............', '.........ws.', '........ws#.', '.......ws#o.', '......ws#o..', '.....ws#o...', '..y.ws#o....', '...yy#o.....', '....yy......', '...nbdyd....', '..nb...d....', '.yd.........'],
+  axe: ['.....ss.....', '...ss##k....', '..s+###oyy..', '.s+####obd..', '.s+###oob...', '.ks##o.bn...', '..kk..bn....', '......y.....', '.....bn.....', '....yd......', '...bn.......', '..yy........'],
+  bow: ['..yyb.......', '....bbb.....', '...w..bb....', '....w..bb...', '.....w..b...', 'ssyyyyyy##..', '.......w.b..', '.......wbb..', '........bb..', '.........b..', '.........bb.', '..........y.'],
+  staff: ['......y..y..', '.....y.++.y.', '.....y+##.y.', '.....y##o.y.', '......yooy..', '.......yy...', '......bny...', '.....bn.....', '....yd......', '...bn.......', '..bn........', '.yd.........'],
+  plate: ['.yy......yy.', 'y##y....y##y', '+###yyyy###o', '+#+######o#o', '.oo+#yy#+oo.', '...+y++y#...', '...+#yy##...', '...+####o...', '...yyyyyy...', '...+##o#o...', '...+#o.+o...', '............'],
+  tunic: ['...oy..yo...', '..##+yy+##..', '.+###+y###o.', '+##o#+##o##o', '+#o.#+##.o#o', 'yy..#+##..yy', '....nnynn...', '....#+##o...', '...+##o##o..', '...+##o##o..', '...yyy.yyy..', '............'],
+  robe: ['.....##.....', '....#oo#....', '...y#oo#y...', '..+#y##y#o..', '.+##+yy##oo.', '+#o#+#y#o#oo', 'yy.+#ys##.yy', '...+#yy##...', '..+##ys##o..', '..+##yy##o..', '.+###ys###o.', '.yyyyyyyyyy.'],
+  potion: ['....bbbb....', '....bnnb....', '.....ss.....', '.....ws.....', '....w..s....', '...w....s...', '..w+####+s..', '.s++#####os.', '.s+######os.', '.s#####+#os.', '..s######s..', '...ssssss...'],
+  ring: ['............', '.....ww.....', '....w+##....', '....+##o....', '...ydooyd...', '..yd....yd..', '.yy......yd.', '.yd......yd.', '.yd......yd.', '..yd....yd..', '...yyyyyd...', '....dddd....'],
+  ring2: ['............', '...w+..+#...', '...+#ww#o...', '....y+#y....', '...yy#oyy...', '..yd.yy.yd..', '.yd......yd.', '.yd......yd.', '.yy......yd.', '..yd....yd..', '...yyyydd...', '....dddd....'],
+  band: ['............', '............', '...ssssss...', '..sw....ss..', '.sw......sk.', '.s+#....#sk.', '.ss+#++#ssk.', '.ksssssssk..', '..kk####kk..', '....kkkk....', '............', '............'],
+  necklace: ['.s........s.', '.k........k.', '.s........s.', '..k......k..', '..s......s..', '...ks..sk...', '.....ss.....', '....k++k....', '...k+##ok...', '...k##ook...', '....kook....', '.....kk.....'],
+  amulet: ['y..........y', 'd..........d', '.y........y.', '..d......d..', '...y....y...', '....dyyd....', '....yyyy....', '...yw+##y...', '..ywd##odd..', '...y#ooyd...', '....yood....', '.....yd.....'],
+  pearls: ['.w........w.', 'ws........ws', '.w........w.', '.ws......ws.', '..w......w..', '..ws....ws..', '...ww..ww...', '....wswws...', '.....yy.....', '....w##s....', '....###s....', '.....ss.....'],
+  fang: ['n..........n', '.b........b.', '..n......n..', '...b....b...', '....nyyn....', '.....yd.....', '....w##s....', '....w##s....', '....+#o.....', '....+#o.....', '....#o......', '...#o.......'],
+  dragonring: ['..y..++..y..', '..dy+##oyd..', '...d####d...', '..y.d##d.y..', '..ydd..ddy..', '.ydd....ddy.', '.yd......dy.', '.yd......dy.', '.yy......dy.', '..yd....dy..', '...yyyyyd...', '....dddd....'],
+  phoenix: ['y....dd....y', '#y..yyyy..y#', '##y.y++y.y##', '+##yy##yy##+', '.+##y##y##+.', '..+#y##y#+..', '...yyyyyy...', '....y##y....', '....#yy#....', '...#.##.#...', '..#..##..#..', '.....#......'],
+  stars: ['s..........s', '.s........s.', '.+w......+w.', '..s......s..', '...s....s...', '...+w..+w...', '....s..s....', '.....++.....', '....w##w....', '..++####++..', '....+##o....', '....+..o....']
+});
+const EXTRA = { y: '#ffd23f', d: '#b8860b', s: '#dfe6f0', k: '#7d879f', w: '#ffffff', b: '#a5703c', n: '#6b4423' };
 const hexMix = (h, to, q) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - q) + to * q).toString(16).padStart(2, '0')).join('');
 const iconCache = {};
-function iconOf(shape, col) { const k = shape + col; return iconCache[k] || (iconCache[k] = spr(SHAPE[shape], { '#': col, '+': hexMix(col, 255, .6), o: hexMix(col, 0, .45) }, true)); }
+function iconOf(shape, col) { const k = shape + col; return iconCache[k] || (iconCache[k] = spr(SHAPE[shape], { ...EXTRA, '#': col, '+': hexMix(col, 255, .6), o: hexMix(col, 0, .45) }, true)); }
 const SKILL_ICON = {
   guerreiro0: ['spin', '#e8ecf5'], guerreiro1: ['dash', '#ff5a5a'], guerreiro2: ['shout', '#ffb02e'], arqueiro0: ['arrow', '#ffd23f'], arqueiro1: ['arrows', '#d9b36a'], arqueiro2: ['trap', '#b9c0cf'],
   mago0: ['fire', '#ff7a1f'], mago1: ['snow', '#7fd4ff'], mago2: ['meteor', '#b07bff'], clerigo0: ['cross', '#6fd65a'], clerigo1: ['shield', '#ffd84a'], clerigo2: ['star', '#fff0b0'],
@@ -60,9 +83,10 @@ const SKILL_ICON = {
 };
 const skillIcon = k => iconOf(...(SKILL_ICON[k] || ['star', '#ffffff']));
 const WEAPON_ICON = [['fist', '#e8b48c'], ['dagger', '#c9d0e0'], ['sword', '#c9d0e0'], ['bow', '#b98a52'], ['axe', '#b9c0cf'], ['staff', '#7fe8ff'], ['sword', '#7fe8ff'], ['sword', '#ff5a5a'], ['dagger', '#a9b2c9'], ['staff', '#c07bff'], ['staff', '#ffd23f'], ['gem', '#8a5ad0'], ['axe', '#ffe14a'], ['bow', '#8df0d0'], ['axe', '#b7a0ff'], ['sword', '#bfeaff'], ['sword', '#ff8a2b'], ['staff', '#c04dff'],
-  ['spear', '#c9d0e0'], ['mace', '#9aa3b5'], ['katana', '#e8f0ff'], ['halberd', '#b9c0cf'], ['crossbow', '#b98a52'], ['hammer', '#8a93a8'], ['scythe', '#c9d0e0'], ['orb', '#7f9cff'], ['katana', '#ffd86b'], ['bow', '#e0b070']];
+  ['spear', '#c9d0e0'], ['mace', '#9aa3b5'], ['katana', '#e8f0ff'], ['halberd', '#b9c0cf'], ['crossbow', '#b98a52'], ['hammer', '#8a93a8'], ['scythe', '#c9d0e0'], ['orb', '#7f9cff'], ['katana', '#ffd86b'], ['bow', '#e0b070'],
+  ['sword', '#ffd23f'], ['bow', '#9fe8ff'], ['staff', '#d06bff'], ['axe', '#ffb02e'], ['dagger', '#ff5a9a'], ['spear', '#bfeaff']];
 const MAT_ICON = [['pelt', '#b5825a'], ['bone', '#e8e0cc'], ['drop', '#8fd14f'], ['web', '#f0f0f0'], ['ghost', '#bfeaff'], ['bone', '#fff5d6'], ['rock', '#9aa3b5'], ['bone', '#c23b4e'], ['gem', '#e8404f'], ['gem', '#3fc0a8'], ['rock', '#c98a6a'], ['gem', '#dbe6ff'], ['gem', '#ffd23f'], ['gem', '#6fe8d8'], ['axe', '#c9a15a']];
-const itemIcon = it => it.t === 'w' ? iconOf(...WEAPON_ICON[it.i]) : it.t === 'a' ? iconOf(ARMORS[it.i].helm === 'hat' || ARMORS[it.i].helm === 'hood' ? 'robe' : ARMORS[it.i].def >= 10 ? 'plate' : 'tunic', ARMORS[it.i].col || '#a08a7a') : it.t === 'm' ? iconOf(...MAT_ICON[it.i]) : it.t === 'j' ? iconOf('gem', JEWELRY[it.i].col) : iconOf('potion', '#ff4f6d');
+const itemIcon = it => it.t === 'w' ? iconOf(...WEAPON_ICON[it.i]) : it.t === 'a' ? iconOf(ARMORS[it.i].helm === 'hat' || ARMORS[it.i].helm === 'hood' ? 'robe' : ARMORS[it.i].def >= 10 ? 'plate' : 'tunic', ARMORS[it.i].col || '#a08a7a') : it.t === 'm' ? iconOf(...MAT_ICON[it.i]) : it.t === 'j' ? iconOf(JEWELRY[it.i].ico || 'ring', JEWELRY[it.i].col) : iconOf('potion', '#ff4f6d');
 // canvas novo na tela, ampliado sem borrar
 function iconEl(src, size = 22) { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); c.className = 'ico'; c.style.width = c.style.height = size + 'px'; return c; }
 function setIcon(holder, key, src, size) { if (holder.dataset.ico === key) return; holder.dataset.ico = key; holder.replaceChildren(iconEl(src, size)); }

@@ -299,3 +299,4 @@ html.deitado [data-mode=aventura] #toast{top:8px;left:auto;right:8px;transform:n
 html.deitado [data-mode=aventura] #missao:not([hidden])~#toast{top:52px}
 
 #ask{position:fixed;left:50%;top:38%;transform:translateX(-50%);z-index:5;text-align:center;max-width:calc(100% - 26px);width:280px;padding:10px}#ask p{margin:0 0 8px}#ask button{margin:0 6px;padding:8px 14px}#ask[hidden]{display:none}
+button.slot.legend{border-color:#ffd23f;box-shadow:inset 0 0 0 2px #ffd23f}
