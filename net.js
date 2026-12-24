@@ -1,0 +1,98 @@
+// Multiplayer: o anfitrião roda o mundo; o amigo envia intenções e recebe o que muda.
+// Usa a sala do artefato (window.claude.use('room')). Anfitrião fala por eventos, convidado por presença.
+const net = { room: null, code: '', host: false, guest: false, state: '', ready: false, me: null };
+const TOPIC = 'mundo', LIM = 3300;
+let roomApi; const roomReady = () => roomApi || (roomApi = Promise.resolve(window.claude && window.claude.use ? window.claude.use('room') : null).catch(() => null));
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 4096) s += String.fromCharCode(...u8.subarray(i, i + 4096)); return btoa(s); };
+const un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const gz = async t => new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+const ungz = async u => new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+const timeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms, null))]);
+
+async function openRoom(code, host, opts) {
+  leaveRoom(); const api = await timeout(roomReady(), 15000); if (!api) throw Error('sem-sala');
+  let room; try { room = api.join ? await api.join('mundo-' + code) : api; } catch { room = api; }
+  Object.assign(net, { room, code, host, guest: !host, ready: false, opts, off: [], sent: new Map(), godPeer: '', seq: 0, seqOut: 0, hostPeer: '', p: null, me: null, out: [], parts: {}, shadow: null, t: 0, since: performance.now(), heard: performance.now(), queue: [] });
+  const dead = e => netLost(e && e.code);
+  if (host) net.off.push(room.onPeers(c => hostPeers(c.peers), dead)); else { net.off.push(room.on(TOPIC, m => hear(m), dead)); pushInput(true); }
+  net.timer = setInterval(host ? hostPump : guestPump, 100); return room;
+}
+function leaveRoom() { if (!net.room) return; clearInterval(net.timer); net.off.forEach(f => f()); if (net.guest) net.room.presence({ g: null }).catch(() => {}); if (net.room.leave) net.room.leave().catch(() => {}); for (const p of [...PL.values()]) if (p.peer) dropPlayer(p.id); Object.assign(net, { room: null, host: false, guest: false, ready: false, me: null, code: '' }); }
+
+// ---- anfitrião ----
+function send(o) { net.queue.push(o); }
+async function sendBig(k, obj, to) { const d = b64(await gz(JSON.stringify(obj))), n = Math.ceil(d.length / LIM), id = ++net.seq; for (let i = 0; i < n; i++) send({ k, id, i, n, to, d: d.slice(i * LIM, (i + 1) * LIM) }); }
+function hostPeers(peers) {
+  const seen = new Set();
+  for (const q of peers) {
+    const g = q.presence && q.presence.g; if (q.sameTab || !g || typeof g !== 'object') continue; const id = 'p' + q.peer; seen.add(id);
+    if (g.god) { // um único Deus por sala
+      if (net.godPeer && net.godPeer !== q.peer || mode === 'deus') { send({ k: 'X', to: q.peer, why: 'deus' }); continue; }
+      if (net.godPeer !== q.peer) { net.godPeer = q.peer; net.godSeq = 0; say('Um jogador assume o papel de Deus', '#ffe98a'); }
+      net.godView = [Number(g.cx) || 0, Number(g.cy) || 0]; net.godSel = Number(g.s) || 0;
+      for (const e of Array.isArray(g.q) ? g.q.slice(-8) : []) if (Array.isArray(e) && e[0] > net.godSeq) { net.godSeq = e[0]; godCast(String(e[1]), Number(e[2]), Number(e[3])); }
+      if (g.need && !(net.godSnap > performance.now() - 6000)) { net.godSnap = performance.now(); snapshot(q.peer); }
+      continue;
+    }
+    let p = PL.get(id); if (!p) { if (PL.size >= 4) { send({ k: 'X', to: q.peer, why: 'cheia' }); continue; } p = addPlayer(id, g.nm, [0, 1, 2, 3].includes(g.r) ? g.r : 0, q.peer, 'heroi', String(g.cl), String(g.sp)); say(`${p.name} entra no mundo como ${RACES[p.race].sg.toLowerCase()}`, RACES[p.race].col); p.seqIn = 0; }
+    const num = v => Math.max(-1, Math.min(1, Number(v) || 0)); p.x = num(g.x); p.y = num(g.y); p.hold = g.h ? 1 : 0; p.sel = Number(g.s) || 0;
+    for (const e of Array.isArray(g.q) ? g.q.slice(-8) : []) if (Array.isArray(e) && e[0] > p.seqIn) { p.seqIn = e[0]; if (p.q.length < 8) p.q.push([String(e[1]), Number(e[2]) | 0]); }
+    if (g.need && !(p.snapAt > performance.now() - 6000)) { p.snapAt = performance.now(); snapshot(q.peer); }
+  }
+  if (net.godPeer && !peers.some(q => q.peer === net.godPeer && q.presence && q.presence.g)) net.godPeer = '';
+  for (const p of [...PL.values()]) if (p.peer && !seen.has(p.id)) { say(`${p.name} saiu do mundo`, '#c9bfd6'); dropPlayer(p.id); }
+}
+const sig = i => ter[i] | obj[i] << 4 | (obj[i] === OB.ORE ? od[i] & 3 : obj[i] === OB.FARM ? od[i] / 67 | 0 : obj[i] === OB.BUSH ? +!!od[i] : obj[i] < OB.FARM ? od[i] % 3 : obj[i] >= OB.WALL ? 0 : od[i] & 31) << 9 | (fire[i] ? 1 : 0) << 14;
+function snapshot(to) { net.shadow = net.shadow || new Uint32Array(N); for (let i = 0; i < N; i++) net.shadow[i] = sig(i) | own[i] << 15; sendBig('S', { ter: pack(ter), obj: pack(obj), od: pack(od), own: pack(own), name: G.name, soc: social() }, to); }
+const VK = ['id', 'r', 'n', 'x', 'y', 'pop', 'food', 'wood', 'stone', 'gold', 'houses', 'arms', 'born'];
+const social = () => ({ v: [...vils.values()].map(v => VK.map(k => typeof v[k] === 'number' ? Math.floor(v[k]) : v[k])), g: { t: G.t, rel: G.rel, ally: G.ally, war: G.war, realms: G.realms, trades: G.trades, mixed: G.mixed, ev: G.ev, dens: G.dens, lairs: G.lairs, cool: G.cool, hot: G.hot, log: G.log.slice(0, 6) } });
+function detail(u) { const v = vils.get(u.v); return { id: u.id, k: u.k, n: u.n, age: u.age, st: u.st, trait: u.trait, lvl: u.lvl, xp: u.xp, pts: u.pts, hp: u.hp, hun: u.hun, v: u.v, mix: u.mix, job: u.job, story: u.story, like: u.like, anger: u.anger, act: u.act, foe: u.foe ? 1 : 0, kills: u.kills, mate: u.mate, sick: u.sick, mp: u.mp, ar: u.ar, cls: u.cls, main: u.main, rank: u.rank, cp: u.cp, ccd: u.ccd, party: u.party, hero: u.hero, skills: u.skills, cds: u.cds, sk: u.sk, wp: u.wp, carry: u.carry, cn: u.cn, x: u.x, y: u.y }; }
+function packUnits(list) { const b = new Uint8Array(list.length * 15); list.forEach((u, n) => { const o = n * 15, x = u.x * 256 | 0, y = u.y * 256 | 0; b.set([u.id & 255, u.id >> 8 & 255, u.id >> 16 & 255, u.k, x & 255, x >> 8, y & 255, y >> 8, u.dir | (u.moving ? 1 : 0) | (u.carry || 0) << 2 | (u.raid ? 16 : 0) | (u.age < (u.k < 4 ? 9 : 1.5) ? 64 : 0) | (u.hit && G.t - u.hit < 5 ? 128 : 0), Math.max(0, Math.min(255, u.hp / maxHp(u) * 255)), u.pl ? 1 : 0, u.mix >= 0 ? u.mix + 1 : 0, (u.sick ? 1 : 0) | (u.frozen > G.t ? 2 : 0) | (u.swim ? 4 : 0) | (u.hidden > G.t ? 8 : 0) | Math.max(0, JOBS.indexOf(u.job || '')) << 4, u.ar || 0, u.wp || 0], o); }); return b64(b); }
+const team = p => !p.party ? [] : members(p.party).filter(w => w.id !== p.uid).slice(0, 5).map(w => [w.n, w.cls || '', Math.round(w.hp / maxHp(w) * 100)]);
+const spare = () => 3 - Math.min(3, net.queue.length / 4 | 0);
+function hostPump() {
+  net.t++; const guests = [...PL.values()].filter(p => p.peer); if (!guests.length && !net.godPeer) { for (let n = 0; n < 3 && net.queue.length; n++) net.room.emit(TOPIC, net.queue.shift()).catch(() => {}); return; }
+  if (net.t % 2 === 0 && spare()) {
+    const shown = new Set(); for (const p of guests) { const u = byId.get(p.uid); if (u) for (const w of units) if (Math.abs(w.x - u.x) < 26 && Math.abs(w.y - u.y) < 19) shown.add(w); }
+    if (net.godPeer && net.godView) for (const w of units) if (Math.abs(w.x - net.godView[0]) < 30 && Math.abs(w.y - net.godView[1]) < 20) shown.add(w);
+    const l = [...shown].slice(0, 160), rest = units.filter(u => !shown.has(u)), n = Math.max(0, 170 - l.length); net.roll = (net.roll || 0) % Math.max(1, rest.length); l.push(...rest.slice(net.roll, net.roll + n)); net.roll += n; send({ k: 'U', t: G.t, d: packUnits(l) });
+    const f = bigFx.splice(0).slice(0, 16).map(f => ({ ...f, x: +f.x.toFixed(2), y: +f.y.toFixed(2) })); if (f.length || haz.length || net.hz) send({ k: 'F', f, h: haz.slice(0, 8).map(h => ({ k: h.k, x: +h.x.toFixed(2), y: +h.y.toFixed(2), t: h.t })) }); net.hz = haz.length;
+    if (net.t % 4 === 0) for (const p of guests) { const u = byId.get(p.uid), s = p.sel && byId.get(p.sel); send({ k: 'P', to: p.peer, u: u ? detail(u) : null, s: s ? detail(s) : null, p: { bag: p.uid ? bagOf(p) : p.bag, target: p.target | 0, blood: p.blood, team: team(p), gold: p.gold, cd2: p.cd2, style: p.style, race: p.race, score: p.score | 0, lives: p.lives, quest: p.quest, done: p.done || 0, n: p.n, msg: p.msg, cd: p.cd, wait: p.wait } }); }
+    if (net.godPeer && net.t % 4 === 0) { const s = net.godSel && byId.get(net.godSel); send({ k: 'P', to: net.godPeer, u: null, s: s ? detail(s) : null, p: null }); }
+  }
+  if (net.shadow && net.t % 4 === 1 && spare()) { // só os tiles que mudaram, mais uma varredura lenta para corrigir perdas
+    const out = [], add = i => { const s = sig(i) | own[i] << 15; net.shadow[i] = s; out.push(i & 255, i >> 8, s & 255, s >> 8 & 255, s >> 16 & 255, s >>> 24); };
+    for (let i = 0; i < N && out.length < 1980; i++) if (net.shadow[i] !== (sig(i) | own[i] << 15) >>> 0) add(i); for (let n = 0; out.length < 2280; n++) { net.sweep = ((net.sweep || 0) + 1) % N; add(net.sweep); } send({ k: 'T', d: b64(Uint8Array.from(out)) });
+  }
+  if (net.t % 20 === 3 && spare()) sendBig('V', social());
+  for (let n = 0; n < 3 && net.queue.length; n++) net.room.emit(TOPIC, net.queue.shift()).catch(e => { if (e && e.code === 'not_permitted') netLost('not_permitted'); });
+}
+// ---- convidado ----
+// enquanto espera o mundo, 'need' muda a cada 7 s: o anfitrião só relê a presença quando ela muda, e um pedaço pode se perder
+function pushInput(force) { if (!net.guest || !net.room) return; const g = { nm: net.opts.name, r: net.opts.race, st: net.opts.style, cl: net.opts.cls, sp: net.opts.special, god: net.opts.god ? 1 : 0, cx: net.opts.god ? Math.round(cam.x / T) : 0, cy: net.opts.god ? Math.round(cam.y / T) : 0, x: +input.x.toFixed(2), y: +input.y.toFixed(2), h: input.hold ? 1 : 0, q: net.out.slice(-8), s: sel && sel.u ? sel.u.id : 0, need: net.ready ? 0 : 1 + ((performance.now() - net.since) / 7000 | 0) }, j = JSON.stringify(g); if (force || j !== net.lastG) { net.lastG = j; net.room.presence({ g }).catch(() => {}); } }
+function guestPump() { pushInput(); if (net.ready && performance.now() - net.heard > 9000) netLost('silencio'); else if (!net.ready && performance.now() - net.heard > 25000) netLost('vazia'); }
+async function hear(m) {
+  const d = m.data; if (!d || !net.guest || net.hostPeer && m.peer !== net.hostPeer) return; const mine = !d.to || d.to === myPeer(); if (!mine) return;
+  try {
+    if (d.k === 'S' || d.k === 'V') { const q = net.parts[d.k + d.id] = net.parts[d.k + d.id] || []; q[d.i] = d.d; if (q.filter(x => x !== undefined).length < d.n) return; delete net.parts[d.k + d.id]; for (const k in net.parts) if (+k.slice(1) < d.id - 6) delete net.parts[k]; const o = JSON.parse(await ungz(un64(q.join('')))); net.heard = performance.now(); if (d.k === 'S') { net.hostPeer = m.peer; guestWorld(o); } else if (net.ready) applySocial(o); return; }
+    if (d.k === 'X') return netLost(d.why); if (d.k === 'U') net.heard = performance.now(); if (!net.ready) { net.heard = performance.now(); return; }
+    if (d.k === 'U') applyUnits(d); else if (d.k === 'T') applyTiles(un64(d.d)); else if (d.k === 'F') { for (const f of d.f) fx.push({ ...f }); haz = d.h; } else if (d.k === 'P') applyMe(d);
+  } catch (e) { console.warn('rede', e); }
+}
+const myPeer = () => { const a = net.room.peers().find(p => p.sameTab); return a ? a.peer : ''; };
+function guestWorld(o) { unpack(o.ter, ter); unpack(o.obj, obj); unpack(o.od, od); unpack(o.own, own); fire.fill(0); Object.assign(G, society(), { name: o.name }); units = []; vils = new Map(); fx = []; haz = []; PL.clear(); index(); applySocial(o.soc); net.ready = true; pushInput(true); guestReady(); }
+function applySocial(o) { vils = new Map(o.v.map(a => { const v = Object.fromEntries(VK.map((k, i) => [k, a[i]])); return [v.id, v]; })); const t = G.t; Object.assign(G, o.g); if (Math.abs(t - G.t) < 40) G.t = t; terrDirty = true; }
+function applyUnits(m) {
+  const b = un64(m.d), now = performance.now(); if (Math.abs(G.t - m.t) > 12) G.t = m.t;
+  for (let o = 0; o + 15 <= b.length; o += 15) {
+    const id = b[o] | b[o + 1] << 8 | b[o + 2] << 16, x = (b[o + 4] | b[o + 5] << 8) / 256, y = (b[o + 6] | b[o + 7] << 8) / 256, f = b[o + 8]; if (b[o + 3] > 23 || !inside(x, y)) continue; let u = byId.get(id);
+    if (!u) { u = { id, x, y, st: [10, 10, 5, 5, 5, 5], n: '', lvl: 1, xp: 0 }; byId.set(id, u); units.push(u); } if (Math.abs(u.x - x) + Math.abs(u.y - y) > 5) { u.x = x; u.y = y; }
+    Object.assign(u, { k: b[o + 3], tx: x, ty: y, dir: f & 2, moving: !!(f & 1), carry: f >> 2 & 3, raid: f & 16, job: JOBS[b[o + 12] >> 4 & 7] || '', age: f & 64 ? 1 : Math.max(u.age || 0, 20), pl: b[o + 10] ? (net.me && net.me.id === id ? 'eu' : 'amigo') : 0, mix: b[o + 11] - 1, sick: b[o + 12] & 1, frozen: b[o + 12] & 2 ? G.t + 8 : 0, swim: b[o + 12] & 4, hidden: b[o + 12] & 8 ? G.t + 8 : 0, ar: b[o + 13] < ARMORS.length ? b[o + 13] : 0, wp: b[o + 14] < WEAPONS.length ? b[o + 14] : 0, seen: now }); if (f & 128) u.hit = G.t; u.hp = Math.max(.01, b[o + 9] / 255 * maxHp(u));
+  }
+}
+function applyTiles(b) {
+  let r = null; for (let o = 0; o + 6 <= b.length; o += 6) { const i = b[o] | b[o + 1] << 8, s = (b[o + 2] | b[o + 3] << 8 | b[o + 4] << 16 | b[o + 5] << 24) >>> 0; if (i >= N) continue; const t = s & 15, q = s >> 4 & 31, e = s >> 9 & 31, w = s >>> 15; if (t > 14 || q > 29) continue; if (ter[i] !== t) { ter[i] = t; const x = X(i), y = Y(i); r = r ? [Math.min(r[0], x), Math.min(r[1], y), Math.max(r[2], x), Math.max(r[3], y)] : [x, y, x, y]; } if (own[i] !== w) { own[i] = w; terrDirty = true; } obj[i] = q; od[i] = q === OB.FARM ? e * 67 : e; fire[i] = s >> 14 & 1 ? 40 : 0; }
+  if (r) redraw(r[0], r[1], 4), redraw(r[2], r[3], 4);
+}
+function applyMe(d) { for (const e of [d.u, d.s]) if (e) { const u = byId.get(e.id); if (u) { const { x, y, ...rest } = e; Object.assign(u, rest); } } if (d.u) { net.me = d.u; const u = byId.get(d.u.id); if (u) u.pl = 'eu'; } else net.me = null; net.p = d.p; }
+function guestTick() { G.t++; const now = performance.now(); let gone = false; for (const u of units) { if (u.tx !== undefined) { u.x += (u.tx - u.x) * .32; u.y += (u.ty - u.y) * .32; } if (now - u.seen > 5000) { u.hp = 0; gone = true; } } if (gone) { units = units.filter(u => u.hp > 0); index(); } }

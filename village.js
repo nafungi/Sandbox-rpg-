@@ -1,0 +1,54 @@
+// Vilas vivas: hospital, fazenda, ferraria, poço, gente no campo e estradas entre as vilas. Números aqui.
+const BUILDS = [ // objeto, moradores pedidos, nome
+  [OB.WELL, 1, 'um poço'], [OB.BARN, 6, 'uma fazenda'], [OB.SMITHY, 10, 'uma ferraria'], [OB.HOSPITAL, 9, 'um hospital']];
+const isBuilding = o => o >= OB.HOSPITAL && o <= OB.WELL;
+const ROAD_REACH = 70;
+const clearable = j => { const o = obj[j]; return ter[j] >= 3 && ter[j] <= 7 && !fire[j] && (!o || isTree(o) || o === OB.BUSH || o === OB.FLOWER || o === OB.ROCK || o === OB.RUIN); };
+const findAll = (v, o) => { for (let b = -9; b <= 9; b++) for (let a = -9; a <= 9; a++) if (inside(v.x + a, v.y + b)) { const j = at(v.x + a, v.y + b); if (obj[j] === o && own[j] === v.id) return j; } return -1; };
+function siteFor(v) {
+  for (let r = 2; r <= 8; r++) { const list = [];
+    for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (Math.max(Math.abs(a), Math.abs(b)) === r && inside(v.x + a, v.y + b)) { const j = at(v.x + a, v.y + b); if (clearable(j) && (own[j] === v.id || !own[j]) && roomy(j)) list.push(j); }
+    if (list.length) return pick(list); }
+  return -1;
+}
+function fields(v, i, n) {
+  for (let r = 1; r <= 3 && n > 0; r++) for (let b = -r; b <= r && n > 0; b++) for (let a = -r; a <= r && n > 0; a++) {
+    const x = X(i) + a, y = Y(i) + b; if (Math.max(Math.abs(a), Math.abs(b)) !== r || !inside(x, y)) continue; const j = at(x, y);
+    if (!clearable(j) || own[j] && own[j] !== v.id) continue; own[j] = v.id; obj[j] = OB.FARM; od[j] = 80 + rnd() * 170; n--; }
+}
+function build(v, o) {
+  const i = siteFor(v); if (i < 0) return false; obj[i] = o; od[i] = v.r % 4; claim(v, i, 3); own[i] = v.id;
+  if (o === OB.BARN) fields(v, i, 10); terrDirty = true; return true;
+}
+function road(a, b) {
+  const p = find(at(a.x, a.y), 0, j => dist(X(j), Y(j), b.x, b.y) <= 1, N); if (!p) return false;
+  for (const j of p) if (clearable(j)) { obj[j] = OB.ROAD; od[j] = 0; }
+  terrDirty = true; return true;
+}
+function roads(v) {
+  G.roads = G.roads || {};
+  const linked = w => G.roads[Math.min(v.id, w.id) + '-' + Math.max(v.id, w.id)];
+  const near_ = [...vils.values()].filter(w => w !== v && dist(v.x, v.y, w.x, w.y) < ROAD_REACH).sort((p, q) => dist(v.x, v.y, p.x, p.y) - dist(v.x, v.y, q.x, q.y)).slice(0, 2), w = near_.find(w => !linked(w));
+  if (w) { G.roads[Math.min(v.id, w.id) + '-' + Math.max(v.id, w.id)] = 1; road(v, w); }
+}
+// roda o tempo todo para cada vila
+function develop(v, now = false) {
+  if ((G.t + v.id * 7) % 40 === 0) {
+    const h = findAll(v, OB.HOSPITAL); if (h >= 0) for (const u of units) if (u.k < 4 && !u.raid && dist(u.x, u.y, X(h) + .5, Y(h) + .5) < 6 && !atWar(u.k, v.r) && (u.sick || u.hp < maxHp(u))) { u.sick = 0; u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .06); if (u.pl) puff(u.x, u.y - .6, '#8fe36a', 3, .8); }
+    const w = findAll(v, OB.WELL); if (w >= 0) for (let b = -5; b <= 5; b++) for (let a = -5; a <= 5; a++) { const x = X(w) + a, y = Y(w) + b; if (inside(x, y) && fire[at(x, y)] > 6) fire[at(x, y)] = 6; }
+  }
+  if (!now && G.t < (v.imp || 0)) return; v.imp = G.t + 250 + rnd() * 200;
+  const built = BUILDS.find(([o, pop]) => v.pop >= pop && findAll(v, o) < 0);
+  if (built && build(v, built[0]) && year() > 2 && built[0] !== OB.WELL) say(`${v.n} construiu ${built[2]}`, POVO(v.r).col);
+  if (findAll(v, OB.BARN) >= 0) v.food += 2;
+  if (findAll(v, OB.SMITHY) >= 0 && v.arms < 5 && rnd() < .2) v.arms++;
+  professions(v); roads(v);
+}
+function developAll() { census(); index(); for (const v of vils.values()) { v.pop = v.pop || units.filter(u => u.v === v.id).length; for (let n = 0; n < BUILDS.length; n++) develop(v, true); } }
+// o camponês vive em volta das lavouras
+function farm(u, v, i) {
+  const own_ = j => own[j] === v.id && !fire[j];
+  let p = find(i, u.k, j => obj[j] === OB.FARM && od[j] >= 200 && own_(j), 500); if (p) return go(u, p, 'colher', 14);
+  if (rnd() < .2) { const barn = findAll(v, OB.BARN), c = barn >= 0 ? barn : at(v.x, v.y); const q = find(c, u.k, j => own_(j) && clearable(j) && !obj[j] && dist(X(j), Y(j), X(c), Y(c)) <= 3, 120); if (q && findAll(v, OB.BARN) >= 0) { const t = q[q.length - 1]; if (go(u, find(i, u.k, j => j === t, 1500), 'plantar', 30)) return true; } }
+  p = find(i, u.k, j => obj[j] === OB.FARM && od[j] < 200 && own_(j) && rnd() < .15, 500); return p ? go(u, p, 'cultivar', 45) : false;
+}

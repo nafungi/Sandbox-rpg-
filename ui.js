@@ -1,0 +1,352 @@
+// Ferramentas, painéis, entrada e laço principal.
+const $ = i => document.getElementById(i), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, KEY = 'sandbox-mundo-1';
+buildSprites();
+let mode = 'criar', joy = null; const input = { x: 0, y: 0, hold: 0 }, meId = () => 'eu';
+const meInfo = () => net.guest ? net.p : PL.has('eu') ? { ...PL.get('eu'), team: team(PL.get('eu')) } : null, meUnit = () => net.guest ? net.me && byId.get(net.me.id) : PL.has('eu') ? byId.get(PL.get('eu').uid) : null;
+const U = k => S.unit[k][0], put = k => (x, y) => { if (units.length < 900 && walk(at(x, y), k)) { spawn(k, x, y); puff(x + .5, y + .5, '#fff5e4', 4); } };
+const pic1 = c => c;
+function mageIcon() { const c = document.createElement('canvas'), b = U(0); c.width = b.width; c.height = b.height + 4; const g = c.getContext('2d'); g.drawImage(b, 0, 4); g.drawImage(S.hat, 0, 0); return c; }
+const brushTer = t => (x, y) => { disc(x, y, brush - 1, i => { setTer(i, t); }); const r = brush + 3; paintLand(x - r, y - r, x + r, y + r); miniDirty = true; };
+const plant = (x, y) => { disc(x, y, brush - 1, i => { if (ter[i] < 4 || ter[i] > 7 || obj[i] >= OB.FARM) return; if (rnd() < .5) { obj[i] = ter[i] === 7 ? OB.PINE : rnd() < .85 ? OB.OAK : OB.BUSH; od[i] = obj[i] === OB.BUSH ? 3 : rnd() * 250; } }); miniDirty = true; };
+const TABS = {
+  povos: ['Povos', RACES.map((R, k) => ({ id: 'r' + k, n: R.n, i: U(k), f: put(k), one: 1, gap: 2, tip: R.trait + '. Toque na terra para soltar.' }))],
+  bichos: ['Bichos', [4, 5, 6, 7, 8, 9, 10, 21].map(k => ({ id: 'b' + k, n: kind(k).sg, i: U(k), f: put(k), one: 1, gap: 2, tip: kind(k).water ? 'Solte na água. Dá para pescar.' : isPred(k) ? 'Caça outros bichos. Com muita fome, caça gente.' : 'Vira comida para os povos e os predadores.' }))],
+  seres: ['Seres', [{ id: 'mago', n: 'Mago', i: mageIcon(), f: (x, y) => { if (walk(at(x, y), 0)) { const u = spawn(pick([0, 1, 1, 2, 3]), x, y, { job: 'mago' }); u.st[3] += 6; } }, one: 1, gap: 2, tip: 'Lança magia de longe e cura os feridos da vila.' }].concat([[11, 'Fracos sozinhos, perigosos em bando.'], [12, 'Lenta e resistente.'], [13, 'Poucos sobrevivem a um golpe dele.'], [14, 'Ataca vilas e espalha fogo.'], [15, 'Voa por cima de tudo e queima cidades.'], [16, 'Atravessa obstáculos e drena vida.'], [17, 'Prende as vítimas na teia.'], [18, 'Rápido e feroz.'], [19, 'Solte na água. Ataca quem chega perto.'], [20, 'Solte na água. Cospe gelo até a praia.'], [22, 'Voa em bando nas cavernas.'], [23, 'Lento, quase impossível de derrubar.']].map(([k, tip]) => ({ id: 'b' + k, n: kind(k).sg, i: U(k), f: put(k), one: 1, gap: 3, tip })))],
+  terra: ['Terra', [['sea', 'Água', 1], ['sand', 'Areia', 3], ['grass', 'Campo', 5], ['snow', 'Neve', 7], ['hill', 'Montanha', 8]].map(([id, n, t]) => ({ id, n, i: S.icon[id], f: brushTer(t), gap: 1, tip: 'Arraste para pintar o terreno.' })).concat({ id: 'wood', n: 'Plantar', i: S.icon.wood, f: plant, gap: 1, tip: 'Semeia árvores e arbustos.' })],
+  poderes: ['Poderes', [
+    { id: 'rain', n: 'Chuva', i: S.icon.rain, hold: 1, tip: 'Apaga o fogo e faz a lavoura crescer. Segure.' }, { id: 'bless', n: 'Bênção', i: S.icon.bless, gap: 2, tip: 'Cura, alimenta e enche o celeiro da vila.' },
+    { id: 'evolve', n: 'Evoluir', i: S.icon.evolve, gap: 3, tip: 'Melhora casas e dá um nível a quem estiver ali.' }, { id: 'peace', n: 'Paz', i: S.icon.peace, one: 1, gap: 4, tip: 'Encerra as guerras do povo daquela vila.' },
+    { id: 'bolt', n: 'Raio', i: S.icon.bolt, one: 1, gap: 3, tip: 'Acerta um ponto e pode iniciar um incêndio.' }, { id: 'burn', n: 'Fogo', i: S.icon.burn, gap: 1, tip: 'Queima mata, lavoura e casas.' },
+    { id: 'meteor', n: 'Meteoro', i: S.icon.meteor, one: 1, gap: 6, tip: 'Abre uma cratera. Ninguém por perto sobrevive.' },
+    { id: 'tornado', n: 'Tornado', i: S.icon.tornado, one: 1, gap: 8, tip: 'Anda sem rumo e arranca o que encontra.' }, { id: 'quake', n: 'Terremoto', i: S.icon.quake, gap: 6, tip: 'Derruba casas e racha o chão.' }, { id: 'volcano', n: 'Vulcão', i: S.icon.volcano, one: 1, gap: 8, tip: 'Ergue uma montanha que cospe fogo.' },
+    { id: 'plague', n: 'Praga', i: S.icon.plague, gap: 4, tip: 'Doença que passa de pessoa para pessoa. Magos curam.' }, { id: 'portal', n: 'Portal', i: pic1(S.portal[0]), one: 1, gap: 8, tip: 'Traz demônios por alguns anos.' }, { id: 'erase', n: 'Apagar', i: S.icon.erase, gap: 1, tip: 'Remove tudo o que estiver sobre o chão.' }
+  ].map(t => ({ ...t, gap: t.gap || 1, f: (x, y) => { POWERS[t.id](x, y, brush); if (t.id === 'erase') miniDirty = true; } }))]
+};
+const LOOK = { id: 'look', n: 'Observar', i: S.icon.look, tip: 'Arraste para mover o mapa. Toque em alguém para conhecer.' };
+for (const k in TABS) TABS[k][1].forEach(t => t.r = 1);
+const TOOL_NAMES = Object.fromEntries(Object.values(TABS).flatMap(t => t[1].map(t => [t.id, t.n])));
+let tool = LOOK, brush = 2, tab = 'povos', speed = 1;
+const pic = c => { const e = document.createElement('canvas'); e.width = c.width; e.height = c.height; e.getContext('2d').drawImage(c, 0, 0); const z = Math.max(1, Math.floor(32 / Math.max(c.width, c.height))); e.style.width = c.width * z + 'px'; e.style.height = c.height * z + 'px'; return e; };
+function toolBtn(t) { const b = document.createElement('button'); b.className = 'tool'; b.id = 'tool-' + t.id; b.setAttribute('aria-pressed', t === tool); b.append(pic(t.i), Object.assign(document.createElement('span'), { textContent: t.n })); b.onclick = () => setTool(t); return b; }
+function setTool(t) { tool = t; document.querySelectorAll('.tool').forEach(b => b.setAttribute('aria-pressed', b.id === 'tool-' + t.id)); $('tip').textContent = t.tip; $('brush').hidden = !t.r || !!t.one; cv.style.cursor = t === LOOK ? 'grab' : 'crosshair'; }
+function setTab(k) { tab = k; const keys = mode === 'deus' ? ['poderes', 'seres'] : Object.keys(TABS), list = TABS[k][1].filter(t => mode !== 'deus' || t.id in COOL); $('tabs').replaceChildren(...keys.map(j => { const b = document.createElement('button'); b.id = 'tab-' + j; b.textContent = TABS[j][0]; b.setAttribute('aria-pressed', j === k); b.onclick = () => { setTab(j); setTool(mode === 'deus' ? LOOK : TABS[j][1][0]); }; return b; })); $('tools').replaceChildren(toolBtn(LOOK), ...list.map(toolBtn)); cooldowns(); }
+document.querySelectorAll('#brush button').forEach(b => b.onclick = () => { brush = +b.dataset.b; document.querySelectorAll('#brush button').forEach(c => c.setAttribute('aria-pressed', c === b)); });
+function setSpeed(n) { if (document.body.dataset.mode === 'aventura') n = Math.min(n, 1); // dentro do corpo não dá para avançar o tempo
+  if (net.room) n = 1; // no RPG com sala o tempo corre em 1×, sem pausa nem aceleração, nem para o Deus
+  speed = n; document.querySelectorAll('#speed button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s === n)); }
+document.querySelectorAll('#speed button').forEach(b => b.onclick = () => setSpeed(+b.dataset.s));
+
+// ---- painéis ----
+$('races').innerHTML = RACES.map((R, k) => `<li><i id="rp${k}"></i><b id="rn${k}"></b><span id="rc${k}"></span><div class="bar"><div id="rb${k}" style="background:${R.col}"></div></div></li>`).join('');
+RACES.forEach((_, k) => $('rp' + k).append(pic(U(k))));
+const pairs = o => Object.keys(o).map(k => k.split('-').map(r => RACES[r] ? RACES[r].n : '').join(' e ')).join('; ');
+let lastLog = '', evN = null, msgN = null;
+function toast(text, hot) { const d = document.createElement('div'); d.textContent = text; if (hot) d.className = 'hot'; $('toast').prepend(d); while ($('toast').children.length > 3) $('toast').lastChild.remove(); setTimeout(() => d.remove(), 5200); }
+function panels() {
+  $('wname').textContent = G.name; $('year').textContent = anoTxt();
+  const c = Array(16).fill(0), vc = [0, 0, 0, 0]; for (const u of units) c[u.k]++; for (const v of vils.values()) if (v.r < 4) vc[v.r]++; const m = Math.max(1, ...c.slice(0, 4));
+  for (let k = 0; k < 4; k++) { $('rn' + k).textContent = RACES[k].n + (G.realms[k].lvl ? ', ' + REALM[G.realms[k].lvl] : ''); $('rc' + k).textContent = c[k] ? `${c[k]} em ${vc[k]}` : 'extintos'; $('rb' + k).style.width = c[k] / m * 100 + '%'; }
+  const mon = units.filter(u => isMon(u.k) && !u.den).length; $('wild').textContent = `${c.slice(4, 11).reduce((a, b) => a + b, 0)} bichos, ${mon} ${mon === 1 ? 'monstro' : 'monstros'}. ${G.trades} trocas, ${G.mixed} casamentos entre povos`;
+  const w = pairs(G.war), al = pairs(G.ally); $('wars').textContent = w ? 'Guerra: ' + w : 'Nenhuma guerra'; $('allies').textContent = al ? 'Aliança: ' + al : 'Nenhuma aliança';
+  const kk = G.log.slice(0, 6).map(l => l.y + l.text).join(); if (kk !== lastLog) { lastLog = kk; $('log').replaceChildren(...G.log.slice(0, 6).map(l => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = l.y; b.style.color = /^#[0-9a-f]{6}$/i.test(l.col) ? l.col : ''; li.append(b, l.text); return li; })); }
+  if (G.ev && G.ev.n !== evN) { if (evN !== null) toast(G.ev.text, true); evN = G.ev.n; } else if (!G.ev) evN = 0;
+  card(); hud(); cooldowns();
+}
+const DO = { cortar: 'cortando lenha', colher: 'colhendo comida', plantar: 'abrindo uma lavoura', construir: 'construindo uma casa', melhorar: 'melhorando uma casa', minerar: 'tirando pedra', cultivar: 'cuidando da lavoura', dormir: 'dormindo', brincar: 'brincando', comer: 'almoçando', conversar: 'conversando', vigiar: 'de vigia', entregar: 'levando carga para a vila', passear: 'passeando', descansar: 'descansando', marchar: 'marchando para a guerra', incendiar: 'atacando casas', voltar: 'voltando para casa', 'procurar terra': 'procurando onde viver', nadar: 'tentando sair daqui', 'caçar': 'caçando', pastar: 'pastando', comerciar: 'viajando para trocar', negociar: 'negociando', fugir: 'fugindo', seguir: 'seguindo seu líder', curar: 'curando alguém', rondar: 'rondando uma vila', voar: 'voando' };
+function rowsOf(o) { return Object.entries(o).map(([a, b]) => { const d = document.createElement('div'), s = document.createElement('span'), e = document.createElement('b'); s.textContent = a; e.textContent = b; d.append(s, e); return d; }); }
+const raceName = u => u.k > 3 ? kind(u.k).sg : (u.mix >= 0 && RACES[u.mix] ? `${RACES[u.k].sg} e ${RACES[u.mix].meio.toLowerCase()}` : RACES[u.k].sg);
+const roleOf = u => u.k > 3 ? '' : (G.realms[u.k].king === u.id ? 'Líder, ' : '') + (JOB_NAME[u.job] || RANK(u.lvl));
+let cardKey = null;
+function card() {
+  if (mode === 'aventura' && !$('shop').hidden) { sel = null; }
+  const box = $('card'); if (sel && sel.v) sel.v = vils.get(sel.v.id); if (sel && sel.u) sel.u = byId.get(sel.u.id); if (sel && (!sel.u || sel.u.hp <= 0) && !sel.v) sel = null;
+  if (mode === 'aventura' && sel && sel.u && sel.u.pl === 'eu') { sel = null; openPane('bag'); return; }
+  box.hidden = !sel; if (!sel) { cardKey = null; return; }
+  const u = sel.u, v = sel.v || vils.get(u.v), me = u && u.pl === 'eu', god = mode === 'criar', kk = (u ? 'u' + u.id : 'v' + v.id) + mode + me;
+  if (kk !== cardKey) { // os botões só são criados ao trocar de alvo, para não sumirem no meio de um clique
+    cardKey = kk; $('cpic').replaceChildren(pic(u ? (u.job === 'mago' ? mageIcon() : u.mix >= 0 && S.mix[u.k][u.mix] ? S.mix[u.k][u.mix][0] : U(u.k)) : v.r === FREE ? S.square : S.build[v.r][G.realms[v.r].lvl])); const st = u && u.k < 4; $('cstats').hidden = !st; { const me_ = mode === 'aventura' && meUnit(); $('cattack').hidden = !(st && me_ && !me && !(me_.party && u.party === me_.party)); $('ctalk').hidden = !(st && me_ && !me && !u.pl); $('cattack').textContent = st && me_ && u.k !== me_.k && !atWar(me_.k, u.k) ? `Atacar (${KILL_WAR} mortes geram guerra)` : 'Atacar'; } $('ctrait').hidden = !(st && god); $('cbody').hidden = $('cpower').hidden = !(st && god);
+    if (st) $('cstats').replaceChildren(...STATS.map(([, n], i) => { const d = document.createElement('div'); d.innerHTML = `<span>${n}</span><div class="bar"><div id="sb${i}"></div></div><b id="sv${i}"></b>`; for (const q of god ? [-1, 1] : me ? [1] : []) { const b = document.createElement('button'); b.textContent = q < 0 ? '−' : '+'; b.id = `st${i}${q < 0 ? 'm' : 'p'}`; b.setAttribute('aria-label', (q < 0 ? 'Diminuir ' : 'Aumentar ') + n); b.onclick = () => { if (god) { const w = sel.u; w.st[i] = Math.max(1, Math.min(40, w.st[i] + q)); w.hp = Math.min(maxHp(w), w.hp + (i ? 0 : 1.6)); } else cmd('ponto', i); card(); }; d.append(b); } return d; }));
+  }
+  if (u) {
+    $('cname').textContent = u.n || raceName(u); $('csub').textContent = u.k < 4 ? `${raceName(u)}, ${Math.floor(u.age)} anos` : `${kind(u.k).sg}, ${Math.floor(u.age)} anos`; const mate = u.mate && byId.get(u.mate);
+    $('crow').replaceChildren(...rowsOf({ ...(u.k < 4 ? { 'Posto': `${roleOf(u)}, nível ${u.lvl}`, ...(u.cls ? { 'Classe': CLASSES[u.cls].n } : {}), ...(u.wp ? { 'Arma': WEAPONS[u.wp].n } : {}), ...(u.ar ? { 'Armadura': ARMORS[u.ar].n } : {}), ...(TOOL_OF[u.job] ? { 'Ferramenta': TOOL_NAME[u.job] } : {}), ...(u.buff ? { [u.buff.good ? 'Bênção' : 'Maldição']: `${u.buff.n} (${Math.max(0, Math.ceil((u.buff.t - G.t) / YEAR))} anos)` } : {}), ...(!u.wp && !TOOL_OF[u.job] && !u.ar ? { 'Segurando': 'nada' } : {}), 'Personalidade': (TRAITS[u.trait] || ['...'])[0] } : {}), ...(me && meInfo() ? sheet(meInfo(), u) : {}), ...(u.k < 4 ? { 'Humor': mood(u, mode === 'aventura' && !me ? meUnit() : null).join(' ') } : {}), 'Agora': u.sick ? 'doente' : u.foe && u.act !== 'caçar' ? 'lutando' : DO[u.act] || (me ? 'sob seu comando' : 'pensando'), 'Saúde': `${Math.max(1, Math.round(u.hp))} de ${Math.round(maxHp(u))}`, ...((u.skills && u.skills.length) || u.sk || (u.k > 3 && kind(u.k).sk) ? { 'Poderes': (u.skills || [u.sk || kind(u.k).sk]).filter(Boolean).map(s => SKILLS[s][0]).join(', ') } : {}), ...(u.k < 4 ? { 'Vila': v ? v.n : 'nenhuma', 'Casamento': mate ? `${mate.n || 'sim'} (${RACES[mate.k].sg})` : 'solteiro' } : {}), ...(u.kills ? { 'Vitórias': u.kills } : {}), ...Object.fromEntries((u.story || []).slice(-4).map(([y, t]) => [`Ano ${y + ORIGEM} d.C.`, t])) }));
+    if (u.k < 4) { STATS.forEach((_, i) => { $('sb' + i).style.width = Math.min(100, u.st[i] * 4) + '%'; $('sv' + i).textContent = stat(u, i); if (me && !god) $('st' + i + 'p').hidden = !u.pts; }); $('cpts').textContent = me && u.pts ? `${u.pts} pontos para gastar` : god ? 'Ajuste os atributos como quiser' : (TRAITS[u.trait] || ['', ''])[1]; if (document.activeElement !== $('trait')) $('trait').value = u.trait; } else $('cpts').textContent = '';
+  } else { const q = v.r < 4 && G.realms[v.r]; $('cname').textContent = v.n; $('csub').textContent = v.r === FREE ? `Cidade livre, desde o ano ${v.born}` : `${q.cap === v.id && q.lvl ? 'Capital' : 'Vila'} de ${RACES[v.r].n}, desde o ano ${v.born}`; $('cpts').textContent = v.r === FREE ? 'Aqui todos os povos vivem em paz' : ''; const k = q && byId.get(q.king); $('crow').replaceChildren(...rowsOf({ ...(q ? { 'Governo': REALM[q.lvl] } : {}), ...(k && k.n ? { 'Líder': k.n } : {}), 'Moradores': v.pop, 'Casas': v.houses, 'Comida': Math.floor(v.food), 'Madeira': Math.floor(v.wood), 'Pedra': Math.floor(v.stone), 'Ouro': Math.floor(v.gold), 'Armas': 'nível ' + v.arms })); }
+}
+$('trait').innerHTML = Object.entries(TRAITS).map(([k, t]) => `<option value="${k}">${t[0]}</option>`).join(''); $('trait').onchange = e => { if (sel && sel.u) sel.u.trait = e.target.value; e.target.blur(); };
+$('cpower').onclick = () => { const u = sel && sel.u; if (!u || u.k > 3) return; const id = rollSkill(1, 4, u.skills); if (u.pl) learn(u, id); else { u.sk = id; u.skills = null; } card(); };
+$('cbody').onclick = () => { if (!sel || !sel.u) return; const u = sel.u; enter({ race: u.k, unit: u }); };
+$('ctalk').onclick = () => { if (!sel || !sel.u) return; cmd('falar', sel.u.id); sel = null; card(); };
+$('cattack').onclick = () => { if (!sel || !sel.u) return; cmd('alvo', sel.u.id); sel = null; card(); };
+$('cclose').onclick = () => { sel = null; card(); };
+$('ptoggle').onclick = () => { const o = document.body.classList.toggle('open'); $('ptoggle').setAttribute('aria-expanded', o); };
+
+// ---- aventura ----
+const ACTS = [['agir', 'Agir', 'act', 'Espaço'], ['especial', 'Especial', 'power', 'Q'], ['heroica', 'Heroica', 'bless', 'R'], ['loja', 'Inventário', 'bag', 'L'], ['construir', 'Construir', 'build', 'C'], ['social', 'Social', 'recruit', 'G']];
+const SOCIAL = [['grupo', 'Grupo', 'ally', '8'], ['presentear', 'Presentear', 'gift', '4'], ['recrutar', 'Recrutar', 'recruit', '5'], ['casar', 'Casar', 'heart', '6'], ['aliar', 'Alianças', 'ally', '7']];
+$('skills').replaceChildren(...[0, 1, 2, 3].map(n => { const b = document.createElement('button'); b.id = 'sk' + n; b.append(document.createElement('i'), document.createElement('b'), document.createElement('small')); b.onclick = () => cmd('skill', n); return b; }));
+function skillBar(u) { [0, 1, 2, 3].forEach(n => { const b = $('sk' + n), id = u && u.skills && u.skills[n], S_ = id && SKILLS[id], left = id ? Math.ceil((((u.cds || {})[id] || 0) - G.t) / 20) : 0; b.disabled = !S_ || left > 0; b.hidden = !S_; b.className = S_ ? 't' + S_[1] : ''; if (S_) setIcon(b.firstChild, id, skillIcon(id)); b.children[1].textContent = S_ ? S_[0] : 'Vazio'; b.lastChild.textContent = !S_ ? 'suba de nível' : left > 0 ? left + ' s' : TIER[S_[1]]; b.title = S_ ? `${S_[3]} (${'ZXVB'[n]})` : ''; }); }
+function cmd(c, x = 0, y = 0) { if (net.guest) { net.out.push([++net.seqOut, c, x, y]); if (net.out.length > 8) net.out.shift(); pushInput(true); } else { const p = PL.get('eu'); if (p && p.q.length < 8) p.q.push([c, x]); } }
+const actBtn = ([id, n, i, kk]) => { const b = toolBtn({ id: 'a-' + id, n, i: S.icon[i] }); b.title = `${n} (${kk})`; b.className = 'act'; b.removeAttribute('aria-pressed'); if (id === 'agir') { b.onclick = e => { if (!e.detail) cmd('agir'); }; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); input.hold = 1; cmd('agir'); }; b.onpointerup = b.onpointercancel = () => input.hold = 0; } else b.onclick = () => id === 'aliar' ? diplomacyOpen() : id === 'loja' ? ($('shop').hidden ? openPane(meUnit() && shopNear(meUnit()) ? 'shop' : 'bag') : shop(false)) : id === 'social' ? social_() : cmd(id); return b; };
+$('acts').replaceChildren(...ACTS.map(actBtn)); $('social').replaceChildren(...SOCIAL.map(actBtn));
+function social_() { $('social').hidden = !$('social').hidden; }
+$('cls').replaceChildren(...[0, 1, 2].map(n => { const d = document.createElement('div'), b = document.createElement('button'), up = document.createElement('button'); b.id = 'cl' + n; b.append(document.createElement('i'), document.createElement('b'), document.createElement('small')); b.onclick = () => cmd('classe', n); up.id = 'up' + n; up.className = 'up'; up.textContent = '+'; up.setAttribute('aria-label', 'Subir habilidade ' + (n + 1)); up.onclick = () => cmd('subir', n); d.append(b, up); return d; }));
+function classBar(u) { const C = u && u.cls && CLASSES[u.cls]; $('cls').hidden = !C; if (!C) return; [0, 1, 2].forEach(n => { const b = $('cl' + n), r = u.rank[n], left = Math.ceil(((u.ccd[n] || 0) - G.t) / 20); b.disabled = !r || left > 0; setIcon(b.firstChild, u.cls + n, skillIcon(u.cls + n)); b.children[1].textContent = (n === (u.main || 0) ? '★ ' : '') + C.sk[n][0]; b.lastChild.textContent = !r ? `nível ${needLevel(n, 1, u.main)}` : left > 0 ? left + ' s' : 'grau ' + r; b.title = `${C.sk[n][1]} (${n + 1})`; $('up' + n).hidden = !(u.cp > 0 && r < MAXRANK && u.lvl >= needLevel(n, r + 1, u.main)); }); }
+function shop(open = $('shop').hidden) { $('shop').hidden = !open; if (open) { sel = null; card(); hud(); } }
+// ---- painel de alianças ----
+let diploKey = '';
+function diplomacyOpen(open = $('diplo').hidden) { $('diplo').hidden = !open; if (open) { shop(false); sel = null; card(); $('social').hidden = true; diploKey = ''; diploPanel(meUnit()); } }
+$('diplox').onclick = () => diplomacyOpen(false);
+function diploPanel(u) {
+  if ($('diplo').hidden || !u) return; const me = u.k, king = isKing(u), dead = (meInfo() || {}).blood || {};
+  const data = [0, 1, 2, 3].filter(r => r !== me).map(r => { const rel = Math.round(relOf(me, r)), war = atWar(me, r), ally = allied(me, r), chance = Math.round(Math.max(0, Math.min(1, (rel + stat(u, 5) * 1.5 + (king ? 20 : 0) + 20 - 45) / 20)) * 100); return { r, rel, war, ally, chance, near: !!envoy(u, r), dead: dead[r] || 0 }; });
+  const key = JSON.stringify([me, data, king, u.lvl >= CLAIM_LVL]); if (key === diploKey) return; diploKey = key;
+  const rows = [note(`Seu povo: ${RACES[me].n}. A confiança vai de -100 a 100. Presentes, trocas, grupos e casamentos com outro povo aumentam a confiança.`), note('Aliados brigam menos, preferem trocar entre si e podem entrar em guerra para se defender.'), note(king ? 'Você é o rei: pode declarar guerra, pedir paz e romper alianças.' : `Só o rei declara guerra. Matar ${KILL_WAR} pessoas de um povo em paz também começa uma.`)];
+  if (!king) { const b = document.createElement('button'); b.id = 'claim'; b.textContent = u.lvl >= CLAIM_LVL ? 'Disputar o trono' : `Disputar o trono pede nível ${CLAIM_LVL}`; b.disabled = u.lvl < CLAIM_LVL; b.onclick = () => cmd('trono'); rows.push(b); }
+  for (const d of data) {
+    const box = document.createElement('div'); box.className = 'ally ' + (d.war ? 'war' : d.ally ? 'yes' : ''); const top = document.createElement('div'), name = document.createElement('b'), tag = document.createElement('em'); name.textContent = RACES[d.r].n; tag.textContent = d.war ? 'Em guerra' : d.ally ? 'Aliados' : 'Em paz'; top.append(pic(U(d.r)), name, tag);
+    const bar = document.createElement('div'), fill = document.createElement('i'); bar.className = 'trust'; fill.style.width = (d.rel + 100) / 2 + '%'; bar.append(fill); bar.title = `Confiança ${d.rel}`;
+    const txt = document.createElement('small'); txt.textContent = `Confiança ${d.rel}. ` + (d.ally ? 'A aliança acaba se cair abaixo de 8.' : d.chance ? `Chance de aceitar: ${d.chance}%.` : 'Ainda não aceitam. Ganhe mais confiança.');
+    box.append(top, bar, txt);
+    if (d.dead) { const s = document.createElement('small'); s.textContent = `Você matou ${d.dead} deles. Com ${KILL_WAR} começa a guerra.`; box.append(s); }
+    if (king) for (const [c, label, on] of [['guerra', 'Declarar guerra', !d.war], ['paz', 'Exigir paz', d.war], ['romper', 'Romper aliança', d.ally]]) if (on) { const b = document.createElement('button'); b.id = c + d.r; b.className = 'king'; b.textContent = label; b.onclick = () => cmd(c, d.r + 1); box.append(b); }
+    if (!d.ally) { const b = document.createElement('button'); b.id = 'prop' + d.r; b.textContent = !d.near ? `Chegue perto de um dos ${RACES[d.r].n}` : d.war ? 'Propor paz e aliança' : 'Propor aliança'; b.disabled = !d.near; b.onclick = () => cmd('aliar', d.r + 1); box.append(b); }
+    rows.push(box);
+  }
+  $('drows').replaceChildren(...rows);
+}
+let bagKey = '', pane = 'bag';
+const itemText = it => it.t === 'j' ? `${JEWELRY[it.i].slot === 'n' ? 'Colar' : 'Anel'}: ${JEWELRY[it.i].mod.map((v, s) => v ? `${STATS[s][1].toLowerCase()} ${v > 0 ? '+' : ''}${v}` : '').filter(Boolean).join(', ')}` : it.t === 'w' ? `${WEAPONS[it.i].myth ? `Mítica. ${WEAPONS[it.i].d}. ` : ''}Ataque +${WEAPONS[it.i].atk}${WEAPONS[it.i].range ? ', ataca de longe' : ''}${WEAPONS[it.i].magic ? ', usa inteligência' : ''}` : it.t === 'a' ? `Defesa +${ARMORS[it.i].def}${(ARMORS[it.i].mod || []).map((v, i) => v ? `, ${STATS[i][1].toLowerCase()} ${v > 0 ? '+' : ''}${v}` : '').join('')}` : it.t === 'm' ? 'Material. Serve para vender' : 'Recupera metade da vida';
+function compare(u, it) { if (it.t !== 'w' && it.t !== 'a') return ''; const list = it.t === 'w' ? WEAPONS : ARMORS, key = it.t === 'w' ? 'atk' : 'def', d = list[it.i][key] - list[(it.t === 'w' ? u.wp : u.ar) || 0][key]; return d > 0 ? `Melhor que o seu (+${d})` : d < 0 ? `Mais fraco que o seu (${d})` : 'Igual ao seu'; }
+const head = text => { const h = document.createElement('h3'); h.textContent = text; return h; };
+const note = text => { const p = document.createElement('p'); p.textContent = text; return p; };
+function row_(box, o) { for (const [a, b] of Object.entries(o)) { const d = document.createElement('div'), s = document.createElement('span'), e = document.createElement('b'); s.textContent = a; e.textContent = b; d.append(s, e); box.append(d); } }
+let chosen = null;
+const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
+function slot(item, id, key, label) {
+  const b = el('button', 'slot' + (chosen === key ? ' on' : '')); b.type = 'button'; b.id = id; b.setAttribute('aria-label', item ? `${label ? label + ': ' : ''}${itemName(item)}` : label || 'Espaço vazio'); b.disabled = !item;
+  if (item) { b.append(iconEl(itemIcon(item), 30)); if (item.n > 1) b.append(el('em', '', String(item.n))); b.onclick = () => { chosen = key; bagKey = ''; hud(); }; }
+  if (label) b.append(el('small', '', label)); return b;
+}
+function itemDetail(item, extra, buttons) {
+  const d = el('div', '', el('b', '', itemName(item) + (item.n > 1 ? ` ×${item.n}` : ''))); d.id = 'ivdet'; for (const l of [itemText(item), ...extra].filter(Boolean)) d.append(el('small', '', l));
+  const acts = el('div', 'acts'); for (const [label, fn, off, bid] of buttons) { const b = el('button', '', label); b.type = 'button'; b.id = bid; b.disabled = !!off; b.onclick = fn; acts.append(b); } d.append(acts); return d;
+}
+// o boneco com a roupa e a arma que estão equipadas
+function figure(u) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 24; c.height = 26; c.id = 'ivfig'; const f = (u.ar ? S.gear[u.k][u.ar] : u.mix >= 0 && S.mix[u.k][u.mix] || S.unit[u.k])[0], x = 12, y = 23, h = f.height, A = u.ar ? ARMORS[u.ar] : null;
+  lookBack(g, u, x, y, false); g.drawImage(f, x - (f.width >> 1), y - h + 2); lookFront(g, u, x, y, false);
+  if (A && A.helm) g.drawImage(S.helm[A.helm], x - 4, y - h + 1 - (A.helm === 'hat' || A.helm === 'dragon' ? 3 : 1)); else if (G.realms[u.k].king === u.id) g.drawImage(S.crown, x - 3, y - h - 1);
+  if (u.wp && S.wp[u.wp]) { const s = S.wp[u.wp]; g.drawImage(s, x + 3, y - 4 - (s.height >> 1) - 1); }
+  return c;
+}
+function liveRows(p, u) {
+  const box = $('ivlive'); if (!box) return; const mate = u.mate && byId.get(u.mate), v = vils.get(u.v); box.replaceChildren();
+  row_(box, { 'Saúde': `${Math.max(1, Math.round(u.hp))} de ${Math.round(maxHp(u))}`, ...sheet(p, u), 'Vila': v ? v.n : 'nenhuma', 'Casamento': mate ? `${mate.n || 'sim'} (${RACES[mate.k].sg})` : 'solteiro', ...((u.skills && u.skills.length) || u.sk ? { 'Poderes': (u.skills || [u.sk]).filter(Boolean).map(s => SKILLS[s][0]).join(', ') } : {}), 'Vitórias': u.kills || 0, ...(u.buff ? { [u.buff.good ? 'Bênção' : 'Maldição']: u.buff.n } : {}), ...Object.fromEntries((u.story || []).slice(-4).map(([y, t]) => [`Ano ${y + ORIGEM} d.C.`, t])) });
+}
+function inventory(p, u, have, near) {
+  if (typeof chosen === 'number' && !have[chosen]) chosen = null;
+  if (chosen === 'w' && !u.wp || chosen === 'a' && !u.ar || chosen === 'n' && !u.nk || chosen === 'r' && !u.rg || typeof chosen === 'string' && chosen.startsWith('s:')) chosen = null;
+  const rows = [], who = el('div', 'who', el('b', '', u.n || raceName(u)), el('small', '', `${raceName(u)}${u.cls ? ', ' + CLASSES[u.cls].n.toLowerCase() : ''}, ${roleOf(u).toLowerCase()} nível ${u.lvl}, ${Math.floor(u.age)} anos`), el('small', '', `Personalidade: ${(TRAITS[u.trait] || ['...'])[0].toLowerCase()}`));
+  const worn = el('div', 'worn', slot(u.ar ? { t: 'a', i: u.ar } : null, 'eqa', 'a', 'Armadura'), slot(u.wp ? { t: 'w', i: u.wp } : null, 'eqw', 'w', 'Arma'), slot(u.nk ? { t: 'j', i: u.nk - 1 } : null, 'eqn', 'n', 'Colar'), slot(u.rg ? { t: 'j', i: u.rg - 1 } : null, 'eqr', 'r', 'Anel'));
+  const stats = el('div', 'ivstats'); STATS.forEach(([, n], i) => { const d = el('div', '', el('span', '', n), el('b', '', String(stat(u, i)))); d.lastChild.id = 'iv' + i; if (u.pts) { const b = el('button', '', '+'); b.type = 'button'; b.id = `st${i}p`; b.setAttribute('aria-label', 'Aumentar ' + n); b.onclick = () => { cmd('ponto', i); bagKey = ''; hud(); }; d.append(b); } stats.append(d); });
+  rows.push(who, el('div', 'doll', worn, figure(u), stats)); if (u.pts) rows.push(note(`${u.pts} pontos para gastar`));
+  rows.push(head(`Mochila (${have.length} de ${BAG})`));
+  rows.push(el('div', 'grid', ...Array.from({ length: BAG }, (_, k) => slot(have[k] || null, 'slot' + k, k))));
+  if (['w', 'a', 'n', 'r'].includes(chosen)) rows.push(itemDetail({ w: { t: 'w', i: u.wp || 0 }, a: { t: 'a', i: u.ar || 0 }, n: { t: 'j', i: (u.nk || 1) - 1 }, r: { t: 'j', i: (u.rg || 1) - 1 } }[chosen], ['Vestindo agora'], []));
+  else if (chosen !== null) { const k = chosen, it = have[k], acts = []; if (it.t === 'w' || it.t === 'a' || it.t === 'j') acts.push(['Vestir', () => { cmd('equipar', k); chosen = null; }, false, 'eq' + k]); if (it.t === 'p') acts.push(['Beber', () => cmd('usar', k), u.hp >= maxHp(u) * .95, 'use' + k]); if (near) acts.push([`Vender por ${sellPrice(it)}`, () => cmd('vender', k), false, 'sell' + k]); rows.push(itemDetail(it, [compare(u, it), near ? '' : 'Para vender, chegue perto da barraca de uma vila.'], acts)); }
+  else rows.push(note(have.length ? 'Toque num item para ver, vestir, beber ou vender.' : 'Vazio. Monstros deixam materiais, baús dão equipamentos, veios dão minérios e a loja vende o resto.'));
+  if (near && have.some(it => it.t === 'm')) { const b = el('button', 'wide', `Vender todos os materiais por ${have.reduce((g, it) => g + (it.t === 'm' ? sellPrice(it) * it.n : 0), 0)}`); b.type = 'button'; b.id = 'sellall'; b.onclick = () => cmd('vendertudo'); rows.push(b); }
+  const live = el('div', 'ivlive'); live.id = 'ivlive'; rows.push(head('Ficha'), live);
+  return rows;
+}
+function store(p, u, near) {
+  if (!near) return [note('Você está longe de uma loja. Procure a barraca listrada perto do centro de uma vila amiga.')];
+  const goods = [['p', 0], ...WEAPONS.map((w, i) => w.price ? ['w', i] : null), ...ARMORS.map((a, i) => a.price ? ['a', i] : null), ...JEWELRY.map((j, i) => ['j', i])].filter(Boolean), rows = [];
+  const price = ([t, i]) => t === 'p' ? POTION : t === 'j' ? JEWELRY[i].price : (t === 'w' ? WEAPONS : ARMORS)[i].price;
+  for (const [type, title] of [['p', 'Poções'], ['w', 'Armas'], ['a', 'Armaduras'], ['j', 'Colares e anéis']]) rows.push(head(title), el('div', 'grid', ...goods.filter(q => q[0] === type).map(([t, i]) => slot({ t, i, n: 1 }, `shop-${t}${i}`, `s:${t}:${i}`))));
+  const g = typeof chosen === 'string' && chosen.startsWith('s:') ? [chosen[2], +chosen.slice(4)] : null;
+  if (g) { const [t, i] = g, item = { t, i }; rows.unshift(itemDetail(item, [compare(u, item), `${price(g)} de ouro`], [['Comprar', () => t === 'p' ? cmd('pocao') : t === 'j' ? cmd('joia', i) : cmd(t === 'w' ? 'comprar' : 'armadura', i), p.gold < price(g), t === 'p' ? 'pot' : t === 'j' ? 'jw' + i : (t === 'w' ? 'buy' : 'arm') + i]])); }
+  else rows.unshift(note('Toque num item para ver o preço e comprar.'));
+  return rows;
+}
+function bag(p, u) {
+  if ($('shop').hidden || !u) return; const have = p.bag || [], near = !!shopNear(u), key = JSON.stringify([pane, near, have, u.id, u.wp, u.ar, Math.floor(p.gold), u.hp < maxHp(u) * .95, u.pts, u.st, u.lvl, u.trait, chosen, isKing(u)]);
+  $('cme').hidden = pane !== 'bag';
+  if (key !== bagKey) {
+    bagKey = key; $('tab-bag').setAttribute('aria-pressed', pane === 'bag'); $('tab-shop').setAttribute('aria-pressed', pane === 'shop'); $('money').textContent = `Seu ouro: ${Math.floor(p.gold)}`;
+    $('wares').replaceChildren(...(pane === 'bag' ? inventory(p, u, have, near) : store(p, u, near)));
+  }
+  if (pane === 'bag') liveRows(p, u);
+}
+function openPane(name) { $('diplo').hidden = true; if (pane !== name) chosen = null; pane = name; bagKey = ''; shop(true); }
+$('tab-bag').onclick = () => openPane('bag'); $('tab-shop').onclick = () => openPane('shop');
+$('shopx').onclick = () => shop(false);
+$('qpot').onclick = () => { const p = meInfo(), k = p && (p.bag || []).findIndex(it => it.t === 'p'); if (k >= 0) cmd('usar', k); else toast('Sem poções. Compre na loja de uma vila'); };
+$('cleave').onclick = () => { sel = null; card(); $('leave').onclick(); };
+$('cmenu').onclick = () => { sel = null; card(); $('new').onclick(); };
+$('mecard').onclick = () => { if (!meUnit()) return; if (!$('shop').hidden && pane === 'bag') shop(false); else openPane('bag'); };
+const sheet = (p, u) => ({ [usesMana(u) ? 'Mana' : 'Energia']: `${Math.floor(mpOf(u))} de ${maxMp(u)}`, 'Fome': u.hun > 100 ? 'muita' : u.hun > 55 ? 'um pouco' : 'não', 'Experiência': `${Math.floor(u.xp)} de ${Math.floor(xpNeed(u.lvl))}`, 'Ouro': Math.floor(p.gold), ...(p.quest ? { 'Missão': questText(p.quest) } : {}), 'Legado': `${Math.floor(p.score)}, vida ${p.lives}` });
+function hud() {
+  if (mode !== 'aventura') return; const p = meInfo(), u = meUnit(); if (!p) return;
+  if (p.n !== msgN) { if (p.msg) toast(p.msg); msgN = p.n; }
+  $('mename').textContent = u ? 'Personagem' : 'Renascendo…'; $('cleave').textContent = net.room ? 'Sair da sala' : 'Sair do corpo'; $('mepts').hidden = !(u && u.pts); if (u && u.pts) $('mepts').textContent = `+${u.pts}`;
+  const w = (i, v) => $(i).style.width = Math.max(0, Math.min(100, v)) + '%'; w('bhp', u ? u.hp / maxHp(u) * 100 : 0); w('bmp', u ? mpOf(u) / maxMp(u) * 100 : 0); $('vida').setAttribute('aria-label', u ? `Vida ${Math.round(u.hp)} de ${Math.round(maxHp(u))}` : 'Vida'); $('mana').setAttribute('aria-label', u && usesMana(u) ? 'Mana' : 'Energia'); $('bmp').className = u && usesMana(u) ? 'mana' : 'energia';
+  const pots = (p.bag || []).reduce((g, it) => g + (it.t === 'p' ? it.n : 0), 0); $('qpot').textContent = `Poção ×${pots}`; $('qpot').disabled = !pots;
+  const hero = !!(u && u.hero); $('tool-a-heroica').hidden = !hero; const h = $('tool-a-heroica'); h.disabled = p.cd2 > 0; h.lastChild.textContent = p.cd2 > 0 ? Math.ceil(p.cd2 / 20) + ' s' : 'Heroica'; if (hero) h.title = `${HEROIC[u.k][0]}: ${HEROIC[u.k][1]} (R)`;
+  { const wp = (u && u.wp) || 0, txt = `${Math.floor(p.gold || 0)} de ouro`, k = wp + txt; if ($('purse').dataset.k !== k) { $('purse').dataset.k = k; $('purse').replaceChildren(iconEl(itemIcon({ t: 'w', i: wp }), 20), txt); $('purse').title = `Arma: ${WEAPONS[wp].n}`; } } diploPanel(u); bag(p, u); classBar(u); $('team').replaceChildren(...(p.team || []).map(([n, c, hp]) => { const d = document.createElement('span'), i = document.createElement('i'); d.textContent = `${n}${CLASSES[c] ? ', ' + CLASSES[c].n.toLowerCase() : ''} `; i.style.width = hp * .4 + 'px'; d.append(i); return d; }));
+  skillBar(u); $('tool-a-loja').lastChild.textContent = u && shopNear(u) ? 'Loja' : 'Mochila';
+  const e = $('tool-a-especial'); e.disabled = p.cd > 0; e.lastChild.textContent = p.cd > 0 ? Math.ceil(p.cd / 20) + ' s' : 'Especial'; if (u) e.title = `${RACES[u.k].sk}: ${RACES[u.k].skd} (Q)`;
+}
+function godUse(id, x, y) { if (!(id in COOL)) return; if (net.guest) { if ((G.cool[id] || 0) > G.t) return; G.cool[id] = G.t + COOL[id] * 20; cmd(id, x, y); } else if (godCast(id, x, y)) stepFx(); cooldowns(); }
+function cooldowns() { if (mode !== 'deus') return; for (const b of $('tools').children) { const id = b.id.slice(5), left = Math.ceil(((G.cool[id] || 0) - G.t) / 20); if (!(id in COOL)) continue; b.disabled = left > 0; b.lastChild.textContent = left > 0 ? left + ' s' : TOOL_NAMES[id]; } }
+function setMode(m) { $('diplo').hidden = true; $('ptoggle').textContent = m === 'aventura' ? 'Mapa' : 'Povos e mapa'; setFree(false); $('freecam').hidden = m !== 'aventura'; if (net.room) setSpeed(1); cam.pad = cam.padx = 0; shop(false); bagKey = ''; $('social').hidden = true; mode = G.mode = m; document.body.dataset.mode = m; if (m === 'aventura') setSpeed(Math.min(speed, 1)); document.body.classList.toggle('net', !!net.room); $('bar').hidden = $('tools').hidden = $('tip').hidden = m === 'aventura'; $('brush').style.display = m === 'deus' ? 'none' : ''; $('godleave').hidden = m !== 'deus'; $('layer').hidden = m === 'aventura'; setTab(m === 'deus' ? 'poderes' : 'povos'); $('hud').hidden = m !== 'aventura'; $('leave').textContent = net.room ? 'Sair da sala' : 'Sair do corpo'; $('room').hidden = !net.room; if (net.room) $('room').textContent = `Sala ${net.code.toUpperCase()}`; setTool(LOOK); msgN = null; cardKey = null; input.x = input.y = input.hold = 0; }
+function enter(o) { PL.delete('eu'); units = units.filter(u => !(u.hero && u.pl === 'eu')); for (const u of units) if (u.pl === 'eu') u.pl = 0; if (!net.room) setSpeed(1); const p = addPlayer('eu', o.name || 'Você', o.race, '', o.unit ? 'linhagem' : o.style, o.unit ? (o.unit.cls || cls) : o.cls, o.special); if (o.unit) { const w = byId.get(p.uid); if (w && w !== o.unit) { w.pl = 0; p.uid = 0; embody(p, o.unit); } p.lives = 1; } sel = null; setMode('aventura'); const u = meUnit(); if (u) { cam.x = u.x * T; cam.y = u.y * T; } panels(); save(); }
+$('godleave').onclick = () => $('leave').onclick();
+$('leave').onclick = () => { const g = net.guest; leaveRoom(); dropPlayer('eu'); if (g) reopen(); setMode('criar'); cardKey = null; panels(); };
+function reopen() { let ok = false; try { ok = restore(JSON.parse(localStorage.getItem(KEY))); } catch { } if (!ok) newWorld('ipê-2026', 'continente'); dropPlayer('eu'); home(); }
+function netLost(why) { const g = net.guest; leaveRoom(); if (g) { dropPlayer('eu'); reopen(); } setMode(g || !PL.has('eu') ? 'criar' : 'aventura'); toast(why === 'cheia' ? 'A sala já tem quatro heróis' : why === 'deus' ? 'Essa sala já tem um Deus. Entre como herói' : why === 'vazia' ? 'Ninguém respondeu nessa sala. Confira o código com seu amigo' : why === 'not_permitted' ? 'Você não tem permissão para abrir salas aqui. Peça ao dono do jogo para criar a sala' : 'A conexão com a sala caiu', true); openMenu(); }
+function guestReady() { if (!net.opts.god) { spSkill = npcSkill(); spins = 3; } paintLand(); paintBorders(); miniDirty = true; sel = null; evN = G.ev ? G.ev.n : 0; setMode(net.opts.god ? 'deus' : 'aventura'); $('dlg').close(); }
+
+// ---- tela: girar e tamanhos ----
+// O app do celular nem sempre gira sozinho, então o botão vira o jogo por CSS; os toques são convertidos aqui.
+let livre = false;
+function setFree(on) { livre = on; $('freecam').setAttribute('aria-pressed', on); $('freecam').textContent = on ? 'Seguir herói' : 'Câmera livre'; if (on) toast('Câmera livre: arraste o mapa. Toque num inimigo para o herói ir até ele'); }
+$('freecam').onclick = () => setFree(!livre);
+let girar = false, turned = false, VW = innerWidth, VH = innerHeight;
+try { girar = localStorage.getItem('sandbox-girar') === '1'; } catch { }
+const pos = e => turned ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
+function screenShape() {
+  turned = girar && (innerHeight > innerWidth || turned && /INPUT/.test(document.activeElement && document.activeElement.tagName)); VW = turned ? innerHeight : innerWidth; VH = turned ? innerWidth : innerHeight;
+  const st = $('app').style; st.width = turned ? VW + 'px' : ''; st.height = turned ? VH + 'px' : ''; st.transform = turned ? `translateX(${innerWidth}px) rotate(90deg)` : '';
+  const c = document.documentElement.classList; c.toggle('girado', turned); c.toggle('w860', VW <= 860); c.toggle('w500', VW <= 500); c.toggle('h640', VH <= 640); c.toggle('deitado', VW > VH && VH <= 560);
+  $('spin').hidden = !(innerHeight > innerWidth || girar && matchMedia('(pointer: coarse)').matches); $('spin').setAttribute('aria-pressed', turned);
+}
+$('spin').onclick = () => { girar = !turned; try { localStorage.setItem('sandbox-girar', girar ? '1' : '0'); } catch { } joy = null; ptr.clear(); resize(); };
+
+// ---- toque e mouse ----
+const ptr = new Map(); let painting = false, last = null, moved = 0, pinch = null, holdAt = null, wait = null;
+function use(e) { const [a, b] = toWorld(...pos(e)), x = Math.floor(a), y = Math.floor(b); if (!inside(x, y)) return;
+  if (mode === 'deus') { if (!last) { godUse(tool.id, x, y); last = [x, y]; } return; }
+  holdAt = [x, y];
+  if (!last) { tool.f(x, y); last = [x, y]; return; }
+  const d = Math.max(Math.abs(x - last[0]), Math.abs(y - last[1])); if (d < tool.gap) return; const n = Math.floor(d / tool.gap), l = last; for (let k = 1; k <= n; k++) tool.f(Math.round(l[0] + (x - l[0]) * k / n), Math.round(l[1] + (y - l[1]) * k / n)); last = [x, y]; }
+function pickAt(e) {
+  const [px, py] = pos(e), b = boxes.find(o => px >= o.x && px <= o.x + o.w && py >= o.y && py <= o.y + 20); if (b) { sel = { v: b.v }; return card(); }
+  const [x, y] = toWorld(px, py); if (mode === 'aventura' && meUnit() && !e.shiftKey && tapAdventure(x, y)) return; let best = null, bd = Math.max(1.1, 14 * dpr / cam.s / T); for (const u of units) { const d = Math.hypot(u.x - x, u.y - .5 - y); if (d < bd) { bd = d; best = u; } }
+  if (best) sel = { u: best }; else { const v = inside(x, y) && vils.get(own[at(x, y)]); sel = v ? { v } : null; } card();
+}
+// na aventura, tocar num inimigo marca o alvo; tocar na barraca abre a loja
+function tapAdventure(x, y) {
+  const u = meUnit(), p = meInfo(); if (!p) return false;
+  for (const v of under ? [] : vils.values()) { const i = shopSpot(v); if (i >= 0 && Math.abs(x - X(i) - .5) < 1.3 && y > Y(i) - 1.3 && y < Y(i) + 1.2) { if (Math.hypot(X(i) + .5 - u.x, Y(i) + .5 - u.y) <= SHOP_R) openPane('shop'); else toast('Chegue perto da barraca para comprar e vender'); return true; } }
+  let best = null, bd = Math.max(1.2, 20 * dpr / cam.s / T); for (const w of units) { if (w === u) continue; const d = Math.hypot(w.x - x, w.y - .5 - y); if (d < bd) { bd = d; best = w; } }
+  const enemy = w => w.k > 3 || atWar(u.k, w.k) || w.raid;
+  if (best && enemy(best)) { cmd('alvo', p.target === best.id ? 0 : best.id); return true; }
+  if (!best && p.target) { cmd('alvo', 0); return true; }
+  return false;
+}
+cv.addEventListener('pointerdown', e => {
+  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  cv.setPointerCapture(e.pointerId); const [ex, ey] = pos(e); ptr.set(e.pointerId, [ex, ey]); moved = 0; hover = toWorld(ex, ey);
+  if (ptr.size === 2) { clearTimeout(wait); wait = null; painting = false; holdAt = null; joy = null; const [a, b] = [...ptr.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: cam.s }; moved = 99; return; }
+  if (mode === 'aventura' && e.pointerType === 'touch' && !livre) { joy = { x: ex, y: ey, a: 0, b: 0 }; return; }
+  if (tool === LOOK || e.button) return; last = null;
+  if (e.pointerType === 'touch') wait = setTimeout(() => { wait = null; painting = true; use(e); }, 90); else { painting = true; use(e); }
+});
+cv.addEventListener('pointermove', e => {
+  const [ex, ey] = pos(e); hover = toWorld(ex, ey); const p = ptr.get(e.pointerId); if (!p) return; const dx = ex - p[0], dy = ey - p[1];
+  if (ptr.size === 2) { cam.x -= dx / 2 * dpr / cam.s; cam.y -= dy / 2 * dpr / cam.s; ptr.set(e.pointerId, [ex, ey]); const [a, b] = [...ptr.values()]; if (pinch) zoomTo(Math.round(pinch.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); return; }
+  moved += Math.abs(dx) + Math.abs(dy); ptr.set(e.pointerId, [ex, ey]);
+  if (joy) { const m = Math.hypot(ex - joy.x, ey - joy.y), q = m < 8 ? 0 : Math.min(1, m / 44) / m; joy.a = (ex - joy.x) * q; joy.b = (ey - joy.y) * q; return; }
+  if (painting) use(e); else if ((mode !== 'aventura' || livre) && !wait && !pinch && (tool === LOOK || e.buttons & 6)) { cam.x -= dx * dpr / cam.s; cam.y -= dy * dpr / cam.s; }
+});
+function up(e) { if (!ptr.delete(e.pointerId)) return; if (wait) { clearTimeout(wait); wait = null; if (e.type === 'pointerup') { last = null; use(e); } } else if (tool === LOOK && moved < 8 && !pinch && e.type === 'pointerup') pickAt(e); painting = false; holdAt = null; joy = null; if (!ptr.size) pinch = null; if (e.pointerType === 'touch') hover = null; }
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', () => hover = null); cv.addEventListener('contextmenu', e => e.preventDefault());
+const ZMAX = () => Math.ceil(8 * Math.max(1, dpr * .8)), ZMIN = () => Math.max(1, Math.floor(Math.min(cv.width / PW, cv.height / (SH * T))));
+function zoomTo(s, px = VW / 2, py = VH / 2) { s = Math.max(ZMIN(), Math.min(ZMAX(), s)); if (s === cam.s) return; const [a, b] = toWorld(px, py); cam.s = s; const [c, d] = toWorld(px, py); cam.x += (a - c) * T; cam.y += (b - d) * T; }
+let wheel = 0; cv.addEventListener('wheel', e => { e.preventDefault(); wheel += e.deltaY; if (Math.abs(wheel) > 40) { zoomTo(cam.s - Math.sign(wheel), ...pos(e)); wheel = 0; } }, { passive: false });
+$('zin').onclick = () => zoomTo(cam.s + 1); $('zout').onclick = () => zoomTo(cam.s - 1);
+const jump = e => { const r = mini.getBoundingClientRect(), rows = under ? H - UY : SH, off = (SH - rows) >> 1, [x, y] = pos(e), [left, top, w, h] = turned ? [r.top, innerWidth - r.right, r.height, r.width] : [r.left, r.top, r.width, r.height]; cam.x = (x - left) / w * PW; cam.y = (under ? UY * T : 0) + ((y - top) / h * SH - off) * T; };
+function showLayer(n) { under = n; $('layer').textContent = n ? 'Ver superfície' : 'Ver subsolo'; miniDirty = true; }
+$('layer').onclick = () => { showLayer(under ? 0 : 1); if (under) { const d = G.dens[$('layer').n = (($('layer').n ?? -1) + 1) % Math.max(1, G.dens.length)]; if (d) { cam.x = d.ux * T; cam.y = (d.uy + 8) * T; } } else home(); };
+mini.addEventListener('pointerdown', e => { mini.setPointerCapture(e.pointerId); jump(e); }); mini.addEventListener('pointermove', e => e.buttons && jump(e));
+const keys = new Set(); addEventListener('keydown', e => {
+  if ($('dlg').open || /INPUT|SELECT/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
+  if (mode === 'aventura' && !e.ctrlKey && !e.metaKey) { if (k === ' ' || k === 'j') { e.preventDefault(); if (!e.repeat) { input.hold = 1; cmd('agir'); } return; } const cs = ['1', '2', '3'].indexOf(k); if (cs >= 0) { if (!e.repeat) cmd('classe', cs); return; } if (k === 'g') { if (!e.repeat) social_(); return; } const slot = ['z', 'x', 'v', 'b'].indexOf(k); if (slot >= 0) { if (!e.repeat) cmd('skill', slot); return; } if (k === 'l') { if (!e.repeat) $('tool-a-loja').click(); return; } if (k === '7') { if (!e.repeat) diplomacyOpen(); return; } const a = { r: 'heroica', q: 'especial', c: 'construir', 4: 'presentear', 5: 'recrutar', 6: 'casar', 7: 'aliar', 8: 'grupo' }[k]; if (a) { if (!e.repeat) cmd(a); return; } }
+  if (/^arrow|^[wasd]$/.test(k)) { keys.add(k); if (k[1]) e.preventDefault(); } else if (k === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setSpeed(speed ? 0 : 1); } else if (k === '+' || k === '=') zoomTo(cam.s + 1); else if (k === '-') zoomTo(cam.s - 1); else if (k === 'escape') { setTool(LOOK); sel = null; card(); }
+}); addEventListener('keyup', e => { const k = e.key.toLowerCase(); keys.delete(k); if (k === ' ' || k === 'j') input.hold = 0; }); addEventListener('blur', () => { keys.clear(); input.hold = 0; });
+
+// ---- novo mundo ----
+const randSeed = () => pick(['ipê', 'jacaré', 'névoa', 'trovão', 'caju', 'brasa', 'maré', 'coruja', 'granito', 'aurora']) + '-' + (rnd() * 9000 + 1000 | 0);
+// habilidade especial: sorteada ao criar, e dá para girar mais 3 vezes
+let spSkill = npcSkill(), spins = 3;
+const showSpecial = () => { const [n, t, , d] = SKILLS[spSkill]; $('spname').textContent = `${n} (${TIER[t].toLowerCase()})`; $('spdesc').textContent = d; setIcon($('spico'), spSkill, skillIcon(spSkill), 34); $('reroll').textContent = `Girar (${spins})`; $('reroll').disabled = !spins; };
+$('reroll').onclick = () => { if (!spins) return; spins--; let next; do next = npcSkill(); while (next === spSkill); spSkill = next; showSpecial(); };
+let play = 'aventura', cls = 'guerreiro', race = 0, joining = false, role = 'heroi', style = 'heroi';
+const DESC = { criar: 'Você é o criador: molda a terra, solta povos e monstros e muda os atributos de qualquer um.', aventura: 'Você vive na pele de um personagem do seu povo: evolui, junta ouro, explora masmorras e pode morrer.', amigo: 'RPG no mesmo mundo: até 4 heróis e 1 Deus, que usa poderes com tempo de recarga. Quem cria a sala precisa ficar com o jogo aberto.' };
+function menu() {
+  for (const k of ['criar', 'aventura', 'amigo']) $('p-' + k).setAttribute('aria-pressed', k === play); $('pdesc').textContent = DESC[play]; const fr = play === 'amigo', jn = fr && joining;
+  $('prace').hidden = play === 'criar' || fr && role === 'deus'; $('prole').hidden = !fr; $('r-hero').setAttribute('aria-pressed', role === 'heroi'); $('r-god').setAttribute('aria-pressed', role === 'deus'); 
+  $('sdesc').textContent = `Um personagem só, mais forte, que renasce. Habilidade extra: ${HEROIC[race][0].toLowerCase()}.`;
+  $('pfriend').hidden = !fr; $('j-new').setAttribute('aria-pressed', !joining); $('j-in').setAttribute('aria-pressed', joining); $('pcode').hidden = !jn; $('pworld').hidden = jn; $('pseed').hidden = $('shape').value === 'atual'; $('pinfo').textContent = '';
+  $('go').textContent = jn ? 'Entrar na sala' : fr ? 'Criar sala' : 'Jogar'; $('rpick').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', k === race)); $('cpick').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.id === 'pick-' + cls)); showSpecial(); $('cdesc').textContent = `${CLASSES[cls].d}. Uma das três habilidades é sorteada como principal.`; $('cskills').replaceChildren(...CLASSES[cls].sk.map(([n, d], k) => { const li = document.createElement('li'), t = document.createElement('span'); t.textContent = `${n}: ${d.toLowerCase()}`; li.append(iconEl(skillIcon(cls + k), 24), t); return li; })); const R = RACES[race]; $('rdesc').textContent = `${R.trait}. ${R.sk}: ${R.skd.toLowerCase()}.`; $('rstats').innerHTML = STATS.map(([, n], i) => `<div><span>${n}</span><div class="bar"><div style="width:${(R.st[i] + CLASSES[cls].mod[i]) * 6}%;background:${R.col}"></div></div><b>${R.st[i] + CLASSES[cls].mod[i]}</b></div>`).join('');
+}
+$('rpick').replaceChildren(...RACES.map((R, k) => { const b = toolBtn({ id: 'race' + k, n: R.n, i: U(k) }); b.className = 'act'; b.type = 'button'; b.onclick = () => { race = k; menu(); }; return b; }));
+$('cpick').replaceChildren(...Object.entries(CLASSES).map(([k, C]) => { const b = document.createElement('button'); b.type = 'button'; b.id = 'pick-' + k; b.textContent = C.n; b.onclick = () => { cls = k; menu(); }; return b; }));
+for (const k of ['criar', 'aventura', 'amigo']) $('p-' + k).onclick = () => { play = k; menu(); }; $('r-hero').onclick = () => { role = 'heroi'; menu(); }; $('r-god').onclick = () => { role = 'deus'; menu(); }; 
+$('j-new').onclick = () => { joining = false; menu(); }; $('j-in').onclick = () => { joining = true; menu(); }; $('shape').onchange = menu;
+function openMenu() { if (!$('seed').value) $('seed').value = randSeed(); menu(); if (!$('dlg').open) { $('dlg').show(); $('shade').hidden = false; } }
+bindOptions();
+$('new').onclick = () => { $('seed').value = randSeed(); openMenu(); }; $('dice').onclick = () => $('seed').value = randSeed(); $('cancel').onclick = () => { if (net.guest && !net.ready) { leaveRoom(); } $('go').disabled = false; $('dlg').close(); };
+$('form').onsubmit = async e => {
+  e.preventDefault(); if ($('go').disabled) return; const fr = play === 'amigo', god = fr && role === 'deus', name = (fr && $('nick').value.trim()) || pick(NAMES[race]); try { localStorage.setItem('sandbox-nome', $('nick').value.trim()); } catch { }
+  $('go').disabled = true; $('go').textContent = fr ? 'Conectando…' : 'Criando…'; $('pinfo').textContent = ''; await new Promise(r => setTimeout(r, 30));
+  try {
+    if (fr && joining) { const c = $('code').value.trim().toLowerCase(); if (!/^[a-z0-9]{4}$/.test(c)) throw Error('codigo'); save(); await openRoom(c, false, { name, race, style, god, cls, special: spSkill }); $('pinfo').textContent = 'Procurando a sala…'; return; }
+    if (net.room) leaveRoom(); dropPlayer('eu');
+    if (fr) await openRoom(Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz'[rnd() * 23 | 0]).join(''), true, { name, race, style, god, cls, special: spSkill });
+    if ($('shape').value !== 'atual') newWorld($('seed').value.trim() || randSeed(), $('shape').value, $('peopled').checked || play !== 'criar', $('events').checked); else G.events = $('events').checked;
+    sel = null; evN = G.ev ? G.ev.n : 0; home(); if (play === 'criar') setMode('criar'); else if (god) { G.cool = {}; G.events = $('events').checked; setSpeed(1); setMode('deus'); } else { enter({ race, name, style, cls, special: spSkill }); spSkill = npcSkill(); spins = 3; }
+    if (fr) { try { location.hash = 'sala-' + net.code; } catch { } toast(`Sala ${net.code.toUpperCase()} aberta. Passe o código ao seu amigo`, true); } save(); $('dlg').close();
+  } catch (x) { $('pinfo').textContent = x.message === 'codigo' ? 'O código tem 4 letras.' : 'O modo com amigo precisa que cada um abra o jogo pelo link do Claude, com a própria conta conectada.'; }
+  finally { if (!(net.guest && !net.ready)) $('go').disabled = false; if (!net.guest) $('go').textContent = fr ? 'Criar sala' : 'Jogar'; }
+};
+$('dlg').addEventListener('close', () => { $('go').disabled = false; $('shade').hidden = true; });
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('dlg').open) $('cancel').click(); });
+function home() { showLayer(0); paintLand(); paintBorders(); miniDirty = true; const v = [...vils.values()].sort((a, b) => b.pop - a.pop)[0]; cam.x = (v ? v.x : W / 2) * T; cam.y = (v ? v.y : H / 2) * T; panels(); }
+
+// ---- salvar, tamanho e laço ----
+function save() { if (net.guest) return; try { localStorage.setItem(KEY, JSON.stringify(dump())); } catch { } }
+function resize() { screenShape(); dpr = Math.min(3, devicePixelRatio || 1); cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr); }
+addEventListener('resize', resize);
+// o iPhone às vezes avisa antes de terminar de girar, e o teclado pode deixar a página rolada
+const reshape = () => { if (/INPUT/.test(document.activeElement && document.activeElement.tagName)) return; scrollTo(0, 0); resize(); };
+addEventListener('orientationchange', () => setTimeout(reshape, 350)); addEventListener('focusout', () => setTimeout(reshape, 100)); if (window.visualViewport) visualViewport.addEventListener('resize', reshape); document.addEventListener('visibilitychange', () => document.hidden && save()); addEventListener('pagehide', save); setInterval(save, 20000);
+let acc = 0, prev = 0, n = 0;
+function loop(t) {
+  const dt = Math.min(100, t - prev); prev = t; const busy = !$('dlg').open;
+  if (keys.size && mode !== 'aventura') { const m = dt * .5 * dpr / cam.s; if (keys.has('arrowleft') || keys.has('a')) cam.x -= m; if (keys.has('arrowright') || keys.has('d')) cam.x += m; if (keys.has('arrowup') || keys.has('w')) cam.y -= m; if (keys.has('arrowdown') || keys.has('s')) cam.y += m; }
+  const u = mode === 'aventura' && meUnit();
+  if (mode === 'aventura') {
+    let a = (keys.has('d') || keys.has('arrowright')) - (keys.has('a') || keys.has('arrowleft')), b = (keys.has('s') || keys.has('arrowdown')) - (keys.has('w') || keys.has('arrowup')); if (joy) { a = joy.a; b = joy.b; } input.x = a; input.y = b; const p = !net.guest && PL.get('eu'); if (p) { p.x = a; p.y = b; p.hold = input.hold; } if (net.guest) pushInput();
+    if (u) { const deep = u.y >= UY ? 1 : 0; if (deep !== under) { showLayer(deep); setFree(false); }
+      if (!livre) {
+      // centra o herói na parte do mapa que o painel não cobre
+      const flat = document.documentElement.classList.contains('deitado'), k = dpr / cam.s, side = flat ? $('dock').offsetWidth / 2 * k : 0, dy = flat ? 0 : Math.max(0, $('hud').offsetHeight - $('top').offsetHeight) / 2 * k; cam.pad = flat ? 0 : $('hud').offsetHeight * k; cam.padx = side * 2; cam.x = u.x * T + side; cam.y = u.y * T + dy; } }
+  }
+  if (net.guest) { acc += dt; while (acc >= 50) { acc -= 50; guestTick(); } }
+  else if ((busy || net.host) && speed) { acc += dt * speed; const t0 = performance.now(); while (acc >= 50) { acc -= 50; tick(); if (performance.now() - t0 > 22) { acc = 0; break; } } }
+  else if (!speed) for (const f of fx) if (f.k === 'm' && --f.t === 0) impact(f.x, f.y); // poderes funcionam com o jogo pausado
+  if (holdAt && tool.hold && n % 4 === 0) tool.f(...holdAt);
+  stepFx(); draw(); if (n % 12 === 0) { drawMini(); panels(); } if (n % 600 === 0) miniDirty = true; n++; requestAnimationFrame(loop);
+}
+function start(d) {
+  let ok = false; try { ok = restore(d && d.v ? d : JSON.parse(localStorage.getItem(KEY))); } catch { ok = false; }
+  if (!ok) newWorld('ipê-2026', 'continente'); evN = G.ev ? G.ev.n : 0; try { $('nick').value = localStorage.getItem('sandbox-nome') || ''; } catch { }
+  resize(); cam.s = Math.max(ZMIN(), Math.round(2.6 * dpr)); setTab('povos'); setTool(LOOK); setSpeed(1); home(); const back = PL.has('eu'); setMode(back ? 'aventura' : 'criar'); $('load').remove(); requestAnimationFrame(loop); const mp = !!(window.claude && window.claude.use); $('p-amigo').hidden = !mp; const h = mp ? /^#sala-([a-z0-9]{4})$/.exec(location.hash) : null; if (h) { play = 'amigo'; joining = true; $('code').value = h[1].toUpperCase(); openMenu(); } else if (!back) openMenu();
+}
+const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => net.guest ? {} : dump());
+setTimeout(() => hot && hot.ready ? hot.ready(start) : start(hot && hot.data), 0);
+// com amigos conectados, o mundo não pode parar quando a aba do anfitrião fica escondida
+try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),100)'], { type: 'text/javascript' }))); w.onmessage = () => { if (document.hidden && net.host) { tick(); tick(); stepFx(); hostPump(); } }; } catch { }

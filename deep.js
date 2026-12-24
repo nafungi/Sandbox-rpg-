@@ -1,0 +1,82 @@
+// Subterrâneo, biomas especiais, moradores deles e as passagens entre os dois mapas.
+const DEN_MOBS = [[K.SKEL, K.BAT], [K.SPIDER, K.BAT], [K.GHOST, K.SKEL], [K.SKEL, K.SPIDER]], DEN_BOSS = [K.OGRE, K.GOLEM, K.DEMON, K.DRAGON];
+const DEN_NAME = ['Catacumbas', 'Minas Perdidas', 'Cripta Sombria', 'Covil do Dragão'];
+const BIOMES = [ // chão, quantos, raio, enfeites [chance, objeto], moradores [criatura, quantos]
+  { n: 'Cemitério', t: TER.GRAVE, c: 3, r: 5, deco: [[.14, OB.TOMB], [.04, OB.DARKTREE], [.05, OB.BONES]], mobs: [[K.GHOST, 3], [K.SKEL, 2]] },
+  { n: 'Floresta negra', t: TER.DARK, c: 3, r: 10, deco: [[.3, OB.DARKTREE], [.04, OB.WEB]], mobs: [[K.SPIDER, 3], [K.BLACKWOLF, 3]] },
+  { n: 'Pântano', t: TER.SWAMP, c: 2, r: 7, deco: [[.18, OB.REED], [.05, OB.DARKTREE]], mobs: [[K.SLIME, 4]] }
+];
+const WATERLIFE = [[K.SHARK, 7], [K.SERPENT, 3]];
+const lairNear = (x, y, d) => (G.lairs || []).some(l => dist(x, y, l.x, l.y) < d);
+const surfaceSpot = (ts, tries = 4000) => { for (let n = 0; n < tries; n++) { const i = rnd() * W * SH | 0; if (ts.includes(ter[i])) return i; } return -1; };
+function makeBiomes() {
+  G.lairs = [];
+  BIOMES.forEach((B, b) => { for (let n = 0; n < B.c; n++) {
+    let spot = -1; for (let a = 0; a < 80 && spot < 0; a++) { const i = surfaceSpot([5, 6, 4, 7]); if (i < 0) break; const x = X(i), y = Y(i); if (!G.lairs.some(l => dist(l.x, l.y, x, y) < (a < 60 ? 24 : 12)) && !vilNear(x, y, B.r + 9)) spot = i; }
+    if (spot < 0) continue; const cxx = X(spot), cyy = Y(spot); G.lairs.push({ x: cxx, y: cyy, b });
+    for (let y = cyy - B.r - 3; y <= cyy + B.r + 3; y++) for (let x = cxx - B.r - 3; x <= cxx + B.r + 3; x++) {
+      if (x < 0 || y < 0 || x >= W || y >= SH) continue; const i = at(x, y); if (ter[i] < 3 || ter[i] > 7 || obj[i] === OB.CAMP || obj[i] === OB.HOUSE || Math.hypot(x - cxx, y - cyy) > B.r * (.55 + noise(x / 4, y / 4, 61 + b) * .9)) continue;
+      ter[i] = B.t; obj[i] = 0; od[i] = rnd() * 250; own[i] = 0; let r = rnd(); for (const [p, o] of B.deco) { if (r < p) { obj[i] = o; break; } r -= p; }
+      if (b === 2 && !obj[i] && noise(x / 2.3, y / 2.3, 90) > .68) ter[i] = TER.SHOAL;
+    }
+  } });
+  terrDirty = true;
+}
+function native(k, x, y, extra) { const u = spawn(k, x, y, { age: 1, ...extra }); u.hun = 0; return u; }
+function fillLairs() {
+  G.lairs.forEach((l, n) => { for (const [k, q] of BIOMES[l.b].mobs) { let have = units.filter(u => u.lair === n + 1 && u.k === k).length; for (let a = 0; a < 40 && have < q; a++) { const x = l.x + (rnd() - .5) * 9 | 0, y = l.y + (rnd() - .5) * 9 | 0; if (inside(x, y) && walk(at(x, y), k)) { native(k, x, y, { lair: n + 1 }); have++; } } } });
+  for (const [k, q] of WATERLIFE) for (let have = units.filter(u => u.k === k).length, a = 0; have < q && a < 20; a++) { const i = surfaceSpot([0, 1]); if (i >= 0 && !vilNear(X(i), Y(i), 8)) { native(k, X(i), Y(i)); have++; } }
+  for (let have = units.filter(u => u.k === K.FISH).length, a = 0; have < 10 && a < 20; a++) { const i = surfaceSpot([1, 2]); if (i < 0) break; for (let b = 0; b < 5; b++, have++) native(K.FISH, X(i), Y(i)); }
+}
+// ---- subterrâneo ----
+const SLOT = W / 4;
+function carve(x, y, w, h) { for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) if (inside(a, b) && b > UY && b < H - 1) { const i = at(a, b); ter[i] = TER.CAVE; } }
+function fillDen(d, n) {
+  const x0 = n * SLOT; units = units.filter(u => u.den !== n + 1);
+  for (let y = UY; y < H; y++) for (let x = x0; x < x0 + SLOT; x++) { const i = at(x, y); ter[i] = TER.ROCKU; obj[i] = 0; od[i] = rnd() * 250; fire[i] = 0; own[i] = 0; }
+  const rooms = [{ x: x0 + 6 + (rnd() * 18 | 0), y: UY + 3, w: 10, h: 8 }];
+  for (let r = 1; r < 4; r++) { const w = 9 + (rnd() * 8 | 0), h = 7 + (rnd() * 4 | 0); rooms.push({ x: x0 + 3 + (rnd() * (SLOT - 6 - w) | 0), y: UY + 3 + r * 12, w, h }); }
+  rooms.push({ x: x0 + 8 + (rnd() * 8 | 0), y: H - 14, w: 17, h: 11 });
+  rooms.forEach((r, k) => { carve(r.x, r.y, r.w, r.h); if (!k) return; const p = rooms[k - 1], ax = p.x + (p.w >> 1), ay = p.y + (p.h >> 1), bx = r.x + (r.w >> 1), by = r.y + (r.h >> 1); carve(Math.min(ax, bx) - 1, ay - 1, Math.abs(bx - ax) + 3, 3); carve(bx - 1, Math.min(ay, by) - 1, 3, Math.abs(by - ay) + 3); });
+  const put = (x, y, o) => { if (ter[at(x, y)] === TER.CAVE) obj[at(x, y)] = o; };
+  rooms.forEach(r => { put(r.x, r.y, OB.TORCH); put(r.x + r.w - 1, r.y, OB.TORCH); for (let a = 0; a < 5; a++) put(r.x + (rnd() * r.w | 0), r.y + (rnd() * r.h | 0), pick([OB.BONES, OB.CRYSTAL, OB.WEB, OB.BONES])); });
+  const e = rooms[0], f = rooms[4]; d.ux = e.x + (e.w >> 1); d.uy = e.y + 1; put(d.ux, d.uy, OB.EXIT); put(d.ux, d.uy + 1, 0); put(d.ux, d.uy + 2, 0);
+  const cxx = f.x + (f.w >> 1), cyy = f.y + f.h - 2; obj[at(cxx, cyy)] = OB.CHEST; for (const a of [-3, 3]) put(cxx + a, cyy, OB.TORCH);
+  const mob = (k, r, extra) => { for (let a = 0; a < 30; a++) { const x = r.x + 1 + (rnd() * (r.w - 2) | 0), y = r.y + 1 + (rnd() * (r.h - 2) | 0), i = at(x, y); if (ter[i] === TER.CAVE && obj[i] !== OB.CHEST) return native(k, x, y, { den: n + 1, home: [x, y], ...extra }); } };
+  for (let r = 1; r < 4; r++) for (let a = 0; a < 3; a++) mob(DEN_MOBS[n % 4][a % 2], rooms[r]);
+  const boss = mob(DEN_BOSS[n % 4], f, { boss: 1 }); if (boss) { boss.x = cxx + .5; boss.y = cyy - 2.5; boss.home = [cxx, cyy - 3]; }
+  d.full = true; d.lvl++; redraw(x0 + SLOT / 2, UY + 32, 34);
+}
+function makeDens() {
+  G.dens = [];
+  for (let y = SH; y < H; y++) for (let x = 0; x < W; x++) { const i = at(x, y); ter[i] = y < SH + 8 ? TER.ABYSS : TER.ROCKU; obj[i] = 0; od[i] = 0; own[i] = 0; fire[i] = 0; }
+  for (let n = 0; n < 4; n++) {
+    let spot = -1; for (let a = 0; a < 3000 && spot < 0; a++) { const i = surfaceSpot([5, 4, 7, 6, 3, 12, 13], 50); if (i < 0) continue; const x = X(i), y = Y(i); if (x < 4 || y < 4 || x > W - 5 || y > SH - 6 || own[i] && a < 2500 || vilNear(x, y, a < 1500 ? 14 : 8) || G.dens.some(d => dist(d.x, d.y, x, y) < (a < 1500 ? 34 : 14))) continue; spot = i; }
+    if (spot < 0) continue; const d = { x: X(spot), y: Y(spot), lvl: 0, full: false, back: 0 };
+    for (let b = -1; b <= 2; b++) for (let a = -2; a <= 2; a++) { const i = at(d.x + a, d.y + b); if (ter[i] < 3 || ter[i] === 8 || ter[i] === 9) ter[i] = 5; if (obj[i] !== OB.CAMP) obj[i] = 0; }
+    obj[at(d.x, d.y)] = OB.STAIRS; G.dens.push(d); fillDen(d, G.dens.length - 1);
+  }
+  terrDirty = true;
+}
+function densYear() {
+  G.dens.forEach((d, n) => { if (obj[at(d.x, d.y)] !== OB.STAIRS) obj[at(d.x, d.y)] = OB.STAIRS; if (!d.full && year() >= d.back) { fillDen(d, n); event(`${DEN_NAME[n]}: os monstros voltaram`, '#b7a0ff'); } });
+  if (year() % 3 === 0) fillLairs();
+}
+function openChest(p, u, i) {
+  const n = X(i) / SLOT | 0, d = G.dens[n]; if (!d) return;
+  if (units.some(w => w.den === n + 1 && w.boss && w.hp > 0)) { u.cd = 20; return tell(p, 'O baú está selado. Derrote o chefe da masmorra'); }
+  const gold = 60 + d.lvl * 30 + (rnd() * 40 | 0), wp = n === 3 ? 7 : n === 2 || d.lvl > 1 ? 6 : n + 3; p.gold += gold; obj[i] = 0; d.full = false; d.back = year() + 15;
+  const ar = n === 3 ? 6 : [2, 4, 5, 3][n], got = [];
+  for (const [t, id] of [['w', rnd() < .25 ? pick(MYTHS) : wp], ['a', ar]]) { if (gainGear(p, u, t, id)) got.push(itemName({ t, i: id })); else p.gold += sellPrice({ t, i: id }); }
+  gain(u, 40 + n * 30); say(`${u.n} saqueia: ${DEN_NAME[n]}`, '#b7a0ff'); tell(p, got.length ? `Baú: ${gold} de ouro, ${got.join(' e ')}` : `Baú: ${gold} de ouro. Mochila cheia, o resto virou ouro`); learn(u, rollSkill(Math.min(3, 2 + (n >> 1)), Math.min(4, 2 + n), u.skills)); puff(X(i) + .5, Y(i), '#ffd23f', 24, 2);
+}
+// ---- passagens ----
+function teleport(u, x, y) {
+  const followers = units.filter(w => (w.fol === u.id || w.ally === u.id || u.party && !w.pl && w.party === u.party) && dist(w.x, w.y, u.x, u.y) < 8);
+  for (const w of [u, ...followers]) { w.x = x + .5 + (w === u ? 0 : rnd() - .5); w.y = y + .5; w.path = null; w.act = ''; w.foe = 0; w.w = 0; }
+}
+function gate(p, u) {
+  if (G.t < (u.gate || 0)) return; const i = at(u.x, u.y), o = obj[i]; if (o !== OB.STAIRS && o !== OB.EXIT) return;
+  const n = o === OB.STAIRS ? G.dens.findIndex(d => at(d.x, d.y) === i) : X(i) / SLOT | 0, d = G.dens[n]; if (!d) return; u.gate = G.t + 30;
+  if (o === OB.STAIRS) { teleport(u, d.ux, d.uy + 2); tell(p, `Você desce: ${DEN_NAME[n]}`); } else { teleport(u, d.x, d.y + 1); tell(p, 'Você volta à superfície'); }
+}

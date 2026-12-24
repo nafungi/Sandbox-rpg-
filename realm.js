@@ -1,0 +1,55 @@
+// Minérios, missões de cada povo, fama de matador e os poderes do rei. Números aqui.
+const ORE = [['Minério de ferro', 10], ['Prata', 22], ['Pepita de ouro', 45], ['Mithril', 90]], ORE0 = MATS.length;
+MATS.push(...ORE, ['Ferramenta de ofício', 10]);
+const ORES_UP = 90, ORES_DOWN = 60, ORE_TIME = 30;
+const oreCount = () => { let a = 0, b = 0; for (let i = 0; i < N; i++) if (obj[i] === OB.ORE) i >= W * UY ? b++ : a++; return [a, b]; };
+function addOres(n, deep) {
+  const rocky = i => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = X(i) + dx, y = Y(i) + dy; if (inside(x, y) && ter[at(x, y)] >= 8 && ter[at(x, y)] <= 10) return true; } return false; };
+  for (let tries = 0; n > 0 && tries < 40000; tries++) {
+    const i = deep ? W * UY + (rnd() * (N - W * UY) | 0) : rnd() * W * SH | 0; if (obj[i] || own[i] || (deep ? ter[i] !== TER.CAVE : !(ter[i] >= 3 && ter[i] <= 8 && rocky(i)))) continue;
+    const r = rnd(); od[i] = deep ? (r < .3 ? 0 : r < .6 ? 1 : r < .85 ? 2 : 3) : (r < .65 ? 0 : r < .92 ? 1 : 2); obj[i] = OB.ORE; n--;
+  }
+}
+function fillOres() { const [a, b] = oreCount(); addOres(ORES_UP - a, false); addOres(ORES_DOWN - b, true); }
+function extract(p, u, i) {
+  if (obj[i] !== OB.ORE) return; const k = od[i] & 3; if (!addItem(p, 'm', ORE0 + k)) return tell(p, 'Mochila cheia. Venda itens na loja de uma vila');
+  obj[i] = 0; od[i] = 0; tell(p, `Você extraiu: ${ORE[k][0]}`); quest(u, 'minerio'); if (!k) quest(u, 'ferro'); gain(u, 4 + k * 4); puff(X(i) + .5, Y(i) + .3, '#ffe98a', 8, 1);
+}
+// ---- missões: umas valem para todos, outras só para um povo ----
+const COMMON = [['madeira', 12, 'Junte 12 de madeira'], ['comida', 15, 'Junte 15 de comida'], ['pedra', 8, 'Junte 8 de pedra'], ['casa', 1, 'Erga ou melhore uma casa'], ['luta', 2, 'Vença 2 inimigos ou monstros'], ['monstro', 1, 'Derrote um monstro'], ['recruta', 2, 'Recrute 2 companheiros'], ['presente', 2, 'Presenteie 2 pessoas'], ['troca', 1, 'Faça uma troca em outra vila'], ['minerio', 3, 'Extraia 3 minérios']];
+const OWN = [
+  [['casar', 1, 'Case com alguém'], ['venda', 80, 'Venda 80 de ouro na loja'], ['presente', 4, 'Presenteie 4 pessoas'], ['casa', 3, 'Erga ou melhore 3 casas']], // Humanos
+  [['planta', 3, 'Plante 3 lavouras'], ['caca', 3, 'Cace 3 animais'], ['alianca', 1, 'Sele uma aliança'], ['magia', 10, 'Use habilidades 10 vezes']], // Elfos
+  [['minerio', 8, 'Extraia 8 minérios'], ['ferro', 5, 'Extraia 5 minérios de ferro'], ['pedra', 20, 'Junte 20 de pedra'], ['venda', 120, 'Venda 120 de ouro na loja']], // Anões
+  [['luta', 5, 'Vença 5 inimigos ou monstros'], ['monstro', 3, 'Derrote 3 monstros'], ['caca', 5, 'Cace 5 animais'], ['chefe', 1, 'Derrote o chefe de uma masmorra']] // Orcs
+];
+function newQuest(p) {
+  const prev = p.quest && p.quest.t, mine = rnd() < .5, early = year() <= 12;
+  const list = (mine ? OWN[p.race] : COMMON).filter(q => q[2] !== prev && !(early && !mine && (q[0] === 'monstro' || q[0] === 'luta'))), q = pick(list);
+  p.quest = { k: q[0], m: q[1], c: 0, t: q[2], own: mine ? p.race : -1, pay: mine ? 60 : 25 };
+}
+const questText = q => `${q.own >= 0 ? `Dos ${RACES[q.own].n}: ` : ''}${q.t} (${Math.floor(q.c)} de ${q.m}), vale ${q.pay || 25} de ouro`;
+// ---- matar muitos de um povo começa uma guerra ----
+const KILL_WAR = 5;
+function declare(a, b) { setWar(a, b, true); G.rel[key(a, b)] = Math.min(relOf(a, b), -55); }
+function blood(u, b) {
+  const p = u.pl && PL.get(u.pl); if (!p || b.k > 3 || u.k > 3 || b.k === u.k || atWar(u.k, b.k)) return;
+  const l = p.blood || (p.blood = {}); l[b.k] = (l[b.k] || 0) + 1; shift(u.k, b.k, -10);
+  if (l[b.k] < KILL_WAR) return tell(p, `${RACES[b.k].n} não vão esquecer: ${l[b.k]} de ${KILL_WAR} mortes até a guerra`);
+  l[b.k] = 0; declare(u.k, b.k); say(`As mortes causadas por ${u.n} levam ${RACES[u.k].n} e ${RACES[b.k].n} à guerra`, '#ff6f91'); tell(p, `Guerra contra os ${RACES[b.k].n}!`);
+}
+// ---- rei ----
+const CLAIM_LVL = 5;
+const isKing = u => !!(G.realms[u.k] && G.realms[u.k].king === u.id);
+const claimChance = u => { const k = byId.get(G.realms[u.k].king); return Math.max(.1, Math.min(.95, .5 + (u.lvl - (k ? k.lvl : 1)) * .08 + (stat(u, 5) - (k ? k.st[5] : 5)) * .04)); };
+function royal(p, u, c, x) {
+  if (u.k > 3) return;
+  if (c === 'trono') {
+    if (isKing(u)) return; if (u.lvl < CLAIM_LVL) return tell(p, `Pede nível ${CLAIM_LVL} para disputar o trono`); if (G.t < (p.claim || 0)) return tell(p, 'Espere um pouco antes de tentar de novo'); p.claim = G.t + 600;
+    if (rnd() > claimChance(u)) return tell(p, 'O povo ficou com o rei atual'); G.realms[u.k].king = u.id; say(`${u.n} assume o trono dos ${RACES[u.k].n}`, RACES[u.k].col); return tell(p, 'Agora você é o rei');
+  }
+  const r = x - 1; if (!pairOk(u.k, r)) return; if (!isKing(u)) return tell(p, 'Só o rei decide isso');
+  if (c === 'guerra' && !atWar(u.k, r)) { declare(u.k, r); say(`O rei ${u.n} declara guerra: ${RACES[u.k].n} contra ${RACES[r].n}`, '#ff6f91'); }
+  else if (c === 'paz' && atWar(u.k, r)) { if (rnd() < .6) { setWar(u.k, r, false); G.rel[key(u.k, r)] = -12; say(`O rei ${u.n} faz a paz com os ${RACES[r].n}`, '#fff5d6'); } else tell(p, `Os ${RACES[r].n} recusaram a paz`); }
+  else if (c === 'romper' && allied(u.k, r)) { delete G.ally[key(u.k, r)]; shift(u.k, r, -40); say(`O rei ${u.n} rompe a aliança com os ${RACES[r].n}`, '#c9bfd6'); }
+}
