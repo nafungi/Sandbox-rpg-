@@ -66,6 +66,7 @@ Object.assign(SHAPE, {
   fang: ['n..........n', '.b........b.', '..n......n..', '...b....b...', '....nyyn....', '.....yd.....', '....w##s....', '....w##s....', '....+#o.....', '....+#o.....', '....#o......', '...#o.......'],
   dragonring: ['..y..++..y..', '..dy+##oyd..', '...d####d...', '..y.d##d.y..', '..ydd..ddy..', '.ydd....ddy.', '.yd......dy.', '.yd......dy.', '.yy......dy.', '..yd....dy..', '...yyyyyd...', '....dddd....'],
   phoenix: ['y....dd....y', '#y..yyyy..y#', '##y.y++y.y##', '+##yy##yy##+', '.+##y##y##+.', '..+#y##y#+..', '...yyyyyy...', '....y##y....', '....#yy#....', '...#.##.#...', '..#..##..#..', '.....#......'],
+  book: ['..yyyyyyyy..', '.o####+###w.', '.o#y####y#w.', '.o####y###w.', '.o###y+y##w.', '.o##y+#+y#w.', '.o###y+y##w.', '.o####y###w.', '.o#y####y#w.', '.o########w.', '.owwwwwwwww.', '..yyyyyyyy..'],
   stars: ['s..........s', '.s........s.', '.+w......+w.', '..s......s..', '...s....s...', '...+w..+w...', '....s..s....', '.....++.....', '....w##w....', '..++####++..', '....+##o....', '....+..o....']
 });
 const EXTRA = { y: '#ffd23f', d: '#b8860b', s: '#dfe6f0', k: '#7d879f', w: '#ffffff', b: '#a5703c', n: '#6b4423' };
@@ -82,7 +83,7 @@ const SKILL_ICON = {
   flecha: ['arrow', '#8df0d0'], foco: ['star', '#7fd4ff'], veneno: ['cloud', '#7fd04a'], duplo: ['dagger', '#ffb02e'], furacao: ['spin', '#7fd4ff'], chuva: ['drop', '#7fd4ff'], guardiao: ['golem', '#9aa3b5'], tremor: ['rock', '#c98a6a'], tempestade: ['bolt', '#b07bff'], imortal: ['fist', '#ff4a5e']
 };
 const skillIcon = k => iconOf(...(SKILL_ICON[k] || ['star', '#ffffff']));
-const WEAPON_ICON = [['fist', '#e8b48c'], ['dagger', '#c9d0e0'], ['sword', '#c9d0e0'], ['bow', '#b98a52'], ['axe', '#b9c0cf'], ['staff', '#7fe8ff'], ['sword', '#7fe8ff'], ['sword', '#ff5a5a'], ['dagger', '#a9b2c9'], ['staff', '#c07bff'], ['staff', '#ffd23f'], ['gem', '#8a5ad0'], ['axe', '#ffe14a'], ['bow', '#8df0d0'], ['axe', '#b7a0ff'], ['sword', '#bfeaff'], ['sword', '#ff8a2b'], ['staff', '#c04dff'],
+const WEAPON_ICON = [['fist', '#e8b48c'], ['dagger', '#c9d0e0'], ['sword', '#c9d0e0'], ['bow', '#b98a52'], ['axe', '#b9c0cf'], ['staff', '#7fe8ff'], ['sword', '#7fe8ff'], ['sword', '#ff5a5a'], ['dagger', '#a9b2c9'], ['staff', '#c07bff'], ['staff', '#ffd23f'], ['book', '#8a5ad0'], ['axe', '#ffe14a'], ['bow', '#8df0d0'], ['axe', '#b7a0ff'], ['sword', '#bfeaff'], ['sword', '#ff8a2b'], ['staff', '#c04dff'],
   ['spear', '#c9d0e0'], ['mace', '#9aa3b5'], ['katana', '#e8f0ff'], ['halberd', '#b9c0cf'], ['crossbow', '#b98a52'], ['hammer', '#8a93a8'], ['scythe', '#c9d0e0'], ['orb', '#7f9cff'], ['katana', '#ffd86b'], ['bow', '#e0b070'],
   ['sword', '#ffd23f'], ['bow', '#9fe8ff'], ['staff', '#d06bff'], ['axe', '#ffb02e'], ['dagger', '#ff5a9a'], ['spear', '#bfeaff']];
 const MAT_ICON = [['pelt', '#b5825a'], ['bone', '#e8e0cc'], ['drop', '#8fd14f'], ['web', '#f0f0f0'], ['ghost', '#bfeaff'], ['bone', '#fff5d6'], ['rock', '#9aa3b5'], ['bone', '#c23b4e'], ['gem', '#e8404f'], ['gem', '#3fc0a8'], ['rock', '#c98a6a'], ['gem', '#dbe6ff'], ['gem', '#ffd23f'], ['gem', '#6fe8d8'], ['axe', '#c9a15a']];
