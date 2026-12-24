@@ -63,7 +63,10 @@ function use1(p, u, v, i) {
   const chest = around(u, i, j => obj[j] === OB.CHEST); if (chest >= 0) return openChest(p, u, chest);
   const f = near(u, Math.max(1.7, rangeOf(u)), w => hostile(u, w) && !(isPrey(w.k))) || near(u, Math.max(1.6, u.k === 1 ? 3 : 0), w => isPrey(w.k));
   if (f) { if (isPrey(f.k) && u.carry) { u.cd = 12; return tell(p, 'Leve sua carga até a vila antes de caçar'); } return strike(u, f, isPrey(f.k) ? 1.5 : 1); }
-  const work = (act, w, test) => { const j = around(u, i, test); if (j < 0) return false; if (u.carry) { u.cd = 14; tell(p, 'Suas mãos estão cheias. Volte para a vila'); return true; } u.act = act; u.w = w; u.tile = j; u.dir = X(j) + .5 < u.x ? 2 : 0; return true; };
+  const work = (act, w, test) => { const j = around(u, i, test); if (j < 0) return false; if (u.carry && !(act === 'cortar' && u.carry === 1 && u.cn < 15)) { u.cd = 14; tell(p, 'Suas mãos estão cheias. Volte para a vila'); return true; } u.act = act; u.w = w; u.tile = j; u.dir = X(j) + .5 < u.x ? 2 : 0; return true; };
+  // quem está numa missão de madeira corta a árvore antes de colher a moita do lado
+  const wood = (G.mis && G.mis.k === 'madeira' || p.quest && p.quest.k === 'madeira') && !(u.carry && u.carry !== 1);
+  if (wood && work('cortar', 18, j => isTree(obj[j]) || obj[j] === OB.DARKTREE)) return;
   if (work('colher', 9, j => obj[j] === OB.BUSH && od[j] > 0 || obj[j] === OB.FARM && od[j] >= 200 && own[j] === u.v)) return;
   if (work('extrair', ORE_TIME, j => obj[j] === OB.ORE)) return;
   if (work('cortar', 18, j => isTree(obj[j]) || obj[j] === OB.DARKTREE)) return; if (work('minerar', 24, j => obj[j] === OB.ROCK || obj[j] === OB.CRYSTAL || ter[j] >= 8 && ter[j] <= 10)) return;
