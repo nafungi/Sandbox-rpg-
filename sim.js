@@ -274,6 +274,14 @@ function live(u) {
   }
   if (u.flee > 0) { u.flee--; u.moving = true; u.act = 'fugir'; if (stepTo(u, u.fx, u.fy, sp * 1.2) === null) u.flee = 0; if (!u.flee) u.act = ''; return; }
   u.moving = false;
+  if (u.ally) { // invocados acompanham o dono; longe demais ou presos, reaparecem ao lado
+    const o = byId.get(u.ally), d = o && o.hp > 0 ? dist(u.x, u.y, o.x, o.y) : 0;
+    if (d > (u.foe ? 6 : 2.5)) {
+      u.foe = 0; u.path = null; u.act = ''; u.moving = true;
+      if ((d > 12 || stepTo(u, o.x, o.y, Math.max(sp, speedOf(o)) * 1.3) === null) && walk(at(o.x, o.y), u.k)) { u.x = o.x; u.y = o.y; puff(u.x, u.y - .4, '#b7a0ff', 6, 1); }
+      return;
+    }
+  }
   if (u.foe) {
     const f = byId.get(u.foe);
     if (!f || f.hp <= 0 || --u.hunt < 0) { u.foe = 0; if (u.act === 'caçar') u.act = ''; }

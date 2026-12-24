@@ -9,7 +9,7 @@ const SKILLS = { // nome, nível, recarga em segundos, descrição
 ,
   flecha: ['Flecha', 1, 4, 'Uma flecha que alcança longe'], foco: ['Foco', 1, 25, 'Recupera mana ou energia'],
   veneno: ['Nuvem venenosa', 2, 14, 'Envenena e adoece os inimigos ao redor'], duplo: ['Golpe duplo', 2, 8, 'Dois ataques seguidos no mesmo alvo'],
-  furacao: ['Furacão', 3, 16, 'Fere e empurra os inimigos para longe'], chuva: ['Chuva curativa', 3, 25, 'Cura os aliados e apaga o fogo em volta'], guardiao: ['Guardião de pedra', 3, 45, 'Um golem luta ao seu lado'],
+  furacao: ['Furacão', 3, 16, 'Cria um tornado que persegue e arrasta os inimigos'], chuva: ['Chuva curativa', 3, 25, 'Cura os aliados e apaga o fogo em volta'], guardiao: ['Guardião de pedra', 3, 45, 'Um golem luta ao seu lado'],
   tremor: ['Tremor', 3, 18, 'O chão treme: fere e atordoa quem está perto'],
   tempestade: ['Tempestade de raios', 4, 40, 'Raios atingem todos os inimigos à vista'], imortal: ['Fúria imortal', 4, 60, 'Cura, escudo e velocidade ao mesmo tempo']
 };
@@ -41,7 +41,11 @@ function cast(u, id) {
   else if (id === 'foco') { if (u.k > 3 || mpOf(u) >= maxMp(u) * .9) return false; u.mp = Math.min(maxMp(u), mpOf(u) + maxMp(u) * .5); }
   else if (id === 'veneno') ok = all(4.5, w => { if (w.k < 4) w.sick = 1; hit(w, power); });
   else if (id === 'duplo') ok = one(rangeOf(u) + .8, w => { hit(w, atk * 1.4); if (w.hp > 0) hit(w, atk * 1.4); });
-  else if (id === 'furacao') ok = all(5, w => { const d = Math.hypot(w.x - u.x, w.y - u.y) || 1; for (let s = 3; s > 0; s--) { const x = w.x + (w.x - u.x) / d * s, y = w.y + (w.y - u.y) / d * s; if (inside(x, y) && walk(at(x, y), w.k)) { w.x = x; w.y = y; w.path = null; break; } } hit(w, power * 1.2); });
+  else if (id === 'furacao') { // um tornado de verdade: nasce à frente e caça os inimigos de quem lançou
+    const f = foes(8)[0]; if (!f && !u.pl) return false;
+    const [dx, dy] = f ? [f.x - u.x, f.y - u.y] : [[1, 0], [0, 1], [-1, 0], [0, -1]][u.dir || 0], d = Math.hypot(dx, dy) || 1;
+    haz.push({ k: 't', own: u.id, dmg: power * .45, x: u.x + dx / d * 1.2, y: u.y + dy / d * 1.2, vx: dx / d * .1, vy: dy / d * .1, t: 200 });
+  }
   else if (id === 'chuva') { const l = friends(7).filter(w => w.hp < maxHp(w) * .95); ok = l.length > 0; for (let b = -6; b <= 6; b++) for (let a = -6; a <= 6; a++) { const x = (u.x | 0) + a, y = (u.y | 0) + b; if (inside(x, y) && fire[at(x, y)]) { fire[at(x, y)] = 1; ok = true; } } mark(l).forEach(w => { w.hp = Math.min(maxHp(w), w.hp + maxHp(w) * .4); w.sick = 0; }); }
   else if (id === 'guardiao') { if (units.some(w => w.ally === u.id)) return false; summon(u, K.GOLEM, 1, 30); }
   else if (id === 'tremor') { ok = all(5.5, w => { w.frozen = G.t + 40; hit(w, power * 1.5); }); if (ok) G.shake = 14; }

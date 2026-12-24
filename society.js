@@ -153,7 +153,16 @@ function monster(u, i) {
 function hazards() {
   for (const h of haz) {
     h.t--;
-    if (h.k === 't') { h.x += h.vx; h.y += h.vy; h.vx += (rnd() - .5) * .03; h.vy += (rnd() - .5) * .03; h.vx = Math.max(-.16, Math.min(.16, h.vx)); h.vy = Math.max(-.12, Math.min(.12, h.vy)); if (!inside(h.x, h.y) || h.y >= SH) { h.t = 0; continue; }
+    if (h.k === 't' && h.own) { // tornado de habilidade: só atinge inimigos e não destrói o mapa
+      const o = byId.get(h.own); if (!o || o.hp <= 0) { h.t = 0; continue; }
+      let f = null, bd = 9; for (const u of units) if (u.hp > 0 && hostile(o, u)) { const d = Math.hypot(u.x - h.x, u.y - h.y); if (d < bd) { bd = d; f = u; } }
+      if (f && bd > .3) { h.vx += (f.x - h.x) / bd * .025; h.vy += (f.y - h.y) / bd * .025; const s = Math.hypot(h.vx, h.vy); if (s > .12) { h.vx *= .12 / s; h.vy *= .12 / s; } }
+      h.x += h.vx; h.y += h.vy; if (!inside(h.x, h.y)) { h.t = 0; continue; }
+      if (h.t % 3 === 0) puff(h.x, h.y - .3, '#c9d6e6', 2, 1.5);
+      for (const u of units) { const dx = h.x - u.x, dy = h.y - u.y, d = Math.hypot(dx, dy); if (d > 2.2 || u.hp <= 0 || !hostile(o, u)) continue;
+        const a = u.x + dx * .08 - dy * .18, b = u.y + dy * .08 + dx * .18; if (inside(a, b) && walk(at(a, b), u.k)) { u.x = a; u.y = b; u.path = null; }
+        if (h.t % 16 === 0) { conflict(o, u); hurt(u, h.dmg); if (u.hp <= 0) kill(o, u); } } }
+    else if (h.k === 't') { h.x += h.vx; h.y += h.vy; h.vx += (rnd() - .5) * .03; h.vy += (rnd() - .5) * .03; h.vx = Math.max(-.16, Math.min(.16, h.vx)); h.vy = Math.max(-.12, Math.min(.12, h.vy)); if (!inside(h.x, h.y) || h.y >= SH) { h.t = 0; continue; }
       if (h.t % 4 === 0) disc(h.x | 0, h.y | 0, h.god ? 3 : 1, i => { if (obj[i] === OB.HOUSE && rnd() < .12) obj[i] = OB.RUIN; else if (obj[i] < OB.HOUSE && rnd() < .4) obj[i] = 0; }); for (const u of units) if (Math.hypot(u.x - h.x, u.y - h.y) < (h.god ? 3.5 : 1.8)) { u.hp -= h.god ? 2 : .35; const a = u.x + (rnd() - .5) * .6, b = u.y + (rnd() - .5) * .6; if (inside(a, b)) { u.x = a; u.y = b; } u.path = null; } }
     else if (h.k === 'p') { if (h.t % (h.god ? 35 : 70) === 0 && units.filter(u => u.k === K.DEMON).length < (h.god ? 16 : 7)) { const i = at(h.x, h.y); spawn(K.DEMON, X(i), Y(i)); } }
     else if (h.k === 's') { if (h.t % 14 === 0) { const x = h.x + (rnd() - .5) * 14 | 0, y = h.y + (rnd() - .5) * 14 | 0; if (inside(x, y)) POWERS.bolt(x, y); } }
