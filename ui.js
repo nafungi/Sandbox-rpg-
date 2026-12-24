@@ -300,6 +300,8 @@ $('modo').replaceChildren(...Object.entries(MODES).map(([k, M]) => new Option(M[
 $('j-new').onclick = () => { joining = false; menu(); }; $('j-in').onclick = () => { joining = true; menu(); }; $('shape').onchange = menu;
 function openMenu() { if (!$('seed').value) $('seed').value = randSeed(); menu(); if (!$('dlg').open) { $('dlg').show(); $('shade').hidden = false; } }
 bindOptions();
+// o Safari ignora user-scalable=no: barra o zoom da página aqui
+for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
 // baixa de novo os arquivos, sem o cache, e reabre; o mundo é salvo antes
 $('atualizar').hidden = !!(window.claude && window.claude.use);
 $('atualizar').onclick = async () => {
