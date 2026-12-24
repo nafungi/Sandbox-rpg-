@@ -20,6 +20,7 @@ function sfx(n) { if (!OPT.som || !audio() || !SFX[n]) return; if (AC.state !== 
 const SCALE = { paz: [262, 294, 330, 392, 440, 523, 587], guerra: [220, 247, 262, 330, 349, 392, 440] };
 function musicTick() {
   if (!AC || !OPT.musica || AC.state !== 'running') return;
+  const place = whereAmI(); if (place) return placeMusic(place);
   const war = warNow(), sc = SCALE[war ? 'guerra' : 'paz'], step = war ? .3 : .42;
   if (mt < AC.currentTime) mt = AC.currentTime + .05;
   while (mt < AC.currentTime + .5) {
@@ -45,6 +46,102 @@ function bindOptions() {
   $$('o-close').onclick = () => $$('opts').close();
   $$('o-reset').onclick = () => { Object.assign(OPT, { som: true, vol: 60, musica: true, musVol: 40, emoji: true, particulas: true, noite: true }); show(); applySound(); refreshVisual(); try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } };
   show();
-  addEventListener('pointerdown', () => { audio(); if (AC && AC.state !== 'running') AC.resume(); if (OPT.musica) startMusic(); }, { passive: true });
+  // o iPhone só libera o som no fim do toque, por isso vários eventos
+  for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, () => { audio(); if (AC && AC.state !== 'running') AC.resume(); if (OPT.musica) startMusic(); }, { passive: true, capture: true });
+  setInterval(soundTick, 120);
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('button')) sfx('click'); });
+}
+
+// ---- sons dos bichos e dos efeitos ----
+function slide(f, to, d, type, v, t, dest = sfxG) {
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + d);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g); g.connect(dest); o.start(t); o.stop(t + d + .03);
+}
+let noiseBuf = null;
+function noise(d, freq, v, t, type = 'lowpass', dest = sfxG) {
+  if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const a = noiseBuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noiseBuf; f.type = type; f.frequency.value = freq;
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(f); f.connect(g); g.connect(dest); s.start(t); s.stop(t + d + .03);
+}
+const VOICE = { // uma voz por bicho (número do tipo em data.js)
+  4: t => { for (let n = 0; n < 5; n++) slide(430, 390, .08, 'sawtooth', .07, t + n * .07); }, // ovelha
+  5: t => { slide(300, 620, .45, 'sine', .14, t); slide(620, 340, .6, 'sine', .12, t + .45); }, // lobo
+  6: t => slide(150, 105, .8, 'sawtooth', .12, t), // vaca
+  7: t => { for (let n = 0; n < 3; n++) slide(760, 520, .06, 'square', .05, t + n * .11); }, // galinha
+  8: t => slide(1200, 1700, .09, 'sine', .06, t), // coelho
+  9: t => slide(620, 390, .25, 'triangle', .1, t), // veado
+  10: t => { slide(100, 65, .7, 'sawtooth', .16, t); noise(.6, 300, .12, t); }, // urso
+  11: t => { for (let n = 0; n < 5; n++) noise(.035, 2500, .14, t + n * .07, 'bandpass'); }, // esqueleto
+  12: t => slide(240, 70, .22, 'sine', .18, t), // gosma
+  13: t => slide(120, 60, .45, 'square', .1, t), // ogro
+  14: t => { slide(220, 55, .7, 'sawtooth', .12, t); slide(233, 58, .7, 'sawtooth', .08, t); }, // demônio
+  15: t => { noise(1.2, 500, .3, t); slide(130, 50, 1.2, 'sawtooth', .16, t); }, // dragão
+  16: t => { slide(520, 340, .5, 'sine', .08, t); slide(340, 450, .5, 'sine', .07, t + .45); }, // fantasma
+  17: t => noise(.35, 4000, .12, t, 'highpass'), // aranha
+  18: t => { slide(220, 450, .5, 'sawtooth', .07, t); slide(450, 200, .6, 'sawtooth', .06, t + .5); }, // lobo negro
+  19: t => noise(.5, 700, .15, t), 20: t => noise(.6, 3000, .1, t, 'highpass'), 21: t => slide(300, 600, .08, 'sine', .06, t),
+  22: t => { slide(1900, 1400, .07, 'square', .03, t); slide(1900, 1400, .07, 'square', .03, t + .1); }, // morcego
+  23: t => { noise(.3, 180, .3, t); slide(80, 45, .4, 'square', .12, t); } // golem
+};
+const EFFECT = {
+  hit: t => { noise(.08, 1400, .22, t); slide(180, 80, .08, 'square', .08, t); },
+  hurt: t => slide(330, 130, .18, 'square', .1, t),
+  death: t => [392, 330, 262, 196].forEach((f, n) => tone(f, .3, 'triangle', .14, t + n * .2, sfxG)),
+  level: t => [523, 659, 784, 1047].forEach((f, n) => tone(f, .18, 'square', .08, t + n * .09, sfxG)),
+  coin: t => { tone(988, .07, 'square', .06, t, sfxG); tone(1319, .18, 'square', .06, t + .07, sfxG); },
+  door: t => { noise(.18, 500, .2, t); slide(140, 90, .18, 'triangle', .1, t); },
+  boom: t => { noise(.7, 600, .45, t); slide(120, 35, .6, 'sine', .25, t); },
+  thunder: t => { noise(.15, 5000, .3, t, 'highpass'); noise(.8, 350, .4, t + .05); },
+  fall: t => slide(1400, 300, .7, 'sine', .08, t),
+  magic: t => { slide(500, 1100, .22, 'triangle', .09, t); slide(750, 1500, .22, 'sine', .06, t + .08); }
+};
+const lastPlay = {};
+function playSnd(set, n, gap) {
+  if (!OPT.som || !AC || AC.state !== 'running' || !set[n]) return;
+  const k = (set === VOICE ? 'v' : 'e') + n; if (AC.currentTime - (lastPlay[k] || -9) < gap) return; lastPlay[k] = AC.currentTime; set[n](AC.currentTime + .01);
+}
+let heard = null;
+// ouve o que está na tela: bichos, golpes, efeitos e o que acontece com o seu personagem
+function soundTick() {
+  if (!OPT.som || !AC || AC.state !== 'running' || typeof cv === 'undefined' || $('dlg').open) return;
+  const rx = cv.width / cam.s / 2 / T, ry = cv.height / cam.s / 2 / T, cx0 = cam.x / T, cy0 = cam.y / T, seen = [];
+  for (const u of units) if (u.hp > 0 && Math.abs(u.x - cx0) < rx && Math.abs(u.y - cy0) < ry) { if (u.hit && G.t - u.hit < 3) playSnd(EFFECT, 'hit', .18); if (VOICE[u.k]) seen.push(u); }
+  if (seen.length && Math.random() < .09) { const u = seen[Math.random() * seen.length | 0]; playSnd(VOICE, u.k, 3); }
+  for (const f of fx) { if (f.snd || f.k === 'p') continue; f.snd = 1; if (Math.abs(f.x - cx0) > rx + 6 || Math.abs(f.y - cy0) > ry + 6) continue;
+    if (f.k === 'b') playSnd(EFFECT, 'thunder', .3); else if (f.k === 'm') playSnd(EFFECT, 'fall', .4); else if (f.k === 'r') playSnd(EFFECT, 'boom', .3); else if (f.k === 'v' && !['drop', 'ring', 'flash'].includes(f.v)) playSnd(EFFECT, f.v === 'boom' ? 'boom' : 'magic', .25); }
+  const u = mode === 'aventura' && meUnit(), p = u && meInfo();
+  if (!u) { if (heard && mode === 'aventura') playSnd(EFFECT, 'death', 2); heard = null; return; }
+  const now = { id: u.id, lvl: u.lvl, hp: u.hp, gold: p ? Math.floor(p.gold) : 0, room: under === 2 };
+  if (heard && heard.id === now.id) {
+    if (now.lvl > heard.lvl) playSnd(EFFECT, 'level', 1);
+    if (now.gold > heard.gold) playSnd(EFFECT, 'coin', .3);
+    if (now.hp < heard.hp - 1) playSnd(EFFECT, 'hurt', .5);
+    if (now.room !== heard.room) playSnd(EFFECT, 'door', .5);
+  }
+  heard = now;
+}
+// ---- músicas dos lugares: caverna e bar ----
+function whereAmI() {
+  if (typeof under === 'undefined') return ''; if (under === 1) return 'cave';
+  const u = under === 2 && meUnit(), r = u && roomOf(u); return r && r.k === 'taverna' ? 'bar' : '';
+}
+const BAR_TUNE = [523, 0, 659, 784, 880, 784, 659, 0, 587, 0, 698, 880, 784, 0, 659, 0, 523, 659, 784, 1047, 988, 880, 784, 0, 698, 659, 587, 659, 523, 0, 523, 0], BAR_BASS = [131, 196, 147, 220, 131, 196, 196, 131];
+const CAVE_NOTES = [220, 262, 294, 311, 330];
+function placeMusic(place) {
+  if (mt < AC.currentTime) mt = AC.currentTime + .05;
+  while (mt < AC.currentTime + .5) {
+    if (place === 'bar') { // alegre e saltitante
+      const n = mBar % 32, step = .2, bass = BAR_BASS[n >> 2];
+      if (BAR_TUNE[n]) tone(BAR_TUNE[n], step * 1.3, 'square', .14, mt, musG);
+      tone(n % 2 ? bass * 2 : bass, step * .8, 'triangle', n % 2 ? .35 : .8, mt, musG); if (n % 4 === 2) noise(.05, 6000, .25, mt, 'highpass', musG);
+      mt += step;
+    } else { // lenta, grave, com ecos e gotas
+      if (mBar % 16 === 0) { tone(55, 7, 'sine', .9, mt, musG); tone(82.4, 7, 'sine', .4, mt, musG); }
+      if (mBar % 4 === 0 && Math.random() < .8) { const f = CAVE_NOTES[Math.random() * CAVE_NOTES.length | 0]; [1, .4, .15].forEach((v, e) => tone(f, 1.6, 'triangle', .45 * v, mt + e * .34, musG)); }
+      if (Math.random() < .09) slide(1500 + Math.random() * 700, 700, .09, 'sine', .25, mt, musG);
+      mt += .45;
+    }
+    mBar++;
+  }
 }
