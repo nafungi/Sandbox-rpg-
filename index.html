@@ -25,6 +25,7 @@
   <div class="box"><canvas id="mini" aria-label="Minimapa"></canvas></div>
   <div id="info" class="box"><ul id="races"></ul><p id="wild"></p><p id="wars"></p><p id="allies"></p><ul id="log" aria-label="Acontecimentos"></ul></div>
 </aside>
+<section id="kingcard" class="box" hidden><header><b>Ficha do Rei do Mal</b><button id="kclose" type="button" aria-label="Fechar">×</button></header><div id="krow"></div></section>
 <section id="card" class="box" hidden><header><span id="cpic"></span><div><h2 id="cname"></h2><div id="csub"></div></div><button id="cclose" aria-label="Fechar">×</button></header><div id="crow"></div><p id="cpts"></p><div id="cstats" class="stats"></div><label id="ctrait">Personalidade<select id="trait"></select></label><button id="cpower">Dar poder aleatório</button><button id="cbody">Encarnar</button><button id="ctalk" hidden>Conversar</button><button id="cattack" hidden>Atacar</button></section>
 <section id="shop" class="box" hidden><header><div class="seg" role="group" aria-label="Painel"><button type="button" id="tab-bag">Inventário</button><button type="button" id="tab-shop">Loja</button><button type="button" id="tab-tree">Árvore</button></div><button id="shopx" aria-label="Fechar">×</button></header><p id="money"></p><div id="wares"></div><div id="cme" hidden><button id="cleave">Sair do corpo</button><button id="cmenu">Menu do jogo</button></div></section>
 <section id="diplo" class="box" hidden><header><h2>Alianças e guerra</h2><button id="diplox" aria-label="Fechar">×</button></header><div id="drows"></div></section>
@@ -35,7 +36,7 @@
 <div id="toast" role="status"></div>
 <div id="dock" class="box"><div id="bar"><div id="tabs" role="group" aria-label="Categorias"></div>
   <div id="brush" role="group" aria-label="Tamanho do pincel"><button data-b="1" aria-label="Pincel pequeno" aria-pressed="false"><i style="width:5px;height:5px"></i></button><button data-b="2" aria-label="Pincel médio" aria-pressed="true"><i style="width:11px;height:11px"></i></button><button data-b="4" aria-label="Pincel grande" aria-pressed="false"><i style="width:18px;height:18px"></i></button></div></div>
-  <button id="godleave" hidden>Sair da sala</button><div id="tools"></div><p id="tip"></p></div>
+  <button id="kingbtn" type="button" hidden>👑 Ficha do rei</button><button id="godleave" hidden>Sair da sala</button><div id="tools"></div><p id="tip"></p></div>
 <div id="hud" hidden><button id="leave" hidden>Sair do corpo</button><div id="quick"><button id="mecard" title="Dados do personagem (nome, atributos, sair)"><b id="mename"></b><em id="mepts" hidden></em></button><span id="purse"></span><button id="qpot">Poção</button></div>
     <div class="vit"><div class="bar" id="vida" role="img"><div id="bhp"></div></div><div class="bar" id="mana" role="img"><div id="bmp"></div></div></div>
     <div id="team"></div><div id="powers"><div id="cls"></div><div id="skills"></div></div><div id="social" hidden></div><div id="acts"></div></div>
