@@ -33,7 +33,7 @@ function find(start, k, test, max = 900) {
   return null;
 }
 // ---- atributos ----
-const maxHp = u => u.wb ? WBOSS[u.k].hp : u.k < 4 ? 8 + stat(u, 0) * 1.6 + (u.hero ? 25 : 0) : kind(u.k).hp * (u.pow || 1);
+const maxHp = u => u.wb ? u.hpm || WBOSS[u.k].hp : u.k < 4 ? 8 + stat(u, 0) * 1.6 + (u.hero ? 25 : 0) + (u.champ ? u.lvl * 12 : 0) : kind(u.k).hp * (u.pow || 1);
 // monstros e predadores são mais fortes nas regiões perigosas
 const zonePow = i => i >= W * UY ? 1.4 : ter[i] === TER.DARK ? 1.5 : ter[i] === TER.GRAVE ? 1.35 : ter[i] === TER.SWAMP ? 1.25 : ter[i] === TER.SNOW || ter[i] === TER.HILL || ter[i] === TER.PEAK ? 1.2 : 1;
 const speedOf = u => (u.k < 4 ? .065 + Math.min(stat(u, 4), 26) * .006 : kind(u.k).sp) * (u.sick ? .7 : 1) * (u.haste > G.t ? 1.6 : 1) * (obj[at(u.x, u.y)] === OB.ROAD ? 1.3 : 1) * .6;
@@ -176,6 +176,7 @@ function think(u) {
   const i = at(u.x, u.y);
   if (u.geared !== u.job && u.age >= ADULT && u.k < 4) equipNpc(u);
   if (u.party && !u.pl && companion(u, i)) return;
+  if (u.champ && champThink(u, i)) return;
   if (u.ally) { const o = byId.get(u.ally); if (o && dist(u.x, u.y, o.x, o.y) > 2.5 && go(u, find(i, u.k, j => dist(X(j) + .5, Y(j) + .5, o.x, o.y) < 2, 500), 'seguir', 2)) return; u.act = 'seguir'; u.w = 6; u.path = null; return; }
   if (u.k < 4 && i >= W * UY && !u.fol) { const v = vils.get(u.v) || vils.values().next().value; if (v) { u.x = v.x + .5; u.y = v.y + .5; u.path = null; } return; }
   if (u.mal && u.k < 4) { u.hun = 0; return raider(u, i); }
@@ -270,6 +271,7 @@ function live(u) {
   if (u.frozen > G.t) { u.moving = false; return; }
   if (u.foe && !u.pl && (G.t + u.id) % 25 === 0 && !(u.cdT > G.t)) { const s = u.sk || Q.sk; if (s && cast(u, s)) u.cdT = G.t + SKILLS[s][2] * 40; }
   if (u.party && !u.pl && (G.t + u.id) % 20 === 0) companionCast(u);
+  if (u.champ && u.foe && (G.t + u.id) % 20 === 0) champCast(u);
   if (u.pl) return playerLive(u, i, sp);
   if (!walk(i, u.k)) { // caiu na água ou ficou preso na rocha
     u.hp -= .12; u.moving = true; let best = -1, bd = 99;
