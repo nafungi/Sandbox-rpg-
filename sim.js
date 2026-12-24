@@ -37,7 +37,7 @@ const maxHp = u => u.wb ? WBOSS[u.k].hp : u.k < 4 ? 8 + stat(u, 0) * 1.6 + (u.he
 const speedOf = u => (u.k < 4 ? .065 + Math.min(stat(u, 4), 26) * .006 : kind(u.k).sp) * (u.sick ? .7 : 1) * (u.haste > G.t ? 1.6 : 1) * (obj[at(u.x, u.y)] === OB.ROAD ? 1.3 : 1) * .6;
 const realmOf = r => G.realms[r] || { lvl: 0 };
 const arcane = u => u.job === 'mago';
-const rangeOf = u => u.wp && WEAPONS[u.wp].range ? WEAPONS[u.wp].range : u.cls && CLASSES[u.cls].range ? CLASSES[u.cls].range : arcane(u) ? 5 : u.k === 1 && u.st ? 3.4 : kind(u.k).range || 1.15;
+const rangeOf = u => u.evil ? 4 : u.wp && WEAPONS[u.wp].range ? WEAPONS[u.wp].range : u.cls && CLASSES[u.cls].range ? CLASSES[u.cls].range : arcane(u) ? 5 : u.k === 1 && u.st ? 3.4 : kind(u.k).range || 1.15;
 function atkOf(u) {
   if (u.k > 3) return u.wb ? WBOSS[u.k].atk : kind(u.k).atk;
   const v = vils.get(u.v), w = WEAPONS[u.wp || 0]; let a = (arcane(u) || w.magic || u.cls && CLASSES[u.cls].magic ? stat(u, 3) * .5 : stat(u, 1) * .42) + w.atk;
@@ -278,7 +278,10 @@ function live(u) {
     const o = byId.get(u.ally), d = o && o.hp > 0 ? dist(u.x, u.y, o.x, o.y) : 0;
     if (d > (u.foe ? 6 : 2.5)) {
       u.foe = 0; u.path = null; u.act = ''; u.moving = true;
-      if ((d > 12 || stepTo(u, o.x, o.y, Math.max(sp, speedOf(o)) * 1.3) === null) && walk(at(o.x, o.y), u.k)) { u.x = o.x; u.y = o.y; puff(u.x, u.y - .4, '#b7a0ff', 6, 1); }
+      if (d > 12 || stepTo(u, o.x, o.y, Math.max(sp, speedOf(o)) * 1.3) === null) { // tile andável mais perto do dono
+        let bx = 0, by = 0, bd = 99; for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) if (a * a + b * b < bd && inside(o.x + a, o.y + b) && walk(at(o.x + a, o.y + b), u.k)) { bd = a * a + b * b; bx = o.x + a; by = o.y + b; }
+        if (bd < 99) { u.x = bx; u.y = by; puff(u.x, u.y - .4, '#b7a0ff', 6, 1); }
+      }
       return;
     }
   }
@@ -287,7 +290,7 @@ function live(u) {
     if (!f || f.hp <= 0 || --u.hunt < 0) { u.foe = 0; if (u.act === 'caçar') u.act = ''; }
     else {
       if (dist(u.x, u.y, f.x, f.y) < rangeOf(u)) { if (!u.cd) strike(u, f); if (f.hp <= 0) { u.foe = 0; if (u.act === 'caçar') u.act = ''; } }
-      else { u.moving = true; if (stepTo(u, f.x, f.y, sp * 1.15) === null) { u.foe = 0; u.act = ''; } }
+      else if (u.evil) u.foe = 0; else { u.moving = true; if (stepTo(u, f.x, f.y, sp * 1.15) === null) { u.foe = 0; u.act = ''; } }
       return;
     }
   }
@@ -335,7 +338,7 @@ function tick() {
   for (const u of units) { const v = vils.get(u.v); if (v) { v.pop++; if (u.age >= ADULT) v.a++; } }
   for (const v of vils.values()) if (!v.pop) endVillage(v); else { develop(v); village(v); }
   if (G.t % YEAR === 0) { newYear(); evYear(); }
-  bossTick(); modeTick(); evilTick();
+  bossTick(); modeTick(); evilTick(); sagaTick();
   nature(); fires(); hazards(); players(); chatter(); affects();
   for (const f of fx) if (f.k === 'm' && --f.t === 0) impact(f.x, f.y, f.god);
 }

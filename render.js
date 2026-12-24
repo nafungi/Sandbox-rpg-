@@ -112,6 +112,7 @@ function draw() {
   }
   if (!calm && !under) { cx.fillStyle = 'rgba(22,30,70,.11)'; for (const c of clouds) { c.x += .06; if (c.x > PW + 80) c.x = -140; for (let k = 0; k < 5; k++) cx.fillRect(Math.round(c.x + [14, 6, 0, 8, 22][k]), Math.round(c.y + k * 7), Math.round(c.w - [34, 12, 0, 10, 40][k]), 7); } }
   for (const f of fx) drawFx(f, s);
+  const goal = G.saga && SAGA.chapters[G.saga.ch]; if (goal) { const x = goal[1] * T + T / 2, y = goal[2] * T + T / 2; cx.fillStyle = 'rgba(255,207,90,.35)'; cx.fillRect(x - 3, y - 70, 6, 70); cx.fillStyle = '#ffcf5a'; cx.fillRect(x - 3, y - 80 + (frame >> 3) % 3, 6, 6); }
   for (const h of haz) { const x = h.x * T, y = h.y * T; if (h.k === 'p') cx.drawImage(S.portal[(frame >> 3) % 2], x - 7 | 0, y - 9 | 0); else if (h.k === 't') for (let n = 0; n < 9; n++) { cx.fillStyle = n % 2 ? 'rgba(230,240,250,.8)' : 'rgba(150,165,190,.8)'; const w = 5 + n * 2.6, o = Math.sin(frame / 5 + n * .7) * (2 + n * .4); cx.fillRect(x - w / 2 + o | 0, y - n * 4 | 0, w | 0, 3); } }
   if (under && mode === 'aventura') { const u = meUnit(); if (u) { const x = u.x * T, y = u.y * T, g = cx.createRadialGradient(x, y, 34, x, y, 120); g.addColorStop(0, 'rgba(12,6,22,0)'); g.addColorStop(1, 'rgba(12,6,22,.9)'); cx.fillStyle = g; cx.fillRect(x - 900, y - 900, 1800, 1800); } }
   if (joy) { cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = 'rgba(255,245,228,.25)'; cx.fillRect(joy.x - 40, joy.y - 40, 80, 80); cx.fillStyle = 'rgba(255,245,228,.8)'; cx.fillRect(joy.x + joy.a * 28 - 14, joy.y + joy.b * 28 - 14, 28, 28); cx.setTransform(s, 0, 0, s, v.ox + sx, v.oy + sy); }
@@ -127,10 +128,18 @@ function jobFrames(k, job) {
   const key = k + job; if (JOB_FRAMES[key]) return JOB_FRAMES[key];
   return JOB_FRAMES[key] = S.unit[k].map(c => { const e = document.createElement('canvas'); e.width = c.width; e.height = c.height; const g = e.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .45; g.fillStyle = JOB_COL[job]; g.fillRect(0, 0, e.width, e.height); return e; });
 }
+function evilCastle(x, y) { // torres e muralha atrás do rei do mal
+  const box = (c, a, b, w, h) => { cx.fillStyle = c; cx.fillRect(x + a, y + b, w, h); };
+  box(OUT, -41, -47, 82, 50); box('#2c2140', -40, -46, 80, 48);
+  for (const a of [-48, 34]) { box(OUT, a - 1, -71, 16, 74); box('#3b2d54', a, -70, 14, 72); box('#8a2f6b', a, -76, 14, 6); box('#8a2f6b', a + 4, -83, 6, 7); box('#c04dff', a + 5, -56, 4, 7); }
+  for (let a = -34; a < 34; a += 12) box('#3b2d54', a, -54, 6, 8);
+  box('#c04dff', -26, -34, 5, 7); box('#c04dff', 21, -34, 5, 7);
+}
 function drawUnit(u) {
-  if (u.wb && WBOSS[u.k]) { const B = WBOSS[u.k], f = S.unit[u.k][u.dir + (u.moving ? (G.t >> 2) % 2 : 0)], x = Math.round(u.x * T), y = Math.round(u.y * T), w = f.width * 3, h = f.height * 3, r = Math.max(0, Math.min(1, u.hp / B.hp));
+  if (u.wb && WBOSS[u.k]) { const B = WBOSS[u.k], ev = u.k === K.GHOST, f = S.unit[ev ? K.DEMON : u.k][u.dir + (u.moving ? (G.t >> 2) % 2 : 0)], x = Math.round(u.x * T), y = Math.round(u.y * T), m = ev ? 5 : 3, w = f.width * m, h = f.height * m, r = Math.max(0, Math.min(1, u.hp / B.hp));
+    if (ev) evilCastle(x, y);
     cx.fillStyle = B.col; cx.globalAlpha = .2 + .1 * Math.sin(frame / 8); cx.fillRect(x - (w >> 1) - 3, y - h, w + 6, h + 5); cx.globalAlpha = 1; cx.drawImage(f, x - (w >> 1), y - h + 4, w, h);
-    cx.fillStyle = OUT; cx.fillRect(x - 17, y - h - 4, 34, 4); cx.fillStyle = '#e8404f'; cx.fillRect(x - 16, y - h - 3, Math.round(32 * r), 2); cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText(B.n, x + 1, y - h - 6); cx.fillStyle = B.col; cx.fillText(B.n, x, y - h - 7); return; }
+    cx.fillStyle = OUT; cx.fillRect(x - 17, y - h - 4, 34, 4); cx.fillStyle = '#e8404f'; cx.fillRect(x - 16, y - h - 3, Math.round(32 * r), 2); cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = OUT; const nm = ev && G.saga ? SAGA.king : B.n; cx.fillText(nm, x + 1, y - h - 6); cx.fillStyle = B.col; cx.fillText(nm, x, y - h - 7); return; }
   if (u.shield > G.t) { cx.fillStyle = 'rgba(255,233,138,.45)'; cx.fillRect(Math.round(u.x * T) - 6, Math.round(u.y * T) - 12, 12, 14); }
   const wk = u.moving && !u.hitPose, f = (u.k < 4 && u.ar ? S.gear[u.k][u.ar] : u.k < 4 && u.mix >= 0 && S.mix[u.k][u.mix] || (u.k < 4 && JOB_COL[u.job] ? jobFrames(u.k, u.job) : S.unit[u.k]))[u.dir + (wk ? (G.t + u.id >> 1) % 2 : 0)], baby = u.age < (u.k < 4 ? 9 : 1.5);
   const x = Math.round(u.x * T), y = Math.round(u.y * T), w = baby && !(u.k > 3 && (kind(u.k).water || isMon(u.k))) ? Math.round(f.width * .7) : f.width, h = baby && !(u.k > 3 && (kind(u.k).water || isMon(u.k))) ? Math.round(f.height * .7) : f.height, wet = (u.act === 'nadar' || u.swim) && ter[at(u.x, u.y)] < 3;

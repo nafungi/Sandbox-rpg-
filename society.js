@@ -138,8 +138,13 @@ const EVENTS = [ // [peso, ano mínimo, função]
 function randomEvent() { if (!vils.size) return; const y = year(), mon = monsters(), c = EVENTS.filter((e, i) => e[1] <= y && !(mon > 14 && [5, 6, 7, 10, 11].includes(i))); let r = rnd() * c.reduce((a, e) => a + e[0], 0); for (const e of c) if ((r -= e[0]) <= 0) return e[2](); }
 function plague(x, y, r) { for (const u of units) if (u.k < 4 && !u.imm && dist(u.x, u.y, x, y) <= r && rnd() < .6) { u.sick = 420; u.imm = 1; } }
 function monster(u, i) {
-  if (u.evil) return wander(u, 4);
-  if (u.mal) { const v = vilNear(u.x, u.y, 400); if (v && dist(u.x, u.y, v.x, v.y) > 4 && go(u, find(i, u.k, j => dist(X(j), Y(j), v.x, v.y) < 3, 6000), 'rondar', 10)) return; return wander(u, 7); }
+  if (u.evil) { u.path = null; u.act = ''; return; } // o rei não sai do castelo
+  if (u.mal) { // marcham até a fronteira e conquistam a terra aos poucos
+    if (!G.evil) return wander(u, 7);
+    const free = j => j < W * SH && ter[j] !== TER.DARK && ter[j] >= 3 && ter[j] !== TER.PEAK && !fixture(obj[j]);
+    if (free(i)) { if (u.cw) { u.cw = 0; conquer(u.x | 0, u.y | 0); return; } u.cw = 1; u.act = 'conquistar'; u.w = 100; u.path = null; return; }
+    u.cw = 0; return go(u, find(i, u.k, free, 8000), 'marchar', 5) || wander(u, 7);
+  }
   if (u.wave) { const h = heroes().sort((a, b) => dist(u.x, u.y, a.u.x, a.u.y) - dist(u.x, u.y, b.u.x, b.u.y))[0]; if (h) { const t = at(h.u.x, h.u.y); if (go(u, find(i, u.k, j => j === t, 3000), 'rondar', 5)) return; } return wander(u, 5); }
   if (u.wb) { const v = vilNear(u.x, u.y, 400); if (v && dist(u.x, u.y, v.x, v.y) > 4 && go(u, find(i, u.k, j => dist(X(j), Y(j), v.x, v.y) < 3, N), 'rondar', 10)) return; return wander(u, 5); }
   const home = u.home || u.lair && G.lairs[u.lair - 1] && [G.lairs[u.lair - 1].x, G.lairs[u.lair - 1].y];
@@ -183,14 +188,15 @@ function populate() {
   RACES.forEach((R, r) => { for (let g = 0; g < 2; g++) { const i = goodSpot(R, true); if (i >= 0) band(r, i); } }); freeCity();
   G.home = { 0: 1, 1: 1, 2: 1, 3: 1, wild: 1 }; for (let k = 4; k < 11; k++) for (let g = 0; g < (k === 4 ? 5 : 2); g++) herd(k, isPred(k) ? 2 : 4);
 }
-const society = () => ({ rel: { '0-3': -24, '1-3': -24, '2-3': -24 }, ally: {}, realms: [0, 1, 2, 3].map(() => ({ lvl: 0, king: 0, cap: 0 })), popN: [18, 18, 18, 18], gone: {}, home: {}, trades: 0, mixed: 0, dens: [], lairs: [], cool: {}, mis: null, evil: null, purge: null, modo: 'coop', round: null, events: true, nextEv: 9, ev: null });
+const society = () => ({ rel: { '0-3': -24, '1-3': -24, '2-3': -24 }, ally: {}, realms: [0, 1, 2, 3].map(() => ({ lvl: 0, king: 0, cap: 0 })), popN: [18, 18, 18, 18], gone: {}, home: {}, trades: 0, mixed: 0, dens: [], lairs: [], cool: {}, mis: null, evil: null, purge: null, modo: 'coop', round: null, saga: null, events: true, nextEv: 9, ev: null });
 function newWorld(seed, shape, peopled = true, events = true) {
   generate(seed, shape); Object.assign(G, society(), { events }); units = []; vils = new Map(); fx = []; bigFx = []; haz = []; PL.clear(); burning.clear(); terrDirty = true;
-  G.roads = {}; makeBiomes();
-  if (peopled) { G.events = false; populate(); for (let n = 0; n < 720; n++) tick(); G.events = events; fx = []; bigFx = []; }
+  if (shape === 'saga') { G.saga = { ch: 0 }; paintSaga(); peopled = true; }
+  G.roads = {}; if (!G.saga) makeBiomes();
+  G.nextEvil = 1e9; if (peopled) { G.events = false; if (G.saga) sagaPopulate(); else populate(); for (let n = 0; n < 720; n++) tick(); G.events = events; fx = []; bigFx = []; }
   makeDens(); fillLairs(); index(); G.repaint = null;
   if (peopled) developAll();
-  fillOres();
+  fillOres(); G.nextEvil = 0; if (G.saga) awaken(...SAGA.castle); else awaken();
 }
 // ---- salvar ----
 const pack = a => { let s = '', c = 1; for (let i = 1; i <= a.length; i++) if (a[i] === a[i - 1] && i < a.length) c++; else { s += a[i - 1].toString(36) + (c > 1 ? ':' + c.toString(36) : '') + ','; c = 1; } return s; };
