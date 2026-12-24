@@ -242,7 +242,7 @@ function arrive(u) {
   else if (a === 'minerar') { u.carry = 3; u.cn = (u.k === 2 ? 4 : 2) + smart; quest(u, 'pedra', u.cn); if (obj[i] === OB.ROCK && rnd() < .3) obj[i] = 0; puff(u.x, u.y, '#c9cedb', 4); }
   else if (a === 'cultivar' && obj[i] === OB.FARM) { od[i] = Math.min(255, od[i] + 40); puff(u.x, u.y, '#8fd14f', 2); }
   else if (a === 'plantar' && buildable(i)) { obj[i] = OB.FARM; od[i] = 0; }
-  else if (a === 'construir' && v) { if (buildable(i) && roomy(i)) { obj[i] = OB.HOUSE; od[i] = u.k; v.houses++; v.cap += 4; claim(v, i, 5); gain(u, 6); quest(u, 'casa'); puff(u.x, u.y, '#fff5d6', 8); } else v.wood += 5; }
+  else if (a === 'construir' && v) { if (buildable(i) && roomy(i)) { obj[i] = OB.HOUSE; od[i] = u.k; v.houses++; v.cap += 4; if (u.pl) (G.myHouses || (G.myHouses = {}))[i] = u.pl; claim(v, i, 5); gain(u, 6); quest(u, 'casa'); puff(u.x, u.y, '#fff5d6', 8); } else v.wood += 5; }
   else if (a === 'melhorar' && obj[i] === OB.HOUSE && od[i] >> 3 < topLevel(v)) { od[i] += 8; if (v) v.cap += 2; gain(u, 7); quest(u, 'casa'); puff(u.x, u.y - .5, '#ffe98a', 8, .8); }
   else if (a === 'incendiar' && obj[i] === OB.HOUSE) { if (rnd() < .35) ignite(i); }
   else if (a === 'entregar' && v) {

@@ -42,6 +42,7 @@ function equip(p, u, k) {
 }
 // item ganho: veste na hora se for melhor, senão guarda. Devolve falso quando não há lugar
 function gainGear(p, u, t, i) {
+  if (t === 'j') return addItem(p, t, i); // joias vão para a mochila
   const list = t === 'w' ? WEAPONS : ARMORS, key = t === 'w' ? 'atk' : 'def', old = (t === 'w' ? u.wp : u.ar) || 0;
   if (list[i][key] > list[old][key] && (!old || bagOf(p).length < bagMax(p))) { if (old) p.bag.push({ t, i: old, n: 1 }); setGear(p, u, t, i); return true; }
   return addItem(p, t, i);

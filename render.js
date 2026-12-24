@@ -96,7 +96,7 @@ function draw() {
   cx.fillStyle = '#c9eef5'; const wt = calm ? 0 : frame >> 4;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (ter[y * W + x] <= 2 && h2(x, y, wt + (x * 7 + y * 3 >> 3)) > .985) cx.fillRect(x * T + 2, y * T + 4, 4, 1);
   const rows = Array.from({ length: H }, () => []); for (const u of units) if (u.x >= x0 - 1 && u.x <= x1 + 2 && u.y >= y0 - 1 && u.y <= y1 + 1) rows[u.y | 0].push(u);
-  const stalls = new Map(); for (const v of under ? [] : vils.values()) { const i = shopSpot(v); if (i >= 0) { const y = Y(i); (stalls.get(y) || stalls.set(y, []).get(y)).push([X(i), i]); } }
+  const stalls = new Map(); for (const v of under ? [] : vils.values()) { for (const [i, s] of [[shopSpot(v), S.shop], [tavernSpot(v), S.tavern]]) if (i >= 0) { const y = Y(i); (stalls.get(y) || stalls.set(y, []).get(y)).push([X(i), i, s]); } }
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) { const o = obj[y * W + x]; if (o === OB.FARM) cx.drawImage(S.farm[Math.min(3, od[y * W + x] / 67 | 0)], x * T, y * T + 1); else if (o === OB.ROAD) drawRoad(x, y); }
     for (let x = x0; x <= x1; x++) {
@@ -107,7 +107,7 @@ function draw() {
       }
       if (fire[i]) cx.drawImage(S.fire[(frame + x * 5 >> 3) % 2], x * T, y * T);
     }
-    for (const [x, i] of stalls.get(y) || []) cx.drawImage(S.shop, x * T - 4, y * T - 4);
+    for (const [x, i, s] of stalls.get(y) || []) cx.drawImage(s, x * T - 4, y * T - 4);
     rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) drawUnit(u);
   }
   if (!calm && !under) { cx.fillStyle = 'rgba(22,30,70,.11)'; for (const c of clouds) { c.x += .06; if (c.x > PW + 80) c.x = -140; for (let k = 0; k < 5; k++) cx.fillRect(Math.round(c.x + [14, 6, 0, 8, 22][k]), Math.round(c.y + k * 7), Math.round(c.w - [34, 12, 0, 10, 40][k]), 7); } }
