@@ -85,7 +85,15 @@ $('cbody').onclick = () => { if (!sel || !sel.u) return; const u = sel.u; enter(
 $('ctalk').onclick = () => { if (!sel || !sel.u) return; cmd('falar', sel.u.id); sel = null; card(); };
 $('cattack').onclick = () => { if (!sel || !sel.u) return; cmd('alvo', sel.u.id); sel = null; card(); };
 $('cclose').onclick = () => { sel = null; card(); };
-$('ptoggle').onclick = () => { const o = document.body.classList.toggle('open'); $('ptoggle').setAttribute('aria-expanded', o); };
+$('ptoggle').onclick = () => { const o = document.body.classList.toggle('open'); $('ptoggle').setAttribute('aria-expanded', o); if (o) onlyOne('map'); };
+// um painel por vez: abrir um fecha os outros
+function onlyOne(keep) {
+  if (keep !== 'shop') $('shop').hidden = true;
+  if (keep !== 'diplo') $('diplo').hidden = true;
+  if (keep !== 'social') $('social').hidden = true;
+  if (keep !== 'map') { document.body.classList.remove('open'); $('ptoggle').setAttribute('aria-expanded', false); }
+  if (keep !== 'card' && sel) { sel = null; card(); }
+}
 
 // ---- aventura ----
 const ACTS = [['agir', 'Agir', 'act', 'Espaço'], ['especial', 'Especial', 'power', 'Q'], ['heroica', 'Heroica', 'bless', 'R'], ['loja', 'Inventário', 'bag', 'L'], ['construir', 'Construir', 'build', 'C'], ['social', 'Social', 'recruit', 'G']];
@@ -95,13 +103,13 @@ function skillBar(u) { [0, 1, 2, 3].forEach(n => { const b = $('sk' + n), id = u
 function cmd(c, x = 0, y = 0) { if (net.guest) { net.out.push([++net.seqOut, c, x, y]); if (net.out.length > 8) net.out.shift(); pushInput(true); } else { const p = PL.get('eu'); if (p && p.q.length < 8) p.q.push([c, x]); } }
 const actBtn = ([id, n, i, kk]) => { const b = toolBtn({ id: 'a-' + id, n, i: S.icon[i] }); b.title = `${n} (${kk})`; b.className = 'act'; b.removeAttribute('aria-pressed'); if (id === 'agir') { b.onclick = e => { if (!e.detail) cmd('agir'); }; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); input.hold = 1; cmd('agir'); }; b.onpointerup = b.onpointercancel = () => input.hold = 0; } else b.onclick = () => id === 'aliar' ? diplomacyOpen() : id === 'loja' ? ($('shop').hidden ? openPane(meUnit() && shopNear(meUnit()) ? 'shop' : 'bag') : shop(false)) : id === 'social' ? social_() : cmd(id); return b; };
 $('acts').replaceChildren(...ACTS.map(actBtn)); $('social').replaceChildren(...SOCIAL.map(actBtn));
-function social_() { $('social').hidden = !$('social').hidden; }
+function social_() { $('social').hidden = !$('social').hidden; if (!$('social').hidden) onlyOne('social'); }
 $('cls').replaceChildren(...[0, 1, 2].map(n => { const d = document.createElement('div'), b = document.createElement('button'), up = document.createElement('button'); b.id = 'cl' + n; b.append(document.createElement('i'), document.createElement('b'), document.createElement('small')); b.onclick = () => cmd('classe', n); up.id = 'up' + n; up.className = 'up'; up.textContent = '+'; up.setAttribute('aria-label', 'Subir habilidade ' + (n + 1)); up.onclick = () => cmd('subir', n); d.append(b, up); return d; }));
 function classBar(u) { const C = u && u.cls && CLASSES[u.cls]; $('cls').hidden = !C; if (!C) return; [0, 1, 2].forEach(n => { const b = $('cl' + n), r = u.rank[n], left = Math.ceil(((u.ccd[n] || 0) - G.t) / 20); b.disabled = !r || left > 0; setIcon(b.firstChild, u.cls + n, skillIcon(u.cls + n)); b.children[1].textContent = (n === (u.main || 0) ? '★ ' : '') + C.sk[n][0]; b.lastChild.textContent = !r ? `nível ${needLevel(n, 1, u.main)}` : left > 0 ? left + ' s' : 'grau ' + r; b.title = `${C.sk[n][1]} (${n + 1})`; $('up' + n).hidden = !(u.cp > 0 && r < MAXRANK && u.lvl >= needLevel(n, r + 1, u.main)); }); }
-function shop(open = $('shop').hidden) { $('shop').hidden = !open; if (open) { sel = null; card(); hud(); } }
+function shop(open = $('shop').hidden) { $('shop').hidden = !open; if (open) { onlyOne('shop'); hud(); } }
 // ---- painel de alianças ----
 let diploKey = '';
-function diplomacyOpen(open = $('diplo').hidden) { $('diplo').hidden = !open; if (open) { shop(false); sel = null; card(); $('social').hidden = true; diploKey = ''; diploPanel(meUnit()); } }
+function diplomacyOpen(open = $('diplo').hidden) { $('diplo').hidden = !open; if (open) { onlyOne('diplo'); diploKey = ''; diploPanel(meUnit()); } }
 $('diplox').onclick = () => diplomacyOpen(false);
 function diploPanel(u) {
   if ($('diplo').hidden || !u) return; const me = u.k, king = isKing(u), dead = (meInfo() || {}).blood || {};
@@ -272,9 +280,9 @@ function use(e) { const [a, b] = toWorld(...pos(e)), x = Math.floor(a), y = Math
   if (!last) { tool.f(x, y); last = [x, y]; return; }
   const d = Math.max(Math.abs(x - last[0]), Math.abs(y - last[1])); if (d < tool.gap) return; const n = Math.floor(d / tool.gap), l = last; for (let k = 1; k <= n; k++) tool.f(Math.round(l[0] + (x - l[0]) * k / n), Math.round(l[1] + (y - l[1]) * k / n)); last = [x, y]; }
 function pickAt(e) {
-  const [px, py] = pos(e), b = boxes.find(o => px >= o.x && px <= o.x + o.w && py >= o.y && py <= o.y + 20); if (b) { sel = { v: b.v }; return card(); }
+  const [px, py] = pos(e), b = boxes.find(o => px >= o.x && px <= o.x + o.w && py >= o.y && py <= o.y + 20); if (b) { sel = { v: b.v }; onlyOne('card'); return card(); }
   const [x, y] = toWorld(px, py); if (mode === 'aventura' && meUnit() && !e.shiftKey) { if (tapAdventure(x, y)) return; if (inside(x, y) && !units.some(w => w !== meUnit() && Math.hypot(w.x - x, w.y - .5 - y) < .9)) { sel = null; card(); cmd('ir', at(x, y)); puff(x, y, '#ffffff', 8, 1); return; } } let best = null, bd = Math.max(1.1, 14 * dpr / cam.s / T); for (const u of units) { const d = Math.hypot(u.x - x, u.y - .5 - y); if (d < bd) { bd = d; best = u; } }
-  if (best) sel = { u: best }; else { const v = inside(x, y) && vils.get(own[at(x, y)]); sel = v ? { v } : null; } card();
+  if (best) sel = { u: best }; else { const v = inside(x, y) && vils.get(own[at(x, y)]); sel = v ? { v } : null; } if (sel) onlyOne('card'); card();
 }
 // na aventura, tocar num inimigo marca o alvo; tocar na barraca abre a loja
 function tapAdventure(x, y) {
@@ -342,7 +350,7 @@ $('cpick').replaceChildren(...Object.entries(CLASSES).map(([k, C]) => { const b 
 for (const k of ['criar', 'aventura', 'amigo']) $('p-' + k).onclick = () => { play = k; menu(); }; $('r-hero').onclick = () => { role = 'heroi'; menu(); }; $('r-god').onclick = () => { role = 'deus'; menu(); }; 
 $('modo').replaceChildren(...Object.entries(MODES).map(([k, M]) => new Option(M[1] ? `${M[0]} (${M[1]} anos)` : M[0], k)));
 $('j-new').onclick = () => { joining = false; menu(); }; $('j-in').onclick = () => { joining = true; menu(); }; $('shape').onchange = menu;
-function openMenu() { $('diff').value = G.diff ?? 1; if (!$('seed').value) $('seed').value = randSeed(); menu(); if (!$('dlg').open) { $('dlg').show(); $('shade').hidden = false; } }
+function openMenu() { onlyOne('menu'); $('diff').value = G.diff ?? 1; if (!$('seed').value) $('seed').value = randSeed(); menu(); if (!$('dlg').open) { $('dlg').show(); $('shade').hidden = false; } }
 bindOptions();
 // o Safari ignora user-scalable=no: barra o zoom da página aqui
 for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
