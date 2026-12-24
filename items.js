@@ -1,0 +1,95 @@
+// Mochila, loja da vila, venda, materiais dos monstros e o alvo marcado. Números aqui.
+const BAG = 12, POTION = 15;
+const MATS = [['Pele', 8], ['Osso', 6], ['Gosma', 5], ['Seda de aranha', 9], ['Essência fantasma', 14], ['Presa', 12], ['Pedra de golem', 20], ['Chifre de demônio', 35], ['Escama de dragão', 150], ['Escama de serpente', 25]];
+const DROPS = { 5: 0, 18: 0, 10: 0, 9: 0, 6: 0, 11: 1, 12: 2, 17: 3, 16: 4, 13: 5, 19: 5, 22: 5, 23: 6, 14: 7, 15: 8, 20: 9 }; // criatura -> material
+const itemName = it => it.t === 'w' ? WEAPONS[it.i].n : it.t === 'a' ? ARMORS[it.i].n : it.t === 'm' ? MATS[it.i][0] : it.t === 'j' ? JEWELRY[it.i].n : 'Poção de vida';
+const sellPrice = it => it.t === 'w' ? Math.floor((WEAPONS[it.i].price || 300) / 2) : it.t === 'a' ? Math.floor((ARMORS[it.i].price || 400) / 2) : it.t === 'm' ? MATS[it.i][1] : it.t === 'j' ? JEWELRY[it.i].price / 2 | 0 : POTION / 3 | 0;
+const bagOf = p => {
+  if (!p.bag) { const u = byId.get(p.uid), on = { w: u ? u.wp : p.wp, a: u ? u.ar : p.ar }; p.bag = []; for (const t of ['w', 'a']) for (const i of (p.inv && p.inv[t]) || []) if (i && i !== on[t]) p.bag.push({ t, i, n: 1 }); }
+  return p.bag;
+};
+function addItem(p, t, i) { // poções e materiais se empilham
+  const bag = bagOf(p), s = (t === 'm' || t === 'p') && bag.find(it => it.t === t && it.i === i);
+  if (s) s.n++; else if (bag.length >= BAG) return false; else bag.push({ t, i, n: 1 }); return true;
+}
+const takeOne = (p, k) => { const it = p.bag[k]; if (--it.n <= 0) p.bag.splice(k, 1); };
+function setGear(p, u, t, i) { if (t === 'w') u.wp = p.wp = i; else u.ar = p.ar = i; u.hp = Math.min(u.hp, maxHp(u)); puff(u.x, u.y - .6, '#ffffff', 8, .8); }
+function equipJewel(p, u, k, it) {
+  const key = JEWELRY[it.i].slot === 'n' ? 'nk' : 'rg', old = u[key] || 0;
+  p.bag.splice(k, 1); if (old) p.bag.push({ t: 'j', i: old - 1, n: 1 }); u[key] = p[key] = it.i + 1; u.hp = Math.min(u.hp, maxHp(u));
+  puff(u.x, u.y - .6, JEWELRY[it.i].col, 8, .8); tell(p, `Equipado: ${JEWELRY[it.i].n}`);
+}
+function equip(p, u, k) {
+  const it = bagOf(p)[k]; if (it && it.t === 'j') return equipJewel(p, u, k, it); if (!it || it.t !== 'w' && it.t !== 'a') return; const old = (it.t === 'w' ? u.wp : u.ar) || 0;
+  p.bag.splice(k, 1); if (old) p.bag.push({ t: it.t, i: old, n: 1 }); setGear(p, u, it.t, it.i); tell(p, `Equipado: ${itemName(it)}`);
+}
+// item ganho: veste na hora se for melhor, senão guarda. Devolve falso quando não há lugar
+function gainGear(p, u, t, i) {
+  const list = t === 'w' ? WEAPONS : ARMORS, key = t === 'w' ? 'atk' : 'def', old = (t === 'w' ? u.wp : u.ar) || 0;
+  if (list[i][key] > list[old][key] && (!old || bagOf(p).length < BAG)) { if (old) p.bag.push({ t, i: old, n: 1 }); setGear(p, u, t, i); return true; }
+  return addItem(p, t, i);
+}
+// quem morre larga o que segura: arma, armadura e ferramenta de ofício
+function lootGear(u, b) {
+  const p = u.pl && PL.get(u.pl); if (!p || b.k > 3) return; const got = [];
+  if (b.wp && rnd() < .7 && addItem(p, 'w', b.wp)) got.push(WEAPONS[b.wp].n);
+  if (b.ar && rnd() < .7 && addItem(p, 'a', b.ar)) got.push(ARMORS[b.ar].n);
+  const tool = MATS.findIndex(m => m[0] === 'Ferramenta de ofício');
+  if (TOOL_OF[b.job] && rnd() < .6 && addItem(p, 'm', tool)) got.push('ferramenta');
+  if (got.length) tell(p, `Você pegou: ${got.join(', ')}`);
+}
+function dropLoot(u, b) {
+  const p = u.pl && PL.get(u.pl), m = DROPS[b.k];
+  if (p && !b.ally && rnd() < (b.boss ? .35 : b.k === K.DRAGON || b.k === K.DEMON ? .1 : 0)) { const i = pick(MYTHS); if (gainGear(p, u, 'w', i)) tell(p, `Arma mítica: ${WEAPONS[i].n}!`); }
+  if (!p || m === undefined || b.ally || rnd() > (b.boss || isMon(b.k) ? .75 : .45)) return;
+  if (addItem(p, 'm', m)) tell(p, `Você pegou: ${MATS[m][0]}`); else tell(p, 'Mochila cheia. Venda itens na loja de uma vila');
+}
+// ---- loja da vila: uma barraca num espaço livre perto do centro ----
+const free = i => i >= 0 && i < W * SH && !obj[i] && ter[i] >= 3 && ter[i] <= 7;
+function shopSpot(v) {
+  if (v._shop !== undefined && free(v._shop)) return v._shop;
+  for (let r = 3; r < 9; r++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1], [0, -1], [1, -1], [-1, -1]]) { const x = v.x + a * r, y = v.y + b * r; if (inside(x, y) && free(at(x, y)) && free(at(x, y) - 1) && free(at(x, y) + 1)) return v._shop = at(x, y); }
+  return v._shop = -1;
+}
+const SHOP_R = 3.5;
+function shopNear(u, r = SHOP_R) { for (const v of vils.values()) { const i = shopSpot(v); if (i >= 0 && Math.hypot(X(i) + .5 - u.x, Y(i) + .5 - u.y) <= r && !(v.r < 4 && u.k < 4 && atWar(u.k, v.r))) return v; } return null; }
+const needShop = p => tell(p, 'Vá até a barraca da loja numa vila amiga');
+function buy(p, u, t, i) {
+  const v = shopNear(u); if (!v) return needShop(p);
+  const price = t === 'p' ? POTION : t === 'j' ? JEWELRY[i].price : ((t === 'w' ? WEAPONS : ARMORS)[i] || {}).price; if (!price) return;
+  if (p.gold < price) return tell(p, `Faltam ${Math.ceil(price - p.gold)} de ouro`);
+  if (!(t === 'p' ? addItem(p, 'p', 0) : t === 'j' ? addItem(p, 'j', i) : gainGear(p, u, t, i))) return tell(p, 'Mochila cheia. Venda algo antes');
+  p.gold -= price; v.gold += price; tell(p, `Comprado: ${itemName({ t, i })}`);
+}
+function sell(p, u, k) {
+  if (!shopNear(u)) return needShop(p); const it = bagOf(p)[k]; if (!it) return; const g = sellPrice(it); p.gold += g; quest(u, 'venda', g); tell(p, `Vendido: ${itemName(it)} por ${g} de ouro`); takeOne(p, k);
+}
+function sellLoot(p, u) {
+  if (!shopNear(u)) return needShop(p); let g = 0; p.bag = bagOf(p).filter(it => { if (it.t !== 'm') return true; g += sellPrice(it) * it.n; return false; }); p.gold += g; if (g) quest(u, 'venda', g); tell(p, g ? `Materiais vendidos por ${g} de ouro` : 'Não há materiais para vender');
+}
+function drink(p, u, k) {
+  const it = bagOf(p)[k]; if (!it || it.t !== 'p') return; if (u.hp >= maxHp(u) * .95) return tell(p, 'Sua vida já está cheia');
+  u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .5); takeOne(p, k); vfx('heal', u.x, u.y, '#ff4f6d', { t: 50 });
+}
+// ---- mana (magia) e energia (físico): as habilidades gastam e o tempo repõe ----
+const usesMana = u => !!(u.cls && CLASSES[u.cls].magic);
+const maxMp = u => usesMana(u) ? Math.round(60 + stat(u, 3) * 3) : 100;
+const mpOf = u => Math.min(maxMp(u), u.mp ?? maxMp(u));
+const CLASS_COST = [20, 35, 55], SKILL_COST = [0, 15, 25, 35, 50];
+function regen(u) { u.mp = Math.min(maxMp(u), mpOf(u) + (usesMana(u) ? .3 : .45)); }
+function enough(p, u, cost) { if (mpOf(u) >= cost) return true; tell(p, usesMana(u) ? 'Sem mana suficiente' : 'Sem energia suficiente'); return false; }
+// ---- alvo marcado com um toque ----
+function setTarget(p, u, id) {
+  const w = id && byId.get(id); if (!w || w.hp <= 0 || w === u || w.ally === u.id || u.party && w.party === u.party || w.pl && !hostile(u, w)) { p.target = 0; return; }
+  p.target = id; tell(p, `Alvo: ${w.n || kind(w.k).sg}`);
+}
+// anda até o alvo e ataca quando o jogador não está conduzindo o personagem
+function chase(p, u, i, s) {
+  const t = p.target && byId.get(p.target); if (!t || t.hp <= 0 || dist(u.x, u.y, t.x, t.y) > 22 || (t.y >= UY) !== (u.y >= UY)) { p.target = 0; return; }
+  if (u.moving || u.w > 0) return; const d = Math.hypot(t.x - u.x, t.y - u.y), R = Math.max(1.2, rangeOf(u));
+  u.dir = t.x < u.x ? 2 : 0;
+  if (d <= R) { if (!u.cd && t.hidden !== G.t) strike(u, t); return; }
+  const ok = (x, y) => inside(x, y) && walk(at(x, y), u.k); let x = u.x + (t.x - u.x) / d * s, y = u.y + (t.y - u.y) / d * s;
+  if (!ok(x, y)) { const path = find(i, u.k, j => Math.hypot(X(j) + .5 - t.x, Y(j) + .5 - t.y) <= R, 900); const j = path && (path[1] ?? path[0]); if (j === undefined || j === null) return; const dx = X(j) + .5 - u.x, dy = Y(j) + .5 - u.y, q = Math.hypot(dx, dy) || 1; x = u.x + dx / q * s; y = u.y + dy / q * s; }
+  u.x = x; u.y = y; u.moving = true;
+}

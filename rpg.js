@@ -1,0 +1,58 @@
+// RPG: heróis, armas, ouro, masmorras e os poderes do jogador Deus. Mude os números aqui.
+const WEAPONS = [ // nome, ataque, alcance, preço em ouro (0 = só em masmorra)
+  { n: 'Punhos', atk: 0, price: null }, { n: 'Adaga', atk: 2, price: 25 }, { n: 'Espada', atk: 4, price: 70 }, { n: 'Arco', atk: 3, range: 4.5, price: 110 },
+  { n: 'Machado de guerra', atk: 7, price: 150 }, { n: 'Cajado arcano', atk: 6, range: 5, price: 220, magic: 1 }, { n: 'Lâmina rúnica', atk: 11, price: 0 }, { n: 'Presa do dragão', atk: 16, range: 2, price: 0 },
+  { n: 'Adagas gêmeas', atk: 6, price: 130 }, { n: 'Varinha', atk: 3, range: 4, price: 60, magic: 1 }, { n: 'Cetro sagrado', atk: 5, price: 140, magic: 1 }, { n: 'Grimório', atk: 8, range: 4.5, price: 200, magic: 1 },
+  // míticas: não se vendem na loja; caem de chefes, dragões, demônios e baús
+  { n: 'Martelo do trovão', atk: 18, price: 0, myth: 'trovao', col: '#ffe14a', d: 'Raios saltam para inimigos próximos' },
+  { n: 'Arco da aurora', atk: 14, range: 6, price: 0, myth: 'aurora', col: '#8df0d0', d: 'Às vezes dispara em três alvos' },
+  { n: 'Foice das almas', atk: 17, range: 1.8, price: 0, myth: 'almas', col: '#b7a0ff', d: 'Devolve parte do dano como vida' },
+  { n: 'Lâmina do inverno', atk: 16, price: 0, myth: 'inverno', col: '#bfeaff', d: 'Congela quem é atingido' },
+  { n: 'Espada do sol', atk: 19, price: 0, myth: 'sol', col: '#ff8a2b', d: 'Explode em fogo em volta do alvo' },
+  { n: 'Cajado do vazio', atk: 15, range: 5.5, price: 0, magic: 1, myth: 'vazio', col: '#c04dff', d: 'Abre um vazio que puxa e fere os inimigos' }
+];
+const MYTHS = WEAPONS.map((w, i) => w.myth ? i : 0).filter(Boolean);
+// o poder de cada arma mítica, a cada golpe
+function mythStrike(a, b) {
+  const W_ = WEAPONS[a.wp], m = W_.myth, atk = atkOf(a), col = W_.col;
+  puff(b.x, b.y - .5, col, 7, 1.2);
+  const others = r => units.filter(w => w !== b && w.hp > 0 && hostile(a, w) && dist(b.x, b.y, w.x, w.y) < r).slice(0, 3);
+  const extra = (w, d) => { hurt(w, d); if (w.hp <= 0) kill(a, w); };
+  if (m === 'almas') { a.hp = Math.min(maxHp(a), a.hp + atk * .25); vfx('heal', a.x, a.y, col, { t: 30 }); return; }
+  if (m === 'inverno') { b.frozen = G.t + 30; vfx('bubble', b.x, b.y - .5, col, { t: 30 }); return; }
+  if (rnd() > .35) return;
+  if (m === 'trovao') { const l = others(4); bolts(b, l, col); boom([b, ...l], col, '#ffffff'); for (const w of l) extra(w, atk * .6); G.shake = 5; }
+  else if (m === 'aurora') { const l = others(6).slice(0, 2); proj('arrow', a, [b, ...l], col); for (const w of l) extra(w, atk * .7); }
+  else if (m === 'sol') { ring(b, col, 2.5, 24); boom([b], col, '#ffe98a'); ignite(at(b.x, b.y), 18); for (const w of others(2.5)) extra(w, atk * .6); }
+  else if (m === 'vazio') { vfx('spin', b.x, b.y - .4, col, { r: 3, t: 34 }); for (const w of others(3.5)) { const x = (w.x + b.x) / 2, y = (w.y + b.y) / 2; if (walk(at(x, y), w.k)) { w.x = x; w.y = y; w.path = null; } extra(w, atk * .6); } }
+}
+const HEROIC = [['Escudo sagrado', 'Você e os aliados próximos ficam imunes por 5 segundos'], ['Salto élfico', 'Salta vários passos na direção em que anda'], ['Pele de pedra', 'Imune por 8 segundos'], ['Investida', 'Avança derrubando tudo pelo caminho']];
+// recarga de cada poder do Deus, em segundos
+const COOL = { rain: 6, bless: 15, evolve: 40, peace: 45, bolt: 5, burn: 20, meteor: 60, tornado: 45, quake: 60, volcano: 90, plague: 75, portal: 90, mago: 30, b11: 15, b12: 15, b13: 45, b14: 60, b15: 180, b16: 20, b17: 15, b18: 20, b19: 30, b20: 90, b22: 10, b23: 90 };
+function godCast(id, x, y) {
+  x |= 0; y |= 0; if (!(id in COOL) || !inside(x, y) || (G.cool[id] || 0) > G.t) return false;
+  if (id === 'mago') { if (!walk(at(x, y), 0)) return false; const u = spawn(pick([0, 1, 1, 2, 3]), x, y, { job: 'mago' }); u.st[3] += 6; }
+  else if (id[0] === 'b' && id !== 'bless' && id !== 'bolt' && id !== 'burn') { const k = +id.slice(1); if (!walk(at(x, y), k)) return false; spawn(k, x, y); puff(x + .5, y + .5, '#ff4a5e', 8, 1); }
+  else POWERS[id](x, y, 2);
+  const god = { bless: '#ffe98a', evolve: '#b7f0ff', peace: '#ff7aa8', plague: '#a5d84f', rain: '#9fd4ff' }[id], p = { x: x + .5, y: y + .5 };
+  if (god) { vfx('pillar', p.x, p.y, god, { t: 45 }); vfx('ring', p.x, p.y, god, { r: 4, t: 36 }); }
+  else if (id === 'mago' || id[0] === 'b' && id !== 'bolt' && id !== 'burn') { vfx('circle', p.x, p.y, '#ff4a5e', { t: 45 }); vfx('smoke', p.x, p.y - .4, '#4a4260', { t: 30 }); }
+  G.cool[id] = G.t + COOL[id] * 20; return true;
+}
+// ---- ouro e armas ----
+function pay(u, n) { const p = u.pl && PL.get(u.pl); if (p) p.gold += n; }
+// ---- habilidade heroica ----
+function heroic(p, u) {
+  if (!u.hero) return tell(p, 'Só heróis têm habilidade heroica'); if (p.cd2 > 0) return; p.cd2 = 400; u.hit = G.t; const from = { x: u.x, y: u.y };
+  if (u.k === 0) for (const w of units) { if (w.k < 4 && dist(u.x, u.y, w.x, w.y) < 4 && !hostile(u, w)) { w.shield = G.t + 100; puff(w.x, w.y - .5, '#ffe98a', 5, .8); } }
+  else if (u.k === 2) { u.shield = G.t + 160; puff(u.x, u.y - .5, '#c9cedb', 12, 1); }
+  else {
+    let a = +p.x || 0, b = +p.y || 0; if (Math.hypot(a, b) < .2) a = u.dir ? -1 : 1; const m = Math.hypot(a, b); a /= m; b /= m; const hit = new Set();
+    for (let s = 0; s < (u.k === 1 ? 12 : 10); s++) {
+      const x = u.x + a * .5, y = u.y + b * .5; if (!inside(x, y) || !walk(at(x, y), u.k)) break; u.x = x; u.y = y; puff(x, y - .3, u.k === 1 ? '#8df0d0' : '#e8404f', 2);
+      if (u.k === 3) for (const w of units) if (!hit.has(w) && hostile(u, w) && Math.hypot(w.x - x, w.y - y) < 1.4) { hit.add(w); hurt(w, atkOf(u) * 1.5); if (w.hp <= 0) kill(u, w); }
+    }
+    if (u.k === 1) u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .25);
+  }
+  spellFx('h' + u.k, u, from, u.k === 0 ? units.filter(w => w.k < 4 && dist(u.x, u.y, w.x, w.y) < 4 && !hostile(u, w)) : []);
+}

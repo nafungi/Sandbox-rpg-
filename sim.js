@@ -1,0 +1,335 @@
+// Regras do mundo: vida, trabalho, brigas, natureza e fogo. Não usa a tela.
+const YEAR = 120, ADULT = 14, MAXPOP = 420;
+let units = [], vils = new Map(), fx = [], bigFx = [], haz = [], terrDirty = true;
+const big = f => { if (f.k === 'v' && !OPT.particulas) return; fx.push(f); if (bigFx.length < 60) bigFx.push({ ...f }); }; // efeitos grandes também vão para os amigos conectados
+const rnd = Math.random, year = () => Math.floor(G.t / YEAR) + 1;
+const X = i => i % W, Y = i => i / W | 0, at = (x, y) => (y | 0) * W + (x | 0), inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+const dist = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
+const walk = (i, k) => {
+  const t = ter[i]; if (i >= W * UY) return t === TER.CAVE; if (i >= W * SH) return false;
+  const B = k > 3 && BEASTS[k - 4]; if (B) { if (B.water) return t <= 2; if (B.fly) return true; }
+  return t >= 3 && t <= 7 || t >= TER.GRAVE || k === 2 && t === 8;
+};
+const buildable = i => ter[i] >= 3 && ter[i] <= 7 && obj[i] < OB.FARM && !fire[i];
+function say(text, col) { G.log.unshift({ y: year(), text, col }); if (G.log.length > 40) G.log.pop(); }
+function puff(x, y, col, n = 4, up = .3) { if (fx.length < 500) for (let i = 0; i < n; i++) fx.push({ k: 'p', x: x + (rnd() - .5) * .6, y: y + (rnd() - .5) * .5, vx: (rnd() - .5) * .06, vy: -rnd() * up * .2, col, t: 14 + rnd() * 14 }); }
+
+// busca em largura: acha o tile mais próximo que passa no teste e devolve o caminho até ele
+const mark = new Int32Array(N), par = new Int32Array(N), que = new Int32Array(N); let stamp = 0;
+const DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1];
+function find(start, k, test, max = 900) {
+  stamp++; let a = 0, b = 0; que[b++] = start; mark[start] = stamp; par[start] = -1;
+  while (a < b && a < max) {
+    const i = que[a++];
+    if (test(i)) { const p = []; for (let j = i; j !== -1; j = par[j]) p.push(j); return p.reverse(); }
+    const x = X(i), y = Y(i), off = rnd() * 4 | 0;
+    for (let d = 0; d < 8; d++) {
+      const e = d < 4 ? (d + off) % 4 : d, nx = x + DX[e], ny = y + DY[e]; if (!inside(nx, ny)) continue;
+      const j = ny * W + nx; if (mark[j] === stamp || !walk(j, k)) continue;
+      if (d > 3 && !(walk(y * W + nx, k) && walk(ny * W + x, k))) continue;
+      mark[j] = stamp; par[j] = i; que[b++] = j;
+    }
+  }
+  return null;
+}
+// ---- atributos ----
+const maxHp = u => u.k < 4 ? 8 + stat(u, 0) * 1.6 + (u.hero ? 25 : 0) : kind(u.k).hp;
+const speedOf = u => (u.k < 4 ? .065 + Math.min(stat(u, 4), 26) * .006 : kind(u.k).sp) * (u.sick ? .7 : 1) * (u.haste > G.t ? 1.6 : 1) * (obj[at(u.x, u.y)] === OB.ROAD ? 1.3 : 1) * .6;
+const realmOf = r => G.realms[r] || { lvl: 0 };
+const arcane = u => u.job === 'mago';
+const rangeOf = u => u.wp && WEAPONS[u.wp].range ? WEAPONS[u.wp].range : u.cls && CLASSES[u.cls].range ? CLASSES[u.cls].range : arcane(u) ? 5 : u.k === 1 && u.st ? 3.4 : kind(u.k).range || 1.15;
+function atkOf(u) {
+  if (u.k > 3) return kind(u.k).atk;
+  const v = vils.get(u.v), w = WEAPONS[u.wp || 0]; let a = (arcane(u) || w.magic || u.cls && CLASSES[u.cls].magic ? stat(u, 3) * .5 : stat(u, 1) * .42) + w.atk;
+  if (u.trait === 'corajoso' || u.trait === 'agressivo') a *= 1.15; if (u.rage > G.t) a *= 2;
+  return a * (1 + (v ? v.arms * .08 : 0) + realmOf(u.k).lvl * .08) * (u.pl ? 1.35 : 1);
+}
+const xpNeed = l => 18 + l * l * 11;
+function gain(u, n) {
+  if (u.k > 3) return; n *= (1 + u.st[3] * .02) * (u.trait === 'ambicioso' ? 1.4 : 1); u.xp += n;
+  const p = u.pl && PL.get(u.pl); if (p) p.score += n;
+  if (u.pl && u.party && !u.sharing) for (const w of units) if (w !== u && w.pl && w.party === u.party && dist(u.x, u.y, w.x, w.y) < 12) { w.sharing = 1; gain(w, n * .5); w.sharing = 0; }
+  while (u.xp >= xpNeed(u.lvl)) {
+    u.xp -= xpNeed(u.lvl); u.lvl++; puff(u.x, u.y - .6, '#ffe98a', 8, 1);
+    if (p) { u.pts += 2; tell(p, `Nível ${u.lvl}! Você ganhou 2 pontos de atributo`); } else for (let n = 0; n < 2; n++) u.st[rnd() * 6 | 0]++;
+    levelSkill(u); if (u.cls && u.pl) u.cp++; u.hp = maxHp(u);
+  }
+}
+function rollStats(k, ma, pa) { return RACES[k].st.map((b, i) => Math.max(1, Math.round((ma && pa ? (ma.st[i] + pa.st[i]) / 2 * .5 + b * .5 : b) + (rnd() + rnd() - 1) * 4 + (ma && pa && ma.k !== pa.k ? 1 : 0)))); }
+function spawn(k, x, y, o = {}) {
+  const u = { id: G.nextU++, k, x: x + .5, y: y + .5, n: k < 4 ? pick(NAMES[k]) : kind(k).sg, age: k < 4 ? ADULT + rnd() * 14 : 1 + rnd() * 5, hp: 1, hun: rnd() * 40, v: 0, act: '', w: 0, carry: 0, cn: 0, raid: 0, cd: 0, dir: 0, ...o };
+  if (k < 4) Object.assign(u, { st: rollStats(k), trait: pick(Object.keys(TRAITS)), lvl: 1, xp: 0, pts: 0, mate: 0, mix: -1 }, o);
+  if (k < 4 && !u.sk && rnd() < .2) u.sk = npcSkill();
+  u.hp = maxHp(u);
+  units.push(u); return u;
+}
+function vilName(r) { const R = POVO(r); let n, g = 0; do { const a = pick(R.a), b = pick(R.b); n = r === 0 || r === FREE ? a + ' ' + b : a + b; } while (g++ < 12 && [...vils.values()].some(v => v.n === n)); return n; }
+function found(u, r = u.k) {
+  const i = at(u.x, u.y), v = { id: G.nextV++, r, n: vilName(r), x: X(i), y: Y(i), food: 14, wood: 8, stone: 0, gold: 5, cap: 0, arms: 0, houses: 0, pop: 1, born: year(), next: G.t + 500 + rnd() * 400, trade: G.t + 300 + rnd() * 500, block: [] };
+  vils.set(v.id, v); obj[i] = OB.CAMP; od[i] = u.k; claim(v, i, 5); u.v = v.id;
+  say(r === FREE ? `Os povos fundam a cidade livre de ${v.n}` : `${RACES[u.k].n} fundam ${v.n}`, POVO(r).col); return v;
+}
+function claim(v, i, r) {
+  const x = X(i), y = Y(i);
+  for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (a * a + b * b <= r * r + 1 && inside(x + a, y + b)) { const j = at(x + a, y + b); if (!own[j] && ter[j] > 2) own[j] = v.id; }
+  terrDirty = true;
+}
+const vilNear = (x, y, d, r = -1) => { let best = null, bd = d; for (const v of vils.values()) if (r < 0 || v.r === r) { const e = dist(x, y, v.x, v.y); if (e < bd) { bd = e; best = v; } } return best; };
+const atWar = (a, b) => a !== b && !!G.war[a < b ? a + '-' + b : b + '-' + a];
+const freeAt = i => { const v = vils.get(own[i]); return !!v && v.r === FREE; };
+const inFree = u => { const v = vils.get(u.v); return !!v && v.r === FREE; };
+const side = x => { const p = x.party && PL.get(x.party); return p ? p.race : x.k; };
+function hostile(u, w) {
+  if (w.hp <= 0 || u === w || w.hidden > G.t) return false;
+  if (u.party && u.party === w.party) return false;
+  if (u.pl) { const p = PL.get(u.pl); if (p && p.target === w.id) return true; } // alvo marcado pelo jogador
+  if (u.ally) { if (w.id === u.ally || w.ally === u.ally) return false; const o = byId.get(u.ally); return isMon(w.k) && !w.ally || !!o && w.k < 4 && hostile(o, w); }
+  // criaturas do mar pegam quem entra na água (e heróis na praia); moradores de bioma só defendem o território
+  if (u.k > 3 && kind(u.k).water && isMon(u.k) && !w.pl && ter[at(w.x, w.y)] > 2) return false;
+  if (u.lair) { const l = G.lairs[u.lair - 1]; if (l && dist(w.x, w.y, l.x, l.y) > BIOMES[l.b].r * (w.pl ? 1.2 : .6)) return false; }
+  if (w.ally) { if (w.ally === u.id) return false; if (isMon(u.k)) return true; const o = byId.get(w.ally); return !!o && o !== u && hostile(u, o); }
+  if (isMon(u.k)) return !isMon(w.k);
+  if (isMon(w.k)) return u.k < 4;
+  if (isPrey(u.k)) return false;
+  if (isPred(u.k)) return isPrey(w.k) ? u.hun > 45 : w.k < 4 && u.hun > 85;
+  if (isPred(w.k)) return w.foe > 0 || dist(u.x, u.y, w.x, w.y) < 2.5;
+  // quem está em um grupo conta, na guerra, como o povo do líder
+  if (w.k > 3 || !atWar(side(u), side(w)) || inFree(u) || inFree(w)) return false;
+  return !freeAt(at(w.x, w.y)) && !freeAt(at(u.x, u.y)); // na cidade livre ninguém briga
+}
+
+const CS = 6, CW = Math.ceil(W / CS), CH = Math.ceil(H / CS); let cells = [];
+function near(u, r, test) {
+  let best = null, bd = r; const cx = u.x / CS | 0, cy = u.y / CS | 0, m = Math.ceil(r / CS);
+  for (let b = -m; b <= m; b++) for (let a = -m; a <= m; a++) {
+    const x = cx + a, y = cy + b; if (x < 0 || y < 0 || x >= CW || y >= CH) continue;
+    for (const w of cells[y * CW + x]) { const d = dist(u.x, u.y, w.x, w.y); if (d < bd && w !== u && test(w)) { bd = d; best = w; } }
+  }
+  return best;
+}
+function go(u, path, act, w = 0) { if (!path) return false; u.path = path; u.pi = 1; u.act = act; u.w = w; return true; }
+function wander(u, r = 5) {
+  // gente com casa não fica só andando: para, conversa, e criança brinca
+  if (u.k < 4 && u.v && !u.pl && rnd() < .65) {
+    const w = u.age >= ADULT && near(u, 3, w => w.k < 4 && !w.pl && !w.foe);
+    u.path = null; u.w = 40 + rnd() * 60; u.act = u.age < ADULT ? 'brincar' : w ? 'conversar' : 'descansar'; if (w) { u.dir = w.x < u.x ? 2 : 0; emote(u, pick(['💬', '😊', '🎵']), .04); } else if (u.age < ADULT) emote(u, '🎈', .03); return;
+  }
+  const x = u.x + (rnd() * 2 - 1) * r | 0, y = u.y + (rnd() * 2 - 1) * r | 0;
+  if (inside(x, y) && walk(at(x, y), u.k)) { const t = at(x, y); if (go(u, find(at(u.x, u.y), u.k, i => i === t, 200), 'passear', 10 + rnd() * 25)) return; }
+  u.act = 'descansar'; u.w = 15 + rnd() * 30; u.path = null;
+}
+function hurt(u, d) { if (u.shield > G.t) return; u.hp -= d; puff(u.x, u.y - .4, '#e8404f', 2); }
+// onde está acontecendo alguma coisa: o território da vila (ou o ponto, no mato) fica vermelho por uns segundos
+const HOT = 200;
+function flare(i) {
+  const id = own[i], x = X(i), y = Y(i), h = G.hot || (G.hot = {}); if (y >= SH) return;
+  h[id && vils.has(id) ? 'v' + id : 'c' + (x >> 3) + '.' + (y >> 3)] = [x, y, G.t + HOT];
+}
+// só conta luta que envolve gente: entre povos, ou contra monstros (caça e bichos não contam)
+function conflict(a, b) { if (b.k < 4 && (a.k < 4 || isMon(a.k)) || a.k < 4 && isMon(b.k)) flare(at(b.x, b.y)); }
+function strike(a, b, mul = 1) {
+  conflict(a, b);
+  const R = rangeOf(a), far = dist(a.x, a.y, b.x, b.y) > 1.3;
+  if (far) big({ k: 'z', x: a.x, y: a.y - .4, x2: b.x, y2: b.y - .4, t: 6, m: 6, c: arcane(a) ? 1 : a.k === 15 ? 2 : 0 });
+  if (a.pl && b.k < 4 && !b.pl) { b.anger = G.t + YEAR * 3; emote(b, '😠'); }
+  a.hit = G.t; a.cd = arcane(a) ? 15 : 9; a.dir = b.x < a.x ? 2 : 0;
+  if (b.k < 4 && rnd() < Math.min(.4, stat(b, 4) * .012)) { puff(b.x, b.y - .6, '#ffffff', 1); return; } // esquiva
+  const def = b.k < 4 ? 10 / (10 + stat(b, 2) * .5 + ARMORS[b.ar || 0].def + (b.pl ? 4 : 0)) : 1; a.hidden = 0; hurt(b, atkOf(a) * (.6 + rnd() * .8) * def * mul); if (a.wp && WEAPONS[a.wp].myth) mythStrike(a, b);
+  const br = kind(a.k).burn; if (br && rnd() < br) ignite(at(b.x, b.y), 22);
+  if (b.k < 4 && !b.pl && !b.foe && b.age >= ADULT) { b.foe = a.id; b.hunt = 40; } if (isPrey(b.k)) b.path = null, b.act = '';
+  if (b.hp <= 0) kill(a, b);
+}
+function kill(a, b) {
+  if (a.ally) { a.foe = 0; a = byId.get(a.ally) || a; }
+  a.kills = (a.kills || 0) + 1; a.foe = 0;
+  if (a.pl) { dropLoot(a, b); lootGear(a, b); blood(a, b); if (b.boss) quest(a, 'chefe'); if (isPrey(b.k) || isPred(b.k)) quest(a, 'caca'); }
+  if (b.k < 4 || isMon(b.k)) { if (a.k < 4) { chronicle(a, b.k < 4 ? `Venceu ${b.n} em combate` : `Matou um ${kind(b.k).sg.toLowerCase()}`); } for (const w of units) if (w !== a && w.k < 4 && !w.pl && dist(w.x, w.y, b.x, b.y) < 4) emote(w, b.k < 4 ? '😨' : '😄', .4); }
+  if (a.pl) pay(a, isMon(b.k) ? Math.ceil(kind(b.k).xp / 2) * (b.boss ? 2 : 1) : b.k < 4 ? 6 : 2);
+  if (a.k < 4) {
+    gain(a, isMon(b.k) ? kind(b.k).xp : b.k < 4 ? 14 + b.lvl * 3 : isPred(b.k) ? 10 : 3);
+    if (b.k < 4 || isMon(b.k)) quest(a, 'luta'); if (isMon(b.k)) quest(a, 'monstro');
+    if (isPrey(b.k) || isPred(b.k)) { a.carry = 2; a.cn = kind(b.k).meat; a.act = ''; a.path = null; quest(a, 'comida', a.cn); }
+    if (b.k === 15) { say(`${a.n} matou o dragão!`, '#ffe98a'); const v = vils.get(a.v); if (v) v.gold += 60; }
+    if (b.k < 4 && b.k !== a.k) shift(a.k, b.k, -1);
+  } else if (isPred(a.k)) { a.hun = 0; a.act = ''; }
+}
+
+function think(u) {
+  const i = at(u.x, u.y);
+  if (u.geared !== u.job && u.age >= ADULT && u.k < 4) equipNpc(u);
+  if (u.party && !u.pl && companion(u, i)) return;
+  if (u.ally) { const o = byId.get(u.ally); if (o && dist(u.x, u.y, o.x, o.y) > 2.5 && go(u, find(i, u.k, j => dist(X(j) + .5, Y(j) + .5, o.x, o.y) < 2, 500), 'seguir', 2)) return; u.act = 'seguir'; u.w = 6; u.path = null; return; }
+  if (u.k < 4 && i >= W * UY && !u.fol) { const v = vils.get(u.v) || vils.values().next().value; if (v) { u.x = v.x + .5; u.y = v.y + .5; u.path = null; } return; }
+  if (isMon(u.k)) return monster(u, i);
+  if (u.k > 3) {
+    if (isPrey(u.k) && u.hun > 50 && ter[i] >= 4 && ter[i] <= 7) { u.hun = 0; u.act = 'pastar'; u.w = 30; u.path = null; return; }
+    return wander(u, 6);
+  }
+  const v = vils.get(u.v); if (!v) { u.v = 0; u.raid = 0; return settle(u, i); }
+  if (u.fol) { const f = byId.get(u.fol); if (!f || f.hp <= 0 || G.t > u.folT) u.fol = 0; else { const p = dist(u.x, u.y, f.x, f.y) > 2 ? find(i, u.k, j => dist(X(j) + .5, Y(j) + .5, f.x, f.y) < 1.6, 700) : null; if (p) return go(u, p, 'seguir', 2); u.act = 'seguir'; u.w = 4; u.path = null; return; } }
+  if (u.trade) return trader(u, v, i);
+  if (u.raid) {
+    const t = vils.get(u.raid);
+    if (!t || !atWar(u.k, t.r) || G.t > u.rt) { u.raid = 0; return go(u, find(i, u.k, j => dist(X(j), Y(j), v.x, v.y) < 3, N), 'voltar') || wander(u); }
+    if (dist(u.x, u.y, t.x, t.y) > 7) return go(u, find(i, u.k, j => dist(X(j), Y(j), t.x, t.y) < 4, N), 'marchar') || (u.raid = 0, v.block.push(t.id), wander(u));
+    return go(u, find(i, u.k, j => obj[j] === OB.HOUSE && own[j] === t.id && !fire[j], 250), 'incendiar', 20) || wander(u, 4);
+  }
+  if (u.carry) return go(u, find(i, u.k, j => dist(X(j), Y(j), v.x, v.y) < 2 || obj[j] === OB.HOUSE && own[j] === v.id, 3000), 'entregar') || (u.carry = 0, wander(u));
+  if (u.age >= ADULT && rnd() < .9 && routine(u, v, i)) return;
+  if (u.age < ADULT) return dist(u.x, u.y, v.x, v.y) > 7 ? go(u, find(i, u.k, j => dist(X(j), Y(j), v.x, v.y) < 4, 3000), 'voltar') || wander(u) : wander(u, 3);
+  const r = rnd();
+  if (u.trait === 'preguicoso' && r < .3) return wander(u, 3);
+  if (arcane(u) && r < .5) { const s = near(u, 8, w => w.k < 4 && (w.sick || w.hp < maxHp(w) * .6) && !hostile(u, w)); if (s) { s.sick = 0; s.hp = maxHp(s); puff(s.x, s.y - .5, '#b7f0ff', 6, .8); gain(u, 3); u.act = 'curar'; u.w = 20; u.path = null; return; } }
+  if (v.food < v.pop * 1.6 + 6 || r < .3) if (food(u, v, i)) return;
+  if (v.cap < v.pop + 3 && v.wood >= 5) {
+    const site = find(at(v.x, v.y), v.r, j => buildable(j) && (own[j] === v.id || !own[j]) && roomy(j), 700);
+    if (site) { const t = site[site.length - 1]; if (go(u, find(i, u.k, j => j === t, 3000), 'construir', 45)) { v.wood -= 5; return; } }
+  }
+  const goal = topLevel(v);
+  if (goal && r < .5 && v.wood >= 6 && v.stone >= 4) { const p = find(i, u.k, j => obj[j] === OB.HOUSE && own[j] === v.id && od[j] >> 3 < goal && !fire[j], 1500); if (p && go(u, p, 'melhorar', 45)) { v.wood -= 6; v.stone -= 4; return; } }
+  if (goal && v.stone < 12 && r < .75) if (go(u, find(i, u.k, mineable, 1200), 'minerar', 34)) return;
+  if (v.wood < 14 + v.pop || r < .62) if (go(u, find(i, u.k, j => isTree(obj[j]) && !fire[j] && (!own[j] || own[j] === v.id), 1100), 'cortar', 28)) return;
+  if ((u.k === 2 || r < .75) && v.arms < 5) if (go(u, find(i, u.k, mineable, 900), 'minerar', 40)) return;
+  if (r < .9 && food(u, v, i)) return;
+  if (dist(u.x, u.y, v.x, v.y) > 9) return go(u, find(i, u.k, j => dist(X(j), Y(j), v.x, v.y) < 4, 3000), 'voltar') || wander(u);
+  wander(u);
+}
+const topLevel = v => !v ? 0 : v.r === FREE ? Math.max(0, ...G.realms.map(q => q.lvl)) : realmOf(v.r).lvl;
+const mineable = j => obj[j] === OB.ROCK || ter[j] !== 8 && (ter[j + 1] === 8 || ter[j - 1] === 8);
+function roomy(j) {
+  if (X(j) < 1 || Y(j) < 2 || X(j) > W - 2 || Y(j) > SH - 2) return false;
+  for (let b = -1; b <= 1; b++) for (let a = -2; a <= 2; a++) { const o = obj[j + b * W + a]; if (o === OB.HOUSE || o === OB.CAMP || isBuilding(o)) return false; }
+  return true;
+}
+function food(u, v, i) {
+  const p = find(i, u.k, j => (obj[j] === OB.BUSH && od[j] > 0 || obj[j] === OB.FARM && od[j] >= 200 && own[j] === v.id) && !fire[j], 700);
+  if (p && p.length < 16) return go(u, p, 'colher', 14);
+  const s = near(u, u.k === 3 ? 14 : 8, w => isPrey(w.k) && !kind(w.k).water); if (s) { u.foe = s.id; u.act = 'caçar'; u.w = 0; u.path = null; u.hunt = 90; return true; }
+  let farms = 0; for (let b = -8; b <= 8; b++) for (let a = -8; a <= 8; a++) if (inside(v.x + a, v.y + b)) { const j = at(v.x + a, v.y + b); if (obj[j] === OB.FARM && own[j] === v.id) farms++; }
+  if (farms < v.pop * .9 + 2) { const q = find(at(v.x, v.y), v.r, j => own[j] === v.id && ter[j] !== 3 && obj[j] !== OB.BUSH && buildable(j) && dist(X(j), Y(j), v.x, v.y) > 2, 500); if (q) { const t = q[q.length - 1]; if (go(u, find(i, u.k, j => j === t, 2000), 'plantar', 25)) return true; } }
+  return p ? go(u, p, 'colher', 14) : false;
+}
+function settle(u, i) {
+  const v = vilNear(u.x, u.y, 14, u.k);
+  if (v && v.pop < 40 && find(i, u.k, j => j === at(v.x, v.y), 1500)) { u.v = v.id; v.pop++; return wander(u, 3); }
+  if (u.age >= ADULT && buildable(i) && !own[i] && !vilNear(u.x, u.y, 13) && !lairNear(u.x, u.y, 16) && RACES[u.k].home.includes(ter[i])) { found(u); return wander(u, 2); }
+  const p = find(i, u.k, j => buildable(j) && !own[j] && RACES[u.k].home.includes(ter[j]) && !vilNear(X(j), Y(j), 13) && !vilNear(X(j), Y(j), 14), 6000);
+  go(u, p, 'procurar terra', 5) || wander(u, 8);
+}
+function arrive(u) {
+  const i = at(u.x, u.y), v = vils.get(u.v), a = u.act; u.act = ''; const smart = u.st && rnd() < u.st[3] * .03 ? 1 : 0;
+  if (a === 'cortar' || a === 'colher' || a === 'minerar' || a === 'plantar') gain(u, 1.2);
+  if (a === 'cortar' && (isTree(obj[i]) || obj[i] === OB.DARKTREE)) { obj[i] = 0; if (u.k === 1 && rnd() < .7) { const j = i + pick([1, -1, W, -W]); if (j > 0 && j < N && ter[j] >= 5 && ter[j] <= 7 && !obj[j]) { obj[j] = ter[j] === 7 ? OB.PINE : OB.OAK; od[j] = rnd() * 250; } } u.carry = 1; u.cn = 3 + smart; quest(u, 'madeira', u.cn); puff(u.x, u.y, '#8fd14f', 4); }
+  else if (a === 'colher') { if (obj[i] === OB.BUSH && od[i]) { od[i]--; u.carry = 2; u.cn = 3 + smart; quest(u, 'comida', u.cn); } else if (obj[i] === OB.FARM && od[i] >= 200) { od[i] = 0; u.carry = 2; u.cn = 5 + smart; quest(u, 'comida', u.cn); } }
+  else if (a === 'minerar') { u.carry = 3; u.cn = (u.k === 2 ? 4 : 2) + smart; quest(u, 'pedra', u.cn); if (obj[i] === OB.ROCK && rnd() < .3) obj[i] = 0; puff(u.x, u.y, '#c9cedb', 4); }
+  else if (a === 'cultivar' && obj[i] === OB.FARM) { od[i] = Math.min(255, od[i] + 40); puff(u.x, u.y, '#8fd14f', 2); }
+  else if (a === 'plantar' && buildable(i)) { obj[i] = OB.FARM; od[i] = 0; }
+  else if (a === 'construir' && v) { if (buildable(i) && roomy(i)) { obj[i] = OB.HOUSE; od[i] = u.k; v.houses++; v.cap += 4; claim(v, i, 5); gain(u, 6); quest(u, 'casa'); puff(u.x, u.y, '#fff5d6', 8); } else v.wood += 5; }
+  else if (a === 'melhorar' && obj[i] === OB.HOUSE && od[i] >> 3 < topLevel(v)) { od[i] += 8; if (v) v.cap += 2; gain(u, 7); quest(u, 'casa'); puff(u.x, u.y - .5, '#ffe98a', 8, .8); }
+  else if (a === 'incendiar' && obj[i] === OB.HOUSE) { if (rnd() < .35) ignite(i); }
+  else if (a === 'entregar' && v) {
+    if (u.carry === 1) v.wood += u.cn; else if (u.carry === 2) v.food += u.cn;
+    else { v.stone += u.cn; if (v.stone >= 25 * (v.arms + 1) && v.arms < 5) { v.stone = 0; v.arms++; } }
+    u.carry = 0;
+  }
+}
+function stepTo(u, tx, ty, sp) {
+  const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy); if (d < sp) { u.x = tx; u.y = ty; return true; }
+  const nx = u.x + dx / d * sp, ny = u.y + dy / d * sp; if (Math.abs(dx) > .05) u.dir = dx < 0 ? 2 : 0;
+  if (!inside(nx, ny) || !walk(at(nx, ny), u.k) && walk(at(u.x, u.y), u.k)) { u.path = null; return null; }
+  u.x = nx; u.y = ny; return false;
+}
+let byId = new Map();
+function live(u) {
+  const Q = kind(u.k), sp = speedOf(u), i = at(u.x, u.y);
+  u.age += 1 / YEAR; u.hun += .22; if (u.cd > 0) u.cd--;
+  if (!u.hero && !u.den && !u.lair && !Q.water && u.age > Q.life * (.85 + (u.id % 10) * .04)) { u.hp = 0; u.old = 1; return; }
+  if (fire[i] && !Q.burn) hurt(u, .5);
+  if (u.sick) { u.hp -= .022; if (--u.sick % 25 === 0) { const w = near(u, 1.6, w => w.k < 4 && !w.sick && !w.imm); if (w && rnd() < .22) { w.sick = 420; w.imm = 1; } puff(u.x, u.y - .7, '#a5d84f', 1); } }
+  if (u.den || u.lair || Q.water) u.hun = 0;
+  if (u.ttl && G.t > u.ttl) { u.hp = 0; return; }
+  if (u.frozen > G.t) { u.moving = false; return; }
+  if (u.foe && !u.pl && (G.t + u.id) % 25 === 0 && !(u.cdT > G.t)) { const s = u.sk || Q.sk; if (s && cast(u, s)) u.cdT = G.t + SKILLS[s][2] * 40; }
+  if (u.party && !u.pl && (G.t + u.id) % 20 === 0) companionCast(u);
+  if (u.pl) return playerLive(u, i, sp);
+  if (!walk(i, u.k)) { // caiu na água ou ficou preso na rocha
+    u.hp -= .12; u.moving = true; let best = -1, bd = 99;
+    for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) if (inside(u.x + a, u.y + b)) { const j = at(u.x + a, u.y + b), d = a * a + b * b; if (walk(j, u.k) && d < bd) { bd = d; best = j; } }
+    if (best >= 0) stepTo(u, X(best) + .5, Y(best) + .5, .05); u.path = null; u.act = 'nadar'; u.w = 1; return;
+  }
+  if (u.hun > 60) {
+    const v = vils.get(u.v);
+    if (v && v.food >= 1 && (u.raid || dist(u.x, u.y, v.x, v.y) < 18)) { v.food--; u.hun = 0; }
+    else if (u.k < 4 && u.carry === 2) { u.carry = 0; u.hun = 0; }
+    else if (u.k < 4 && obj[i] === OB.BUSH && od[i]) { od[i]--; u.hun = 0; }
+  }
+  if (u.hun > 160) u.hp -= .03; else if (!u.sick && u.hp < maxHp(u) && G.t % 20 === 0) u.hp = Math.min(maxHp(u), u.hp + .3);
+  // briga
+  if ((G.t + u.id) % 6 === 0 && !isPrey(u.k) && (u.age >= ADULT || u.k > 3)) {
+    const f = near(u, u.raid || u.fol ? 6 : u.k > 3 ? 7 : arcane(u) ? 6 : 4, w => hostile(u, w));
+    if (f) { u.foe = f.id; u.hunt = 40; } else if (u.act !== 'caçar') u.foe = 0;
+    if (f && u.k < 4 && u.trait !== 'corajoso' && !u.raid && u.hp < maxHp(u) * (u.trait === 'medroso' ? .6 : .25)) { u.foe = 0; const v = vils.get(u.v); u.flee = 30; if (!walk(at(u.x * 2 - f.x, u.y * 2 - f.y) , u.k)) u.flee = 0; u.fx = u.x + (u.x - f.x) * 6; u.fy = u.y + (u.y - f.y) * 6; }
+  }
+  if (u.flee > 0) { u.flee--; u.moving = true; u.act = 'fugir'; if (stepTo(u, u.fx, u.fy, sp * 1.2) === null) u.flee = 0; if (!u.flee) u.act = ''; return; }
+  u.moving = false;
+  if (u.foe) {
+    const f = byId.get(u.foe);
+    if (!f || f.hp <= 0 || --u.hunt < 0) { u.foe = 0; if (u.act === 'caçar') u.act = ''; }
+    else {
+      if (dist(u.x, u.y, f.x, f.y) < rangeOf(u)) { if (!u.cd) strike(u, f); if (f.hp <= 0) { u.foe = 0; if (u.act === 'caçar') u.act = ''; } }
+      else { u.moving = true; if (stepTo(u, f.x, f.y, sp * 1.15) === null) { u.foe = 0; u.act = ''; } }
+      return;
+    }
+  }
+  if (u.path && u.pi < u.path.length) {
+    u.moving = true; const t = u.path[u.pi], jx = .3 + (u.id * 7 % 10) * .04, jy = .3 + (u.id * 3 % 10) * .04;
+    const r = stepTo(u, X(t) + jx, Y(t) + jy, sp * (u.carry ? .85 : 1)); if (r) u.pi++; else if (r === null) u.act = '';
+    return;
+  }
+  if (u.act && u.w > 0) { u.w -= u.st ? (.7 + u.st[3] * .035) * (u.trait === 'trabalhador' ? 1.35 : 1) : 1; if (u.act === 'cortar' && (u.w | 0) % 9 === 0) puff(u.x + .2, u.y, '#b98246', 1); return; }
+  if (u.act) { arrive(u); u.path = null; if (u.act) return; }
+  think(u);
+}
+function nature() {
+  for (let n = 0; n < 70; n++) {
+    const i = rnd() * W * SH | 0, t = ter[i], o = obj[i];
+    if (o === OB.FARM) { const v = vils.get(own[i]); if (!v) { if (rnd() < .1) obj[i] = 0; } else od[i] = Math.min(255, od[i] + 45 * POVO(v.r).farm * (1 + (v.r === FREE ? 0 : realmOf(v.r).lvl * .1))); }
+    else if (o === OB.BUSH) { if (od[i] < 3 && rnd() < .5) od[i]++; }
+    else if (o === OB.RUIN) { if (rnd() < .04) obj[i] = 0; }
+    else if (!o && !own[i] && rnd() < .035) { const x = X(i), y = Y(i); let c = 0; for (let d = 0; d < 8; d++) if (inside(x + DX[d], y + DY[d]) && isTree(obj[at(x + DX[d], y + DY[d])])) c++; if (c > 0 && c < 5 && t >= 5 && t <= 7) { obj[i] = t === 7 ? OB.PINE : OB.OAK; od[i] = rnd() * 250; } else if (rnd() < .05 && t >= 4 && t <= 6) { obj[i] = OB.BUSH; od[i] = 1; } }
+  }
+}
+const burns = o => o >= OB.HOSPITAL && o <= OB.SMITHY || isTree(o) || o === OB.BUSH || o === OB.FARM || o === OB.HOUSE || o === OB.FLOWER || o === OB.DARKTREE || o === OB.WEB || o === OB.REED;
+const burning = new Set();
+function ignite(i, t = 40) { if (i >= 0 && i < N && ter[i] > 2 && !fire[i]) { fire[i] = t; burning.add(i); if (own[i]) flare(i); } }
+function fires() {
+  if (G.t % 10 === 0) for (let i = 0; i < N; i++) if (fire[i]) burning.add(i);
+  for (const i of burning) {
+    if (!fire[i]) { burning.delete(i); continue; }
+    if (rnd() < .12) puff(X(i) + .5, Y(i), rnd() < .5 ? '#5a5068' : '#8a8296', 1, 1);
+    for (let d = 0; d < 4; d++) { const x = X(i) + DX[d], y = Y(i) + DY[d]; if (inside(x, y) && rnd() < .0085 && burns(obj[at(x, y)])) ignite(at(x, y)); }
+    if (--fire[i] === 0) { burning.delete(i); const o = obj[i]; if (o === OB.HOUSE || isBuilding(o)) obj[i] = OB.RUIN; else if (burns(o)) obj[i] = 0; }
+  }
+}
+function census() { // conta casas e vagas de cada vila
+  for (const v of vils.values()) v.houses = v.cap = 0;
+  for (let i = 0; i < N; i++) if (obj[i] === OB.HOUSE) { const v = vils.get(own[i]); if (v) { v.houses++; v.cap += 4 + (od[i] >> 3) * 2; } }
+}
+function index() { cells = Array.from({ length: CW * CH }, () => []); byId = new Map(); for (const u of units) { cells[(u.y / CS | 0) * CW + (u.x / CS | 0)].push(u); byId.set(u.id, u); } }
+function tick() {
+  G.t++; index(); if (G.t % 30 === 0) census();
+  for (const u of units) if (u.hp > 0) live(u);
+  for (const u of units) if (u.hp <= 0) { puff(u.x, u.y - .3, '#fff5e4', 6, .8); buried(u); }
+  units = units.filter(u => u.hp > 0);
+  for (const v of vils.values()) v.pop = v.a = 0;
+  for (const u of units) { const v = vils.get(u.v); if (v) { v.pop++; if (u.age >= ADULT) v.a++; } }
+  for (const v of vils.values()) if (!v.pop) endVillage(v); else { develop(v); village(v); }
+  if (G.t % YEAR === 0) newYear();
+  nature(); fires(); hazards(); players(); chatter(); affects();
+  for (const f of fx) if (f.k === 'm' && --f.t === 0) impact(f.x, f.y);
+}
+function endVillage(v) {
+  say(`${v.n} foi abandonada`, '#c9bfd6'); vils.delete(v.id);
+  for (let i = 0; i < N; i++) if (own[i] === v.id) { own[i] = 0; if (obj[i] === OB.HOUSE || obj[i] === OB.CAMP || isBuilding(obj[i])) obj[i] = OB.RUIN; }
+  terrDirty = true;
+}

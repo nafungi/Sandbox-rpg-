@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Mundo sandbox</title>
+<meta name="claude:search" content="Jogo sandbox em pixel art, visto de cima, que mistura simulador de deus como WorldBox com RPG de aventura. Humanos, elfos, anões e orcs fundam vilas, trocam, casam, formam alianças e evoluem de era a cada 100 anos. A pessoa molda o mundo como criadora, encarna um personagem ou entra num RPG com até quatro heróis e um jogador Deus por código de sala, com sete classes, grupos entre povos, armaduras, poderes sorteados, ouro, armas, masmorras subterrâneas, biomas sombrios, dragões e eventos aleatórios.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<div id="app">
+<canvas id="game" aria-label="Mapa do mundo"></canvas>
+<div id="top">
+  <div id="title" class="box"><h1 id="wname">Mundo</h1><div id="year">Ano 1</div></div>
+  <div id="speed" class="box" role="group" aria-label="Velocidade"><button id="s0" data-s="0" aria-label="Pausar">II</button><button id="s1" data-s="1">1×</button><button id="s3" data-s="3">3×</button><button id="s8" data-s="8">8×</button></div>
+  <div id="zoom" class="box"><button id="zout" aria-label="Afastar">−</button><button id="zin" aria-label="Aproximar">+</button></div>
+  <button id="layer" class="box">Ver subsolo</button>
+  <button id="freecam" class="box" aria-pressed="false" hidden>Câmera livre</button>
+  <button id="new" class="box">Jogar</button>
+  <button id="spin" class="box" aria-pressed="false">Girar</button>
+  <div id="room" class="box" hidden></div>
+  <div id="share" class="box"><claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share></div>
+  <button id="ptoggle" class="box" aria-expanded="false" aria-controls="side">Povos e mapa</button>
+</div>
+<aside id="side">
+  <div class="box"><canvas id="mini" aria-label="Minimapa"></canvas></div>
+  <div id="info" class="box"><ul id="races"></ul><p id="wild"></p><p id="wars"></p><p id="allies"></p><ul id="log" aria-label="Acontecimentos"></ul></div>
+</aside>
+<section id="card" class="box" hidden><header><span id="cpic"></span><div><h2 id="cname"></h2><div id="csub"></div></div><button id="cclose" aria-label="Fechar">×</button></header><div id="crow"></div><p id="cpts"></p><div id="cstats" class="stats"></div><label id="ctrait">Personalidade<select id="trait"></select></label><button id="cpower">Dar poder aleatório</button><button id="cbody">Encarnar</button><button id="ctalk" hidden>Conversar</button><button id="cattack" hidden>Atacar</button></section>
+<section id="shop" class="box" hidden><header><div class="seg" role="group" aria-label="Painel"><button type="button" id="tab-bag">Inventário</button><button type="button" id="tab-shop">Loja</button></div><button id="shopx" aria-label="Fechar">×</button></header><p id="money"></p><div id="wares"></div><div id="cme" hidden><button id="cleave">Sair do corpo</button><button id="cmenu">Menu do jogo</button></div></section>
+<section id="diplo" class="box" hidden><header><h2>Alianças e guerra</h2><button id="diplox" aria-label="Fechar">×</button></header><div id="drows"></div></section>
+<div id="toast" role="status"></div>
+<div id="dock" class="box"><div id="bar"><div id="tabs" role="group" aria-label="Categorias"></div>
+  <div id="brush" role="group" aria-label="Tamanho do pincel"><button data-b="1" aria-label="Pincel pequeno" aria-pressed="false"><i style="width:5px;height:5px"></i></button><button data-b="2" aria-label="Pincel médio" aria-pressed="true"><i style="width:11px;height:11px"></i></button><button data-b="4" aria-label="Pincel grande" aria-pressed="false"><i style="width:18px;height:18px"></i></button></div></div>
+  <button id="godleave" hidden>Sair da sala</button><div id="tools"></div><p id="tip"></p>
+  <div id="hud" hidden><button id="leave" hidden>Sair do corpo</button><div id="quick"><button id="mecard" title="Dados do personagem (nome, atributos, sair)"><b id="mename"></b><em id="mepts" hidden></em></button><span id="purse"></span><button id="qpot">Poção</button></div>
+    <div class="vit"><div class="bar" id="vida" role="img"><div id="bhp"></div></div><div class="bar" id="mana" role="img"><div id="bmp"></div></div></div>
+    <div id="team"></div><div id="powers"><div id="cls"></div><div id="skills"></div></div><div id="social" hidden></div><div id="acts"></div></div></div>
+<dialog id="dlg" class="box"><form id="form"><h2>Como você quer jogar?</h2>
+  <div class="seg" role="group" aria-label="Modo"><button type="button" id="p-aventura">Aventura</button><button type="button" id="p-amigo">Multiplayer</button><button type="button" id="p-criar">Criador</button></div>
+  <p id="pdesc"></p>
+  <div id="pfriend"><div class="seg"><button type="button" id="j-new">Criar sala</button><button type="button" id="j-in">Entrar em uma</button></div><label>Seu nome<input id="nick" maxlength="16" autocomplete="off"></label><label id="pcode">Código da sala<input id="code" maxlength="4" autocomplete="off" autocapitalize="characters"></label></div>
+  <div id="prole" class="seg" role="group" aria-label="Papel"><button type="button" id="r-hero">Herói (até 4)</button><button type="button" id="r-god">Deus (1)</button></div>
+  <div id="prace"><div id="rpick"></div><p id="rdesc"></p><div id="cpick" role="group" aria-label="Classe"></div><p id="cdesc"></p><ul id="cskills"></ul><div id="special"><i id="spico"></i><div><span>Habilidade especial</span><b id="spname"></b><small id="spdesc"></small></div><button type="button" id="reroll">Girar (3)</button></div><div id="rstats" class="stats"></div><p id="sdesc"></p></div>
+  <div id="pworld"><label>Mundo<select id="shape"><option value="atual">Continuar neste mundo</option><option value="continente">Novo: continente</option><option value="arquipelago">Novo: arquipélago</option><option value="pangeia">Novo: pangeia</option></select></label>
+  <div id="pseed"><div class="row"><label>Semente<input id="seed" maxlength="40" autocomplete="off"></label><button type="button" id="dice">Sortear</button></div><label class="chk"><input type="checkbox" id="peopled" checked>Começar com os quatro povos</label><p>O mundo atual será substituído.</p></div>
+  <label class="chk"><input type="checkbox" id="events" checked>Eventos aleatórios</label></div>
+  <p id="pinfo" role="status"></p><div class="row"><button id="go">Jogar</button><button type="button" id="popt">Opções</button><button type="button" id="cancel">Fechar</button></div></form></dialog>
+<dialog id="opts" class="box"><form method="dialog"><h2>Opções</h2>
+  <h3>Som</h3>
+  <label class="chk"><input type="checkbox" id="o-som">Efeitos sonoros</label><label>Volume dos efeitos <input type="range" id="o-vol" min="0" max="100"></label>
+  <label class="chk"><input type="checkbox" id="o-musica">Música de fundo</label><label>Volume da música <input type="range" id="o-musvol" min="0" max="100"></label>
+  <h3>Visual</h3>
+  <label class="chk"><input type="checkbox" id="o-emoji">Falas e emojis dos personagens</label>
+  <label class="chk"><input type="checkbox" id="o-part">Partículas e magias</label>
+  <label class="chk"><input type="checkbox" id="o-noite">Escurecer à noite</label>
+  <div class="row"><button type="button" id="o-reset">Padrões</button><button type="button" id="o-close">Fechar</button></div></form></dialog>
+<div id="shade" hidden></div>
+<div id="load">Criando o mundo…</div>
+</div>
+<script src="data.js"></script><script src="options.js"></script><script src="sprites.js"></script><script src="world.js"></script><script src="sim.js"></script><script src="society.js"></script><script src="powers.js"></script><script src="player.js"></script><script src="rpg.js"></script><script src="skills.js"></script><script src="deep.js"></script><script src="classes.js"></script><script src="vfx.js"></script><script src="items.js"></script><script src="realm.js"></script><script src="village.js"></script><script src="life.js"></script><script src="net.js"></script><script src="render.js"></script><script src="icons.js"></script><script src="ui.js"></script>
+</body></html>

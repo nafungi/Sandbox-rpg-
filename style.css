@@ -1,0 +1,243 @@
+:root{color-scheme:dark;--ink:#fff5e4;--soft:#d9c6d6;--plum:#34203f;--deep:#231530;--lift:#4d3159;--hot:#ff6f61}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#236f9f;color:var(--ink);font:20px/1.2 "Jersey 15",ui-monospace,monospace;-webkit-user-select:none;user-select:none}
+#game{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;min-width:44px;border:0;background:var(--lift);cursor:pointer;padding:6px 12px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.1)}
+button:hover{background:#61406f}
+button[aria-pressed=true],#go{background:var(--hot);color:#2a0f1a}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.box{background:var(--plum);box-shadow:0 0 0 3px var(--deep),0 7px 0 3px rgba(35,21,48,.45)}
+canvas{image-rendering:pixelated}
+#top{position:fixed;top:13px;left:13px;right:13px;display:flex;gap:14px;align-items:flex-start;pointer-events:none;flex-wrap:wrap}
+#top>*{pointer-events:auto}
+#title{padding:6px 14px 8px;flex:none}
+b{font-weight:400}h1{margin:0;font-size:32px;line-height:1.05;font-weight:400}
+#year{color:var(--soft)}
+#speed,#zoom{display:flex;flex:none}
+#new{margin-left:auto;flex:none}
+#side{position:fixed;top:78px;right:13px;width:250px;display:grid;gap:14px}
+#mini{width:100%;display:block;touch-action:none;cursor:pointer}
+#info{padding:10px 12px 12px}
+ul{list-style:none;margin:0;padding:0}
+#races li{display:grid;grid-template-columns:30px 1fr auto;align-items:center;column-gap:8px;margin-bottom:6px}
+#races i{grid-row:span 2;display:grid;place-items:center}
+#races canvas{zoom:.85}
+#races b{font-weight:400}#races span{color:var(--soft);font-size:17px}
+.bar{grid-column:2/4;height:6px;background:var(--deep)}.bar div{height:100%}
+#info p{margin:4px 0 0;font-size:17px;color:var(--soft)}
+#log{margin-top:8px;padding-top:8px;border-top:3px solid var(--deep);font-size:17px}
+#log li{display:flex;gap:8px;margin-top:3px}#log b{flex:none;min-width:22px}
+#dock{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:calc(100% - 26px);width:max-content}
+#bar{display:flex;align-items:center}
+#tabs{display:flex}
+#tabs button[aria-pressed=true]{background:var(--ink);color:var(--deep)}
+#brush{display:flex;margin-left:auto}
+#brush button{display:grid;place-items:center}#brush i{background:currentColor;display:block}
+#tools{display:flex;gap:4px;padding:6px;overflow-x:auto}
+.tool{display:grid;justify-items:center;align-content:end;gap:3px;width:78px;height:68px;padding:4px 2px 7px;font-size:17px;flex:none}
+.tool canvas{align-self:center}
+#tip{margin:0;padding:0 12px 9px;font-size:17px;color:var(--soft);min-height:28px}
+#card{position:fixed;left:13px;top:92px;width:250px;padding:12px}
+#card header{display:flex;gap:10px;align-items:center}
+#card h2{margin:0;font-size:25px;line-height:1.1;font-weight:400}#csub{font-size:17px;color:var(--soft)}
+#cclose{margin-left:auto;flex:none}
+#crow div{display:flex;justify-content:space-between;gap:12px;margin-top:5px}#crow span{color:var(--soft)}#crow b{font-weight:400;text-align:right}
+dialog{border:0;color:inherit;padding:20px;width:min(380px,calc(100% - 32px))}
+dialog::backdrop{background:rgba(35,21,48,.6)}
+dialog h2{margin:0 0 12px;font-size:32px;font-weight:400}
+label{display:block;margin-top:12px}
+input:not([type=checkbox]),select{width:100%;min-height:44px;background:var(--deep);border:0;padding:8px 12px;margin-top:4px}
+.row{display:flex;gap:8px;align-items:end}.row label{flex:1}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--hot)}
+dialog p{color:var(--soft);font-size:17px;margin:12px 0}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#236f9f;font-size:32px}
+#ptoggle{display:none}
+button:disabled{opacity:.55;cursor:default}
+#room,#share{padding:8px 12px;min-height:44px;display:flex;align-items:center;gap:6px;flex:none}#share:not(:has(:not(:empty))){display:none}
+#card{max-height:calc(100% - 300px);overflow-y:auto}
+#card button{padding:2px 8px}#cbody{width:100%;margin-top:10px}#cpts{margin:8px 0 2px;font-size:17px;color:var(--soft)}#ctrait{margin-top:6px}
+.stats>div{display:flex;align-items:center;gap:6px;margin-top:3px;min-height:26px}.stats span{width:96px;flex:none}.stats .bar{flex:1}.stats .bar div{background:var(--hot)}.stats b{width:24px;text-align:right;flex:none}#cstats button{min-width:32px;min-height:32px}
+#toast{position:fixed;top:78px;left:50%;transform:translateX(-50%);display:grid;gap:8px;justify-items:center;pointer-events:none;width:min(440px,calc(100% - 26px));z-index:2}
+#toast div{background:var(--ink);color:var(--deep);padding:6px 14px;box-shadow:0 0 0 3px var(--deep);opacity:.6}#toast .hot{background:var(--hot)}
+#hud{padding:8px;display:grid;grid-template-columns:1fr auto;gap:6px 8px;width:640px;max-width:100%}
+#mecard{text-align:left;display:flex;gap:10px;align-items:center}#mecard em{font-style:normal;background:#ffe14a;color:var(--deep);padding:0 7px}
+.vit{grid-column:1/3;display:flex;align-items:center;gap:8px;font-size:17px}.vit .bar{flex:1;height:10px}#bhp{background:#e8404f}#bfome{background:#f2c53d}#bxp{background:#6fc3ff}#bmp.mana{background:#4fb0ff}#bmp.energia{background:#f2c53d}
+#hud p{grid-column:1/3;margin:0;font-size:17px;display:flex;justify-content:space-between;gap:12px}#score{color:var(--soft);flex:none}
+#acts{grid-column:1/3;display:flex;gap:4px;touch-action:none}#rpick{display:flex;gap:4px;margin-top:6px}
+.act{flex:1;display:grid;justify-items:center;align-content:end;gap:2px;height:66px;padding:4px 1px 7px;font-size:17px;min-width:0}.act canvas{align-self:center}
+.seg{display:flex}.seg button{flex:1;padding:6px 4px}
+dialog{max-height:calc(100% - 24px);overflow-y:auto;width:min(460px,calc(100% - 24px))}dialog p{margin:8px 0}#pinfo{color:#ffb3a8;min-height:0}#pinfo:empty{display:none}
+.net #speed{display:none}
+#shop{position:fixed;left:13px;top:92px;width:300px;max-width:calc(100% - 26px);padding:12px;max-height:calc(100% - 320px);overflow-y:auto;z-index:1}#shop header{display:flex;justify-content:space-between;align-items:center}#shop h2{margin:0;font-size:25px;font-weight:400}#wares{display:grid;gap:6px;margin-top:8px}#wares button{text-align:left}
+#purse{color:#ffe14a}#godleave{margin:6px 6px 0}
+#layer{flex:none}#skills{grid-column:1/3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#skills button{display:grid;align-content:center;padding:4px 2px;line-height:1;min-height:46px;border-bottom:5px solid transparent}#skills b{font-size:18px}#skills small{font-size:15px;opacity:.8}
+#skills .t1{border-color:#c9cedb}#skills .t2{border-color:#4fb0ff}#skills .t3{border-color:#c07bff}#skills .t4{border-color:#ffb02e;background:#6b4320}#cpower{width:100%;margin-top:10px}
+#cls{grid-column:1/3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}#cls>div{display:grid;position:relative}#cls button{display:grid;align-content:center;padding:4px 2px;line-height:1;min-height:46px}#cls b{font-size:18px}#cls small{font-size:15px;opacity:.8}#cls .up{position:absolute;top:-16px;right:-4px;width:30px;min-height:30px;padding:0;background:#ffe14a;color:var(--deep);font-size:24px;line-height:1;z-index:1}
+#social{grid-column:1/3;display:flex;gap:4px;flex-wrap:wrap}#team{grid-column:1/3;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:16px;color:#8df0d0}#team:empty{display:none}#team i{display:inline-block;height:7px;background:#e8404f}
+#cpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:10px}#cpick button{padding:4px 2px;font-size:18px}
+#wares h3{margin:6px 0 0;font-size:21px;font-weight:400}#wares button{display:grid;line-height:1.1}#wares small{font-size:15px;opacity:.85}
+
+.w860 #ptoggle{display:block}
+.w860 #top{gap:10px}
+.w860 #new{margin-left:0}
+.w860 #side{display:none;top:124px;width:min(250px,calc(100% - 26px))}
+.w860 .open #side{display:grid}
+.w860 #card{top:auto;bottom:calc(200px + env(safe-area-inset-bottom,0px))}
+.w860 #dock{width:calc(100% - 26px)}
+
+.w500 #zoom{display:none}
+.w500 #tabs button{padding:6px 9px}
+.w500 #title{flex:1 1 40%;order:1;padding:4px 12px;display:flex;gap:10px;align-items:baseline;white-space:nowrap}
+.w500 h1{font-size:28px;overflow:hidden;text-overflow:ellipsis}
+.w500 #ptoggle{order:2}
+.w500 #speed{order:3}
+.w500 #new{order:4;flex:1}
+.w500 #log{display:none}
+.w500 .tool{width:70px}
+.w500 #bar{flex-wrap:wrap}
+.w500 #mini{max-width:180px;margin:auto}
+
+.h640 #log{display:none}
+
+.w500 #hud{width:100%}
+.w500 #acts{flex-wrap:wrap}
+.w500 .act{flex:1 0 22%;height:58px}
+.w500 #acts #tool-a-agir{flex:1 0 45%}
+.w500 #toast{top:128px}
+.w500 [data-mode=aventura] #card{bottom:auto;top:130px;max-height:calc(100% - 460px);min-height:180px}
+.w500 [data-mode=aventura] #leave{padding:6px 8px}
+
+.w500 .act{flex:1 0 18%}
+.w500 #acts #tool-a-agir{flex:1 0 36%}
+.w500 #shop{top:130px;max-height:calc(100% - 480px);min-height:200px}
+
+.w500 #skills b{font-size:15px}
+.w500 #skills small{font-size:13px}
+.w500 .act{height:52px}
+.w500 #hud{gap:4px 8px}
+.w500 #hud #purse,.w500 #hud p{font-size:15px}
+.w500 #layer{order:5;flex:1}
+
+.w500 #cls b{font-size:15px}
+.w500 #cls small{font-size:13px}
+.w500 #cpick button{font-size:16px}
+.w500 #shop{top:12px;max-height:calc(100% - 440px);min-height:260px;z-index:3}
+.w500 .act{flex:1 0 15%}
+.w500 #acts #tool-a-agir{flex:1 0 22%}
+.w500 #social .act{flex:1 0 18%}
+.w500 #hud{max-height:66%;overflow-y:auto}
+#skills{grid-auto-flow:column;grid-auto-columns:1fr;grid-template-columns:none}#skills button[hidden]{display:none}
+
+.w500 #acts{flex-wrap:nowrap}
+.w500 #acts .act,.w500 #acts #tool-a-agir{flex:1 1 0;font-size:13px;overflow:hidden}
+.w500 #cls button:not(.up){min-height:42px}
+.w500 #skills button{min-height:36px}
+
+#app{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden}
+.girado #app{transform-origin:0 0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow:hidden;overscroll-behavior:none}
+#dlg{position:fixed;inset:0;margin:auto;height:fit-content;z-index:10}
+#shade{position:fixed;inset:0;background:rgba(35,21,48,.6);z-index:9}
+#spin{flex:none}
+/* tela deitada e baixa: o painel do personagem vai para a direita e o mapa fica livre */
+.deitado #top{gap:8px;top:8px;left:8px}.deitado #title{padding:2px 10px;flex:none}.deitado h1{font-size:24px}.deitado #year{font-size:15px}.deitado #zoom{display:none}
+.deitado #top button{min-height:38px;padding:4px 9px}.deitado #new{margin-left:0;order:0}
+.deitado #side{display:none;top:58px;left:8px;right:auto;width:220px;max-height:calc(100% - 66px);overflow-y:auto}.deitado .open #side,.deitado.open #side{display:grid}.deitado #ptoggle{display:block}.deitado #log{display:none}.deitado #mini{max-width:170px;margin:auto}
+.deitado #card{left:8px;top:58px;bottom:auto;max-height:calc(100% - 66px);z-index:2}.deitado #shop{left:8px;top:8px;max-height:calc(100% - 16px);z-index:3}
+.deitado #toast{top:58px}
+.deitado #dock{bottom:8px;max-width:calc(100% - 16px)}.deitado .tool{height:52px;width:66px;font-size:15px}.deitado #tip{display:none}.deitado #tabs button{min-height:36px}
+.deitado [data-mode=aventura] #dock{left:auto;right:8px;top:8px;transform:none;width:320px;max-width:46%;overflow-y:auto}
+.deitado [data-mode=aventura] #hud{width:100%;padding:6px;gap:4px 8px}
+.deitado [data-mode=aventura] #top{right:auto;max-width:calc(100% - 344px)}
+.deitado [data-mode=aventura] #toast{left:calc(50% - 164px);width:min(360px,calc(100% - 350px))}
+.deitado #mecard,.deitado #leave{min-height:34px;padding:3px 8px}.deitado #hud p,.deitado .vit{font-size:14px;gap:6px}
+.deitado #cls button:not(.up){min-height:38px}.deitado #cls b{font-size:15px}.deitado #cls small{font-size:13px}
+.deitado #skills button{min-height:34px}.deitado #skills b{font-size:15px}.deitado #skills small{font-size:12px}
+.deitado #acts,.deitado #social{flex-wrap:wrap}.deitado #acts .act,.deitado #acts #tool-a-agir,.deitado #social .act{flex:1 0 30%;height:46px;font-size:14px}
+.deitado [data-mode=aventura] #toast{top:auto;bottom:10px}.deitado #side{top:110px;max-height:calc(100% - 118px);z-index:2}
+.deitado #top{gap:6px}.deitado #top button{font-size:17px}.deitado #speed button{min-width:34px;padding:4px 6px}
+#special{display:flex;gap:10px;align-items:center;background:var(--deep);padding:8px 10px;margin-top:8px}#special>div{flex:1;display:grid;line-height:1.15}#special span,#special small{font-size:15px;color:var(--soft)}#special b{font-size:22px;color:#ffe14a}#reroll{flex:none}
+#shop{width:340px;z-index:3}#shop header{gap:8px}#shop header .seg{flex:1}#money{margin:8px 0 0;color:#ffe14a}
+#wares .item{display:flex;gap:6px;align-items:center;background:var(--deep);padding:6px 8px}#wares .item>div{flex:1;display:grid;line-height:1.15}#wares .item button{flex:none;padding:4px 8px;font-size:17px;display:block;text-align:center}#wares .item small{color:var(--soft);opacity:1}#wares p{margin:4px 0;color:var(--soft);font-size:17px}
+.w500 #shop{top:12px;left:13px;width:calc(100% - 26px);max-height:calc(100% - 24px)}
+.deitado #shop{width:420px}
+.w500 #freecam{order:5;flex:1}
+
+/* barra do personagem compacta */
+[data-mode=aventura] #s3,[data-mode=aventura] #s8{display:none}
+#hud{grid-template-columns:1fr auto auto;gap:4px 6px;padding:6px}
+#mecard,#info-btn,#leave{min-height:34px;padding:2px 8px}
+.vit,#quick,#team,#powers,#social,#acts,#hud p{grid-column:1/-1}
+#quick{display:flex;align-items:center;gap:8px;font-size:16px;color:#ffe14a}#purse{flex:1;margin:0}#qpot{min-height:32px;padding:2px 10px;font-size:16px;color:var(--ink)}
+#powers{display:flex;gap:4px;align-items:stretch}#powers #cls{flex:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#powers #skills{flex:1 1 0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+#powers button:not(.up){min-width:0;min-height:40px;padding:2px 1px;overflow:hidden;width:100%}#powers #cls b,#powers #skills b{font-size:14px;line-height:1}#powers small{font-size:12px}
+#powers:has(#skills button:nth-child(2):not([hidden])) #skills,#powers:has(#skills button:nth-child(3):not([hidden])) #skills{flex:2}
+#hud .act,.w500 #hud .act{height:46px;font-size:13px}
+.w500 #hud #cls b,.w500 #hud #skills b{font-size:13px}
+.deitado #powers{flex-direction:column}
+#card{max-height:calc(100% - 260px)}
+
+/* jogador de RPG (não o Deus): só o mapa, as barrinhas e as ações */
+[data-mode=aventura] #title,[data-mode=aventura] #speed,[data-mode=aventura] #new,[data-mode=aventura] #info,[data-mode=aventura] #zoom{display:none}
+[data-mode=aventura] #dock{background:none;box-shadow:none;pointer-events:none}
+[data-mode=aventura] #dock button{pointer-events:auto}
+[data-mode=aventura] #hud{padding:0;gap:5px}
+#quick{color:var(--ink)}#mecard{flex:none;max-width:60%;min-height:38px;background:var(--plum);box-shadow:0 0 0 2px var(--deep)}#mename{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#purse{flex:none;margin-left:auto!important;color:#ffe14a;background:var(--plum);padding:4px 8px;box-shadow:0 0 0 2px var(--deep)}#qpot{min-height:38px;background:var(--plum);box-shadow:0 0 0 2px var(--deep)}
+.vit{display:grid;gap:3px;grid-template-columns:1fr}.vit .bar{grid-column:1;height:9px;background:rgba(35,21,48,.75);box-shadow:0 0 0 2px var(--deep)}
+#team{width:max-content;max-width:100%;background:var(--plum);padding:2px 8px}
+#cme{display:flex;gap:6px;margin-top:10px}#cme button{flex:1;min-height:40px}
+[data-mode=aventura] #card{z-index:4}
+.w860 [data-mode=aventura] #card,.w500 [data-mode=aventura] #card{top:70px;bottom:auto;max-height:calc(100% - 310px);min-height:200px}
+.w500 [data-mode=aventura] #toast{top:70px}
+.deitado [data-mode=aventura] #dock{top:auto;bottom:8px;max-height:calc(100% - 16px)}
+.deitado [data-mode=aventura] #top{max-width:calc(100% - 20px)}
+.deitado [data-mode=aventura] #card{top:58px;max-height:calc(100% - 66px);left:8px}
+.deitado [data-mode=aventura] #side{top:58px}
+
+.ico{image-rendering:pixelated;flex:none}
+#powers i,#powers small,#powers b{display:block;margin:0 auto;font-style:normal}#powers i{display:flex;justify-content:center}#powers i:empty{display:none}
+#powers button:disabled .ico{filter:grayscale(1)}
+#purse{display:flex;align-items:center;gap:5px}
+#cskills{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}#cskills li{display:flex;align-items:center;gap:8px;font-size:16px}
+#spico{display:flex;font-style:normal}
+#diplo{position:fixed;left:13px;top:70px;width:340px;max-width:calc(100% - 26px);max-height:calc(100% - 90px);overflow-y:auto;padding:12px;z-index:5}#diplo header{display:flex;justify-content:space-between;align-items:center}#diplo h2{margin:0;font-size:25px;font-weight:400}#drows{display:grid;gap:8px}#drows p{margin:4px 0 0;font-size:16px;color:var(--soft)}
+.ally{background:var(--deep);padding:8px;display:grid;gap:5px}.ally>div:first-child{display:flex;align-items:center;gap:8px}.ally b{flex:1;font-size:21px}.ally em{font-style:normal;padding:1px 8px;background:var(--lift)}.ally.yes em{background:#8fd14f;color:var(--deep)}.ally.war em{background:#ff4a5e;color:#2a0f1a}.ally small{color:var(--soft);font-size:15px}
+.trust{position:relative;height:9px;background:var(--plum)}.trust i{display:block;height:100%;background:#4fb0ff}.ally.yes .trust i{background:#8fd14f}.ally.war .trust i{background:#ff4a5e}.trust:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:var(--soft)}
+.w500 #diplo{width:calc(100% - 26px)}
+.deitado #diplo{top:8px;max-height:calc(100% - 16px)}
+/* com três ou mais poderes sorteados, só o ícone e o tempo: os nomes não cabem */
+#powers:has(#sk2:not([hidden])) #skills b{display:none}#powers:has(#sk2:not([hidden])) #skills small{font-size:10px}
+/* sobre o mapa, botão bloqueado continua com fundo cheio para o ícone aparecer */
+[data-mode=aventura] #dock button:disabled{opacity:1;color:#a893b4}#powers button:disabled .ico{filter:grayscale(1) brightness(1.15);opacity:.75}
+#cattack{width:100%;margin-top:8px;background:#a8283c}.ally .king{background:#5c2a3a}
+/* inventário */
+#shop{width:360px}
+.w500 #shop,.w500 [data-mode=aventura] #shop{top:12px;max-height:calc(100% - 24px);z-index:5}
+[data-mode=aventura] #shop{z-index:5}
+.who{display:grid;line-height:1.15}.who b{font-size:23px;font-weight:400}.who small{font-size:16px;color:var(--soft)}
+.doll{display:flex;gap:8px;align-items:stretch}.worn{display:grid;gap:6px;align-content:center}
+#ivfig{width:96px;height:104px;image-rendering:pixelated;background:var(--deep);flex:none;align-self:center}
+.ivstats{flex:1;display:grid;align-content:center;font-size:16px;line-height:1.1;min-width:0}.ivstats div{display:flex;gap:4px;align-items:center;justify-content:space-between}.ivstats span{color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ivstats b{font-weight:400;margin-left:auto}#wares .ivstats button{padding:0 6px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+#wares button.slot{position:relative;display:grid;place-items:center;aspect-ratio:1;min-width:0;padding:0;background:var(--deep);box-shadow:inset 0 0 0 2px #6b5580;opacity:1}
+#wares button.slot.on{box-shadow:inset 0 0 0 3px #ffe14a}
+#wares .slot em{position:absolute;right:3px;bottom:0;font-style:normal;font-size:15px}
+#wares .worn .slot{width:56px;height:56px}#wares .worn small{position:absolute;bottom:1px;font-size:11px;color:var(--soft)}#wares .worn .slot canvas{margin-bottom:8px}
+#ivdet{display:grid;gap:2px;background:var(--deep);padding:8px;line-height:1.15}#ivdet .acts{display:flex;gap:6px;margin-top:4px}#ivdet .acts button{flex:1;padding:5px}
+#wares button.wide{padding:6px}
+.ivlive div{display:flex;justify-content:space-between;gap:10px;font-size:17px}.ivlive span{color:var(--soft)}.ivlive b{font-weight:400;text-align:right}
+#shop #cme{display:flex;gap:6px;margin-top:10px}#shop #cme[hidden]{display:none}#shop #cme button{flex:1;padding:6px}
+#wares .ivstats button{min-height:0;height:20px;width:26px;line-height:18px;padding:0;display:block;text-align:center}.ivstats div{min-height:22px}
+#ctalk{width:100%;margin-top:8px;background:#3d5a9a}
+/* deitado (celular na horizontal): os botões de ação ficam numa faixa embaixo, em linha */
+.deitado [data-mode=aventura] #hud{position:fixed;left:0;right:0;bottom:0;width:auto;max-width:none;max-height:none;overflow:visible;display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 6px;padding:4px 6px 6px;background:none;z-index:4;pointer-events:none}
+.deitado [data-mode=aventura] #hud>*{pointer-events:auto}
+.deitado [data-mode=aventura] #hud>#quick,.deitado [data-mode=aventura] #hud>.vit,.deitado [data-mode=aventura] #hud>#team{flex:1 1 100%}
+.deitado [data-mode=aventura] #powers{flex:1 1 auto;flex-direction:row;min-width:0}
+.deitado [data-mode=aventura] #acts{flex:2 1 auto;flex-direction:row;flex-wrap:nowrap;grid-column:auto}
+.deitado [data-mode=aventura] #acts .act,.deitado [data-mode=aventura] #acts #tool-a-agir{flex:1 1 0;height:46px;min-width:0;font-size:13px;overflow:hidden}
+.deitado [data-mode=aventura] #social{flex:none;flex-direction:column}

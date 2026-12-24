@@ -1,0 +1,110 @@
+// A vida das pessoas: épocas, ofícios, rotina do dia, história, humor e falas. Números aqui.
+const DAY = 1200;
+// ---- história de cada um ----
+function chronicle(u, text) { if (!u || u.k > 3) return; const s = u.story || (u.story = []); s.push([year(), text]); if (s.length > 6) s.shift(); }
+// os filhos ficam numa linha só, para não encher a história
+function child(u) { u.kids = (u.kids || 0) + 1; if (u.story) u.story = u.story.filter(e => !/^Teve /.test(e[1])); chronicle(u, u.kids > 1 ? `Teve ${u.kids} filhos` : 'Teve um filho'); }
+// ---- ofícios: subclasses dentro de cada povo ----
+const JOBS = ['', 'campones', 'lenhador', 'mineiro', 'soldado', 'artesao', 'mago'];
+const JOB_NAME = { campones: 'Camponês', lenhador: 'Lenhador', mineiro: 'Mineiro', soldado: 'Guerreiro', artesao: 'Construtor', mago: 'Mago' };
+const peaceful = u => u.job === 'campones' || u.job === 'lenhador' || u.job === 'artesao';
+function professions(v) {
+  const adults = units.filter(u => u.v === v.id && u.k < 4 && u.age >= ADULT && !u.pl && !u.hero); if (!adults.length) return;
+  const share = { campones: .3, lenhador: .12, mineiro: v.r === 2 ? .2 : .08, soldado: v.r === 3 ? .22 : .13, artesao: .08 };
+  for (const [job, part] of Object.entries(share)) {
+    let need = Math.ceil(adults.length * part) - adults.filter(u => u.job === job).length;
+    for (const u of adults) { if (need <= 0) break; if (!u.job) { u.job = job; need--; chronicle(u, `Virou ${JOB_NAME[job].toLowerCase()} em ${v.n}`); } }
+  }
+}
+// ---- rotina: trabalho, almoço, trabalho, conversa e sono ----
+const clock = () => (G.t % DAY) / DAY;
+const nightness = () => { const c = clock(); return c > .86 ? Math.min(1, (c - .86) * 14) : c < .04 ? 1 - c * 25 : 0; };
+function homeOf(u, v) {
+  if (u.home && obj[u.home] === OB.HOUSE && own[u.home] === v.id) return u.home;
+  const l = []; for (let b = -9; b <= 9; b++) for (let a = -9; a <= 9; a++) if (inside(v.x + a, v.y + b)) { const j = at(v.x + a, v.y + b); if (obj[j] === OB.HOUSE && own[j] === v.id) l.push(j); }
+  return u.home = l.length ? l[u.id % l.length] : at(v.x, v.y);
+}
+const goNear = (u, i, j, r, act, w) => dist(u.x, u.y, X(j) + .5, Y(j) + .5) <= r ? (u.act = act, u.w = w, u.path = null, true) : go(u, find(i, u.k, t => dist(X(t), Y(t), X(j), Y(j)) <= r, 2500), act, w);
+function routine(u, v, i) {
+  // quem é pacato foge do perigo em vez de lutar
+  if (peaceful(u)) { const m = near(u, 4, w => isMon(w.k) && hostile(u, w) || w.raid && atWar(u.k, w.k)); if (m) { u.flee = 40; u.fx = u.x + (u.x - m.x) * 5; u.fy = u.y + (u.y - m.y) * 5; emote(u, '😨', .3); return true; } }
+  if (u.job === 'soldado') {
+    const m = near(u, 9, w => isMon(w.k) && !w.den && hostile(u, w)); if (m) { u.foe = m.id; u.hunt = 80; u.act = ''; u.path = null; return true; }
+    if (rnd() < .5 || clock() > .86) { const c = find(at(v.x, v.y), u.k, t => { const d = dist(X(t), Y(t), v.x, v.y); return d >= 4 && d <= 7 && rnd() < .08; }, 500); if (c) return goNear(u, i, c[c.length - 1], 1, 'vigiar', 30); }
+    return false;
+  }
+  const c = (clock() + (u.id % 17) / 600) % 1;
+  if (c > .86) { const left = Math.min(200, Math.ceil((1 - c) * DAY) + 10); if (goNear(u, i, homeOf(u, v), 1, 'dormir', left)) { u.hp = Math.min(maxHp(u), u.hp + 1); if (u.act === 'dormir') emote(u, '💤', .25); return true; } return false; }
+  if (c > .4 && c < .48) { u.hun = 0; if (rnd() < .15) emote(u, '🍞'); return goNear(u, i, at(v.x, v.y), 3, 'comer', 35); }
+  if (c > .78) { if (rnd() < .12) emote(u, pick(['💬', '🎵', '😊', '🍺'])); return goNear(u, i, at(v.x, v.y), 3, 'conversar', 40); }
+  if (u.job === 'campones') return farm(u, v, i);
+  if (u.job === 'lenhador') return go(u, find(i, u.k, j => isTree(obj[j]) && !fire[j] && (!own[j] || own[j] === v.id), 1100), 'cortar', 28);
+  if (u.job === 'mineiro') return go(u, find(i, u.k, mineable, 1200), 'minerar', 34);
+  return false;
+}
+// ---- humor, emojis e falas (raras) ----
+function mood(u, me) {
+  if (u.act === 'dormir') return ['💤', 'dormindo'];
+  if (me && u.k < 4 && atWar(u.k, me.k) || u.anger > G.t) return ['😠', 'com raiva'];
+  if (u.sick) return ['🤒', 'doente'];
+  if (u.flee > 0 || u.act === 'fugir' || u.hp < maxHp(u) * .4) return ['😨', 'com medo'];
+  if (u.hun > 100) return ['😟', 'com fome'];
+  if (me && (u.like > 0 || u.fol === me.id || u.mate === me.id)) return ['😊', 'gosta de você'];
+  if (me && u.k < 4 && relOf(u.k, me.k) < -30) return ['😒', 'desconfiado'];
+  return u.trait === 'bondoso' ? ['😄', 'bem'] : ['🙂', 'tranquilo'];
+}
+function bubble_(u, text, t) { if (fx.filter(f => f.k === 'bal').length < 8 && !fx.some(f => f.k === 'bal' && f.id === u.id)) big({ k: 'bal', id: u.id, x: u.x, y: u.y, txt: text, t }); }
+function emote(u, e, chance = 1) { if (rnd() < chance) bubble_(u, e, 130); }
+const LINES = {
+  campones: ['A colheita vai ser boa', 'Preciso regar aquele canto', 'Minhas costas doem'], lenhador: ['Essa árvore é teimosa', 'Lenha para o inverno'], mineiro: ['Ouvi dizer que há prata no fundo', 'Pedra, pedra e mais pedra'],
+  soldado: ['De olho no horizonte', 'Ninguém passa por aqui', 'Meu avô lutou nestas terras'], artesao: ['Falta madeira de novo', 'Esta casa vai durar cem anos'], mago: ['Os ventos mudaram', 'Silêncio, estou lendo'], '': ['Que dia bonito', 'Você viu meu irmão?', 'Saudade de casa'],
+};
+const lineOf = u => u.sick ? 'Não me sinto bem' : u.hun > 100 ? 'Que fome…' : u.act === 'dormir' ? 'Zzz…' : pick(LINES[u.job] || LINES['']);
+function chatter() {
+  if (G.t % 80) return;
+  const near_ = p => units.filter(w => w.k < 4 && !w.pl && w.age >= ADULT && w.hp > 0 && dist(w.x, w.y, p.x, p.y) < 7);
+  const eyes = [...PL.values()].map(p => byId.get(p.uid)).filter(Boolean);
+  for (const me of eyes.length ? eyes : [null]) {
+    if (rnd() > .3) continue; const w = pick(me ? near_(me) : units.filter(w => w.k < 4 && !w.pl && w.age >= ADULT)); if (!w) continue;
+    const m = me && mood(w, me); if (me && (m[0] === '😠' || m[0] === '😊') && rnd() < .7) emote(w, m[0]); else bubble_(w, lineOf(w), 220);
+  }
+}
+function talk(p, u, w) {
+  if (!w || w === u || w.k > 3 || w.pl) return; if (dist(u.x, u.y, w.x, w.y) > 4) return tell(p, 'Chegue mais perto para conversar');
+  const [e, how] = mood(w, u); w.dir = u.x < w.x ? 2 : 0; if (w.act !== 'dormir') { w.path = null; w.act = 'conversar'; w.w = 40; }
+  const hostile_ = e === '😠'; bubble_(w, `${e} ${hostile_ ? 'Não tenho nada para falar com você' : lineOf(w)}`, 240); tell(p, `Humor de ${w.n}: ${how}`);
+  if (!hostile_ && G.t >= (w.talked || 0)) { w.talked = G.t + YEAR; w.like = Math.min(.5, (w.like || 0) + .03); }
+}
+
+// ---- equipamento dos NPCs: a armadura acompanha a época e a arma acompanha o ofício ----
+// roupa de campo de cada ofício: tinge o corpo do povo
+const JOB_COL = { campones: '#c9a15a', lenhador: '#6b4a2b', mineiro: '#5a5068', artesao: '#3d7fd6' };
+const TOOL_OF = { campones: 1, lenhador: 2, mineiro: 3, artesao: 4 }, TOOL_NAME = { campones: 'Enxada', lenhador: 'Machado', mineiro: 'Picareta', artesao: 'Martelo' };
+const NPC_WEAPONS = [[2, 4], [3, 8], [4, 2], [4, 2]]; // humanos, elfos, anões, orcs
+function equipNpc(u) {
+  if (u.k > 3 || u.pl || u.hero) return;
+  // só soldados e magos andam armados; camponeses, lenhadores e artesãos vão com as mãos vazias
+  const tier = [1, 2, 2, 3][Math.min(3, eraOf())], soldier = u.job === 'soldado';
+  u.geared = u.job || '';
+  u.tool = TOOL_OF[u.job] || 0; // ferramenta de trabalho: enxada, machado, picareta ou martelo
+  u.ar = u.job === 'mago' ? 4 : soldier ? Math.min(3, tier + (rnd() < .5 ? 1 : 0)) : 0;
+  u.wp = u.job === 'mago' ? pick([5, 9, 10]) : soldier ? pick(NPC_WEAPONS[u.k]) : 0;
+}
+
+// ---- bênçãos e maldições: mudam os atributos por alguns anos, com partículas ----
+const BLESS = [['Abençoado', [0, 0, 0, 0, 2, 2], 1], ['Forte', [2, 2, 0, 0, 0, 0], 1], ['Sábio', [0, 0, 0, 3, 0, 0], 1], ['Protegido', [0, 0, 3, 0, 0, 0], 1]];
+const CURSE = [['Amaldiçoado', [-2, -2, -2, -2, -2, -2], 0], ['Fraco', [0, -3, 0, 0, 0, 0], 0], ['Tonto', [0, 0, 0, -3, 0, 0], 0], ['Lento', [0, 0, 0, 0, -3, 0], 0]];
+function affect(u, list, years = 3) {
+  const [n, mod, good] = pick(list); u.buff = { n, mod, good, t: G.t + YEAR * years }; chronicle(u, `${good ? 'Recebeu a bênção' : 'Foi amaldiçoado'}: ${n}`);
+  if (u.pl) tell(PL.get(u.pl), `${good ? 'Bênção' : 'Maldição'}: ${n}`); return n;
+}
+function affects() {
+  if (G.t % 20) return;
+  for (const u of units) {
+    if (u.k > 3 || u.hp <= 0) continue;
+    if (u.buff && u.buff.t < G.t) { u.buff = null; continue; }
+    if (u.buff && rnd() < .3) puff(u.x, u.y - .9, u.buff.good ? '#ffe98a' : '#9b5cc8', 1, .6);
+    if (u.sick && rnd() < .3) puff(u.x, u.y - .9, '#8fd14f', 1, .5);
+    if (!u.buff && rnd() < .02) affect(u, rnd() < .6 ? BLESS : CURSE);
+  }
+}
