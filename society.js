@@ -107,12 +107,24 @@ function diplomacy() {
   }
 }
 function randomSpot(ts) { for (let n = 0; n < 4000; n++) { const i = rnd() * W * SH | 0; if (ts.includes(ter[i])) return i; } return -1; }
-function herd(k, n) { const i = randomSpot(kind(k).bio || [4, 5, 6]); if (i >= 0) for (let a = 0; a < n; a++) spawn(k, X(i), Y(i)); }
+// cada espécie tem seus lugares: é lá que os rebanhos nascem e para onde voltam
+const PASTO = { [K.SHEEP]: 4, [K.WOLF]: 6, [K.COW]: 5, [K.HEN]: 3, [K.HARE]: 6, [K.DEER]: 6, [K.BEAR]: 5 }; // quanto se afastam
+function folds(k) {
+  const F = (G.folds || (G.folds = {})), want = k === K.SHEEP ? 3 : 2, list = F[k] || (F[k] = []);
+  for (let n = 0; n < 40 && list.length < want; n++) { const i = randomSpot(kind(k).bio || [4, 5, 6]); if (i >= 0 && walk(at(X(i), Y(i)), k) && list.every(([x, y]) => dist(x, y, X(i), Y(i)) > 40)) list.push([X(i), Y(i)]); }
+  return list;
+}
+function pastoOf(u) { return u.pasto || (u.pasto = folds(u.k).find(([x, y]) => dist(x, y, u.x, u.y) < 30) || [u.x | 0, u.y | 0]); }
+function herd(k, n) {
+  if (!PASTO[k]) { const i = randomSpot(kind(k).bio || [4, 5, 6]); if (i >= 0) for (let a = 0; a < n; a++) spawn(k, X(i), Y(i)); return; }
+  const h = pick(folds(k)); if (!h) return;
+  for (let a = 0; a < n; a++) { const x = h[0] + (rnd() * 5 - 2 | 0), y = h[1] + (rnd() * 5 - 2 | 0), ok = inside(x, y) && walk(at(x, y), k); spawn(k, ok ? x : h[0], ok ? y : h[1], { pasto: h }); }
+}
 function beasts() {
   const c = {}; for (const u of units) if (u.k > 3) c[u.k] = (c[u.k] || 0) + 1;
   for (const k of [4, 5, 6, 7, 8, 9, 10, K.FISH]) {
     const B = kind(k), n = c[k] || 0; if (n < 3) { if (G.home.wild) herd(k, k === K.BEAR ? 1 : 3); continue; }
-    for (const u of units) if (u.k === k && c[k] < B.max && u.age > .8 && u.hun < 90 && rnd() < (B.g === 'pred' ? .1 : .32)) { spawn(k, u.x | 0, u.y | 0, { age: 0 }); c[k]++; }
+    for (const u of units) if (u.k === k && c[k] < B.max && u.age > .8 && u.hun < 90 && rnd() < (B.g === 'pred' ? .1 : .32)) { spawn(k, u.x | 0, u.y | 0, { age: 0, pasto: u.pasto }); c[k]++; }
   }
 }
 // ---- eventos aleatórios ----
@@ -190,7 +202,7 @@ function populate() {
   RACES.forEach((R, r) => { for (let g = 0; g < 2; g++) { const i = goodSpot(R, true); if (i >= 0) band(r, i); } }); freeCity();
   G.home = { 0: 1, 1: 1, 2: 1, 3: 1, wild: 1 }; for (let k = 4; k < 11; k++) for (let g = 0; g < (k === 4 ? 5 : 2); g++) herd(k, isPred(k) ? 2 : 4);
 }
-const society = () => ({ rel: { '0-3': -24, '1-3': -24, '2-3': -24 }, ally: {}, realms: [0, 1, 2, 3].map(() => ({ lvl: 0, king: 0, cap: 0 })), popN: [18, 18, 18, 18], gone: {}, home: {}, trades: 0, mixed: 0, dens: [], lairs: [], cool: {}, mis: null, evil: null, purge: null, modo: 'coop', round: null, saga: null, central: null, dark: null, champs: null, events: true, nextEv: 9, ev: null, diff: 1, nextMyth: 0, myHouses: {}, rooms: {} });
+const society = () => ({ rel: { '0-3': -24, '1-3': -24, '2-3': -24 }, ally: {}, realms: [0, 1, 2, 3].map(() => ({ lvl: 0, king: 0, cap: 0 })), popN: [18, 18, 18, 18], gone: {}, home: {}, trades: 0, mixed: 0, dens: [], lairs: [], cool: {}, mis: null, evil: null, purge: null, modo: 'coop', round: null, saga: null, central: null, dark: null, champs: null, events: true, nextEv: 9, ev: null, diff: 1, nextMyth: 0, myHouses: {}, rooms: {}, folds: {} });
 function newWorld(seed, shape, peopled = true, events = true) {
   generate(seed, shape); Object.assign(G, society(), { events }); units = []; vils = new Map(); fx = []; bigFx = []; haz = []; PL.clear(); burning.clear(); terrDirty = true;
   if (shape === 'saga') { G.saga = { ch: 0 }; paintSaga(); peopled = true; }
