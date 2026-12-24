@@ -87,7 +87,7 @@ function evYear() {
   else if (!G.mis && y >= G.nextMis && (G.modo === 'coop' || G.modo === 'inf')) newMission();
 }
 const misText = () => [roundText(), sagaText(), missionText()].filter(Boolean).join(' | ');
-const missionText = () => { if (G.dark) { const v = villain(); return v ? `Rei do Mal: vida ${Math.max(1, Math.round(v.hp / maxHp(v) * 100))}%, ${Math.floor(G.dark.pts)} pontos, ${takenCount()} vilas conquistadas` : 'O Rei do Mal caiu. Vitória dos heróis!'; } const m = G.mis, b = worldBoss(), v = villain(), pct = u => Math.max(1, Math.round(u.hp / maxHp(u) * 100)); if (b) return `Missão: derrotem ${WBOSS[b.k].n} (vida ${pct(b)}%)`; if (m && m.k !== 'chefe') return `Missão: ${m.t} (${Math.min(Math.floor(m.c), m.m)}/${m.m}), ${Math.max(0, m.end - year())} anos`; return v && !sagaText() ? `Reino do Mal: derrotem ${v.n.split(',')[0]} (vida ${pct(v)}%)` : ''; };
+const missionText = () => { if (G.dark) { const v = villain(); return v ? `Rei do Mal: vida ${Math.max(1, Math.round(v.hp / maxHp(v) * 100))}%, ${Math.floor(G.dark.pts)} pontos, ${takenCount()} vilas conquistadas, ${G.dark.pc || 0}% do mapa, domínio nível ${domLevel()}, tropa ${callCount()} de ${callMax()}` : 'O Rei do Mal caiu. Vitória dos heróis!'; } const m = G.mis, b = worldBoss(), v = villain(), pct = u => Math.max(1, Math.round(u.hp / maxHp(u) * 100)); if (b) return `Missão: derrotem ${WBOSS[b.k].n} (vida ${pct(b)}%)`; if (m && m.k !== 'chefe') return `Missão: ${m.t} (${Math.min(Math.floor(m.c), m.m)}/${m.m}), ${Math.max(0, m.end - year())} anos`; return v && !sagaText() ? `Reino do Mal: derrotem ${v.n.split(',')[0]} (vida ${pct(v)}%)` : ''; };
 EVENTS.push(
   [2, 5, () => { event('Um mercador errante passa: ouro para os heróis', '#f2c53d'); for (const { p } of heroes()) { p.gold += 40; tell(p, 'O mercador deixou 40 de ouro'); } for (const v of vils.values()) v.gold += 5; }],
   [1.5, 5, () => { event('Chuva de estrelas: os heróis se inspiram', '#b7f0ff'); for (const { u } of heroes()) gainSolo(u, 30 + u.lvl * 8); }]
@@ -183,6 +183,7 @@ function spread(E) {
       corrupt(x, y, 2); E.r = Math.min(220, Math.max(E.r, dist(x, y, E.x, E.y) + 2)); return;
     }
   }
+  for (let n = 0; n < 200; n++) { const i = rnd() * W * SH | 0; if (ter[i] >= 3 && ter[i] !== TER.PEAK && ter[i] !== TER.DARK && !fixture(obj[i])) { corrupt(X(i), Y(i), 2); return; } }
 }
 // ---- a cada 1000 anos surge uma criatura mítica que guarda itens ----
 const MYTH_BEASTS = [['Fênix Ancestral', 'DRAGON'], ['Grifo Dourado', 'DRAGON'], ['Behemoth', 'OGRE'], ['Lobo Celestial', 'BLACKWOLF'], ['Aranha das Eras', 'SPIDER']];
@@ -212,6 +213,9 @@ function evilTick() {
   }
   if (G.dark && G.evil && G.t % 20 === 0) { for (const v of vils.values()) if (inside(v.x + 1, v.y) && ter[at(v.x + 1, v.y)] === TER.DARK) G.dark.taken[v.id] = 1; G.dark.pts = Math.min(400, G.dark.pts + 1 + takenCount()); }
   const E = G.evil; if (!E) { if (G.t % 40 === 0 && !G.purge && year() >= (G.nextEvil || 0)) awaken(); return; } // todo mapa tem o rei do mal
+  if (G.t % 20 === 0) { const k = villain(); if (k) { const out = k.y >= SH || ter[at(k.x, k.y)] !== TER.DARK; k.hp = out ? k.hp - maxHp(k) * .01 : Math.min(maxHp(k), k.hp + maxHp(k) * .003); if (out && G.t % 200 === 0) event('O Rei do Mal perde vida fora do seu domínio', '#c04dff'); } }
+  if (G.dark && G.t % 200 === 0) { let land = 0, dark = 0; for (let i = 0; i < W * SH; i++) if (ter[i] === TER.DARK) dark++, land++; else if (ter[i] >= 3 && ter[i] !== TER.PEAK && !fixture(obj[i])) land++; G.dark.pc = land ? Math.floor(dark / land * 100) : 0; }
+  if (G.dark && G.t % 20 === 0) spread(E);
   if (G.t % 10) return;
   if (!E.castle) buildCastle(E);
   if (G.t % diff()[2] === 0) spread(E);
@@ -220,21 +224,29 @@ function evilTick() {
 }
 
 // ---- multiplayer: um jogador é o Rei do Mal (no lugar do Deus) ----
-const EVIL_COST = { marchar: 0, horda: 20, ogro: 35, demonio: 60, dragao: 160, bolt: 15, burn: 20, plague: 50, meteor: 80 };
+const EVIL_COST = { andar: 0, marchar: 0, horda: 10, aranha: 10, ogro: 35, demonio: 60, dragao: 160, bolt: 15, burn: 20, plague: 50, meteor: 80 };
 const newDark = () => ({ pts: 40, taken: {} });
 const takenCount = () => G.dark ? Object.keys(G.dark.taken).length : 0;
+// nível de domínio: sobe a cada 10% do mapa e aumenta quantas invocações cabem
+const domLevel = () => 1 + Math.floor((G.dark && G.dark.pc || 0) / 10);
+// cada invocação ocupa espaço da tropa: 5 esqueletos = 5, aranha = 5, ogro = 8, demônio = 12, dragão = 40
+const SUMMONS = { horda: 5, aranha: 5, ogro: 8, demonio: 12, dragao: 40 };
+const callMax = () => { const n = domLevel() - 1; return 20 + 20 * n + 2 * n * n; }, callCount = () => units.reduce((n, u) => n + (u.call && u.hp > 0 ? u.call : 0), 0);
 // por que o rei não pode usar o poder aqui ('' = pode)
 function evilBlock(id, x, y) {
   if (!G.dark || !(id in EVIL_COST)) return 'x'; if (!G.evil) return 'O Rei do Mal caiu e não volta';
   if (G.dark.pts < EVIL_COST[id]) return `Faltam ${Math.ceil(EVIL_COST[id] - G.dark.pts)} pontos`;
-  if (['horda', 'ogro', 'demonio', 'dragao'].includes(id) && (ter[at(x, y)] !== TER.DARK || y >= SH)) return 'Só dá para criar monstros na sua terra sombria';
+  if (id in SUMMONS && (ter[at(x, y)] !== TER.DARK || y >= SH)) return 'Só dá para criar monstros na sua terra sombria';
+  if (SUMMONS[id] && callCount() + SUMMONS[id] > callMax()) return `Tropa cheia: ${callCount()} de ${callMax()}, e isso ocupa ${SUMMONS[id]}. Conquiste mais terra`;
   return '';
 }
 function evilCast(id, x, y) {
   if (evilBlock(id, x, y)) return false;
-  if (id === 'marchar') G.evil.rally = { x, y, t: G.t + 1800 };
-  else if (id === 'horda') { for (let n = 0; n < 5; n++) spawn(pick([K.SKEL, K.SKEL, K.BLACKWOLF]), x, y, { mal: 1 }); }
-  else if (id === 'ogro' || id === 'demonio' || id === 'dragao') spawn(id === 'ogro' ? K.OGRE : id === 'demonio' ? K.DEMON : K.DRAGON, x, y, { mal: 1 });
+  if (id === 'andar') { const k = villain(); if (k) { const t = at(x, y), tx = X(t), ty = Y(t); let best = 1e9; const far = j => (X(j) - tx) ** 2 + (Y(j) - ty) ** 2, from = at(k.x, k.y); find(from, k.k, j => { const d = far(j); if (d < best) best = d; return !d; }, 12000); k.foe = 0; go(k, find(from, k.k, j => far(j) <= best, 12000), 'andar', 1); } }
+  else if (id === 'marchar') G.evil.rally = { x, y, t: G.t + 1800 };
+  else if (id === 'horda') { for (let n = Math.min(5 * domLevel(), callMax() - callCount()); n > 0; n--) { const a = x + (rnd() * 5 - 2 | 0), b = y + (rnd() * 5 - 2 | 0), ok = inside(a, b) && walk(at(a, b), K.SKEL); const u = spawn(K.SKEL, ok ? a : x, ok ? b : y, { mal: 1, call: 1 }); u.pow = .6; u.hp = maxHp(u); } }
+  else if (id === 'aranha') spawn(K.SPIDER, x, y, { mal: 1, call: 5 });
+  else if (id === 'ogro' || id === 'demonio' || id === 'dragao') spawn(id === 'ogro' ? K.OGRE : id === 'demonio' ? K.DEMON : K.DRAGON, x, y, { mal: 1, call: SUMMONS[id] });
   else POWERS[id](x, y);
   G.dark.pts -= EVIL_COST[id]; vfx('circle', x + .5, y + .5, '#c04dff', { t: 40 }); return true;
 }
@@ -259,7 +271,7 @@ function spawnChamp(C, r) {
 function champTick(now) {
   const C = G.champs; if (!C || !G.dark || !now && G.t % 40) return;
   if (!G.evil) return;
-  if (!C.won && vils.size && takenCount() && [...vils.values()].every(v => G.dark.taken[v.id])) { C.won = 1; event('Vitória! Todas as vilas caíram sob o Rei do Mal', '#c04dff'); }
+  if (!C.won && G.dark.pc >= 95) { C.won = 1; event('Vitória! O Rei do Mal dominou o mundo inteiro', '#c04dff'); }
   for (let r = 0; r < 4; r++) {
     const u = C.id[r] && byId.get(C.id[r]);
     if (u && u.hp > 0) { u.trade = 0; continue; }
@@ -273,7 +285,7 @@ function champCast(u) {
 }
 // marcha até o castelo; se a água barrar o caminho, atravessa de barco (salta um trecho)
 function champThink(u, i) {
-  const E = G.evil; if (!E || !G.champs || G.t < G.champs.go) return false;
+  const E = villain(); if (!E || !G.champs || G.t < G.champs.go) return false;
   const far = j => (X(j) - E.x) ** 2 + (Y(j) - E.y) ** 2, here = far(i); if (here < 4) return false;
   let best = here; find(i, u.k, j => { const d = far(j); if (d < best) best = d; return d < 4; }, 8000);
   if (best < here - 4) return go(u, find(i, u.k, j => far(j) <= best, 8000), 'marchar', 2);

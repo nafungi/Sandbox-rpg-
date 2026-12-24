@@ -23,7 +23,7 @@ const TABS = {
     { id: 'plague', n: 'Praga', i: S.icon.plague, gap: 4, tip: 'Doença que passa de pessoa para pessoa. Magos curam.' }, { id: 'portal', n: 'Portal', i: pic1(S.portal[0]), one: 1, gap: 8, tip: 'Traz demônios por alguns anos.' }, { id: 'chefe', n: 'Chefe', i: U(23), one: 1, gap: 10, tip: 'Desperta um chefe poderoso. Derrotem juntos.' }, { id: 'cata', n: 'Catástrofe', i: S.icon.volcano, one: 1, gap: 10, tip: 'Uma catástrofe ao acaso cai aqui.' }, { id: 'mal', n: 'Reino do Mal', i: U(16), one: 1, gap: 20, tip: 'Desperta Malakar, que corrompe o mapa até cair.' }, { id: 'erase', n: 'Apagar', i: S.icon.erase, gap: 1, tip: 'Remove tudo o que estiver sobre o chão.' }
   ].map(t => ({ ...t, gap: t.gap || 1, f: (x, y) => { divine(t.id, x, y, brush); if (t.id === 'erase') miniDirty = true; } }))]
 };
-TABS.mal = ['Rei do Mal', [['marchar', 'Marchar', 'peace', 'Sua horda marcha até o ponto tocado'], ['horda', 'Horda', K.SKEL, 'Cinco servos'], ['ogro', 'Ogro', K.OGRE, 'Forte e resistente'], ['demonio', 'Demônio', K.DEMON, 'Rápido e feroz'], ['dragao', 'Dragão', K.DRAGON, 'O mais forte'],
+TABS.mal = ['Rei do Mal', [['andar', 'Andar', K.GHOST, 'Você, o rei, anda até o ponto tocado. Fora da terra sombria perde vida'], ['marchar', 'Marchar', 'peace', 'Sua horda marcha até o ponto tocado'], ['horda', 'Esqueletos', K.SKEL, 'Esqueletos fracos, 5 por nível de domínio (cada um ocupa 1 da tropa)'], ['aranha', 'Aranha', K.SPIDER, 'Uma aranha (ocupa 5 da tropa)'], ['ogro', 'Ogro', K.OGRE, 'Forte e resistente'], ['demonio', 'Demônio', K.DEMON, 'Rápido e feroz'], ['dragao', 'Dragão', K.DRAGON, 'O mais forte'],
   ['bolt', 'Raio', 'bolt', 'Magia sombria'], ['burn', 'Fogo', 'burn', 'Incendeia'], ['plague', 'Praga', 'plague', 'Espalha doença'], ['meteor', 'Meteoro', 'meteor', 'Grande explosão']]
   .map(([id, n, ic, tip]) => ({ id, n: `${n} ${EVIL_COST[id] || ''}`.trim(), i: typeof ic === 'number' ? pic1(S.unit[ic][0]) : S.icon[ic], one: 1, gap: 4, tip: `${tip}. Custa ${EVIL_COST[id]} pontos.`, f: () => {} }))];
 const LOOK = { id: 'look', n: 'Observar', i: S.icon.look, tip: 'Arraste para mover o mapa. Toque em alguém para conhecer.' };
@@ -349,10 +349,10 @@ for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEven
 // baixa de novo os arquivos, sem o cache, e reabre; o mundo é salvo antes
 $('atualizar').hidden = !!(window.claude && window.claude.use);
 $('atualizar').onclick = async () => {
-  $('atualizar').disabled = true; $('atualizar').textContent = 'Atualizando…'; if (!net.guest && vils.size) save();
-  const files = [location.pathname, 'guia.html', ...[...document.querySelectorAll('script[src],link[rel=stylesheet]')].map(e => e.getAttribute('src') || e.getAttribute('href'))];
+  $('atualizar').disabled = true; $('atualizar').textContent = '⏳'; if (!net.guest && vils.size) save();
+  const files = [location.pathname, 'guia.html', 'app.html', ...[...document.querySelectorAll('script[src],link[rel=stylesheet]')].map(e => e.getAttribute('src') || e.getAttribute('href'))];
   try { const r = await Promise.all(files.map(f => fetch(f, { cache: 'reload' }))); if (r.some(x => !x.ok)) throw Error(); await Promise.all(r.map(x => x.blob())); location.reload(); }
-  catch { $('atualizar').disabled = false; $('atualizar').textContent = 'Atualizar'; $('pinfo').textContent = 'Sem internet. Tente de novo.'; }
+  catch { $('atualizar').disabled = false; $('atualizar').textContent = '🔄'; $('pinfo').textContent = 'Sem internet. Tente de novo.'; }
 };
 $('new').onclick = () => { $('seed').value = randSeed(); openMenu(); }; $('dice').onclick = () => $('seed').value = randSeed(); $('cancel').onclick = () => { if (net.guest && !net.ready) { leaveRoom(); } $('go').disabled = false; $('dlg').close(); };
 $('form').onsubmit = async e => {
