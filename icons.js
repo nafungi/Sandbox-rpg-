@@ -1,5 +1,15 @@
 // Ícones em pixel art das armas, armaduras, itens e habilidades.
 const SHAPE = { // # cor principal, + brilho, o sombra
+  spear: ['......+++', '......+##', '.....o+#.', '....o....', '...o.....', '..o......', '.o.......', 'o........', '.........'],
+  mace: ['....#.#..', '...#+++#.', '..#+###+#', '...+###+.', '..#+###+#', '...o+++#.', '..o.#.#..', '.o.......', 'o........'],
+  katana: ['........+', '.......+#', '......+#.', '.....+#..', '....+#...', '...+#....', '.o+#.....', '..o......', '.o.......'],
+  halberd: ['....##...', '...###+..', '..####o+.', '...##o##.', '....o.##.', '...o.....', '..o......', '.o.......', 'o........'],
+  crossbow: ['##.......', '.#+#.....', '..#+#....', '...#o#+..', '..+#oo#..', '....+#o#.', '......#oo', '.......oo', '.........'],
+  hammer: ['...#+....', '..#++#...', '.##++##..', '..##+###.', '....o###.', '...o..#..', '..o......', '.o.......', 'o........'],
+  scythe: ['..++++...', '.+####++.', '#.....+#.', '......o#.', '.....o...', '....o....', '...o.....', '..o......', '.o.......'],
+  orb: ['..####...', '.#++###..', '#++#####.', '#+######.', '########.', '.######..', '..####...', '..oooo...', '.oooooo..'],
+  robe: ['...#+#...', '..##+##..', '.###+###.', '#.##+##.#', '..##+##..', '..##+##..', '.###+###.', '.ooooooo.', '.........'],
+  plate: ['##.....##', '###+++###', '.#+###+#.', '.#+#+#+#.', '..#+++#..', '..#####..', '..##o##..', '..##.##..', '.........'],
   sword: ['.......++', '......+#+', '.....+#+.', '....+#+..', '.o.+#+...', '..o#+....', '..oo.....', '.o..o....', 'o........'],
   spin: ['..#####..', '.#.....#.', '#..+++..#', '#.+...+.#', '#.+.#.+.#', '..+..++.#', '#..++...#', '.#.....#.', '..##.###.'],
   dash: ['.........', 'ooo..#...', '.....##..', 'oooo.###.', '.....####', 'oooo.###.', '.....##..', 'ooo..#...', '.........'],
@@ -38,7 +48,7 @@ const SHAPE = { // # cor principal, + brilho, o sombra
 };
 const hexMix = (h, to, q) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - q) + to * q).toString(16).padStart(2, '0')).join('');
 const iconCache = {};
-function iconOf(shape, col) { const k = shape + col; return iconCache[k] || (iconCache[k] = spr(SHAPE[shape], { '#': col, '+': hexMix(col, 255, .6), o: hexMix(col, 0, .45) })); }
+function iconOf(shape, col) { const k = shape + col; return iconCache[k] || (iconCache[k] = spr(SHAPE[shape], { '#': col, '+': hexMix(col, 255, .6), o: hexMix(col, 0, .45) }, true)); }
 const SKILL_ICON = {
   guerreiro0: ['spin', '#e8ecf5'], guerreiro1: ['dash', '#ff5a5a'], guerreiro2: ['shout', '#ffb02e'], arqueiro0: ['arrow', '#ffd23f'], arqueiro1: ['arrows', '#d9b36a'], arqueiro2: ['trap', '#b9c0cf'],
   mago0: ['fire', '#ff7a1f'], mago1: ['snow', '#7fd4ff'], mago2: ['meteor', '#b07bff'], clerigo0: ['cross', '#6fd65a'], clerigo1: ['shield', '#ffd84a'], clerigo2: ['star', '#fff0b0'],
@@ -49,9 +59,10 @@ const SKILL_ICON = {
   flecha: ['arrow', '#8df0d0'], foco: ['star', '#7fd4ff'], veneno: ['cloud', '#7fd04a'], duplo: ['dagger', '#ffb02e'], furacao: ['spin', '#7fd4ff'], chuva: ['drop', '#7fd4ff'], guardiao: ['golem', '#9aa3b5'], tremor: ['rock', '#c98a6a'], tempestade: ['bolt', '#b07bff'], imortal: ['fist', '#ff4a5e']
 };
 const skillIcon = k => iconOf(...(SKILL_ICON[k] || ['star', '#ffffff']));
-const WEAPON_ICON = [['fist', '#e8b48c'], ['dagger', '#c9d0e0'], ['sword', '#c9d0e0'], ['bow', '#b98a52'], ['axe', '#b9c0cf'], ['staff', '#7fe8ff'], ['sword', '#7fe8ff'], ['sword', '#ff5a5a'], ['dagger', '#a9b2c9'], ['staff', '#c07bff'], ['staff', '#ffd23f'], ['gem', '#8a5ad0'], ['axe', '#ffe14a'], ['bow', '#8df0d0'], ['axe', '#b7a0ff'], ['sword', '#bfeaff'], ['sword', '#ff8a2b'], ['staff', '#c04dff']];
+const WEAPON_ICON = [['fist', '#e8b48c'], ['dagger', '#c9d0e0'], ['sword', '#c9d0e0'], ['bow', '#b98a52'], ['axe', '#b9c0cf'], ['staff', '#7fe8ff'], ['sword', '#7fe8ff'], ['sword', '#ff5a5a'], ['dagger', '#a9b2c9'], ['staff', '#c07bff'], ['staff', '#ffd23f'], ['gem', '#8a5ad0'], ['axe', '#ffe14a'], ['bow', '#8df0d0'], ['axe', '#b7a0ff'], ['sword', '#bfeaff'], ['sword', '#ff8a2b'], ['staff', '#c04dff'],
+  ['spear', '#c9d0e0'], ['mace', '#9aa3b5'], ['katana', '#e8f0ff'], ['halberd', '#b9c0cf'], ['crossbow', '#b98a52'], ['hammer', '#8a93a8'], ['scythe', '#c9d0e0'], ['orb', '#7f9cff'], ['katana', '#ffd86b'], ['bow', '#e0b070']];
 const MAT_ICON = [['pelt', '#b5825a'], ['bone', '#e8e0cc'], ['drop', '#8fd14f'], ['web', '#f0f0f0'], ['ghost', '#bfeaff'], ['bone', '#fff5d6'], ['rock', '#9aa3b5'], ['bone', '#c23b4e'], ['gem', '#e8404f'], ['gem', '#3fc0a8'], ['rock', '#c98a6a'], ['gem', '#dbe6ff'], ['gem', '#ffd23f'], ['gem', '#6fe8d8'], ['axe', '#c9a15a']];
-const itemIcon = it => it.t === 'w' ? iconOf(...WEAPON_ICON[it.i]) : it.t === 'a' ? iconOf('tunic', ARMORS[it.i].col || '#a08a7a') : it.t === 'm' ? iconOf(...MAT_ICON[it.i]) : it.t === 'j' ? iconOf('gem', JEWELRY[it.i].col) : iconOf('potion', '#ff4f6d');
+const itemIcon = it => it.t === 'w' ? iconOf(...WEAPON_ICON[it.i]) : it.t === 'a' ? iconOf(ARMORS[it.i].helm === 'hat' || ARMORS[it.i].helm === 'hood' ? 'robe' : ARMORS[it.i].def >= 10 ? 'plate' : 'tunic', ARMORS[it.i].col || '#a08a7a') : it.t === 'm' ? iconOf(...MAT_ICON[it.i]) : it.t === 'j' ? iconOf('gem', JEWELRY[it.i].col) : iconOf('potion', '#ff4f6d');
 // canvas novo na tela, ampliado sem borrar
 function iconEl(src, size = 22) { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); c.className = 'ico'; c.style.width = c.style.height = size + 'px'; return c; }
 function setIcon(holder, key, src, size) { if (holder.dataset.ico === key) return; holder.dataset.ico = key; holder.replaceChildren(iconEl(src, size)); }

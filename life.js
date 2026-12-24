@@ -19,6 +19,11 @@ function professions(v) {
 // ---- rotina: trabalho, almoço, trabalho, conversa e sono ----
 const clock = () => (G.t % DAY) / DAY;
 const nightness = () => { const c = clock(); return c > .86 ? Math.min(1, (c - .86) * 14) : c < .04 ? 1 - c * 25 : 0; };
+// escuridão na tela: o anoitecer começa antes da hora em que os monstros saem
+const darkness = () => { const c = clock(); return c > .64 ? Math.min(1, (c - .64) * 7) : c < .1 ? 1 - c * 10 : 0; };
+// estações: cada uma dura dois dias
+const SEASONS = ['Primavera', 'Verão', 'Outono', 'Inverno'], SEASON_LEN = DAY * 2;
+const season = () => (G.t / SEASON_LEN | 0) % 4;
 function homeOf(u, v) {
   if (u.home && obj[u.home] === OB.HOUSE && own[u.home] === v.id) return u.home;
   const l = []; for (let b = -9; b <= 9; b++) for (let a = -9; a <= 9; a++) if (inside(v.x + a, v.y + b)) { const j = at(v.x + a, v.y + b); if (obj[j] === OB.HOUSE && own[j] === v.id) l.push(j); }

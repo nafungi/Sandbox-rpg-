@@ -44,6 +44,12 @@ const isKing = u => !!(G.realms[u.k] && G.realms[u.k].king === u.id);
 const claimChance = u => { const k = byId.get(G.realms[u.k].king); return Math.max(.1, Math.min(.95, .5 + (u.lvl - (k ? k.lvl : 1)) * .08 + (stat(u, 5) - (k ? k.st[5] : 5)) * .04)); };
 function royal(p, u, c, x) {
   if (u.k > 3) return;
+  if (c === 'trono' && x === 1) { // o trono do Reino Central
+    const C = G.central, v = C && vils.get(C.v); if (!v || C.king === u.id) return;
+    if (dist(u.x, u.y, v.x, v.y) > 8) return tell(p, `Vá até ${v.n} para disputar o trono`); if (u.lvl < CLAIM_LVL) return tell(p, `Pede nível ${CLAIM_LVL} para disputar o trono`); if (G.t < (p.claim || 0)) return tell(p, 'Espere um pouco antes de tentar de novo'); p.claim = G.t + 600;
+    const k = byId.get(C.king); if (rnd() > Math.max(.1, Math.min(.95, .5 + (u.lvl - (k ? k.lvl : 1)) * .08))) return tell(p, 'O povo ficou com o rei atual');
+    if (k) k.royal = 0; C.king = u.id; say(`${u.n} agora reina em ${v.n}`, '#ffd23f'); return tell(p, 'Você é o rei do Reino Central');
+  }
   if (c === 'trono') {
     if (isKing(u)) return; if (u.lvl < CLAIM_LVL) return tell(p, `Pede nível ${CLAIM_LVL} para disputar o trono`); if (G.t < (p.claim || 0)) return tell(p, 'Espere um pouco antes de tentar de novo'); p.claim = G.t + 600;
     if (rnd() > claimChance(u)) return tell(p, 'O povo ficou com o rei atual'); G.realms[u.k].king = u.id; say(`${u.n} assume o trono dos ${RACES[u.k].n}`, RACES[u.k].col); return tell(p, 'Agora você é o rei');
@@ -52,4 +58,23 @@ function royal(p, u, c, x) {
   if (c === 'guerra' && !atWar(u.k, r)) { declare(u.k, r); say(`O rei ${u.n} declara guerra: ${RACES[u.k].n} contra ${RACES[r].n}`, '#ff6f91'); }
   else if (c === 'paz' && atWar(u.k, r)) { if (rnd() < .6) { setWar(u.k, r, false); G.rel[key(u.k, r)] = -12; say(`O rei ${u.n} faz a paz com os ${RACES[r].n}`, '#fff5d6'); } else tell(p, `Os ${RACES[r].n} recusaram a paz`); }
   else if (c === 'romper' && allied(u.k, r)) { delete G.ally[key(u.k, r)]; shift(u.k, r, -40); say(`O rei ${u.n} rompe a aliança com os ${RACES[r].n}`, '#c9bfd6'); }
+}
+
+// ---- Reino Central: todo mapa tem um, com rei e rainha (quase sempre Pedro e Gabriele) ----
+const ROYAL = ['Pedro', 'Gabriele'];
+const isRoyal = u => !!G.central && (G.central.king === u.id || G.central.queen === u.id);
+function foundCentral() {
+  let best = -1, bd = 1e9; for (let i = 0; i < W * SH; i++) { if (ter[i] < 3 || ter[i] > 7 || obj[i] === OB.CAMP) continue; const d = (X(i) - W / 2) ** 2 + (Y(i) - SH / 2) ** 2; if (d < bd) { bd = d; best = i; } }
+  if (best < 0) return null; const near_ = vilNear(X(best), Y(best), 14); if (near_) return near_;
+  obj[best] = 0; const v = found(spawn(0, X(best), Y(best)), FREE); v.food = 60; v.wood = 40; for (const r of [0, 0, 1, 2, 0, 1]) spawn(r, X(best), Y(best), { v: v.id }); return v;
+}
+function centralTick(now) {
+  if (!now && G.t % 40) return;
+  let C = G.central, v = C && vils.get(C.v);
+  if (!v) { v = G.saga ? [...vils.values()].find(q => q.n === 'Cidade Alva') : null; v = v || foundCentral(); if (!v) return; if (!G.saga) v.n = 'Reino Central'; C = G.central = { v: v.id, king: 0, queen: 0 }; }
+  ['king', 'queen'].forEach((role, i) => {
+    const old = byId.get(C[role]); if (old && old.hp > 0) return;
+    const u = spawn(0, v.x, v.y, { v: v.id, age: 24, royal: i + 1 }); u.n = rnd() < .85 ? ROYAL[i] : pick(NAMES[0]); u.lvl = 8; u.st = u.st.map(q => q + 3); u.hp = maxHp(u); byId.set(u.id, u); C[role] = u.id;
+    if (!now) say(`${u.n} é ${i ? 'a nova rainha' : 'o novo rei'} de ${v.n}`, '#ffd23f');
+  });
 }

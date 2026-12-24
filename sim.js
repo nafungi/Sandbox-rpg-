@@ -309,7 +309,7 @@ function live(u) {
 function nature() {
   for (let n = 0; n < 70; n++) {
     const i = rnd() * W * SH | 0, t = ter[i], o = obj[i];
-    if (o === OB.FARM) { const v = vils.get(own[i]); if (!v) { if (rnd() < .1) obj[i] = 0; } else od[i] = Math.min(255, od[i] + 45 * POVO(v.r).farm * (1 + (v.r === FREE ? 0 : realmOf(v.r).lvl * .1))); }
+    if (o === OB.FARM) { const v = vils.get(own[i]); if (!v) { if (rnd() < .1) obj[i] = 0; } else od[i] = Math.min(255, od[i] + 45 * [1, 1.2, .9, .4][season()] * POVO(v.r).farm * (1 + (v.r === FREE ? 0 : realmOf(v.r).lvl * .1))); }
     else if (o === OB.BUSH) { if (od[i] < 3 && rnd() < .5) od[i]++; }
     else if (o === OB.RUIN) { if (rnd() < .04) obj[i] = 0; }
     else if (!o && !own[i] && rnd() < .035) { const x = X(i), y = Y(i); let c = 0; for (let d = 0; d < 8; d++) if (inside(x + DX[d], y + DY[d]) && isTree(obj[at(x + DX[d], y + DY[d])])) c++; if (c > 0 && c < 5 && t >= 5 && t <= 7) { obj[i] = t === 7 ? OB.PINE : OB.OAK; od[i] = rnd() * 250; } else if (rnd() < .05 && t >= 4 && t <= 6) { obj[i] = OB.BUSH; od[i] = 1; } }
@@ -341,7 +341,7 @@ function tick() {
   for (const u of units) { const v = vils.get(u.v); if (v) { v.pop++; if (u.age >= ADULT) v.a++; } }
   for (const v of vils.values()) if (!v.pop) endVillage(v); else { develop(v); village(v); }
   if (G.t % YEAR === 0) { newYear(); evYear(); }
-  bossTick(); modeTick(); evilTick(); sagaTick();
+  bossTick(); modeTick(); evilTick(); sagaTick(); centralTick();
   nature(); fires(); hazards(); players(); chatter(); affects();
   for (const f of fx) if (f.k === 'm' && --f.t === 0) impact(f.x, f.y, f.god);
 }

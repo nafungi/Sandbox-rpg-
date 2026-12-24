@@ -69,7 +69,8 @@ function building(race, lvl) {
 }
 const S = {};
 const DRESS = [null, // cor principal, cor de detalhe, cor das botas
-  ['#a5764a', '#5c3a24', '#5c3a24'], ['#b4bccd', '#6f778c', '#4a3f52'], ['#e8eef7', '#7d8aa8', '#aab4ca'], ['#6a48c8', '#ffd23f', '#6a48c8'], ['#3a3356', '#7a1f4a', '#231d38'], ['#c23b4e', '#ffd23f', '#7b2246']];
+  ['#a5764a', '#5c3a24', '#5c3a24'], ['#b4bccd', '#6f778c', '#4a3f52'], ['#e8eef7', '#7d8aa8', '#aab4ca'], ['#6a48c8', '#ffd23f', '#6a48c8'], ['#3a3356', '#7a1f4a', '#231d38'], ['#c23b4e', '#ffd23f', '#7b2246'],
+  ['#2f6b4f', '#8a6a3a', '#3a2a1e'], ['#8a3b2e', '#d9a441', '#3a2320'], ['#4f7d9c', '#cfe4f2', '#2e4152'], ['#2b2440', '#7a5ad0', '#171224'], ['#7fc9a0', '#f2ffd9', '#3f7a5c']];
 function dress(k, n) {
   const [body, legA, legB, pal] = PEOPLE[k], from = k === 1 ? 4 : 3, rows = body.map(r => [...r]); if (k === 2) rows.push([...'.cccccc.']);
   for (let y = from; y < rows.length; y++) {
@@ -133,6 +134,7 @@ function buildSprites() {
   const steel = { a: '#f4f7fc', b: '#a9b2c9', k: '#8a5a30', y: '#ffd23f', g: '#7fe8ff', p: '#c07bff', r: '#e8404f' };
   S.wp = [null, ['..a', '.a.', 'k..'], ['...a', '..a.', '.a..', 'yy..', 'k...'], ['kk..', 'a.k.', 'a..k', 'a.k.', 'kk..'], ['.aab', '.aka', '.k..', 'k...'], ['.g.', 'gyg', '.k.', '.k.', '.k.'], ['...g', '..g.', '.g..', 'yy..', 'k...'], ['...r', '..ra', '.ra.', 'yy..', 'k...'], ['a.a', 'a.a', 'k.k'], ['..p', '.k.', 'k..'], ['.y.', 'yyy', '.k.', '.k.', '.k.'], ['pppp', 'pyyp', 'pppp', 'aaaa']].map(r => r && spr(r, steel));
   S.wp.push(...[[['yyyy', 'yaay', 'yyyy', '.k..', '.k..'], '#ffe14a'], [['.yy.', 'a..y', 'a..y', 'a..y', '.yy.'], '#8df0d0'], [['.yyyy', 'y..k.', '...k.', '..k..', '.k...'], '#b7a0ff'], [['...yy', '..yy.', '.yy..', 'aa...', 'k....'], '#bfeaff'], [['...yy', '..yay', '.yay.', 'aa...', 'k....'], '#ff8a2b'], [['yyy', 'yay', 'yyy', '.k.', '.k.'], '#c04dff']].map(([r, y]) => spr(r, { ...steel, y })));
+  S.wp.push(...[[['..a', '.ak', '.k.', 'k..', 'k..'], '#c9d0e0'], [['aaa', 'aaa', '.k.', '.k.', '.k.'], '#9aa3b5'], [['....a', '...a.', '..a..', '.a...', 'k....'], '#e8f0ff'], [['.aa', 'aak', '.k.', '.k.', '.k.'], '#b9c0cf'], [['a...', 'akk.', 'akk.', 'a...'], '#b98a52'], [['aaaa', 'aaaa', '.kk.', '.kk.', '.kk.'], '#8a93a8'], [['aaaa', 'a..k', '...k', '..k.', '.k..'], '#c9d0e0'], [['.yy.', 'yyyy', '.yy.', '.kk.', '.k..'], '#7f9cff'], [['...y', '..y.', '.y..', 'kk..', 'k...'], '#ffd86b'], [['kkk..', 'a..k.', 'a...k', 'a..k.', 'kkk..'], '#e0b070']].map(([r, y]) => spr(r, { ...steel, a: y, y })));
   S.shop = spr(['.kkkkkkkkkkkkkk.', 'krrwwrrwwrrwwrrk', 'krrwwrrwwrrwwrrk', '.rr.ww.rr.ww.rr.', '.b............b.', '.b...yy..gg...b.', '.b..yyyy.gg.r.b.', 'bbbbbbbbbbbbbbbb', 'bBBBBByyyBBBBBBb', 'bBBBBByByBBBBBBb', 'bbbbbbbbbbbbbbbb'], { k: '#2a1b30', r: '#e8404f', w: '#fff5e4', b: '#8a5a30', B: '#b5763f', y: '#ffd23f', g: '#8fd14f' });
   S.ore = ['#c98a6a', '#e8f0ff', '#ffd23f', '#6fe8d8'].map(c => spr(['...aa...', '.aacaaa.', 'aaaaacaa', 'acaaaaaa', 'aaaacaab', 'bbbbbbbb'], { a: '#8a8296', b: '#5a5068', c }));
   S.straw = spr(['.yyyy.', 'yyyyyy'], { y: '#f1d36b' }, false);

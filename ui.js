@@ -1,6 +1,7 @@
 // Ferramentas, painéis, entrada e laço principal.
 const $ = i => document.getElementById(i), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, KEY = 'sandbox-mundo-1';
 buildSprites();
+let seasonN = null;
 let mode = 'criar', joy = null; const input = { x: 0, y: 0, hold: 0 }, meId = () => 'eu';
 const meInfo = () => net.guest ? net.p : PL.has('eu') ? { ...PL.get('eu'), team: team(PL.get('eu')) } : null, meUnit = () => net.guest ? net.me && byId.get(net.me.id) : PL.has('eu') ? byId.get(PL.get('eu').uid) : null;
 const U = k => S.unit[k][0], put = k => (x, y) => { if (units.length < 900 && walk(at(x, y), k)) { spawn(k, x, y); puff(x + .5, y + .5, '#fff5e4', 4); } };
@@ -22,6 +23,9 @@ const TABS = {
     { id: 'plague', n: 'Praga', i: S.icon.plague, gap: 4, tip: 'Doença que passa de pessoa para pessoa. Magos curam.' }, { id: 'portal', n: 'Portal', i: pic1(S.portal[0]), one: 1, gap: 8, tip: 'Traz demônios por alguns anos.' }, { id: 'chefe', n: 'Chefe', i: U(23), one: 1, gap: 10, tip: 'Desperta um chefe poderoso. Derrotem juntos.' }, { id: 'cata', n: 'Catástrofe', i: S.icon.volcano, one: 1, gap: 10, tip: 'Uma catástrofe ao acaso cai aqui.' }, { id: 'mal', n: 'Reino do Mal', i: U(16), one: 1, gap: 20, tip: 'Desperta Malakar, que corrompe o mapa até cair.' }, { id: 'erase', n: 'Apagar', i: S.icon.erase, gap: 1, tip: 'Remove tudo o que estiver sobre o chão.' }
   ].map(t => ({ ...t, gap: t.gap || 1, f: (x, y) => { divine(t.id, x, y, brush); if (t.id === 'erase') miniDirty = true; } }))]
 };
+TABS.mal = ['Rei do Mal', [['marchar', 'Marchar', 'peace', 'Sua horda marcha até o ponto tocado'], ['horda', 'Horda', K.SKEL, 'Cinco servos'], ['ogro', 'Ogro', K.OGRE, 'Forte e resistente'], ['demonio', 'Demônio', K.DEMON, 'Rápido e feroz'], ['dragao', 'Dragão', K.DRAGON, 'O mais forte'],
+  ['bolt', 'Raio', 'bolt', 'Magia sombria'], ['burn', 'Fogo', 'burn', 'Incendeia'], ['plague', 'Praga', 'plague', 'Espalha doença'], ['meteor', 'Meteoro', 'meteor', 'Grande explosão']]
+  .map(([id, n, ic, tip]) => ({ id, n: `${n} ${EVIL_COST[id] || ''}`.trim(), i: typeof ic === 'number' ? pic1(S.unit[ic][0]) : S.icon[ic], one: 1, gap: 4, tip: `${tip}. Custa ${EVIL_COST[id]} pontos.`, f: () => {} }))];
 const LOOK = { id: 'look', n: 'Observar', i: S.icon.look, tip: 'Arraste para mover o mapa. Toque em alguém para conhecer.' };
 for (const k in TABS) TABS[k][1].forEach(t => t.r = 1);
 const TOOL_NAMES = Object.fromEntries(Object.values(TABS).flatMap(t => t[1].map(t => [t.id, t.n])));
@@ -29,7 +33,7 @@ let tool = LOOK, brush = 2, tab = 'povos', speed = 1;
 const pic = c => { const e = document.createElement('canvas'); e.width = c.width; e.height = c.height; e.getContext('2d').drawImage(c, 0, 0); const z = Math.max(1, Math.floor(32 / Math.max(c.width, c.height))); e.style.width = c.width * z + 'px'; e.style.height = c.height * z + 'px'; return e; };
 function toolBtn(t) { const b = document.createElement('button'); b.className = 'tool'; b.id = 'tool-' + t.id; b.setAttribute('aria-pressed', t === tool); b.append(pic(t.i), Object.assign(document.createElement('span'), { textContent: t.n })); b.onclick = () => setTool(t); return b; }
 function setTool(t) { tool = t; document.querySelectorAll('.tool').forEach(b => b.setAttribute('aria-pressed', b.id === 'tool-' + t.id)); $('tip').textContent = t.tip; $('brush').hidden = !t.r || !!t.one; cv.style.cursor = t === LOOK ? 'grab' : 'crosshair'; }
-function setTab(k) { tab = k; const keys = mode === 'deus' ? ['poderes', 'seres'] : Object.keys(TABS), list = TABS[k][1].filter(t => mode !== 'deus' || t.id in COOL); $('tabs').replaceChildren(...keys.map(j => { const b = document.createElement('button'); b.id = 'tab-' + j; b.textContent = TABS[j][0]; b.setAttribute('aria-pressed', j === k); b.onclick = () => { setTab(j); setTool(mode === 'deus' ? LOOK : TABS[j][1][0]); }; return b; })); $('tools').replaceChildren(toolBtn(LOOK), ...list.map(toolBtn)); cooldowns(); }
+function setTab(k) { tab = k; const keys = mode === 'deus' ? ['mal'] : Object.keys(TABS).filter(j => j !== 'mal'), list = TABS[k][1].filter(t => mode !== 'deus' || t.id in COOL); $('tabs').replaceChildren(...keys.map(j => { const b = document.createElement('button'); b.id = 'tab-' + j; b.textContent = TABS[j][0]; b.setAttribute('aria-pressed', j === k); b.onclick = () => { setTab(j); setTool(mode === 'deus' ? LOOK : TABS[j][1][0]); }; return b; })); $('tools').replaceChildren(toolBtn(LOOK), ...list.map(toolBtn)); cooldowns(); }
 document.querySelectorAll('#brush button').forEach(b => b.onclick = () => { brush = +b.dataset.b; document.querySelectorAll('#brush button').forEach(c => c.setAttribute('aria-pressed', c === b)); });
 function setSpeed(n) { if (document.body.dataset.mode === 'aventura') n = Math.min(n, 1); // dentro do corpo não dá para avançar o tempo
   if (net.room) n = 1; // no RPG com sala o tempo corre em 1×, sem pausa nem aceleração, nem para o Deus
@@ -50,6 +54,7 @@ function panels() {
   const mon = units.filter(u => isMon(u.k) && !u.den).length; $('wild').textContent = `${c.slice(4, 11).reduce((a, b) => a + b, 0)} bichos, ${mon} ${mon === 1 ? 'monstro' : 'monstros'}. ${G.trades} trocas, ${G.mixed} casamentos entre povos`;
   const w = pairs(G.war), al = pairs(G.ally); $('wars').textContent = w ? 'Guerra: ' + w : 'Nenhuma guerra'; $('allies').textContent = al ? 'Aliança: ' + al : 'Nenhuma aliança';
   const kk = G.log.slice(0, 6).map(l => l.y + l.text).join(); if (kk !== lastLog) { lastLog = kk; $('log').replaceChildren(...G.log.slice(0, 6).map(l => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = l.y; b.style.color = /^#[0-9a-f]{6}$/i.test(l.col) ? l.col : ''; li.append(b, l.text); return li; })); }
+  if (season() !== seasonN) { if (seasonN !== null) toast(`Chegou ${['a primavera', 'o verão', 'o outono', 'o inverno'][season()]}`); seasonN = season(); }
   if (G.ev && G.ev.n !== evN) { if (evN !== null) toast(G.ev.text, true); evN = G.ev.n; } else if (!G.ev) evN = 0;
   card(); hud(); cooldowns();
 }
@@ -104,6 +109,9 @@ function diploPanel(u) {
   const key = JSON.stringify([me, data, king, u.lvl >= CLAIM_LVL]); if (key === diploKey) return; diploKey = key;
   const rows = [note(`Seu povo: ${RACES[me].n}. A confiança vai de -100 a 100. Presentes, trocas, grupos e casamentos com outro povo aumentam a confiança.`), note('Aliados brigam menos, preferem trocar entre si e podem entrar em guerra para se defender.'), note(king ? 'Você é o rei: pode declarar guerra, pedir paz e romper alianças.' : `Só o rei declara guerra. Matar ${KILL_WAR} pessoas de um povo em paz também começa uma.`)];
   if (!king) { const b = document.createElement('button'); b.id = 'claim'; b.textContent = u.lvl >= CLAIM_LVL ? 'Disputar o trono' : `Disputar o trono pede nível ${CLAIM_LVL}`; b.disabled = u.lvl < CLAIM_LVL; b.onclick = () => cmd('trono'); rows.push(b); }
+  const C = G.central, cv_ = C && vils.get(C.v);
+  if (cv_) { const k = byId.get(C.king), q = byId.get(C.queen), t = document.createElement('p'); t.textContent = `${cv_.n}: rei ${C.king === u.id ? 'você' : k ? k.n : '—'}, rainha ${q ? q.n : '—'}`; rows.push(t);
+    if (C.king !== u.id) { const b = document.createElement('button'); b.id = 'claimc'; b.textContent = `Disputar o trono de ${cv_.n} (vá até lá)`; b.disabled = u.lvl < CLAIM_LVL; b.onclick = () => cmd('trono', 1); rows.push(b); } }
   for (const d of data) {
     const box = document.createElement('div'); box.className = 'ally ' + (d.war ? 'war' : d.ally ? 'yes' : ''); const top = document.createElement('div'), name = document.createElement('b'), tag = document.createElement('em'); name.textContent = RACES[d.r].n; tag.textContent = d.war ? 'Em guerra' : d.ally ? 'Aliados' : 'Em paz'; top.append(pic(U(d.r)), name, tag);
     const bar = document.createElement('div'), fill = document.createElement('i'); bar.className = 'trust'; fill.style.width = (d.rel + 100) / 2 + '%'; bar.append(fill); bar.title = `Confiança ${d.rel}`;
@@ -137,7 +145,7 @@ function itemDetail(item, extra, buttons) {
 function figure(u) {
   const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 24; c.height = 26; c.id = 'ivfig'; const f = (u.ar ? S.gear[u.k][u.ar] : u.mix >= 0 && S.mix[u.k][u.mix] || S.unit[u.k])[0], x = 12, y = 23, h = f.height, A = u.ar ? ARMORS[u.ar] : null;
   lookBack(g, u, x, y, false); g.drawImage(f, x - (f.width >> 1), y - h + 2); lookFront(g, u, x, y, false);
-  if (A && A.helm) g.drawImage(S.helm[A.helm], x - 4, y - h + 1 - (A.helm === 'hat' || A.helm === 'dragon' ? 3 : 1)); else if (G.realms[u.k].king === u.id) g.drawImage(S.crown, x - 3, y - h - 1);
+  if (A && A.helm) g.drawImage(S.helm[A.helm], x - 4, y - h + 1 - (A.helm === 'hat' || A.helm === 'dragon' ? 3 : 1)); else if (G.realms[u.k].king === u.id || isRoyal(u)) g.drawImage(S.crown, x - 3, y - h - 1);
   if (u.wp && S.wp[u.wp]) { const s = S.wp[u.wp]; g.drawImage(s, x + 3, y - 4 - (s.height >> 1) - 1); }
   return c;
 }
@@ -158,7 +166,23 @@ function inventory(p, u, have, near) {
   else if (chosen !== null) { const k = chosen, it = have[k], acts = []; if (it.t === 'w' || it.t === 'a' || it.t === 'j') acts.push(['Vestir', () => { cmd('equipar', k); chosen = null; }, false, 'eq' + k]); if (it.t === 'p') acts.push(['Beber', () => cmd('usar', k), u.hp >= maxHp(u) * .95, 'use' + k]); if (near) acts.push([`Vender por ${sellPrice(it)}`, () => cmd('vender', k), false, 'sell' + k]); rows.push(itemDetail(it, [compare(u, it), near ? '' : 'Para vender, chegue perto da barraca de uma vila.'], acts)); }
   else rows.push(note(have.length ? 'Toque num item para ver, vestir, beber ou vender.' : 'Vazio. Monstros deixam materiais, baús dão equipamentos, veios dão minérios e a loja vende o resto.'));
   if (near && have.some(it => it.t === 'm')) { const b = el('button', 'wide', `Vender todos os materiais por ${have.reduce((g, it) => g + (it.t === 'm' ? sellPrice(it) * it.n : 0), 0)}`); b.type = 'button'; b.id = 'sellall'; b.onclick = () => cmd('vendertudo'); rows.push(b); }
+  rows.push(head('Habilidades equipadas (até 4)'), skillList(u));
+  const tb = el('button', 'wide', u.cls && treePoints(u) > 0 ? `Árvore de habilidades (${treePoints(u)} pontos)` : 'Árvore de habilidades'); tb.type = 'button'; tb.id = 'opentree'; tb.onclick = () => openPane('tree'); rows.push(tb);
   const live = el('div', 'ivlive'); live.id = 'ivlive'; rows.push(head('Ficha'), live);
+  return rows;
+}
+// todas as habilidades que você tem: toque para equipar ou tirar
+function skillList(u) {
+  return el('div', 'sklist', ...(u.known || u.skills || []).map((id, k) => { const b = el('button', 'skchip' + ((u.skills || []).includes(id) ? ' on' : ''), iconEl(skillIcon(id), 26), SKILLS[id][0]); b.type = 'button'; b.id = 'wear' + k; b.onclick = () => { cmd('vestir', k); bagKey = ''; }; return b; }));
+}
+function skillTree(u) {
+  if (!u.cls) return [note('Sem classe.')];
+  const rows = [note(`${CLASSES[u.cls].n}, nível ${u.lvl}. Pontos: ${Math.max(0, treePoints(u))}. Toque numa habilidade para ver.`)];
+  const g = typeof chosen === 'string' && chosen.startsWith('t:') ? +chosen.slice(2) : null;
+  if (g !== null) { const n = TREE[u.cls][g], S_ = SKILLS[n.id], no = treeBlock(u, g), d = el('div', '', el('b', '', S_[0])); d.id = 'ivdet'; d.append(el('small', '', `${S_[3]}. Recarga ${S_[2]} s.`));
+    const b = el('button', '', no || 'Aprender'); b.type = 'button'; b.id = 'learn'; b.disabled = !!no; b.onclick = () => { cmd('aprender', g); bagKey = ''; }; d.append(el('div', 'acts', b)); rows.push(d); }
+  rows.push(el('div', 'tree', ...TREE[u.cls].map((n, k) => { const has = (u.known || []).includes(n.id), no = treeBlock(u, k), b = el('button', 'node' + (has ? ' has' : no && no !== 'Sem pontos. Suba de nível' ? ' lock' : '') + (g === k ? ' on' : ''), iconEl(skillIcon(n.id), 26), el('span', '', n.name), el('small', '', has ? 'aprendida' : 'nível ' + TREE_LVL[n.row])); b.type = 'button'; b.id = 'node' + k; b.onclick = () => { chosen = 't:' + k; bagKey = ''; hud(); }; return b; })));
+  rows.push(head('Equipadas (até 4)'), skillList(u));
   return rows;
 }
 function store(p, u, near) {
@@ -172,16 +196,16 @@ function store(p, u, near) {
   return rows;
 }
 function bag(p, u) {
-  if ($('shop').hidden || !u) return; const have = p.bag || [], near = !!shopNear(u), key = JSON.stringify([pane, near, have, u.id, u.wp, u.ar, Math.floor(p.gold), u.hp < maxHp(u) * .95, u.pts, u.st, u.lvl, u.trait, chosen, isKing(u)]);
+  if ($('shop').hidden || !u) return; const have = p.bag || [], near = !!shopNear(u), key = JSON.stringify([pane, near, have, u.id, u.wp, u.ar, Math.floor(p.gold), u.hp < maxHp(u) * .95, u.pts, u.st, u.lvl, u.trait, chosen, isKing(u), u.skills, u.known, u.cls]);
   $('cme').hidden = pane !== 'bag';
   if (key !== bagKey) {
-    bagKey = key; $('tab-bag').setAttribute('aria-pressed', pane === 'bag'); $('tab-shop').setAttribute('aria-pressed', pane === 'shop'); $('money').textContent = `Seu ouro: ${Math.floor(p.gold)}`;
-    $('wares').replaceChildren(...(pane === 'bag' ? inventory(p, u, have, near) : store(p, u, near)));
+    bagKey = key; $('tab-bag').setAttribute('aria-pressed', pane === 'bag'); $('tab-shop').setAttribute('aria-pressed', pane === 'shop'); $('tab-tree').setAttribute('aria-pressed', pane === 'tree'); $('money').textContent = `Seu ouro: ${Math.floor(p.gold)}`;
+    $('wares').replaceChildren(...(pane === 'bag' ? inventory(p, u, have, near) : pane === 'tree' ? skillTree(u) : store(p, u, near)));
   }
   if (pane === 'bag') liveRows(p, u);
 }
 function openPane(name) { $('diplo').hidden = true; if (pane !== name) chosen = null; pane = name; bagKey = ''; shop(true); }
-$('tab-bag').onclick = () => openPane('bag'); $('tab-shop').onclick = () => openPane('shop');
+$('tab-bag').onclick = () => openPane('bag'); $('tab-shop').onclick = () => openPane('shop'); $('tab-tree').onclick = () => openPane('tree');
 $('shopx').onclick = () => shop(false);
 $('qpot').onclick = () => { const p = meInfo(), k = p && (p.bag || []).findIndex(it => it.t === 'p'); if (k >= 0) cmd('usar', k); else toast('Sem poções. Compre na loja de uma vila'); };
 $('cleave').onclick = () => { sel = null; card(); $('leave').onclick(); };
@@ -199,15 +223,17 @@ function hud() {
   skillBar(u); $('tool-a-loja').lastChild.textContent = u && shopNear(u) ? 'Loja' : 'Mochila';
   const e = $('tool-a-especial'); e.disabled = p.cd > 0; e.lastChild.textContent = p.cd > 0 ? Math.ceil(p.cd / 20) + ' s' : 'Especial'; if (u) e.title = `${RACES[u.k].sk}: ${RACES[u.k].skd} (Q)`;
 }
-function godUse(id, x, y) { if (!(id in COOL)) return; if (net.guest) { if ((G.cool[id] || 0) > G.t) return; G.cool[id] = G.t + COOL[id] * 20; cmd(id, x, y); } else if (godCast(id, x, y)) stepFx(); cooldowns(); }
+function godUse(id, x, y) { if (!(id in COOL)) return; if (mode === 'deus') { const no = evilBlock(id, x, y); if (no) return no !== 'x' && toast(no); } if (net.guest) { if ((G.cool[id] || 0) > G.t) return; G.cool[id] = G.t + COOL[id] * 20; cmd(id, x, y); } else if (godCast(id, x, y)) stepFx(); cooldowns(); }
 function cooldowns() { if (mode !== 'deus') return; for (const b of $('tools').children) { const id = b.id.slice(5), left = Math.ceil(((G.cool[id] || 0) - G.t) / 20); if (!(id in COOL)) continue; b.disabled = left > 0; b.lastChild.textContent = left > 0 ? left + ' s' : TOOL_NAMES[id]; } }
-function setMode(m) { $('diplo').hidden = true; $('ptoggle').textContent = m === 'aventura' ? 'Mapa' : 'Povos e mapa'; setFree(false); $('freecam').hidden = m !== 'aventura'; if (net.room) setSpeed(1); cam.pad = cam.padx = 0; shop(false); bagKey = ''; $('social').hidden = true; mode = G.mode = m; document.body.dataset.mode = m; if (m === 'aventura') setSpeed(Math.min(speed, 1)); document.body.classList.toggle('net', !!net.room); $('bar').hidden = $('tools').hidden = $('tip').hidden = m === 'aventura'; $('brush').style.display = m === 'deus' ? 'none' : ''; $('godleave').hidden = m !== 'deus'; $('layer').hidden = m === 'aventura'; setTab(m === 'deus' ? 'poderes' : 'povos'); $('hud').hidden = m !== 'aventura'; $('leave').textContent = net.room ? 'Sair da sala' : 'Sair do corpo'; $('room').hidden = !net.room; if (net.room) $('room').textContent = `Sala ${net.code.toUpperCase()}`; setTool(LOOK); msgN = null; cardKey = null; input.x = input.y = input.hold = 0; }
+// o Rei do Mal começa olhando para o próprio castelo
+function toEvil() { if (G.evil) { cam.x = G.evil.x * T; cam.y = G.evil.y * T; } toast('Você é o Rei do Mal: crie monstros na terra sombria e atrase os heróis'); }
+function setMode(m) { $('diplo').hidden = true; $('ptoggle').textContent = m === 'aventura' ? 'Mapa' : 'Povos e mapa'; setFree(false); $('freecam').hidden = m !== 'aventura'; if (net.room) setSpeed(1); cam.pad = cam.padx = 0; shop(false); bagKey = ''; $('social').hidden = true; mode = G.mode = m; document.body.dataset.mode = m; if (m === 'aventura') setSpeed(Math.min(speed, 1)); document.body.classList.toggle('net', !!net.room); $('bar').hidden = $('tools').hidden = $('tip').hidden = m === 'aventura'; $('brush').style.display = m === 'deus' ? 'none' : ''; $('godleave').hidden = m !== 'deus'; $('layer').hidden = m === 'aventura'; setTab(m === 'deus' ? 'mal' : 'povos'); $('hud').hidden = m !== 'aventura'; $('leave').textContent = net.room ? 'Sair da sala' : 'Sair do corpo'; $('room').hidden = !net.room; if (net.room) $('room').textContent = `Sala ${net.code.toUpperCase()}`; setTool(LOOK); msgN = null; cardKey = null; input.x = input.y = input.hold = 0; }
 function enter(o) { PL.delete('eu'); units = units.filter(u => !(u.hero && u.pl === 'eu')); for (const u of units) if (u.pl === 'eu') u.pl = 0; if (!net.room) setSpeed(1); const p = addPlayer('eu', o.name || 'Você', o.race, '', o.unit ? 'linhagem' : o.style, o.unit ? (o.unit.cls || cls) : o.cls, o.special); if (o.unit) { const w = byId.get(p.uid); if (w && w !== o.unit) { w.pl = 0; p.uid = 0; embody(p, o.unit); } p.lives = 1; } sel = null; setMode('aventura'); const u = meUnit(); if (u) { cam.x = u.x * T; cam.y = u.y * T; } panels(); save(); }
 $('godleave').onclick = () => $('leave').onclick();
 $('leave').onclick = () => { const g = net.guest; leaveRoom(); dropPlayer('eu'); if (g) reopen(); setMode('criar'); cardKey = null; panels(); };
 function reopen() { let ok = false; try { ok = restore(JSON.parse(localStorage.getItem(KEY))); } catch { } if (!ok) newWorld('ipê-2026', 'continente'); dropPlayer('eu'); home(); }
-function netLost(why) { const g = net.guest; leaveRoom(); if (g) { dropPlayer('eu'); reopen(); } setMode(g || !PL.has('eu') ? 'criar' : 'aventura'); toast(why === 'cheia' ? 'A sala já tem quatro heróis' : why === 'deus' ? 'Essa sala já tem um Deus. Entre como herói' : why === 'vazia' ? 'Ninguém respondeu nessa sala. Confira o código com seu amigo' : why === 'not_permitted' ? 'Você não tem permissão para abrir salas aqui. Peça ao dono do jogo para criar a sala' : 'A conexão com a sala caiu', true); openMenu(); }
-function guestReady() { if (!net.opts.god) { spSkill = npcSkill(); spins = 3; } paintLand(); paintBorders(); miniDirty = true; sel = null; evN = G.ev ? G.ev.n : 0; setMode(net.opts.god ? 'deus' : 'aventura'); $('dlg').close(); }
+function netLost(why) { const g = net.guest; leaveRoom(); if (g) { dropPlayer('eu'); reopen(); } setMode(g || !PL.has('eu') ? 'criar' : 'aventura'); toast(why === 'cheia' ? 'A sala já tem quatro heróis' : why === 'deus' ? 'Essa sala já tem um Rei do Mal. Entre como herói' : why === 'vazia' ? 'Ninguém respondeu nessa sala. Confira o código com seu amigo' : why === 'not_permitted' ? 'Você não tem permissão para abrir salas aqui. Peça ao dono do jogo para criar a sala' : 'A conexão com a sala caiu', true); openMenu(); }
+function guestReady() { if (!net.opts.god) { spSkill = npcSkill(); spins = 3; } paintLand(); paintBorders(); miniDirty = true; sel = null; evN = G.ev ? G.ev.n : 0; setMode(net.opts.god ? 'deus' : 'aventura'); if (net.opts.god) toEvil(); $('dlg').close(); }
 
 // ---- tela: girar e tamanhos ----
 // O app do celular nem sempre gira sozinho, então o botão vira o jogo por CSS; os toques são convertidos aqui.
@@ -289,7 +315,7 @@ let spSkill = npcSkill(), spins = 3;
 const showSpecial = () => { const [n, t, , d] = SKILLS[spSkill]; $('spname').textContent = `${n} (${TIER[t].toLowerCase()})`; $('spdesc').textContent = d; setIcon($('spico'), spSkill, skillIcon(spSkill), 34); $('reroll').textContent = `Girar (${spins})`; $('reroll').disabled = !spins; };
 $('reroll').onclick = () => { if (!spins) return; spins--; let next; do next = npcSkill(); while (next === spSkill); spSkill = next; showSpecial(); };
 let play = 'aventura', cls = 'guerreiro', race = 0, joining = false, role = 'heroi', style = 'heroi';
-const DESC = { criar: 'Você é o criador: molda a terra, solta povos e monstros e muda os atributos de qualquer um.', aventura: 'Você vive na pele de um personagem do seu povo: evolui, junta ouro, explora masmorras e pode morrer.', amigo: 'RPG no mesmo mundo: até 4 heróis e 1 Deus, que usa poderes com tempo de recarga. Quem cria a sala precisa ficar com o jogo aberto.' };
+const DESC = { criar: 'Você é o criador: molda a terra, solta povos e monstros e muda os atributos de qualquer um.', aventura: 'Você vive na pele de um personagem do seu povo: evolui, junta ouro, explora masmorras e pode morrer.', amigo: 'RPG no mesmo mundo: até 4 heróis contra 1 Rei do Mal, que ganha pontos, cria monstros e tenta atrasar os heróis. Quem cria a sala precisa ficar com o jogo aberto.' };
 function menu() {
   for (const k of ['criar', 'aventura', 'amigo']) $('p-' + k).setAttribute('aria-pressed', k === play); $('pdesc').textContent = DESC[play]; const fr = play === 'amigo', jn = fr && joining;
   $('prace').hidden = play === 'criar' || fr && role === 'deus'; $('prole').hidden = !fr; $('r-hero').setAttribute('aria-pressed', role === 'heroi'); $('r-god').setAttribute('aria-pressed', role === 'deus'); 
@@ -324,7 +350,7 @@ $('form').onsubmit = async e => {
     if (fr) await openRoom(Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz'[rnd() * 23 | 0]).join(''), true, { name, race, style, god, cls, special: spSkill });
     if ($('shape').value !== 'atual') newWorld($('seed').value.trim() || randSeed(), $('shape').value, $('peopled').checked || play !== 'criar', $('events').checked); else G.events = $('events').checked;
     G.modo = fr ? $('modo').value : 'coop'; G.round = null; for (const p of PL.values()) p.out = p.inf = 0;
-    sel = null; evN = G.ev ? G.ev.n : 0; home(); if (play === 'criar') setMode('criar'); else if (god) { G.cool = {}; G.events = $('events').checked; setSpeed(1); setMode('deus'); } else { enter({ race, name, style, cls, special: spSkill }); spSkill = npcSkill(); spins = 3; }
+    sel = null; evN = G.ev ? G.ev.n : 0; home(); if (play === 'criar') setMode('criar'); else if (god) { G.cool = {}; G.events = $('events').checked; setSpeed(1); G.dark = newDark(); setMode('deus'); toEvil(); } else { enter({ race, name, style, cls, special: spSkill }); spSkill = npcSkill(); spins = 3; }
     if (fr) { try { location.hash = 'sala-' + net.code; } catch { } toast(`Sala ${net.code.toUpperCase()} aberta. Passe o código ao seu amigo`, true); } save(); $('dlg').close();
   } catch (x) { $('pinfo').textContent = x.message === 'codigo' ? 'O código tem 4 letras.' : !webRoom ? 'O modo com amigo precisa que cada um abra o jogo pelo link do Claude, com a própria conta conectada.' : x.message === 'sem-anfitriao' ? 'Sala não encontrada. Confira o código e se o anfitrião está com o jogo aberto.' : 'Não deu para conectar. Confira a internet e tente de novo.'; }
   finally { if (!(net.guest && !net.ready)) $('go').disabled = false; if (!net.guest) $('go').textContent = fr ? 'Criar sala' : 'Jogar'; }
