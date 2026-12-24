@@ -82,14 +82,14 @@ const SPELL = { // u = quem lança, o = onde estava antes de lançar, t = alvos
   e2: u => { ring(u, C_.sand, 3, 24); vfx('boom', u.x, u.y, C_.sand, { c2: C_.stone, t: 36, d: 28 }); },
   e3: u => { vfx('aura', u.x, u.y, C_.red, { t: 90 }); ring(u, C_.red, 2, 24); },
 };
-function spellFx(key, u, from, targets) { const f = SPELL[key]; if (f) f(u, from, [...new Set(targets || [])]); }
+function spellFx(key, u, from, targets) { const f = SPELL[key]; if (!f) return; vfx('flash', u.x, u.y - .4, C_.white, { t: 14 }); f(u, from, [...new Set(targets || [])]); }
 
 // ---- animação (roda em cada tela) ----
-const spark = (x, y, col, vx, vy, t = 22, g = .002) => { if (fx.length < 900) fx.push({ k: 'p', x, y, vx, vy, col, t, g }); };
+const spark = (x, y, col, vx, vy, t = 22, g = .002) => { if (fx.length < 1600) fx.push({ k: 'p', x, y, vx, vy, col, t, g }); };
 const rr = a => (rnd() - .5) * a;
 function stepSpell(f) {
   const age = f.m - f.t, q = age / f.m;
-  if (f.v === 'boom' && age === 1) for (let n = 0; n < (f.d || 14); n++) { const a = rnd() * 6.3, s = .02 + rnd() * .09; spark(f.x, f.y, n % 2 ? f.c : f.c2, Math.cos(a) * s, Math.sin(a) * s - .02, 16 + rnd() * 20); }
+  if (f.v === 'boom' && age === 1) { fx.push({ k: 'v', v: 'flash', x: f.x, y: f.y, c: f.c, t: 14, m: 14, r: 2 }, { k: 'v', v: 'ring', x: f.x, y: f.y, c: f.c2 || f.c, r: 1.8, t: 18, m: 18 }); for (let n = 0; n < (f.d || 14) * 2.5; n++) { const a = rnd() * 6.3, s = .02 + rnd() * .13; spark(f.x, f.y, n % 3 === 0 ? '#ffffff' : n % 2 ? f.c : f.c2, Math.cos(a) * s, Math.sin(a) * s - .03, 18 + rnd() * 26); } }
   else if (f.v === 'proj') { const k = f.s === 'breath' || f.s === 'orbs' ? 3 : 2; for (let n = 0; n < k; n++) { const p = Math.max(0, q - rnd() * .12), w = f.s === 'breath' ? p * 1.6 : .15; spark(f.x + (f.x2 - f.x) * p + rr(w), f.y + (f.y2 - f.y) * p + rr(w), f.s === 'fire' || f.s === 'breath' ? (n ? '#ffd23f' : f.c) : f.c, rr(.02), rr(.02), 8 + rnd() * 10, 0); } }
   else if (f.v === 'bolt' || f.v === 'slash') { if (age === 2) for (let n = 0; n < 8; n++) spark(f.x2 ?? f.x, f.y2 ?? f.y, n % 2 ? f.c : '#ffffff', rr(.14), rr(.14), 14); }
   else if (f.v === 'heal') { if (age % 4 === 0) spark(f.x + rr(.9), f.y + rr(.3), f.c, 0, -.035, 26, -.0005); }
@@ -110,13 +110,20 @@ function drawSpell(f) {
   const line = (a, b, c, d, w = 2) => { const n = Math.max(1, Math.hypot(c - a, d - b) / 2 | 0); for (let i = 0; i <= n; i++) px(a + (c - a) * i / n - w / 2, b + (d - b) * i / n - w / 2, w, w); };
   const oval = (r, ry = r, dash = 0) => { cx.lineWidth = 2; cx.setLineDash(dash ? [4, 3] : []); cx.beginPath(); cx.ellipse(x, y, r, ry, 0, 0, 7); cx.stroke(); cx.setLineDash([]); };
   cx.save(); cx.globalAlpha = fade; cx.fillStyle = cx.strokeStyle = f.c;
+  // brilho somado em volta do efeito
+  const glow = (a, b, r) => { cx.save(); cx.globalCompositeOperation = 'lighter'; cx.fillStyle = f.c; for (const k of [1, .65, .35]) { cx.globalAlpha = fade * .16; cx.beginPath(); cx.arc(a, b, r * k, 0, 7); cx.fill(); } cx.restore(); };
+  if (f.v === 'proj') glow(x + (X2 - x) * q, y + (Y2 - y) * q, 14);
+  else if (f.v === 'flash') glow(x, y, (f.r || 1) * 10 * (.5 + q));
+  else if (f.v === 'pillar' || f.v === 'circle' || f.v === 'aura') glow(x, y, 18);
+  else if (f.v === 'bolt') { glow(x, y, 9); glow(X2, Y2, 16); }
+  else if (f.v === 'meteor') glow(x + f.t * .09 * T, y - f.t * .19 * T, 18);
   if (f.v === 'proj') { const a = x + (X2 - x) * q, b = y + (Y2 - y) * q, d = Math.hypot(X2 - x, Y2 - y) || 1, ux = (X2 - x) / d, uy = (Y2 - y) / d;
     if (f.s === 'arrow') { line(a - ux * 8, b - uy * 8, a, b, 2); cx.fillStyle = '#ffffff'; px(a - 1, b - 1, 3, 3); }
     else if (f.s === 'fire') { px(a - 4, b - 3, 8, 6); px(a - 3, b - 4, 6, 8); cx.fillStyle = '#ffd23f'; px(a - 2, b - 2, 4, 4); }
     else if (f.s === 'ice') { line(a - ux * 7, b - uy * 7, a, b, 3); cx.fillStyle = '#ffffff'; px(a - 2, b - 2, 4, 4); }
     else if (f.s === 'rock') { px(a - 3, b - 3 - Math.sin(q * 3.14) * 10, 6, 6); }
     else if (f.s === 'orbs') for (let n = 0; n < 3; n++) { const p = Math.max(0, Math.min(1, q * 1.3 - n * .12)), w = Math.sin(p * 9 + n * 2) * 4; px(x + (X2 - x) * p - uy * w - 2, y + (Y2 - y) * p + ux * w - 2, 4, 4); } }
-  else if (f.v === 'ring') { cx.globalAlpha = 1 - q; oval(q * f.r * T, q * f.r * T * .7); }
+  else if (f.v === 'ring') { cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 1 - q; oval(q * f.r * T, q * f.r * T * .7); cx.globalAlpha = (1 - q) * .5; oval(q * f.r * T * .8, q * f.r * T * .56); }
   else if (f.v === 'spin') for (let n = 0; n < 3; n++) { const a = age * .6 + n * 2.1; for (let s = 0; s < 8; s++) { cx.globalAlpha = fade * (1 - s / 9); px(x + Math.cos(a - s * .18) * f.r * T * .7 - 1, y + Math.sin(a - s * .18) * f.r * T * .45 - 1, 3, 3); } }
   else if (f.v === 'slash') { const k = Math.min(1, q * 2); line(x - 6, y - 6, x - 6 + 12 * k, y - 6 + 12 * k, 2); cx.fillStyle = '#ffffff'; line(x - 4, y - 6, x - 4 + 10 * k, y - 6 + 10 * k, 1); }
   else if (f.v === 'bolt') { let a = x, b = y; for (let n = 1; n <= 7; n++) { const p = n / 7, j = n === 7 ? 0 : ((n * 7 + age) % 5 - 2) * 3, c = x + (X2 - x) * p + j, d = y + (Y2 - y) * p - j * .6; cx.fillStyle = f.c; line(a, b, c, d, 3); cx.fillStyle = '#ffffff'; line(a, b, c, d, 1); a = c; b = d; } }

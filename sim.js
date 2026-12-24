@@ -33,18 +33,20 @@ function find(start, k, test, max = 900) {
   return null;
 }
 // ---- atributos ----
-const maxHp = u => u.wb ? WBOSS[u.k].hp : u.k < 4 ? 8 + stat(u, 0) * 1.6 + (u.hero ? 25 : 0) : kind(u.k).hp;
+const maxHp = u => u.wb ? WBOSS[u.k].hp : u.k < 4 ? 8 + stat(u, 0) * 1.6 + (u.hero ? 25 : 0) : kind(u.k).hp * (u.pow || 1);
+// monstros e predadores são mais fortes nas regiões perigosas
+const zonePow = i => i >= W * UY ? 1.4 : ter[i] === TER.DARK ? 1.5 : ter[i] === TER.GRAVE ? 1.35 : ter[i] === TER.SWAMP ? 1.25 : ter[i] === TER.SNOW || ter[i] === TER.HILL || ter[i] === TER.PEAK ? 1.2 : 1;
 const speedOf = u => (u.k < 4 ? .065 + Math.min(stat(u, 4), 26) * .006 : kind(u.k).sp) * (u.sick ? .7 : 1) * (u.haste > G.t ? 1.6 : 1) * (obj[at(u.x, u.y)] === OB.ROAD ? 1.3 : 1) * .6;
 const realmOf = r => G.realms[r] || { lvl: 0 };
 const arcane = u => u.job === 'mago';
 const rangeOf = u => u.evil ? 4 : u.wp && WEAPONS[u.wp].range ? WEAPONS[u.wp].range : u.cls && CLASSES[u.cls].range ? CLASSES[u.cls].range : arcane(u) ? 5 : u.k === 1 && u.st ? 3.4 : kind(u.k).range || 1.15;
 function atkOf(u) {
-  if (u.k > 3) return u.wb ? WBOSS[u.k].atk : kind(u.k).atk;
+  if (u.k > 3) return u.wb ? WBOSS[u.k].atk : kind(u.k).atk * (1 + ((u.pow || 1) - 1) * .5);
   const v = vils.get(u.v), w = WEAPONS[u.wp || 0]; let a = (arcane(u) || w.magic || u.cls && CLASSES[u.cls].magic ? stat(u, 3) * .5 : stat(u, 1) * .42) + w.atk;
   if (u.trait === 'corajoso' || u.trait === 'agressivo') a *= 1.15; if (u.rage > G.t) a *= 2;
   return a * (1 + (v ? v.arms * .08 : 0) + realmOf(u.k).lvl * .08) * (u.pl ? 1.35 : 1);
 }
-const xpNeed = l => 18 + l * l * 11;
+const xpNeed = l => 40 + l * l * 22;
 function gain(u, n) {
   if (u.k > 3) return;
   if (u.pl && !u.sharing) { const team = units.filter(w => w.pl && w.hp > 0 && (w === u || !hostile(u, w) && dist(u.x, u.y, w.x, w.y) < 16)); if (team.length > 1) { for (const w of team) { w.sharing = 1; gain(w, n * 1.2 / team.length); w.sharing = 0; } return; } }
@@ -61,6 +63,7 @@ function spawn(k, x, y, o = {}) {
   const u = { id: G.nextU++, k, x: x + .5, y: y + .5, n: k < 4 ? pick(NAMES[k]) : kind(k).sg, age: k < 4 ? ADULT + rnd() * 14 : 1 + rnd() * 5, hp: 1, hun: rnd() * 40, v: 0, act: '', w: 0, carry: 0, cn: 0, raid: 0, cd: 0, dir: 0, ...o };
   if (k < 4) Object.assign(u, { st: rollStats(k), trait: pick(Object.keys(TRAITS)), lvl: 1, xp: 0, pts: 0, mate: 0, mix: -1 }, o);
   if (k < 4 && !u.sk && rnd() < .2) u.sk = npcSkill();
+  if (k > 3 && !u.wb) { const g = kind(k).g; if (g === 'monstro' || g === 'pred') u.pow = (g === 'monstro' ? 1.6 : 1.3) * zonePow(at(u.x, u.y)) * (u.boss ? 1.5 : 1); }
   u.hp = maxHp(u);
   units.push(u); return u;
 }

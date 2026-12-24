@@ -278,3 +278,9 @@ html.deitado [data-mode=aventura] #toast{top:8px;bottom:auto;left:50%;width:min(
 /* sem zoom da página por toque duplo ou pinça (o mapa tem o próprio zoom); 16px evita o zoom do iPhone ao digitar */
 *{touch-action:pan-x pan-y}
 input,select,textarea{font-size:max(16px,1em)}
+
+/* zoom só com a lupa ligada */
+html #top #zoom{display:none}
+html.zoomon #top #zoom{display:flex;order:3}
+#lupa[aria-pressed=true]{filter:brightness(1.4)}
+.w500 #lupa{order:2}
