@@ -79,6 +79,7 @@ function answer(p, u, yes) {
   const a = p.ask; p.ask = null; if (!a || a.t <= G.t) return;
   const q = PL.get(a.from), w = q && byId.get(q.uid); if (!w || w.hp <= 0) return tell(p, 'Quem pediu não está mais aqui');
   if (!yes) return tell(q, `${u.n} recusou`);
+  if (a.kind === 'bebe') { if (lying(p, a.i) && lying(q, a.i)) newBaby(p, u, w, a.i); return; }
   if (a.kind === 'casar') {
     if (u.mate && byId.has(u.mate) || w.mate && byId.has(w.mate)) return tell(p, 'Um de vocês já é casado');
     marry(u, w); quest(u, 'casar'); quest(w, 'casar'); tell(q, `${u.n} aceitou o casamento`); return tell(p, `Você casou com ${w.n}`);
@@ -145,6 +146,7 @@ function command(p, u, v, i, c, x) {
   if (c === 'mochila') return buyPack(p, u);
   if (c === 'grupo') return groupAction(p, u);
   if (c === 'aceitar') return answer(p, u, x);
+  if (c === 'sala') return roomAct(p, u, x);
   if (c === 'oferta') return offer(p, u, x);
   if (c === 'trocar') return deal(p, u, x);
   if (c === 'heroica') return heroic(p, u);
