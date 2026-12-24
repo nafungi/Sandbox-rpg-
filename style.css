@@ -324,3 +324,10 @@ html.deitado body.cfg[data-mode=deus] #missao~#toast{top:58px}
 #netdlg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;width:min(340px,calc(100% - 20px));max-height:80%;overflow-y:auto;padding:10px}
 #netdlg header,#netrows>div{display:flex;justify-content:space-between;align-items:center;gap:8px}#netrows>div{margin-bottom:8px}#netdlg p{margin:8px 0}#netdlg h3{margin:10px 0 6px}
 .row:has(>#go)>.ic{flex:0 0 38px;width:38px;min-width:0}.row:has(>#go){gap:6px}
+#enter{left:auto;right:6px;top:34%;transform:none;font-size:14px;padding:4px 8px;max-width:44%}
+#evmsg{position:fixed;left:6px;top:132px;max-width:min(200px,46%);z-index:2;pointer-events:none;font-size:11px;line-height:1.2;color:#fff;text-shadow:0 1px 2px #000,0 0 2px #000;opacity:.65;display:grid;gap:3px}
+.deitado #evmsg{top:56px}
+html [data-mode=aventura]~* #missao,html body[data-mode=aventura] #missao{top:132px;left:6px;right:auto;transform:none;max-width:min(220px,50%);padding:2px 6px;font-size:11px;text-align:left;opacity:.6}
+html body[data-mode=aventura] #evmsg{top:172px}
+html.deitado body[data-mode=aventura] #missao{top:56px}html.deitado body[data-mode=aventura] #evmsg{top:100px}
+html.w500:not(.deitado) body[data-mode=aventura] #toast{top:200px}

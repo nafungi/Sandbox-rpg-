@@ -15,7 +15,7 @@ const webRoom = !(window.claude && window.claude.use) && window.Peer ? {
       const fail = e => { if (done) return; done = true; clearTimeout(limit); clearInterval(beat); left = true; peer.destroy(); reject(e); };
       const limit = setTimeout(() => fail(Error('sem-sala')), 14000);
       const room = {
-        emit(topic, data) { for (const [id, c] of conns) if (c.link.open && (!data.to || data.to === id)) c.link.send({ t: topic, d: data }); return Promise.resolve(); },
+        emit(topic, data) { for (const [id, c] of conns) if (c.link.open && (!data.to || data.to === id) && !((c.link.dataChannel?.bufferedAmount > 60000) && /^[UFP]$/.test(data.k))) c.link.send({ t: topic, d: data }); return Promise.resolve(); },
         on(topic, f, dead) { (subs[topic] = subs[topic] || []).push(f); if (dead) deads.push(dead); return () => { subs[topic] = []; }; },
         onPeers(f, dead) { watch.push(f); if (dead) deads.push(dead); setTimeout(changed, 0); return () => { watch.length = 0; }; },
         presence(p) { mine = { ...mine, ...p }; for (const c of conns.values()) if (c.link.open) c.link.send({ p: mine }); return Promise.resolve(); },
