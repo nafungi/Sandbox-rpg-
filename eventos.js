@@ -183,7 +183,9 @@ function spread(E) {
       corrupt(x, y, 2); E.r = Math.min(220, Math.max(E.r, dist(x, y, E.x, E.y) + 2)); return;
     }
   }
-  for (let n = 0; n < 200; n++) { const i = rnd() * W * SH | 0; if (ter[i] >= 3 && ter[i] !== TER.PEAK && ter[i] !== TER.DARK && !fixture(obj[i])) { corrupt(X(i), Y(i), 2); return; } }
+  // se o mar barrar, atravessa para a terra livre mais próxima do castelo
+  let near_ = -1, nd = 1e9; for (let n = 0; n < 1500; n++) { const i = rnd() * W * SH | 0; if (ter[i] >= 3 && ter[i] !== TER.PEAK && ter[i] !== TER.DARK && !fixture(obj[i])) { const q = dist(X(i), Y(i), E.x, E.y); if (q < nd) nd = q, near_ = i; } }
+  if (near_ >= 0) corrupt(X(near_), Y(near_), 2);
 }
 // ---- a cada 1000 anos surge uma criatura mítica que guarda itens ----
 const MYTH_BEASTS = [['Fênix Ancestral', 'DRAGON'], ['Grifo Dourado', 'DRAGON'], ['Behemoth', 'OGRE'], ['Lobo Celestial', 'BLACKWOLF'], ['Aranha das Eras', 'SPIDER']];
@@ -214,11 +216,13 @@ function evilTick() {
   if (G.dark && G.evil && G.t % 20 === 0) { for (const v of vils.values()) if (inside(v.x + 1, v.y) && ter[at(v.x + 1, v.y)] === TER.DARK) G.dark.taken[v.id] = 1; G.dark.pts = Math.min(400, G.dark.pts + 1 + takenCount()); }
   const E = G.evil; if (!E) { if (G.t % 40 === 0 && !G.purge && year() >= (G.nextEvil || 0)) awaken(); return; } // todo mapa tem o rei do mal
   if (G.t % 20 === 0) { const k = villain(); if (k) { const out = k.y >= SH || ter[at(k.x, k.y)] !== TER.DARK; k.hp = out ? k.hp - maxHp(k) * .01 : Math.min(maxHp(k), k.hp + maxHp(k) * .003); if (out && G.t % 200 === 0) event('O Rei do Mal perde vida fora do seu domínio', '#c04dff'); } }
-  if (G.dark && G.t % 200 === 0) { let land = 0, dark = 0; for (let i = 0; i < W * SH; i++) if (ter[i] === TER.DARK) dark++, land++; else if (ter[i] >= 3 && ter[i] !== TER.PEAK && !fixture(obj[i])) land++; G.dark.pc = land ? Math.floor(dark / land * 100) : 0; }
-  if (G.dark && G.t % 20 === 0) { spread(E); G.dark.call = callCount(); }
+  if (G.dark && G.t % 200 === 0) { let land = 0, dark = 0; for (let i = 0; i < W * SH; i++) if (ter[i] === TER.DARK) { if (od[i] === TAINT) dark++, land++; } else if (ter[i] >= 3 && ter[i] !== TER.PEAK && !fixture(obj[i])) land++; G.dark.pc = land ? Math.floor(dark / land * 100) : 0; }
+  // o reino do vilão começa pequeno e cresce mais depressa a cada nível de domínio
+  if (G.dark && G.t % 20 === 0) G.dark.call = callCount();
+  if (G.dark && G.t % (10 * Math.max(3, 16 - domLevel())) === 0) spread(E);
   if (G.t % 10) return;
   if (!E.castle) buildCastle(E);
-  if (G.t % diff()[2] === 0) spread(E);
+  if (!G.dark && G.t % diff()[2] === 0) spread(E);
   if (G.t % 40 === 0) for (const u of units) if (u.k < 4 && u.y < SH && ter[at(u.x, u.y)] === TER.DARK && dist(u.x, u.y, E.x, E.y) < E.r) { hurt(u, u.pl ? .5 : .8); }
   if (G.t % 200 === 0 && units.filter(u => u.mal).length < EVIL_MINIONS + 6 * takenCount()) for (let n = 0; n < 2; n++) { const k = pick([K.SKEL, K.SKEL, K.BLACKWOLF, K.GHOST, K.DEMON]); spawn(k, E.x + (rnd() * 7 - 3 | 0), E.y + (rnd() * 5 - 2 | 0), { mal: 1 }); }
 }
@@ -252,8 +256,15 @@ function evilCast(id, x, y) {
 }
 
 // ---- sozinho como Rei do Mal: cada povo tem um campeão, com classe e poderes de personagem principal ----
+// o vilão sempre começa do zero: some o que o rei antigo já tinha tomado
+function smallKingdom() {
+  for (let i = 0; i < W * SH; i++) if (ter[i] === TER.DARK) { // até a floresta negra some, para existir um reino só
+    const o = obj[i]; ter[i] = TER.GRASS; if (!fixture(o)) obj[i] = isTree(o) ? o : o === OB.DARKTREE ? OB.OAK : rnd() < .06 ? OB.FLOWER : 0; od[i] = rnd() * 250; redraw(X(i), Y(i), 1);
+  }
+  for (const u of units) if (u.evil || u.mal) u.hp = 0; units = units.filter(u => u.hp > 0); index(); G.evil = null; G.purge = null; terrDirty = true; miniDirty = true;
+}
 function startChamps() {
-  awaken(); const k = villain(); if (k) { k.hpm = 6000; k.hp = 6000; }
+  smallKingdom(); awaken(); const k = villain(); if (k) { k.hpm = 6000; k.hp = 6000; }
   G.champs = { go: G.t + 3600, id: [0, 0, 0, 0], next: [0, 0, 0, 0], falls: [0, 0, 0, 0], start: G.t, won: 0 };
   champTick(true);
 }
