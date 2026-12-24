@@ -300,6 +300,14 @@ $('modo').replaceChildren(...Object.entries(MODES).map(([k, M]) => new Option(M[
 $('j-new').onclick = () => { joining = false; menu(); }; $('j-in').onclick = () => { joining = true; menu(); }; $('shape').onchange = menu;
 function openMenu() { if (!$('seed').value) $('seed').value = randSeed(); menu(); if (!$('dlg').open) { $('dlg').show(); $('shade').hidden = false; } }
 bindOptions();
+// baixa de novo os arquivos, sem o cache, e reabre; o mundo é salvo antes
+$('atualizar').hidden = !!(window.claude && window.claude.use);
+$('atualizar').onclick = async () => {
+  $('atualizar').disabled = true; $('atualizar').textContent = 'Atualizando…'; if (!net.guest && vils.size) save();
+  const files = [location.pathname, 'guia.html', ...[...document.querySelectorAll('script[src],link[rel=stylesheet]')].map(e => e.getAttribute('src') || e.getAttribute('href'))];
+  try { const r = await Promise.all(files.map(f => fetch(f, { cache: 'reload' }))); if (r.some(x => !x.ok)) throw Error(); location.reload(); }
+  catch { $('atualizar').disabled = false; $('atualizar').textContent = 'Atualizar'; $('pinfo').textContent = 'Sem internet. Tente de novo.'; }
+};
 $('new').onclick = () => { $('seed').value = randSeed(); openMenu(); }; $('dice').onclick = () => $('seed').value = randSeed(); $('cancel').onclick = () => { if (net.guest && !net.ready) { leaveRoom(); } $('go').disabled = false; $('dlg').close(); };
 $('form').onsubmit = async e => {
   e.preventDefault(); if ($('go').disabled) return; const fr = play === 'amigo', god = fr && role === 'deus', name = (fr && $('nick').value.trim()) || pick(NAMES[race]); try { localStorage.setItem('sandbox-nome', $('nick').value.trim()); } catch { }
