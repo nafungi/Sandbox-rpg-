@@ -323,4 +323,4 @@ html.deitado body.cfg[data-mode=deus] #missao~#toast{top:58px}
 /* conexão: ping e salas abertas */
 #netdlg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;width:min(340px,calc(100% - 20px));max-height:80%;overflow-y:auto;padding:10px}
 #netdlg header,#netrows>div{display:flex;justify-content:space-between;align-items:center;gap:8px}#netrows>div{margin-bottom:8px}#netdlg p{margin:8px 0}#netdlg h3{margin:10px 0 6px}
-.row:has(>#go)>.ic{flex:0 0 38px;width:38px}.row:has(>#go){gap:6px}
+.row:has(>#go)>.ic{flex:0 0 38px;width:38px;min-width:0}.row:has(>#go){gap:6px}
