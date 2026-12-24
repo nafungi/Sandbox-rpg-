@@ -58,20 +58,20 @@ function offer(p, u, x) {
   const k = x % 100, mode = x / 100 | 0, it = bagOf(p)[k], w = playerNear(u); if (!it) return;
   if (!w) return tell(p, 'Chegue perto do outro jogador'); const q = PL.get(w.pl); if (!q) return;
   const price = mode === 1 ? sellPrice(it) : mode === 2 ? sellPrice(it) * 2 : 0;
-  q.ask = { from: p.id, name: u.n, kind: mode === 3 ? 'troca' : 'item', it: { t: it.t, i: it.i }, price, t: G.t + 1200 };
+  q.ask = { from: p.id, name: u.n, kind: mode === 3 ? 'troca' : 'item', it: { t: it.t, i: it.i }, req: it.req, price, t: G.t + 1200 };
   tell(q, `${u.n} ofereceu ${itemName(it)}`); tell(p, `Oferta enviada a ${w.n}`);
 }
 // passa o item: quem recebe paga o preço ou, na troca, entrega o item "back" da própria mochila
 function deal(p, u, back) {
   const a = p.ask; if (!a || a.t <= G.t || a.kind !== (back === undefined ? 'item' : 'troca')) return;
   const q = PL.get(a.from), w = q && byId.get(q.uid); if (!w || w.hp <= 0 || dist(u.x, u.y, w.x, w.y) > 8) return tell(p, 'Fiquem perto um do outro');
-  const k = bagOf(q).findIndex(it => it.t === a.it.t && it.i === a.it.i); if (k < 0) { p.ask = null; return tell(p, 'O item não está mais disponível'); }
+  const k = bagOf(q).findIndex(it => it.t === a.it.t && it.i === a.it.i && it.req === a.req); if (k < 0) { p.ask = null; return tell(p, 'O item não está mais disponível'); }
   const mine = back === undefined ? null : bagOf(p)[back]; if (back !== undefined && !mine) return;
   if (p.gold < a.price) return tell(p, `Faltam ${Math.ceil(a.price - p.gold)} de ouro`);
   const stacks = (who, it) => (it.t === 'm' || it.t === 'p') && bagOf(who).some(o => o.t === it.t && o.i === it.i);
   if (!mine && bagOf(p).length >= bagMax(p) && !stacks(p, a.it)) return tell(p, 'Sua mochila está cheia');
-  takeOne(q, k); if (mine) { const m = { t: mine.t, i: mine.i }; takeOne(p, back); addItem(p, a.it.t, a.it.i); addItem(q, m.t, m.i); tell(q, `Troca feita: você recebeu ${itemName(m)}`); }
-  else { addItem(p, a.it.t, a.it.i); p.gold -= a.price; q.gold += a.price; tell(q, a.price ? `${u.n} comprou por ${a.price} de ouro` : `${u.n} recebeu o item`); }
+  takeOne(q, k); if (mine) { const m = { t: mine.t, i: mine.i, req: mine.req }; takeOne(p, back); addItem(p, a.it.t, a.it.i, a.req); addItem(q, m.t, m.i, m.req); tell(q, `Troca feita: você recebeu ${itemName(m)}`); }
+  else { addItem(p, a.it.t, a.it.i, a.req); p.gold -= a.price; q.gold += a.price; tell(q, a.price ? `${u.n} comprou por ${a.price} de ouro` : `${u.n} recebeu o item`); }
   p.ask = null; tell(p, `Você recebeu ${itemName(a.it)}`);
 }
 function answer(p, u, yes) {
