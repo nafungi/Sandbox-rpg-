@@ -248,7 +248,7 @@ function godUse(id, x, y) { if (!(id in COOL)) return; if (mode === 'deus') { co
 function cooldowns() { if (mode !== 'deus') return; for (const b of $('tools').children) { const id = b.id.slice(5), left = Math.ceil(((G.cool[id] || 0) - G.t) / 20); if (!(id in COOL)) continue; b.disabled = left > 0; b.lastChild.textContent = left > 0 ? left + ' s' : TOOL_NAMES[id]; } }
 // o Rei do Mal começa olhando para o próprio castelo
 function toEvil() { if (G.evil) { cam.x = G.evil.x * T; cam.y = G.evil.y * T; } toast('Você é o Rei do Mal: crie monstros na terra sombria e atrase os heróis'); }
-function setMode(m) { $('diplo').hidden = true; $('ptoggle').textContent = m === 'aventura' ? 'Mapa' : 'Povos e mapa'; setFree(false); $('freecam').hidden = m !== 'aventura'; if (net.room) setSpeed(1); cam.pad = cam.padx = 0; shop(false); bagKey = ''; $('social').hidden = true; mode = G.mode = m; document.body.dataset.mode = m; if (m === 'aventura') setSpeed(Math.min(speed, 1)); document.body.classList.toggle('net', !!net.room); $('bar').hidden = $('tools').hidden = $('tip').hidden = m === 'aventura'; $('brush').style.display = m === 'deus' ? 'none' : ''; $('godleave').hidden = m !== 'deus'; $('godleave').textContent = net.room ? 'Sair da sala' : 'Sair'; $('layer').hidden = m === 'aventura'; setTab(m === 'deus' ? 'mal' : 'povos'); $('hud').hidden = m !== 'aventura'; $('leave').textContent = net.room ? 'Sair da sala' : 'Sair do corpo'; $('room').hidden = !net.room; if (net.room) $('room').textContent = `Sala ${net.code.toUpperCase()}`; setTool(LOOK); msgN = null; cardKey = null; input.x = input.y = input.hold = 0; }
+function setMode(m) { $('diplo').hidden = true; $('ptoggle').textContent = m === 'aventura' ? 'Mapa' : 'Povos e mapa'; setFree(false); $('freecam').hidden = m !== 'aventura' && m !== 'deus'; kingLock = false; if (m === 'deus') { $('freecam').textContent = 'Travar no rei'; $('freecam').setAttribute('aria-pressed', false); } if (net.room) setSpeed(1); cam.pad = cam.padx = 0; shop(false); bagKey = ''; $('social').hidden = true; mode = G.mode = m; document.body.dataset.mode = m; if (m === 'aventura') setSpeed(Math.min(speed, 1)); document.body.classList.toggle('net', !!net.room); $('bar').hidden = $('tools').hidden = $('tip').hidden = m === 'aventura'; $('brush').style.display = m === 'deus' ? 'none' : ''; $('godleave').hidden = m !== 'deus'; $('godleave').textContent = net.room ? 'Sair da sala' : 'Sair'; $('layer').hidden = m === 'aventura'; setTab(m === 'deus' ? 'mal' : 'povos'); $('hud').hidden = m !== 'aventura'; $('leave').textContent = net.room ? 'Sair da sala' : 'Sair do corpo'; $('room').hidden = !net.room; if (net.room) $('room').textContent = `Sala ${net.code.toUpperCase()}`; setTool(LOOK); msgN = null; cardKey = null; input.x = input.y = input.hold = 0; }
 function enter(o) { PL.delete('eu'); units = units.filter(u => !(u.hero && u.pl === 'eu')); for (const u of units) if (u.pl === 'eu') u.pl = 0; if (!net.room) setSpeed(1); const p = addPlayer('eu', o.name || 'Você', o.race, '', o.unit ? 'linhagem' : o.style, o.unit ? (o.unit.cls || cls) : o.cls, o.special); if (o.unit) { const w = byId.get(p.uid); if (w && w !== o.unit) { w.pl = 0; p.uid = 0; embody(p, o.unit); } p.lives = 1; } sel = null; setMode('aventura'); const u = meUnit(); if (u) { cam.x = u.x * T; cam.y = u.y * T; } panels(); save(); }
 $('godleave').onclick = () => $('leave').onclick();
 $('leave').onclick = () => { const g = net.guest; leaveRoom(); dropPlayer('eu'); if (g) reopen(); if (G.champs) { G.dark = null; dropChamps(); } setMode('criar'); cardKey = null; panels(); };
@@ -258,9 +258,9 @@ function guestReady() { if (!net.opts.god) { spSkill = npcSkill(); spins = 3; } 
 
 // ---- tela: girar e tamanhos ----
 // O app do celular nem sempre gira sozinho, então o botão vira o jogo por CSS; os toques são convertidos aqui.
-let livre = false;
+let livre = false, kingLock = false; // como vilão a câmera é livre; o botão trava no rei
 function setFree(on) { livre = on; $('freecam').setAttribute('aria-pressed', on); $('freecam').textContent = on ? 'Seguir herói' : 'Câmera livre'; if (on) toast('Câmera livre: arraste o mapa. Toque num inimigo para o herói ir até ele'); }
-$('freecam').onclick = () => setFree(!livre);
+$('freecam').onclick = () => { if (mode !== 'deus') return setFree(!livre); kingLock = !kingLock; $('freecam').setAttribute('aria-pressed', kingLock); $('freecam').textContent = kingLock ? 'Soltar câmera' : 'Travar no rei'; };
 let girar = false, turned = false, VW = innerWidth, VH = innerHeight;
 try { girar = localStorage.getItem('sandbox-girar') === '1'; } catch { }
 const pos = e => turned ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
@@ -301,6 +301,7 @@ cv.addEventListener('pointerdown', e => {
   if (ptr.size === 2 && zoomLock && mode === 'aventura') { ptr.delete(e.pointerId); return; } // segundo dedo na batalha não faz nada
   if (ptr.size === 2) { clearTimeout(wait); wait = null; painting = false; holdAt = null; joy = null; const [a, b] = [...ptr.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: cam.s }; moved = 99; return; }
   if (mode === 'aventura' && e.pointerType === 'touch' && !livre) { joy = { x: ex, y: ey, a: 0, b: 0 }; return; }
+  if (mode === 'deus') return; // um toque usa o poder; arrastar move a câmera
   if (tool === LOOK || e.button) return; last = null;
   if (e.pointerType === 'touch') wait = setTimeout(() => { wait = null; painting = true; use(e); }, 90); else { painting = true; use(e); }
 });
@@ -309,9 +310,10 @@ cv.addEventListener('pointermove', e => {
   if (ptr.size === 2) { cam.x -= dx / 2 * dpr / cam.s; cam.y -= dy / 2 * dpr / cam.s; ptr.set(e.pointerId, [ex, ey]); const [a, b] = [...ptr.values()]; if (pinch && !zoomLock) zoomTo(Math.round(pinch.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); return; }
   moved += Math.abs(dx) + Math.abs(dy); ptr.set(e.pointerId, [ex, ey]);
   if (joy) { const m = Math.hypot(ex - joy.x, ey - joy.y), q = m < 8 ? 0 : Math.min(1, m / 44) / m; joy.a = (ex - joy.x) * q; joy.b = (ey - joy.y) * q; return; }
+  if (mode === 'deus') { if (moved > 10 && !pinch && !kingLock) { cam.x -= dx * dpr / cam.s; cam.y -= dy * dpr / cam.s; } return; }
   if (painting) use(e); else if ((mode !== 'aventura' || livre) && !wait && !pinch && (tool === LOOK || e.buttons & 6)) { cam.x -= dx * dpr / cam.s; cam.y -= dy * dpr / cam.s; }
 });
-function up(e) { if (!ptr.delete(e.pointerId)) return; if (wait) { clearTimeout(wait); wait = null; if (e.type === 'pointerup') { last = null; use(e); } } else if (tool === LOOK && moved < 8 && !pinch && e.type === 'pointerup') pickAt(e); painting = false; holdAt = null; joy = null; if (!ptr.size) pinch = null; if (e.pointerType === 'touch') hover = null; }
+function up(e) { if (!ptr.delete(e.pointerId)) return; if (wait) { clearTimeout(wait); wait = null; if (e.type === 'pointerup') { last = null; use(e); } } else if (mode === 'deus' && tool !== LOOK && !e.button) { if (moved <= 10 && !pinch && e.type === 'pointerup') { last = null; use(e); } } else if (tool === LOOK && moved < 8 && !pinch && e.type === 'pointerup') pickAt(e); painting = false; holdAt = null; joy = null; if (!ptr.size) pinch = null; if (e.pointerType === 'touch') hover = null; }
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', () => hover = null); cv.addEventListener('contextmenu', e => e.preventDefault());
 const ZMAX = () => Math.ceil(8 * Math.max(1, dpr * .8)), ZMIN = () => Math.max(1, Math.floor(Math.min(cv.width / PW, cv.height / (SH * T))));
 function zoomTo(s, px = VW / 2, py = VH / 2) { s = Math.max(ZMIN(), Math.min(ZMAX(), s)); if (s === cam.s) return; const [a, b] = toWorld(px, py); cam.s = s; const [c, d] = toWorld(px, py); cam.x += (a - c) * T; cam.y += (b - d) * T; }
@@ -408,6 +410,7 @@ function loop(t) {
       // centra o herói na parte do mapa que o painel não cobre
       const side = 0, dy = 0; cam.pad = cam.padx = 0; cam.x = u.x * T + side; cam.y = u.y * T + dy; } }
   }
+  if (mode === 'deus' && kingLock) { const k = units.find(w => w.wb && w.k === K.GHOST); if (k) { if (under) showLayer(0); cam.x = k.x * T; cam.y = k.y * T; } }
   if (net.guest) { acc += dt; while (acc >= 50) { acc -= 50; guestTick(); } }
   else if ((busy || net.host) && speed) { acc += dt * speed; const t0 = performance.now(); while (acc >= 50) { acc -= 50; tick(); if (performance.now() - t0 > 22) { acc = 0; break; } } }
   else if (!speed) for (const f of fx) if (f.k === 'm' && --f.t === 0) impact(f.x, f.y); // poderes funcionam com o jogo pausado
