@@ -120,6 +120,7 @@ function command(p, u, v, i, c, x) {
   if (c === 'subir') return upgrade(p, u, x);
   if (c === 'comprar') return buy(p, u, 'w', x);
   if (c === 'armadura') return buy(p, u, 'a', x);
+  if (c === 'mochila') return buyPack(p, u);
   if (c === 'grupo') return groupAction(p, u);
   if (c === 'aceitar') return answer(p, u, x);
   if (c === 'heroica') return heroic(p, u);

@@ -1,5 +1,14 @@
 // Mochila, loja da vila, venda, materiais dos monstros e o alvo marcado. Números aqui.
 const BAG = 12, POTION = 15;
+// mochilas à venda: cada uma dá 6 espaços a mais
+const PACKS = [['Mochila de couro', 120], ['Mochila de viajante', 350], ['Mochila encantada', 800]];
+const bagMax = p => BAG + 6 * ((p && p.up) || 0);
+function buyPack(p, u) {
+  const v = shopNear(u); if (!v) return needShop(p);
+  const next = PACKS[p.up || 0]; if (!next) return tell(p, 'Sua mochila já é a maior');
+  const [n, price] = next; if (p.gold < price) return tell(p, `Faltam ${Math.ceil(price - p.gold)} de ouro`);
+  p.gold -= price; v.gold += price; p.up = (p.up || 0) + 1; tell(p, `${n}: agora cabem ${bagMax(p)} itens`);
+}
 const MATS = [['Pele', 8], ['Osso', 6], ['Gosma', 5], ['Seda de aranha', 9], ['Essência fantasma', 14], ['Presa', 12], ['Pedra de golem', 20], ['Chifre de demônio', 35], ['Escama de dragão', 150], ['Escama de serpente', 25]];
 const DROPS = { 5: 0, 18: 0, 10: 0, 9: 0, 6: 0, 11: 1, 12: 2, 17: 3, 16: 4, 13: 5, 19: 5, 22: 5, 23: 6, 14: 7, 15: 8, 20: 9 }; // criatura -> material
 const itemName = it => it.t === 'w' ? WEAPONS[it.i].n : it.t === 'a' ? ARMORS[it.i].n : it.t === 'm' ? MATS[it.i][0] : it.t === 'j' ? JEWELRY[it.i].n : 'Poção de vida';
@@ -10,7 +19,7 @@ const bagOf = p => {
 };
 function addItem(p, t, i) { // poções e materiais se empilham
   const bag = bagOf(p), s = (t === 'm' || t === 'p') && bag.find(it => it.t === t && it.i === i);
-  if (s) s.n++; else if (bag.length >= BAG) return false; else bag.push({ t, i, n: 1 }); return true;
+  if (s) s.n++; else if (bag.length >= bagMax(p)) return false; else bag.push({ t, i, n: 1 }); return true;
 }
 const takeOne = (p, k) => { const it = p.bag[k]; if (--it.n <= 0) p.bag.splice(k, 1); };
 function setGear(p, u, t, i) { if (t === 'w') u.wp = p.wp = i; else u.ar = p.ar = i; u.hp = Math.min(u.hp, maxHp(u)); puff(u.x, u.y - .6, '#ffffff', 8, .8); }
@@ -26,7 +35,7 @@ function equip(p, u, k) {
 // item ganho: veste na hora se for melhor, senão guarda. Devolve falso quando não há lugar
 function gainGear(p, u, t, i) {
   const list = t === 'w' ? WEAPONS : ARMORS, key = t === 'w' ? 'atk' : 'def', old = (t === 'w' ? u.wp : u.ar) || 0;
-  if (list[i][key] > list[old][key] && (!old || bagOf(p).length < BAG)) { if (old) p.bag.push({ t, i: old, n: 1 }); setGear(p, u, t, i); return true; }
+  if (list[i][key] > list[old][key] && (!old || bagOf(p).length < bagMax(p))) { if (old) p.bag.push({ t, i: old, n: 1 }); setGear(p, u, t, i); return true; }
   return addItem(p, t, i);
 }
 // quem morre larga o que segura: arma, armadura e ferramenta de ofício

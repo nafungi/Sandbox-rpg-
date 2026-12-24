@@ -160,8 +160,8 @@ function inventory(p, u, have, near) {
   const worn = el('div', 'worn', slot(u.ar ? { t: 'a', i: u.ar } : null, 'eqa', 'a', 'Armadura'), slot(u.wp ? { t: 'w', i: u.wp } : null, 'eqw', 'w', 'Arma'), slot(u.nk ? { t: 'j', i: u.nk - 1 } : null, 'eqn', 'n', 'Colar'), slot(u.rg ? { t: 'j', i: u.rg - 1 } : null, 'eqr', 'r', 'Anel'));
   const stats = el('div', 'ivstats'); STATS.forEach(([, n], i) => { const d = el('div', '', el('span', '', n), el('b', '', String(stat(u, i)))); d.lastChild.id = 'iv' + i; if (u.pts) { const b = el('button', '', '+'); b.type = 'button'; b.id = `st${i}p`; b.setAttribute('aria-label', 'Aumentar ' + n); b.onclick = () => { cmd('ponto', i); bagKey = ''; hud(); }; d.append(b); } stats.append(d); });
   rows.push(who, el('div', 'doll', worn, figure(u), stats)); if (u.pts) rows.push(note(`${u.pts} pontos para gastar`));
-  rows.push(head(`Mochila (${have.length} de ${BAG})`));
-  rows.push(el('div', 'grid', ...Array.from({ length: BAG }, (_, k) => slot(have[k] || null, 'slot' + k, k))));
+  rows.push(head(`Mochila (${have.length} de ${bagMax(p)})`));
+  rows.push(el('div', 'grid', ...Array.from({ length: bagMax(p) }, (_, k) => slot(have[k] || null, 'slot' + k, k))));
   if (['w', 'a', 'n', 'r'].includes(chosen)) rows.push(itemDetail({ w: { t: 'w', i: u.wp || 0 }, a: { t: 'a', i: u.ar || 0 }, n: { t: 'j', i: (u.nk || 1) - 1 }, r: { t: 'j', i: (u.rg || 1) - 1 } }[chosen], ['Vestindo agora'], []));
   else if (chosen !== null) { const k = chosen, it = have[k], acts = []; if (it.t === 'w' || it.t === 'a' || it.t === 'j') acts.push(['Vestir', () => { cmd('equipar', k); chosen = null; }, false, 'eq' + k]); if (it.t === 'p') acts.push(['Beber', () => cmd('usar', k), u.hp >= maxHp(u) * .95, 'use' + k]); if (near) acts.push([`Vender por ${sellPrice(it)}`, () => cmd('vender', k), false, 'sell' + k]); rows.push(itemDetail(it, [compare(u, it), near ? '' : 'Para vender, chegue perto da barraca de uma vila.'], acts)); }
   else rows.push(note(have.length ? 'Toque num item para ver, vestir, beber ou vender.' : 'Vazio. Monstros deixam materiais, baús dão equipamentos, veios dão minérios e a loja vende o resto.'));
@@ -193,10 +193,12 @@ function store(p, u, near) {
   const g = typeof chosen === 'string' && chosen.startsWith('s:') ? [chosen[2], +chosen.slice(4)] : null;
   if (g) { const [t, i] = g, item = { t, i }; rows.unshift(itemDetail(item, [compare(u, item), `${price(g)} de ouro`], [['Comprar', () => t === 'p' ? cmd('pocao') : t === 'j' ? cmd('joia', i) : cmd(t === 'w' ? 'comprar' : 'armadura', i), p.gold < price(g), t === 'p' ? 'pot' : t === 'j' ? 'jw' + i : (t === 'w' ? 'buy' : 'arm') + i]])); }
   else rows.unshift(note('Toque num item para ver o preço e comprar.'));
+  const next = PACKS[p.up || 0];
+  if (next) { const b = el('button', '', `${next[0]}: +6 espaços por ${next[1]} de ouro`); b.type = 'button'; b.id = 'pack'; b.disabled = p.gold < next[1]; b.onclick = () => { cmd('mochila'); bagKey = ''; }; rows.unshift(head('Mochila maior'), b); }
   return rows;
 }
 function bag(p, u) {
-  if ($('shop').hidden || !u) return; const have = p.bag || [], near = !!shopNear(u), key = JSON.stringify([pane, near, have, u.id, u.wp, u.ar, Math.floor(p.gold), u.hp < maxHp(u) * .95, u.pts, u.st, u.lvl, u.trait, chosen, isKing(u), u.skills, u.known, u.cls]);
+  if ($('shop').hidden || !u) return; const have = p.bag || [], near = !!shopNear(u), key = JSON.stringify([pane, near, have, u.id, u.wp, u.ar, Math.floor(p.gold), p.up, u.hp < maxHp(u) * .95, u.pts, u.st, u.lvl, u.trait, chosen, isKing(u), u.skills, u.known, u.cls]);
   $('cme').hidden = pane !== 'bag';
   if (key !== bagKey) {
     bagKey = key; $('tab-bag').setAttribute('aria-pressed', pane === 'bag'); $('tab-shop').setAttribute('aria-pressed', pane === 'shop'); $('tab-tree').setAttribute('aria-pressed', pane === 'tree'); $('money').textContent = `Seu ouro: ${Math.floor(p.gold)}`;
