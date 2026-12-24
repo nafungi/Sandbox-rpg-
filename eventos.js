@@ -215,7 +215,7 @@ function evilTick() {
   const E = G.evil; if (!E) { if (G.t % 40 === 0 && !G.purge && year() >= (G.nextEvil || 0)) awaken(); return; } // todo mapa tem o rei do mal
   if (G.t % 20 === 0) { const k = villain(); if (k) { const out = k.y >= SH || ter[at(k.x, k.y)] !== TER.DARK; k.hp = out ? k.hp - maxHp(k) * .01 : Math.min(maxHp(k), k.hp + maxHp(k) * .003); if (out && G.t % 200 === 0) event('O Rei do Mal perde vida fora do seu domínio', '#c04dff'); } }
   if (G.dark && G.t % 200 === 0) { let land = 0, dark = 0; for (let i = 0; i < W * SH; i++) if (ter[i] === TER.DARK) dark++, land++; else if (ter[i] >= 3 && ter[i] !== TER.PEAK && !fixture(obj[i])) land++; G.dark.pc = land ? Math.floor(dark / land * 100) : 0; }
-  if (G.dark && G.t % 20 === 0) spread(E);
+  if (G.dark && G.t % 20 === 0) { spread(E); G.dark.call = callCount(); }
   if (G.t % 10) return;
   if (!E.castle) buildCastle(E);
   if (G.t % diff()[2] === 0) spread(E);
