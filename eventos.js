@@ -1,0 +1,173 @@
+// Missões do mundo (em conjunto), chefes e catástrofes. Números aqui.
+const WBOSS = {
+  [K.GOLEM]: { n: 'Colosso de Pedra', hp: 2600, atk: 30, col: '#c9cedb' },
+  [K.SKEL]: { n: 'Rei Lich', hp: 1400, atk: 18, col: '#8df0d0' },
+  [K.DEMON]: { n: 'Senhor das Chamas', hp: 1800, atk: 24, col: '#ff6a2b' },
+  [K.SPIDER]: { n: 'Rainha das Aranhas', hp: 1300, atk: 18, col: '#b7a0ff' },
+  [K.OGRE]: { n: 'Devorador', hp: 2200, atk: 32, col: '#e8404f' }
+};
+const BOSS_YEARS = 40, BOSS_XP = 500, BOSS_GOLD = 200;
+const heroes = () => [...PL.values()].map(p => ({ p, u: p.uid && byId.get(p.uid) })).filter(h => h.u && h.u.hp > 0);
+function gainSolo(u, n) { u.sharing = 1; gain(u, n); u.sharing = 0; }
+const worldBoss = () => units.find(u => u.wb && !u.evil && u.hp > 0);
+function summonBoss(x, y) {
+  if (worldBoss()) return;
+  if (x === undefined) { const i = nearVil(20); if (i < 0) return; x = X(i); y = Y(i); }
+  const k = +pick(Object.keys(WBOSS).filter(q => !WBOSS[q].evil)), B = WBOSS[k], u = spawn(k, x, y, { wb: 1, n: B.n, born: year(), hit_: {} }); u.hp = B.hp;
+  event(`CHEFE: ${B.n} despertou. Unam-se!`, B.col); G.shake = 20; big({ k: 'b', x: u.x, y: u.y, t: 9, s: rnd() * 1e6 | 0 });
+  G.mis = { k: 'chefe', t: `Derrotem ${B.n}`, c: 0, m: 1, end: year() + BOSS_YEARS, pay: 0 };
+}
+function bossDown(b) {
+  if (b.evil) return evilDown(b);
+  if (b.fled) return;
+  const all = heroes(), near_ = all.filter(h => b.hit_?.[h.p.id] || dist(h.u.x, h.u.y, b.x, b.y) < 20);
+  say(`${b.n} foi derrotado!`, '#ffe98a'); event(`${b.n} caiu!`, '#ffe98a');
+  for (const { p, u } of near_) { p.gold += BOSS_GOLD; gainSolo(u, BOSS_XP * 1.2 / near_.length + u.lvl * 10); tell(p, `${b.n} caiu! +${BOSS_GOLD} de ouro e XP dividido entre ${near_.length}`); }
+  if (near_.length) { const h = pick(near_), w = pick(MYTHS); if (gainGear(h.p, h.u, 'w', w)) tell(h.p, `O chefe deixou: ${WEAPONS[w].n}`); else h.p.gold += 300; }
+  for (const v of vils.values()) v.gold += 30;
+  if (G.mis && G.mis.k === 'chefe') { G.mis = null; G.nextMis = year() + 6; }
+}
+function bossTick() {
+  const u = worldBoss(); if (!u) return;
+  u.hun = 0;
+  if (year() - u.born >= BOSS_YEARS) { u.fled = 1; u.hp = 0; event(`${u.n} voltou para as sombras`, '#c9bfd6'); G.mis = null; return; }
+  if (G.t % 160 || !near(u, 9, w => w.k < 4)) return;
+  const B = WBOSS[u.k], around = r => units.filter(w => w.k < 4 && dist(w.x, w.y, u.x, u.y) < r), dmg = (r, d) => { for (const w of around(r)) { hurt(w, d * (w.pl ? .5 : 1)); if (w.hp <= 0) kill(u, w); } };
+  vfx('ring', u.x, u.y, B.col, { r: 5, t: 36 }); G.shake = 10;
+  if (u.k === K.SKEL || u.k === K.SPIDER) { if (units.filter(w => w.k === u.k).length < 9) for (let n = 0; n < 3; n++) spawn(u.k, u.x | 0, u.y | 0); if (u.k === K.SPIDER) for (const w of around(5)) w.sick = 200; }
+  else if (u.k === K.DEMON) { disc(u.x | 0, u.y | 0, 4, i => { if (rnd() < .3) ignite(i, 20); }); dmg(5, 10); }
+  else { if (u.k === K.GOLEM) disc(u.x | 0, u.y | 0, 4, i => { if (obj[i] === OB.HOUSE && rnd() < .25) obj[i] = OB.RUIN; }); dmg(4.5, 16); }
+}
+// ---- missões do mundo: todos os heróis contribuem e dividem o prêmio ----
+function misAdd(k, n = 1) { const m = G.mis; if (!m || m.k !== k) return; m.c += n; if (m.c >= m.m) misEnd(true); }
+function misEnd(ok) {
+  const m = G.mis; G.mis = null; G.nextMis = year() + 6 + (rnd() * 6 | 0); if (!m) return;
+  if (!ok) return event(`Missão fracassada: ${m.t}`, '#c9bfd6');
+  event(`Missão cumprida: ${m.t}`, '#8fd14f'); for (const v of vils.values()) v.food += 8;
+  const all = heroes(); for (const { p, u } of all) { p.gold += m.pay; p.done = (p.done || 0) + 1; gainSolo(u, (120 + u.lvl * 20) * 1.2 / Math.sqrt(all.length)); tell(p, `Missão em conjunto cumprida! +${m.pay} de ouro e XP`); }
+}
+function newMission() {
+  if (!vils.size) return; const n = heroes().length, list = ['monstro', 'horda']; if (n) list.push('madeira', 'comida', 'pedra');
+  const k = pick(list), end = year() + 25;
+  if (k === 'horda') return horde(pick([K.SKEL, K.SLIME, K.BLACKWOLF]), 6 + n * 2);
+  const m = k === 'monstro' ? 5 + n * 3 : k === 'pedra' ? 10 + n * 6 : 20 + n * 10;
+  G.mis = { k, t: k === 'monstro' ? `Derrotem ${m} monstros` : `Juntem ${m} de ${k}`, c: 0, m, end, pay: 80 };
+  event(`Nova missão: ${G.mis.t}`, '#ffe98a');
+}
+function horde(k, n) {
+  if (!vils.size) return; const v = someVil(), i = nearVil(14); if (i < 0) return;
+  for (let a = 0; a < n; a++) spawn(k, X(i), Y(i), { horda: 1 });
+  if (!G.mis) G.mis = { k: 'horda', t: `Defendam ${v.n} da horda de ${kind(k).pl}`, c: 0, m: n, end: year() + 20, pay: 100 };
+  event(`Uma horda de ${kind(k).pl} ataca ${v.n}!`, '#ff6f91');
+}
+// ---- catástrofes ----
+const CATS = [
+  ['Chuva de meteoros', (x, y) => { for (let n = 0; n < 7; n++) big({ k: 'm', x: x + (rnd() - .5) * 24 | 0, y: y + (rnd() - .5) * 18 | 0, t: 26 + n * 9, m: 26 + n * 9 }); }],
+  ['Grande terremoto', (x, y) => { POWERS.quake(x, y, 7); POWERS.quake(x + 8, y + 4, 5); }],
+  ['Erupção vulcânica', (x, y) => POWERS.volcano(x, y)],
+  ['Fúria de tornados', (x, y) => { for (let n = 0; n < 3; n++) POWERS.tornado(x + n * 6 - 6, y); }],
+  ['Nevasca mortal', (x, y) => { for (const u of units) if (dist(u.x, u.y, x, y) < 30 && !u.wb) { u.frozen = G.t + 160; u.hp -= 4; } disc(x, y, 14, i => { fire[i] = 0; if (obj[i] === OB.FARM) od[i] = 0; if (obj[i] === OB.BUSH) od[i] = 0; }); }],
+  ['Peste negra', (x, y) => { plague(x, y, 8); const v = someVil(); if (v) plague(v.x, v.y, 6); }],
+  ['Grande incêndio', (x, y) => { for (let n = 0; n < 4; n++) POWERS.burn(x + (rnd() - .5) * 16 | 0, y + (rnd() - .5) * 12 | 0, 4); }],
+  ['Lua de sangue', () => { horde(K.SKEL, 8); horde(K.BLACKWOLF, 6); }]
+];
+function catastrophe(x, y) {
+  if (x === undefined) { const i = nearVil(8); if (i < 0) return; x = X(i); y = Y(i); }
+  const [n, f] = pick(CATS); event(`CATÁSTROFE: ${n}!`, '#ff4a5e'); G.shake = 16; f(x, y);
+}
+function evYear() {
+  if (!G.events || !vils.size) return; const y = year();
+  G.nextCat = G.nextCat || y + 14; G.nextBoss = G.nextBoss || y + 20; G.nextMis = G.nextMis || y + 3;
+  if (G.mis && y >= G.mis.end) misEnd(false);
+  if (G.modo === 'cata' || G.modo === 'deus' || G.modo === 'ondas') return;
+  G.nextEvil = G.nextEvil || y + 45;
+  if (!G.evil && G.modo !== 'mal' && y >= G.nextEvil) return awaken();
+  if (y >= G.nextCat) { G.nextCat = y + 18 + (rnd() * 14 | 0); catastrophe(); }
+  else if (y >= G.nextBoss) { G.nextBoss = y + 35 + (rnd() * 20 | 0); summonBoss(); }
+  else if (!G.mis && y >= G.nextMis && (G.modo === 'coop' || G.modo === 'inf')) newMission();
+}
+const misText = () => [roundText(), missionText()].filter(Boolean).join(' | ');
+const missionText = () => { const m = G.mis, b = worldBoss(), v = villain(); if (v) return `Reino do Mal: derrotem Malakar (vida ${Math.max(1, Math.round(v.hp / maxHp(v) * 100))}%)`; if (b) return `Missão: derrotem ${WBOSS[b.k].n} (vida ${Math.max(1, Math.round(b.hp / maxHp(b) * 100))}%)`; return m && m.k !== 'chefe' ? `Missão: ${m.t} (${Math.min(Math.floor(m.c), m.m)}/${m.m}), ${Math.max(0, m.end - year())} anos` : ''; };
+EVENTS.push(
+  [2, 5, () => { event('Um mercador errante passa: ouro para os heróis', '#f2c53d'); for (const { p } of heroes()) { p.gold += 40; tell(p, 'O mercador deixou 40 de ouro'); } for (const v of vils.values()) v.gold += 5; }],
+  [1.5, 5, () => { event('Chuva de estrelas: os heróis se inspiram', '#b7f0ff'); for (const { u } of heroes()) gainSolo(u, 30 + u.lvl * 8); }]
+);
+// ---- modos do multiplayer: [nome, anos da rodada (0 = sem fim), uma vida só] ----
+const MODES = { coop: ['Missões em conjunto', 0], civ: ['Civilização mais forte', 60], cata: ['Sobreviva à catástrofe', 30, 1], deus: ['Sobreviva a Deus', 20, 1], inf: ['Magias e armas infinitas', 0], ondas: ['Ondas de monstros', 0, 1], mal: ['Contra o Reino do Mal', 0, 1] };
+const WAVES = 10, WAVE_MOBS = [K.SLIME, K.SKEL, K.BLACKWOLF, K.SPIDER, K.GHOST, K.OGRE, K.DEMON];
+function wave(R) {
+  const alive = heroes(); if (!alive.length) return; R.wave = (R.wave || 0) + 1; const n = 3 + R.wave + alive.length * 2;
+  for (let a = 0; a < n; a++) { const u = pick(alive).u, k = WAVE_MOBS[rnd() * Math.min(WAVE_MOBS.length, 1 + (R.wave >> 1) + 1) | 0];
+    for (let t = 0; t < 40; t++) { const g = rnd() * 6.3, x = u.x + Math.cos(g) * (8 + rnd() * 5) | 0, y = u.y + Math.sin(g) * (8 + rnd() * 5) | 0; if (inside(x, y) && walk(at(x, y), k)) { spawn(k, x, y, { wave: 1 }); break; } } }
+  event(`Onda ${R.wave} de ${WAVES}: ${n} monstros`, '#ff6f91');
+  if (R.wave === WAVES) summonBoss(alive[0].u.x + 10 | 0, alive[0].u.y | 0);
+}
+function civScore() { const s = [0, 0, 0, 0]; for (const u of units) if (u.k < 4) s[u.k]++; for (const v of vils.values()) if (v.r < 4) s[v.r] += v.houses * 3 + v.arms * 5 + Math.floor(v.gold / 10); return s; }
+function outOfRound(p) { if (G.round && MODES[G.modo][2]) { p.out = 1; tell(p, 'Você caiu e fica de fora até a rodada acabar'); } }
+function roundEnd(won) {
+  const m = G.modo, list = [...PL.values()];
+  let text = won ? `Sobreviveram: ${heroes().map(h => h.p.name).join(', ')}` : m === 'deus' ? 'Deus venceu: ninguém sobreviveu' : 'Ninguém sobreviveu';
+  if (m === 'civ') { const s = civScore(), r = s.indexOf(Math.max(...s)), who = list.filter(p => p.race === r).map(p => p.name); text = `${RACES[r].n} são a civilização mais forte${who.length ? `. Vitória de ${who.join(', ')}` : ''}`; }
+  event(`Fim da rodada. ${text}`, '#ffe98a'); if (won && m !== 'civ') for (const { p, u } of heroes()) { p.gold += 300; gainSolo(u, 400 + u.lvl * 20); }
+  for (const p of list) p.out = 0; G.round = null; G.modo = 'coop';
+}
+function modeTick() {
+  const m = G.modo, M = MODES[m]; if (!M) return;
+  if (m === 'inf') for (const { p, u } of heroes()) { p.cd2 = 0; u.ccd = [0, 0, 0]; u.cds = {}; u.mp = maxMp(u); p.gold = Math.max(p.gold, 9999); if (!p.inf) { p.inf = 1; for (const w of MYTHS) gainGear(p, u, 'w', w); tell(p, 'Magias sem recarga, mana e ouro sem fim, armas míticas na mochila'); } }
+  if (G.t % 20 || !M[1] && m !== 'ondas' && m !== 'mal') return;
+  if (!G.round) { if (heroes().length) { G.round = { end: year() + (M[1] || 999), next: year() + 2 }; event(`Começa a rodada: ${M[0]}`, '#ffe98a'); } return; }
+  const R = G.round, alive = heroes();
+  if (M[2] && !alive.length && [...PL.values()].every(p => p.out)) return roundEnd(false);
+  if (m === 'mal') { if (!G.evil) awaken(); if (!vils.size) roundEnd(false); return; }
+  if (m === 'ondas') {
+    if (units.some(u => u.wave && u.hp > 0) || worldBoss()) { R.next = year() + 1; return; }
+    if (R.wave >= WAVES) return roundEnd(true);
+    if (year() >= R.next) wave(R);
+    return;
+  }
+  if (year() >= R.end) return roundEnd(!M[2] || alive.length > 0);
+  if (year() >= R.next && alive.length) {
+    const u = pick(alive).u, x = u.x | 0, y = u.y | 0;
+    if (m === 'cata') { R.next = year() + 4; catastrophe(x + (rnd() < .5 ? -9 : 9), y); }
+    else if (m === 'deus' && !net.godPeer && !net.opts?.god) { R.next = year() + 2; const id = pick(['bolt', 'bolt', 'meteor', 'tornado', 'quake', 'burn', 'plague', 'volcano']); if (y < SH) { event('Deus volta os olhos para os heróis', '#ff4a5e'); divine(id, Math.max(0, x + (rnd() * 10 - 5 | 0)), Math.max(0, y + (rnd() * 8 - 4 | 0)), 2); } }
+    else R.next = year() + 1;
+  }
+}
+const roundText = () => { const M = MODES[G.modo], R = G.round; if (!M || G.modo === 'coop') return ''; if (!R) return M[0]; if (G.modo === 'ondas') return `Ondas: ${R.wave || 0} de ${WAVES}`; if (G.modo === 'mal') return M[0]; const left = `${Math.max(0, R.end - year())} anos`; return G.modo === 'civ' ? `${civScore().map((s, r) => `${RACES[r].n} ${s}`).join(' · ')} (${left})` : `${M[0]}: faltam ${left}`; };
+// ---- Reino do Mal: o vilão supremo corrompe o mapa e destrói tudo até cair ----
+WBOSS[K.GHOST] = { n: 'Malakar, o Senhor do Mal', hp: 5000, atk: 36, col: '#c04dff', evil: 1 };
+const EVIL_GROW = .8, EVIL_MINIONS = 24, TAINT = 254;
+const villain = () => units.find(u => u.evil && u.hp > 0);
+function corrupt(cx_, cy_, rad) {
+  disc(cx_, cy_, rad, i => {
+    const t = ter[i], o = obj[i]; if (i >= W * SH || t < 3 || t === TER.PEAK || t === TER.DARK || fixture(o)) return;
+    ter[i] = TER.DARK; own[i] = 0; fire[i] = 0; od[i] = TAINT;
+    obj[i] = isTree(o) ? OB.DARKTREE : o === OB.HOUSE || isBuilding(o) || o === OB.RUIN ? OB.RUIN : rnd() < .04 ? OB.BONES : rnd() < .015 ? OB.TOMB : 0;
+  });
+  terrDirty = true; redraw(cx_, cy_, rad + 1);
+}
+function awaken(x, y) {
+  if (G.evil || !vils.size) return;
+  if (x === undefined) { let best = -1, bd = -1; for (let n = 0; n < 200; n++) { const i = randomSpot([4, 5, 6, 7, 8]); if (i < 0) continue; const v = vilNear(X(i), Y(i), 999), d = v ? dist(X(i), Y(i), v.x, v.y) : 999; if (d > bd) { bd = d; best = i; } } if (best < 0) return; x = X(best); y = Y(best); }
+  if (!walk(at(x, y), K.GHOST)) return;
+  G.evil = { x, y, r: 6 }; corrupt(x, y, 6); for (const [a, b] of [[-4, -3], [4, -3], [-4, 3], [4, 3]]) if (inside(x + a, y + b)) obj[at(x + a, y + b)] = OB.CRYSTAL;
+  const B = WBOSS[K.GHOST], u = spawn(K.GHOST, x, y, { wb: 1, evil: 1, n: B.n, home: [x, y], hit_: {} }); u.hp = B.hp;
+  event(`O REINO DO MAL desperta. ${B.n} quer corromper o mundo!`, B.col); G.shake = 30; big({ k: 'b', x: x + .5, y: y + .5, t: 9, s: rnd() * 1e6 | 0 });
+}
+function evilDown(b) {
+  G.evil = null; G.purge = { x: X(at(b.x, b.y)), y: b.y | 0, n: 900 }; G.nextEvil = year() + 90;
+  event('Malakar caiu! O Reino do Mal desmorona', '#ffe98a'); for (const u of units) if (u.mal) u.hp = 0;
+  const all = heroes(); for (const { p, u } of all) { p.gold += 500; gainSolo(u, (900 + u.lvl * 40) * 1.2 / Math.sqrt(all.length)); tell(p, 'O mal foi vencido! +500 de ouro e muito XP'); }
+  if (G.modo === 'mal') roundEnd(true);
+}
+function evilTick() {
+  if (G.purge && G.t % 4 === 0) { // a terra volta a florescer
+    const c = G.purge; let done = 0; for (let n = 0; n < 4000 && done < 40; n++) { const i = rnd() * W * SH | 0; if (ter[i] === TER.DARK && od[i] === TAINT) { ter[i] = TER.GRASS; obj[i] = rnd() < .06 ? OB.FLOWER : 0; od[i] = rnd() * 250; done++; redraw(X(i), Y(i), 1); } }
+    terrDirty = true; if (!done || --c.n <= 0) G.purge = null;
+  }
+  const E = G.evil; if (!E || G.t % 10) return;
+  E.r = Math.min(220, E.r + EVIL_GROW * 10 / YEAR);
+  const g = rnd() * 6.3, d = E.r * (rnd() < .7 ? .65 + rnd() * .35 : rnd()), x = E.x + Math.cos(g) * d | 0, y = E.y + Math.sin(g) * d | 0; if (inside(x, y) && y < SH) corrupt(x, y, 3);
+  if (G.t % 40 === 0) for (const u of units) if (u.k < 4 && u.y < SH && ter[at(u.x, u.y)] === TER.DARK && dist(u.x, u.y, E.x, E.y) < E.r) { hurt(u, u.pl ? .5 : .8); }
+  if (G.t % 200 === 0 && units.filter(u => u.mal).length < EVIL_MINIONS) for (let n = 0; n < 3; n++) { const k = pick([K.SKEL, K.SKEL, K.BLACKWOLF, K.GHOST, K.DEMON]); spawn(k, E.x + (rnd() * 7 - 3 | 0), E.y + (rnd() * 5 - 2 | 0), { mal: 1 }); }
+}

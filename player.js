@@ -1,7 +1,7 @@
 // Personagem encarnado: movimento, ações, missões, morte e renascimento.
 const PL = new Map();
 function tell(p, text) { if (!p) return; p.n = (p.n || 0) + 1; p.msg = text; }
-function quest(u, k, n = 1) { const p = u.pl && PL.get(u.pl); if (!p || !p.quest || p.quest.k !== k) return; p.quest.c += n; if (p.quest.c >= p.quest.m) { p.done = (p.done || 0) + 1; const prize = p.quest.pay || 25; p.gold += prize; newQuest(p); tell(p, `Missão cumprida! +${prize} de ouro. Nova: ${p.quest.t}`); gain(u, 16 + u.lvl * 14); } }
+function quest(u, k, n = 1) { if (u.pl) misAdd(k, n); const p = u.pl && PL.get(u.pl); if (!p || !p.quest || p.quest.k !== k) return; p.quest.c += n; if (p.quest.c >= p.quest.m) { p.done = (p.done || 0) + 1; const prize = p.quest.pay || 25; p.gold += prize; newQuest(p); tell(p, `Missão cumprida! +${prize} de ouro. Nova: ${p.quest.t}`); gain(u, 16 + u.lvl * 14); } }
 function addPlayer(id, name, race, peer = '', style = 'linhagem', cls = 'guerreiro', special = null) { const p = { style, cls: CLASSES[cls] ? cls : 'guerreiro', party: '', inv: null, gold: 20, cd2: 0, special: null, hero: null, id, name: String(name || 'Jogador').slice(0, 16), race, uid: 0, x: 0, y: 0, hold: 0, q: [], score: 0, lives: 0, legacy: 0, wait: 0, cd: 0, last: 0, home: 0, peer }; p.special = SKILLS[special] ? special : null; newQuest(p); PL.set(id, p); embody(p); return p; }
 function dropPlayer(id) { const p = PL.get(id); if (!p) return; const u = byId.get(p.uid); if (u) { u.pl = 0; u.party = ''; } PL.delete(id); for (const w of units) if (w.party === id && !w.pl) leaveParty(w); }
 // dá ao corpo a classe, o equipamento e o grupo que são do jogador
@@ -29,12 +29,13 @@ function embody(p, chosen) {
   puff(u.x, u.y - .5, '#ffffff', 12, 1); tell(p, `Você é ${u.n}, ${RACES[u.k].sg.toLowerCase()} de ${Math.floor(u.age)} anos${heir ? '. O sangue da família continua' : ''}${mainText(p, u)}`);
 }
 function buried(u) {
+  if (u.wb) bossDown(u);
   if (u.k < 4 && G.realms[u.k].king === u.id && G.realms[u.k].lvl) say(`Morre ${u.n}, líder dos ${RACES[u.k].n}`, '#c9bfd6');
-  const p = u.pl && PL.get(u.pl); if (!p) return; p.uid = 0; p.last = u.id; p.prog = p.style === 'heroi' ? { cls: u.cls, main: u.main, rank: u.rank, cp: u.cp } : null;
+  const p = u.pl && PL.get(u.pl); if (!p) return; outOfRound(p); p.uid = 0; p.last = u.id; p.prog = p.style === 'heroi' ? { cls: u.cls, main: u.main, rank: u.rank, cp: u.cp } : null;
   if (u.hero) { p.hero = { classed: 1, n: u.n, st: u.st, skills: u.skills, trait: u.trait, lvl: u.lvl, xp: u.xp, pts: u.pts }; p.wait = 100; p.home = u.v; p.gold = Math.floor(p.gold * .8); return tell(p, `${u.n} caiu. Você renasce em 5 segundos e perde um quinto do ouro`); } p.wait = 60; p.home = u.v; p.legacy = u.lvl - 1 + u.pts;
   tell(p, `${u.n} morreu ${u.old ? 'de velhice' : 'em ação'} aos ${Math.floor(u.age)} anos. Você deixa ${p.legacy} pontos de herança`);
 }
-function players() { for (const p of PL.values()) { if (p.cd > 0) p.cd--; if (p.cd2 > 0) p.cd2--; if (!p.uid && --p.wait <= 0) embody(p); } }
+function players() { for (const p of PL.values()) { if (p.cd > 0) p.cd--; if (p.cd2 > 0) p.cd2--; if (!p.uid && !p.out && --p.wait <= 0) embody(p); } }
 const envoy = (u, race) => near(u, 6, w => w.k === race && !w.pl && !w.ally && w.hp > 0 && w.age >= ADULT);
 const person = (u, r = 2.4) => near(u, r, w => w.k < 4 && !isMon(w.k) && w.fol !== u.id && !hostile(u, w)) || near(u, r, w => w.k < 4 && !hostile(u, w));
 

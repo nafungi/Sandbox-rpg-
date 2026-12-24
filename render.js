@@ -128,6 +128,9 @@ function jobFrames(k, job) {
   return JOB_FRAMES[key] = S.unit[k].map(c => { const e = document.createElement('canvas'); e.width = c.width; e.height = c.height; const g = e.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .45; g.fillStyle = JOB_COL[job]; g.fillRect(0, 0, e.width, e.height); return e; });
 }
 function drawUnit(u) {
+  if (u.wb && WBOSS[u.k]) { const B = WBOSS[u.k], f = S.unit[u.k][u.dir + (u.moving ? (G.t >> 2) % 2 : 0)], x = Math.round(u.x * T), y = Math.round(u.y * T), w = f.width * 3, h = f.height * 3, r = Math.max(0, Math.min(1, u.hp / B.hp));
+    cx.fillStyle = B.col; cx.globalAlpha = .2 + .1 * Math.sin(frame / 8); cx.fillRect(x - (w >> 1) - 3, y - h, w + 6, h + 5); cx.globalAlpha = 1; cx.drawImage(f, x - (w >> 1), y - h + 4, w, h);
+    cx.fillStyle = OUT; cx.fillRect(x - 17, y - h - 4, 34, 4); cx.fillStyle = '#e8404f'; cx.fillRect(x - 16, y - h - 3, Math.round(32 * r), 2); cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText(B.n, x + 1, y - h - 6); cx.fillStyle = B.col; cx.fillText(B.n, x, y - h - 7); return; }
   if (u.shield > G.t) { cx.fillStyle = 'rgba(255,233,138,.45)'; cx.fillRect(Math.round(u.x * T) - 6, Math.round(u.y * T) - 12, 12, 14); }
   const wk = u.moving && !u.hitPose, f = (u.k < 4 && u.ar ? S.gear[u.k][u.ar] : u.k < 4 && u.mix >= 0 && S.mix[u.k][u.mix] || (u.k < 4 && JOB_COL[u.job] ? jobFrames(u.k, u.job) : S.unit[u.k]))[u.dir + (wk ? (G.t + u.id >> 1) % 2 : 0)], baby = u.age < (u.k < 4 ? 9 : 1.5);
   const x = Math.round(u.x * T), y = Math.round(u.y * T), w = baby && !(u.k > 3 && (kind(u.k).water || isMon(u.k))) ? Math.round(f.width * .7) : f.width, h = baby && !(u.k > 3 && (kind(u.k).water || isMon(u.k))) ? Math.round(f.height * .7) : f.height, wet = (u.act === 'nadar' || u.swim) && ter[at(u.x, u.y)] < 3;

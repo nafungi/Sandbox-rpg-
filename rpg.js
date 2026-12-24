@@ -28,12 +28,12 @@ function mythStrike(a, b) {
 }
 const HEROIC = [['Escudo sagrado', 'Você e os aliados próximos ficam imunes por 5 segundos'], ['Salto élfico', 'Salta vários passos na direção em que anda'], ['Pele de pedra', 'Imune por 8 segundos'], ['Investida', 'Avança derrubando tudo pelo caminho']];
 // recarga de cada poder do Deus, em segundos
-const COOL = { rain: 6, bless: 15, evolve: 40, peace: 45, bolt: 5, burn: 20, meteor: 60, tornado: 45, quake: 60, volcano: 90, plague: 75, portal: 90, mago: 30, b11: 15, b12: 15, b13: 45, b14: 60, b15: 180, b16: 20, b17: 15, b18: 20, b19: 30, b20: 90, b22: 10, b23: 90 };
+const COOL = { rain: 3, bless: 8, evolve: 20, peace: 25, bolt: 2, burn: 10, meteor: 25, tornado: 20, quake: 30, volcano: 40, plague: 35, portal: 45, chefe: 90, cata: 60, mal: 180, mago: 30, b11: 15, b12: 15, b13: 45, b14: 60, b15: 180, b16: 20, b17: 15, b18: 20, b19: 30, b20: 90, b22: 10, b23: 90 };
 function godCast(id, x, y) {
   x |= 0; y |= 0; if (!(id in COOL) || !inside(x, y) || (G.cool[id] || 0) > G.t) return false;
   if (id === 'mago') { if (!walk(at(x, y), 0)) return false; const u = spawn(pick([0, 1, 1, 2, 3]), x, y, { job: 'mago' }); u.st[3] += 6; }
   else if (id[0] === 'b' && id !== 'bless' && id !== 'bolt' && id !== 'burn') { const k = +id.slice(1); if (!walk(at(x, y), k)) return false; spawn(k, x, y); puff(x + .5, y + .5, '#ff4a5e', 8, 1); }
-  else POWERS[id](x, y, 2);
+  else divine(id, x, y, 2);
   const god = { bless: '#ffe98a', evolve: '#b7f0ff', peace: '#ff7aa8', plague: '#a5d84f', rain: '#9fd4ff' }[id], p = { x: x + .5, y: y + .5 };
   if (god) { vfx('pillar', p.x, p.y, god, { t: 45 }); vfx('ring', p.x, p.y, god, { r: 4, t: 36 }); }
   else if (id === 'mago' || id[0] === 'b' && id !== 'bolt' && id !== 'burn') { vfx('circle', p.x, p.y, '#ff4a5e', { t: 45 }); vfx('smoke', p.x, p.y - .4, '#4a4260', { t: 30 }); }
