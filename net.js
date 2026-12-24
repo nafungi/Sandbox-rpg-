@@ -23,9 +23,10 @@ function leaveRoom() { if (!net.room) return; G.dark = null; clearInterval(net.t
 function send(o) { net.queue.push(o); }
 async function sendBig(k, obj, to) { const d = b64(await gz(JSON.stringify(obj))), n = Math.ceil(d.length / LIM), id = ++net.seq; for (let i = 0; i < n; i++) send({ k, id, i, n, to, d: d.slice(i * LIM, (i + 1) * LIM) }); }
 function hostPeers(peers) {
-  const seen = new Set();
+  const seen = new Set(), ms = peers.map(q => !q.sameTab && q.presence && q.presence.g ? q.presence.g.ms | 0 : 0).filter(v => v > 0); net.ping = ms.length ? Math.max(...ms) : null;
   for (const q of peers) {
     const g = q.presence && q.presence.g; if (q.sameTab || !g || typeof g !== 'object') continue; const id = 'p' + q.peer; seen.add(id);
+    if (g.pg !== undefined && (net.pg || (net.pg = new Map())).get(q.peer) !== g.pg) { net.pg.set(q.peer, g.pg); net.room.emit(TOPIC, { k: 'G', to: q.peer, pg: g.pg }).catch(() => {}); }
     if (g.god) { // um único Rei do Mal por sala
       if (net.godPeer && net.godPeer !== q.peer || mode === 'deus') { send({ k: 'X', to: q.peer, why: 'deus' }); continue; }
       if (net.godPeer !== q.peer) { net.godPeer = q.peer; net.godSeq = 0; G.dark = G.dark || newDark(); say('Um jogador é o Rei do Mal', '#c04dff'); }
@@ -69,10 +70,11 @@ function hostPump() {
 }
 // ---- convidado ----
 // enquanto espera o mundo, 'need' muda a cada 7 s: o anfitrião só relê a presença quando ela muda, e um pedaço pode se perder
-function pushInput(force) { if (!net.guest || !net.room) return; const g = { nm: net.opts.name, r: net.opts.race, st: net.opts.style, cl: net.opts.cls, sp: net.opts.special, god: net.opts.god ? 1 : 0, cx: net.opts.god ? Math.round(cam.x / T) : 0, cy: net.opts.god ? Math.round(cam.y / T) : 0, x: +input.x.toFixed(2), y: +input.y.toFixed(2), h: input.hold ? 1 : 0, q: net.out.slice(-8), s: sel && sel.u ? sel.u.id : 0, need: net.ready ? 0 : 1 + ((performance.now() - net.since) / 7000 | 0) }, j = JSON.stringify(g); if (force || j !== net.lastG) { net.lastG = j; net.room.presence({ g }).catch(() => {}); } }
+function pushInput(force) { if (!net.guest || !net.room) return; const g = { nm: net.opts.name, r: net.opts.race, st: net.opts.style, cl: net.opts.cls, sp: net.opts.special, god: net.opts.god ? 1 : 0, cx: net.opts.god ? Math.round(cam.x / T) : 0, cy: net.opts.god ? Math.round(cam.y / T) : 0, x: +input.x.toFixed(2), y: +input.y.toFixed(2), h: input.hold ? 1 : 0, q: net.out.slice(-8), s: sel && sel.u ? sel.u.id : 0, need: net.ready ? 0 : 1 + ((performance.now() - net.since) / 7000 | 0), pg: (performance.now() - (net.pgAt || 0) > 2000 ? net.pgAt = Math.round(performance.now()) : net.pgAt), ms: net.ping || 0 }, j = JSON.stringify(g); if (force || j !== net.lastG) { net.lastG = j; net.room.presence({ g }).catch(() => {}); } }
 function guestPump() { pushInput(); if (net.ready && performance.now() - net.heard > 9000) netLost('silencio'); else if (!net.ready && performance.now() - net.heard > 25000) netLost('vazia'); }
 async function hear(m) {
   const d = m.data; if (!d || !net.guest || net.hostPeer && m.peer !== net.hostPeer) return; const mine = !d.to || d.to === myPeer(); if (!mine) return;
+  if (d.k === 'G') { const ms = Math.round(performance.now() - d.pg); net.ping = Math.max(0, ms); return; }
   try {
     if (d.k === 'S' || d.k === 'V') { const q = net.parts[d.k + d.id] = net.parts[d.k + d.id] || []; q[d.i] = d.d; if (q.filter(x => x !== undefined).length < d.n) return; delete net.parts[d.k + d.id]; for (const k in net.parts) if (+k.slice(1) < d.id - 6) delete net.parts[k]; const o = JSON.parse(await ungz(un64(q.join('')))); net.heard = performance.now(); if (d.k === 'S') { net.hostPeer = m.peer; guestWorld(o); } else if (net.ready) applySocial(o); return; }
     if (d.k === 'X') return netLost(d.why); if (d.k === 'U') net.heard = performance.now(); if (!net.ready) { net.heard = performance.now(); return; }
