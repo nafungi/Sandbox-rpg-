@@ -207,7 +207,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow:hidden;overscr
 /* com três ou mais poderes sorteados, só o ícone e o tempo: os nomes não cabem */
 #powers:has(#sk2:not([hidden])) #skills b{display:none}#powers:has(#sk2:not([hidden])) #skills small{font-size:10px}
 /* sobre o mapa, botão bloqueado continua com fundo cheio para o ícone aparecer */
-[data-mode=aventura] #dock button:disabled{opacity:1;color:#a893b4}#powers button:disabled .ico{filter:grayscale(1) brightness(1.15);opacity:.75}
+[data-mode=aventura] #dock button:disabled,[data-mode=aventura] #hud button:disabled{opacity:1;color:#a893b4}#powers button:disabled .ico{filter:grayscale(1) brightness(1.15);opacity:.75}
 #cattack{width:100%;margin-top:8px;background:#a8283c}.ally .king{background:#5c2a3a}
 /* inventário */
 #shop{width:360px}
