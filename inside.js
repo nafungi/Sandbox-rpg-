@@ -34,24 +34,68 @@ const lying = (p, i) => !!(p && p.bed && p.bed.i === i && p.bed.t > G.t);
 function bedMate(p, u, i) {
   const w = u.mate && byId.get(u.mate); if (!w || w.hp <= 0) return null;
   if (w.pl) return lying(PL.get(w.pl), i) ? w : null;
-  return dist(w.x, w.y, X(i), Y(i)) < 14 ? w : null;
+  return roomOf(w) && roomOf(w) === roomOf(u) || dist(w.x, w.y, X(i), Y(i)) < 14 ? w : null;
+}
+// ---- as salas: ficam numa faixa do mapa entre a superfície e o subsolo, e você anda nelas ----
+const ROOM_Y = SH + 1, ROOM_W = 18, ROOM_H = 13, ROOM_GAP = 19, SLOTS = Math.floor((W - 1) / ROOM_GAP);
+// móveis: [tipo, x, y, largura, altura, bloqueia, ações (só no móvel que se usa)]
+const LAYOUT = {
+  taverna: [['counter', 2, 4, 5, 1, 1, [1, 3]], ['shelf', 2, 1, 5, 2, 0], ['fireplace', 12, 1, 3, 2, 0], ['table', 10, 5, 2, 1, 1], ['chair', 9, 5, 1, 1, 0], ['chair', 12, 5, 1, 1, 0], ['table', 4, 8, 2, 1, 1], ['chair', 3, 8, 1, 1, 0], ['chair', 6, 8, 1, 1, 0], ['table', 12, 9, 2, 1, 1], ['chair', 14, 9, 1, 1, 0], ['barrel', 15, 3, 1, 1, 1], ['barrel', 15, 4, 1, 1, 1], ['rug', 7, 9, 4, 3, 0]],
+  hospital: [['counter', 7, 4, 4, 1, 1, [2, 3]], ['sickbed', 2, 4, 2, 2, 1], ['sickbed', 2, 8, 2, 2, 1], ['sickbed', 14, 4, 2, 2, 1], ['sickbed', 14, 8, 2, 2, 1], ['cross', 8, 1, 2, 2, 0], ['shelf', 2, 1, 4, 2, 0], ['shelf', 12, 1, 4, 2, 0], ['plant', 5, 10, 1, 1, 1], ['plant', 12, 10, 1, 1, 1]],
+  ferraria: [['counter', 9, 5, 4, 1, 1, [3, 9]], ['forge', 2, 3, 3, 2, 1], ['anvil', 6, 5, 1, 1, 1], ['rack', 8, 1, 4, 2, 0], ['rack', 13, 1, 3, 2, 0], ['barrel', 15, 8, 1, 1, 1], ['crate', 2, 9, 2, 2, 1], ['anvil', 5, 8, 1, 1, 1]],
+  loja: [['counter', 6, 5, 6, 1, 1, [9, 3]], ['shelf', 2, 1, 5, 2, 0], ['shelf', 11, 1, 5, 2, 0], ['crate', 2, 5, 2, 2, 1], ['crate', 14, 5, 2, 2, 1], ['barrel', 2, 9, 1, 1, 1], ['barrel', 3, 10, 1, 1, 1], ['plant', 15, 10, 1, 1, 1], ['rug', 6, 7, 6, 3, 0]],
+  celeiro: [['hay', 2, 3, 3, 2, 1, [6]], ['hay', 13, 3, 3, 2, 1], ['hay', 2, 8, 2, 2, 1], ['crate', 13, 8, 2, 2, 1], ['barrel', 6, 3, 1, 1, 1], ['barrel', 7, 3, 1, 1, 1], ['rack', 9, 1, 4, 2, 0]],
+  casa: [['bed', 2, 4, 4, 3, 1, [4, 5]], ['wardrobe', 7, 1, 2, 3, 0], ['fireplace', 12, 1, 3, 2, 0], ['table', 11, 6, 3, 1, 1], ['chair', 10, 6, 1, 1, 0], ['chair', 14, 6, 1, 1, 0], ['crib', 3, 9, 2, 1, 1], ['shelf', 2, 1, 3, 2, 0], ['plant', 15, 10, 1, 1, 1], ['rug', 8, 8, 5, 3, 0]]
+};
+const roomX = slot => 1 + slot * ROOM_GAP;
+const roomOf = u => u && u.y >= SH && u.y < UY && G.rooms ? G.rooms[Math.floor((u.x - 1) / ROOM_GAP)] || null : null;
+function buildRoom(slot, r) {
+  const x0 = roomX(slot);
+  for (let y = 0; y < ROOM_H; y++) for (let x = 0; x < ROOM_W; x++) { const i = at(x0 + x, ROOM_Y + y); ter[i] = x > 0 && x < ROOM_W - 1 && y > 2 && y < ROOM_H - 1 ? TER.CAVE : TER.ROCKU; obj[i] = 0; fire[i] = 0; own[i] = 0; }
+  for (const x of [8, 9]) ter[at(x0 + x, ROOM_Y + ROOM_H - 1)] = TER.CAVE; // porta
+  for (const [, x, y, w, h, solid] of LAYOUT[r.k]) if (solid) for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) ter[at(x0 + a, ROOM_Y + b)] = TER.ROCKU;
+  redraw(x0 + 9, ROOM_Y + 6, 12);
+}
+// ação disponível: a do móvel que está ao alcance
+function spotNear(u, r) {
+  const x0 = roomX(r.slot);
+  for (const [, x, y, w, h, , acts] of LAYOUT[r.k]) if (acts && u.x > x0 + x - 1.6 && u.x < x0 + x + w + 1.6 && u.y > ROOM_Y + y - 1 && u.y < ROOM_Y + y + h + 1.8) return acts;
+  return [];
+}
+function enterHouse(p, u, here) {
+  G.rooms = G.rooms || {}; let slot = -1;
+  for (let n = 0; n < SLOTS; n++) if (G.rooms[n] && G.rooms[n].i === here.i && G.rooms[n].k === here.k) slot = n;
+  if (slot < 0) for (let n = 0; n < SLOTS && slot < 0; n++) if (!units.some(w => w.pl && roomOf(w) && roomOf(w) === G.rooms[n])) slot = n;
+  if (slot < 0) return tell(p, 'Está cheio demais agora');
+  if (!G.rooms[slot] || G.rooms[slot].i !== here.i || G.rooms[slot].k !== here.k) { G.rooms[slot] = { slot, k: here.k, i: here.i, v: here.v ? here.v.id : 0, r: here.v ? here.v.r : 4 }; buildRoom(slot, G.rooms[slot]); }
+  p.back = [u.x | 0, u.y | 0]; const mate = here.k === 'casa' && u.mate && byId.get(u.mate);
+  const bring = mate && !mate.pl && dist(mate.x, mate.y, u.x, u.y) < 14 ? mate : null; if (bring) bring.back = [bring.x | 0, bring.y | 0];
+  teleport(u, roomX(slot) + 8, ROOM_Y + ROOM_H - 3); if (bring) { bring.x = roomX(slot) + 9.5; bring.y = ROOM_Y + 8.5; bring.path = null; bring.act = ''; bring.w = 600; }
+  u.gate = G.t + 20; p.walk = 0;
+}
+function exitHouse(p, u) {
+  const r = roomOf(u); if (!r) return; const [x, y] = p.back || [vils.values().next().value.x, vils.values().next().value.y];
+  teleport(u, x, y); u.gate = G.t + 30; p.bed = null; p.walk = 0;
+  if (!units.some(w => w.pl && roomOf(w) === r)) for (const w of units) if (!w.pl && w.back && roomOf(w) === r) { w.x = w.back[0] + .5; w.y = w.back[1] + .5; w.back = null; w.w = 0; w.path = null; }
 }
 // o que a tela precisa saber (também vai para os convidados)
 function roomState(p) {
   const u = p && byId.get(p.uid); if (!u) return { homes: [] };
   const homes = Object.keys(G.myHouses || {}).map(Number).filter(i => canHome(p, u, i)), i = p.bed && p.bed.t > G.t ? p.bed.i : -1, w = i >= 0 && bedMate(p, u, i);
-  return { homes, bed: i, mate: w ? w.id : 0 };
+  return { homes, bed: i, mate: w ? w.id : 0, in: roomOf(u) };
 }
-// ações: 1 beber, 2 curar, 3 boato, 4 deitar/levantar, 5 interação do casal, 6 lanche
+// ações: 1 beber, 2 curar, 3 conversar, 4 deitar/levantar, 5 interação do casal, 6 lanche, 7 entrar, 8 sair
 function roomAct(p, u, x) {
-  const a = x / 1000000 | 0, i = x % 1000000, here = placeNear(u, roomState(p).homes); if (!here || here.i !== i) return tell(p, 'Chegue mais perto do prédio');
-  const pay = g => p.gold >= g ? (p.gold -= g, true) : (tell(p, `Faltam ${Math.ceil(g - p.gold)} de ouro`), false);
+  const a = x / 1000000 | 0, r = roomOf(u);
+  if (a === 7) { const here = !r && placeNear(u, roomState(p).homes); if (!here || here.i !== x % 1000000) return tell(p, 'Chegue mais perto do prédio'); return enterHouse(p, u, here); }
+  if (!r) return; if (a === 8) return exitHouse(p, u);
+  if (!spotNear(u, r).includes(a)) return tell(p, 'Chegue mais perto');
+  const i = r.i, pay = g => p.gold >= g ? (p.gold -= g, true) : (tell(p, `Faltam ${Math.ceil(g - p.gold)} de ouro`), false);
   const heal = f => { u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * f); puff(u.x, u.y - .7, '#8fd14f', 8); };
-  if (a === 1 && here.k === 'taverna') { if (!pay(5)) return; heal(.3); u.mp = maxMp(u); return tell(p, `Você bebeu ${innOf(here.v).drink}: vida e energia de volta`); }
-  if (a === 2 && here.k === 'hospital') { if (!pay(15)) return; heal(1); return tell(p, 'Você foi curado'); }
+  if (a === 1) { if (!pay(5)) return; heal(.3); u.mp = maxMp(u); return tell(p, `Você bebeu ${innOf(vils.get(r.v)).drink}: vida e energia de volta`); }
+  if (a === 2) { if (!pay(15)) return; heal(1); return tell(p, 'Você foi curado'); }
   if (a === 3) return tell(p, pick(RUMORS));
-  if (a === 6 && here.k === 'celeiro') { if (u.snack > G.t) return tell(p, 'Você acabou de comer'); u.snack = G.t + 600; heal(.15); return tell(p, 'Um lanche do celeiro'); }
-  if (here.k !== 'casa') return;
+  if (a === 6) { if (u.snack > G.t) return tell(p, 'Você acabou de comer'); u.snack = G.t + 600; heal(.15); return tell(p, 'Um lanche do celeiro'); }
   if (a === 4) { p.bed = lying(p, i) ? null : { i, t: G.t + 2400 }; if (p.bed) heal(.25); return; }
   if (a === 5 && lying(p, i)) {
     const w = bedMate(p, u, i); if (!w) return tell(p, 'Seu par precisa estar aqui');

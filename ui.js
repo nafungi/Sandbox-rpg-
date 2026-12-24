@@ -395,7 +395,7 @@ function loop(t) {
   const u = mode === 'aventura' && meUnit();
   if (mode === 'aventura') {
     let a = (keys.has('d') || keys.has('arrowright')) - (keys.has('a') || keys.has('arrowleft')), b = (keys.has('s') || keys.has('arrowdown')) - (keys.has('w') || keys.has('arrowup')); if (joy) { a = joy.a; b = joy.b; } input.x = a; input.y = b; const p = !net.guest && PL.get('eu'); if (p) { p.x = a; p.y = b; p.hold = input.hold; } if (net.guest) pushInput();
-    if (u) { const deep = u.y >= UY ? 1 : 0; if (deep !== under) { showLayer(deep); setFree(false); }
+    if (u) { const deep = u.y >= UY ? 1 : u.y >= SH ? 2 : 0; if (deep !== under) { showLayer(deep); setFree(false); }
       if (!livre) {
       // centra o herói na parte do mapa que o painel não cobre
       const side = 0, dy = 0; cam.pad = cam.padx = 0; cam.x = u.x * T + side; cam.y = u.y * T + dy; } }
@@ -409,7 +409,7 @@ function loop(t) {
 function start(d) {
   let ok = false; try { ok = restore(d && d.v ? d : JSON.parse(localStorage.getItem(KEY))); } catch { ok = false; }
   if (!ok) newWorld('ipê-2026', 'continente'); evN = G.ev ? G.ev.n : 0; try { $('nick').value = localStorage.getItem('sandbox-nome') || ''; } catch { }
-  resize(); cam.s = Math.max(ZMIN(), Math.round(2.6 * dpr)); setTab('povos'); setTool(LOOK); setSpeed(1); home(); const back = PL.has('eu'); setMode(back ? 'aventura' : 'criar'); $('load').remove(); requestAnimationFrame(loop); const mp = !!(window.claude && window.claude.use) || !!(typeof webRoom !== 'undefined' && webRoom); $('p-amigo').hidden = !mp; const h = mp ? /^#sala-([a-z0-9]{4})$/.exec(location.hash) : null; if (h) { play = 'amigo'; joining = true; $('code').value = h[1].toUpperCase(); openMenu(); } else if (!back) openMenu();
+  resize(); cam.s = Math.max(ZMIN(), Math.round(2.6 * dpr)); setTab('povos'); setTool(LOOK); setSpeed(1); home(); const back = PL.has('eu'); setMode(back ? 'aventura' : 'criar'); $('load').remove(); requestAnimationFrame(loop); const mp = !!(window.claude && window.claude.use) || !!(typeof webRoom !== 'undefined' && webRoom); $('p-amigo').hidden = !mp; const h = mp ? /^#sala-([a-z0-9]{4})$/.exec(location.hash) : null; if (h) { play = 'amigo'; joining = true; $('code').value = h[1].toUpperCase(); openMenu(); } else if (!back || location.hash === '#menu') { openMenu(); if (location.hash) history.replaceState(null, '', location.pathname); }
 }
 const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => net.guest ? {} : dump());
 setTimeout(() => hot && hot.ready ? hot.ready(start) : start(hot && hot.data), 0);

@@ -6,7 +6,7 @@ const rnd = Math.random, year = () => Math.floor(G.t / YEAR) + 1;
 const X = i => i % W, Y = i => i / W | 0, at = (x, y) => (y | 0) * W + (x | 0), inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 const dist = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
 const walk = (i, k) => {
-  const t = ter[i]; if (i >= W * UY) return t === TER.CAVE; if (i >= W * SH) return false;
+  const t = ter[i]; if (i >= W * SH) return t === TER.CAVE;
   const B = k > 3 && BEASTS[k - 4]; if (B) { if (B.water) return t <= 2; if (B.fly) return true; }
   return t >= 3 && t <= 7 || t >= TER.GRAVE || k === 2 && t === 8;
 };
@@ -85,6 +85,7 @@ const inFree = u => { const v = vils.get(u.v); return !!v && v.r === FREE; };
 const side = x => { const p = x.party && PL.get(x.party); return p ? p.race : x.k; };
 function hostile(u, w) {
   if (w.hp <= 0 || u === w || w.hidden > G.t) return false;
+  if ((u.y >= SH && u.y < UY) !== (w.y >= SH && w.y < UY)) return false; // dentro dos prédios ninguém de fora alcança
   if (u.party && u.party === w.party) return false;
   const eu = u.mal && u.k < 4, ew = w.mal && w.k < 4; // orcs do mal são aliados dos monstros
   if (eu || ew) { if (eu && ew) return false; const o = eu ? w : u; return !(o.mal || isMon(o.k) && !o.ally); }

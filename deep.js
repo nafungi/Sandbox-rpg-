@@ -103,6 +103,7 @@ function teleport(u, x, y) {
   for (const w of [u, ...followers]) { w.x = x + .5 + (w === u ? 0 : rnd() - .5); w.y = y + .5; w.path = null; w.act = ''; w.foe = 0; w.w = 0; }
 }
 function gate(p, u) {
+  if (roomOf(u)) { if (G.t >= (u.gate || 0) && u.y >= ROOM_Y + ROOM_H - 1) exitHouse(p, u); return; }
   if (G.t < (u.gate || 0)) return; const i = at(u.x, u.y), o = obj[i]; if (o !== OB.STAIRS && o !== OB.EXIT) return;
   const n = o === OB.STAIRS ? G.dens.findIndex(d => at(d.x, d.y) === i) : X(i) / SLOT | 0, d = G.dens[n]; if (!d) return; u.gate = G.t + 30;
   if (o === OB.STAIRS) { teleport(u, d.ux, d.uy + 2); tell(p, `Você desce: ${DEN_NAME[n]}`); } else { teleport(u, d.x, d.y + 1); tell(p, 'Você volta à superfície'); }
