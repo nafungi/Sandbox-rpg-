@@ -143,7 +143,7 @@ function strike(a, b, mul = 1) {
 function kill(a, b) {
   if (a.ally) { a.foe = 0; a = byId.get(a.ally) || a; }
   a.kills = (a.kills || 0) + 1; a.foe = 0;
-  if (a.k < 4 && isMon(b.k)) { misAdd('monstro'); if (b.horda) misAdd('horda'); }
+  if (a.k < 4 && isMon(b.k)) { if (!a.pl) misAdd('monstro'); if (b.horda) misAdd('horda'); }
   if (a.pl) { dropLoot(a, b); lootGear(a, b); blood(a, b); if (b.boss) quest(a, 'chefe'); if (isPrey(b.k) || isPred(b.k)) quest(a, 'caca'); }
   if (b.k < 4 || isMon(b.k)) { if (a.k < 4) { chronicle(a, b.k < 4 ? `Venceu ${b.n} em combate` : `Matou um ${kind(b.k).sg.toLowerCase()}`); } for (const w of units) if (w !== a && w.k < 4 && !w.pl && dist(w.x, w.y, b.x, b.y) < 4) emote(w, b.k < 4 ? '😨' : '😄', .4); }
   if (a.pl) pay(a, isMon(b.k) ? Math.ceil(kind(b.k).xp / 2) * (b.boss ? 2 : 1) : b.k < 4 ? 6 : 2);
