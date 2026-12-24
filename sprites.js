@@ -106,7 +106,7 @@ function buildSprites() {
   ];
   S.unit.push(
     walker(['..wwwwwbw', '.wbbwwwww', '.wwbbwwpp', '.wwwwww..'], '..d...d..', '...d.d...', { w: '#fbf4ea', b: '#5a4038', p: '#f2a7a0', d: '#5a4038' }),
-    walker(['.......r.r..', '.......rrr..', 'TT....wwww..', 'tTT...wwewy.', '.tTT..wwwwyy', '.tTwwwwwwr..', '..wwoooowww.', '..wwwooowww.', '...wwwwwww..'], '....y...y...', '.....y.y....', { w: '#fff8ea', T: '#1f8a70', t: '#14584a', o: '#d9822b', r: '#ff2a2a', e: '#1a1020', y: '#ffb81f' }),
+    walker(['.......r.r..', '.......rrr..', '......wwww..', '......wwewy.', '.T....wwwwyy', '.tTwwwwwwr..', '..wwoooowww.', '..wwwooowww.', '...wwwwwww..'], '....y...y...', '.....y.y....', { w: '#fff8ea', T: '#1f8a70', t: '#14584a', o: '#d9822b', r: '#ff2a2a', e: '#1a1020', y: '#ffb81f' }),
     walker(['...b.b', '...bbb', 'wbbbbe', '.bbbbb'], '..b..b', '.b..b.', { b: '#b08d6f', w: '#ffffff', e: '#3a2430' }),
     walker(['.....h.h', '.....hhh', '.....bbe', 'wbbbbbb.', '.bwbwb..'], '.b..b...', '..bb....', { b: '#b5703a', w: '#fbe9c6', h: '#7a4a2a', e: '#2a1a2e' }),
     walker(['......b.b.', '..bbbbbbb.', '.bbbbbbbeb', 'bbbbbbbbtt', 'bbbBbbbB..', '.bBbbbBb..'], '.bb...bb..', '..bb.bb...', { b: '#6e4630', B: '#553423', t: '#c89a70', e: '#1c1018' }),
