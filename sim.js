@@ -6,7 +6,7 @@ const rnd = Math.random, year = () => Math.floor(G.t / YEAR) + 1;
 const X = i => i % W, Y = i => i / W | 0, at = (x, y) => (y | 0) * W + (x | 0), inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 const dist = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
 const walk = (i, k) => {
-  const t = ter[i]; if (i >= W * UY) return t === TER.CAVE; if (i >= W * SH) return false;
+  const t = ter[i]; if (i >= W * SH) return t === TER.CAVE;
   const B = k > 3 && BEASTS[k - 4]; if (B) { if (B.water) return t <= 2; if (B.fly) return true; }
   return t >= 3 && t <= 7 || t >= TER.GRAVE || k === 2 && t === 8;
 };
@@ -33,7 +33,7 @@ function find(start, k, test, max = 900) {
   return null;
 }
 // ---- atributos ----
-const maxHp = u => u.wb ? WBOSS[u.k].hp : u.k < 4 ? 8 + stat(u, 0) * 1.6 + (u.hero ? 25 : 0) : kind(u.k).hp * (u.pow || 1);
+const maxHp = u => u.wb ? u.hpm || WBOSS[u.k].hp : u.k < 4 ? 8 + stat(u, 0) * 1.6 + (u.hero ? 25 : 0) + (u.champ ? u.lvl * 12 : 0) : kind(u.k).hp * (u.pow || 1);
 // monstros e predadores são mais fortes nas regiões perigosas
 const zonePow = i => i >= W * UY ? 1.4 : ter[i] === TER.DARK ? 1.5 : ter[i] === TER.GRAVE ? 1.35 : ter[i] === TER.SWAMP ? 1.25 : ter[i] === TER.SNOW || ter[i] === TER.HILL || ter[i] === TER.PEAK ? 1.2 : 1;
 const speedOf = u => (u.k < 4 ? .065 + Math.min(stat(u, 4), 26) * .006 : kind(u.k).sp) * (u.sick ? .7 : 1) * (u.haste > G.t ? 1.6 : 1) * (obj[at(u.x, u.y)] === OB.ROAD ? 1.3 : 1) * .6;
@@ -85,6 +85,7 @@ const inFree = u => { const v = vils.get(u.v); return !!v && v.r === FREE; };
 const side = x => { const p = x.party && PL.get(x.party); return p ? p.race : x.k; };
 function hostile(u, w) {
   if (w.hp <= 0 || u === w || w.hidden > G.t) return false;
+  if ((u.y >= SH && u.y < UY) !== (w.y >= SH && w.y < UY)) return false; // dentro dos prédios ninguém de fora alcança
   if (u.party && u.party === w.party) return false;
   const eu = u.mal && u.k < 4, ew = w.mal && w.k < 4; // orcs do mal são aliados dos monstros
   if (eu || ew) { if (eu && ew) return false; const o = eu ? w : u; return !(o.mal || isMon(o.k) && !o.ally); }
@@ -175,6 +176,7 @@ function think(u) {
   const i = at(u.x, u.y);
   if (u.geared !== u.job && u.age >= ADULT && u.k < 4) equipNpc(u);
   if (u.party && !u.pl && companion(u, i)) return;
+  if (u.champ && champThink(u, i)) return;
   if (u.ally) { const o = byId.get(u.ally); if (o && dist(u.x, u.y, o.x, o.y) > 2.5 && go(u, find(i, u.k, j => dist(X(j) + .5, Y(j) + .5, o.x, o.y) < 2, 500), 'seguir', 2)) return; u.act = 'seguir'; u.w = 6; u.path = null; return; }
   if (u.k < 4 && i >= W * UY && !u.fol) { const v = vils.get(u.v) || vils.values().next().value; if (v) { u.x = v.x + .5; u.y = v.y + .5; u.path = null; } return; }
   if (u.mal && u.k < 4) { u.hun = 0; return raider(u, i); }
@@ -269,6 +271,7 @@ function live(u) {
   if (u.frozen > G.t) { u.moving = false; return; }
   if (u.foe && !u.pl && (G.t + u.id) % 25 === 0 && !(u.cdT > G.t)) { const s = u.sk || Q.sk; if (s && cast(u, s)) u.cdT = G.t + SKILLS[s][2] * 40; }
   if (u.party && !u.pl && (G.t + u.id) % 20 === 0) companionCast(u);
+  if (u.champ && u.foe && (G.t + u.id) % 20 === 0) champCast(u);
   if (u.pl) return playerLive(u, i, sp);
   if (!walk(i, u.k)) { // caiu na água ou ficou preso na rocha
     u.hp -= .12; u.moving = true; let best = -1, bd = 99;

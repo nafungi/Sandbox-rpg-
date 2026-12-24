@@ -205,6 +205,7 @@ function mythDown(b) {
   b.myth = 0;
 }
 function evilTick() {
+  champTick();
   if (G.purge && G.t % 4 === 0) { // a terra volta a florescer
     const c = G.purge; let done = 0; for (let n = 0; n < 4000 && done < 40; n++) { const i = rnd() * W * SH | 0; if (ter[i] === TER.DARK && od[i] === TAINT) { ter[i] = TER.GRASS; obj[i] = rnd() < .06 ? OB.FLOWER : 0; od[i] = rnd() * 250; done++; redraw(X(i), Y(i), 1); } }
     terrDirty = true; if (!done || --c.n <= 0) G.purge = null;
@@ -236,4 +237,47 @@ function evilCast(id, x, y) {
   else if (id === 'ogro' || id === 'demonio' || id === 'dragao') spawn(id === 'ogro' ? K.OGRE : id === 'demonio' ? K.DEMON : K.DRAGON, x, y, { mal: 1 });
   else POWERS[id](x, y);
   G.dark.pts -= EVIL_COST[id]; vfx('circle', x + .5, y + .5, '#c04dff', { t: 40 }); return true;
+}
+
+// ---- sozinho como Rei do Mal: cada povo tem um campeão, com classe e poderes de personagem principal ----
+function startChamps() {
+  awaken(); const k = villain(); if (k) { k.hpm = 6000; k.hp = 6000; }
+  G.champs = { go: G.t + 3600, id: [0, 0, 0, 0], next: [0, 0, 0, 0], falls: [0, 0, 0, 0], start: G.t, won: 0 };
+  champTick(true);
+}
+function dropChamps() { G.champs = null; units = units.filter(u => !u.champ); index(); }
+function spawnChamp(C, r) {
+  const v = vils.get(G.realms[r].cap) || [...vils.values()].find(v => v.r === r); if (!v) return;
+  const path = find(at(v.x, v.y), r, j => walk(j, r) && !obj[j] && !fire[j], 200); if (!path) return;
+  const i = path[path.length - 1], lvl = 3 + C.falls[r] * 3 + Math.floor((G.t - C.start) / 2400), cls = pick(Object.keys(CLASSES));
+  const u = spawn(r, X(i), Y(i), { st: RACES[r].st.map(x => x + 4 + (lvl >> 2)), age: 22, v: v.id, hero: 1, champ: 1, lvl: Math.min(40, lvl), trait: 'corajoso', n: pick(NAMES[r]) });
+  setClass(u, cls); u.rank = [0, 1, 2].map(() => Math.min(5, 1 + (lvl / 6 | 0))); u.ccd = [0, 0, 0]; u.cds = {};
+  u.skills = [rollSkill(lvl > 12 ? 3 : 1, lvl > 12 ? 4 : 2), `${cls}:0`, `${cls}:${Math.min(14, 2 + (lvl / 3 | 0))}`];
+  u.wp = CLASSES[cls].wp; u.hp = maxHp(u); C.id[r] = u.id; byId.set(u.id, u);
+  event(`${u.n}, campeão dos ${RACES[r].n} (${CLASSES[cls].n}, nível ${u.lvl}), jurou derrotar você`, RACES[r].col);
+}
+function champTick(now) {
+  const C = G.champs; if (!C || !G.dark || !now && G.t % 40) return;
+  if (!G.evil) return;
+  if (!C.won && vils.size && takenCount() && [...vils.values()].every(v => G.dark.taken[v.id])) { C.won = 1; event('Vitória! Todas as vilas caíram sob o Rei do Mal', '#c04dff'); }
+  for (let r = 0; r < 4; r++) {
+    const u = C.id[r] && byId.get(C.id[r]);
+    if (u && u.hp > 0) { u.trade = 0; continue; }
+    if (C.id[r]) { C.id[r] = 0; C.falls[r]++; C.next[r] = G.t + 900; G.dark.pts = Math.min(400, G.dark.pts + 40); event(`Um campeão dos ${RACES[r].n} caiu (+40 pontos)`, '#c04dff'); }
+    else if (G.t >= C.next[r]) spawnChamp(C, r);
+  }
+}
+function champCast(u) {
+  for (const s of [2, 1, 0]) if (u.rank[s] && !(u.ccd[s] > G.t) && castClass(u, s)) { u.ccd[s] = G.t + CLASSES[u.cls].sk[s][2] * 30; return; }
+  for (const s of u.skills) if (SKILLS[s] && !(u.cds[s] > G.t) && cast(u, s)) { u.cds[s] = G.t + SKILLS[s][2] * 30; return; }
+}
+// marcha até o castelo; se a água barrar o caminho, atravessa de barco (salta um trecho)
+function champThink(u, i) {
+  const E = G.evil; if (!E || !G.champs || G.t < G.champs.go) return false;
+  const far = j => (X(j) - E.x) ** 2 + (Y(j) - E.y) ** 2, here = far(i); if (here < 4) return false;
+  let best = here; find(i, u.k, j => { const d = far(j); if (d < best) best = d; return d < 4; }, 8000);
+  if (best < here - 4) return go(u, find(i, u.k, j => far(j) <= best, 8000), 'marchar', 2);
+  const d = Math.sqrt(here), x = u.x + (E.x - u.x) / d * 8 | 0, y = u.y + (E.y - u.y) / d * 8 | 0;
+  for (let b = 0; b < 6; b++) for (let a = 0; a < 6; a++) if (inside(x + a, y + b) && walk(at(x + a, y + b), u.k)) { u.x = x + a + .5; u.y = y + b + .5; puff(u.x, u.y, '#b7f0ff', 10, 1); return true; }
+  return false;
 }
