@@ -172,6 +172,38 @@ function evilDown(b) {
   const all = heroes(); for (const { p, u } of all) { p.gold += 500; gainSolo(u, (900 + u.lvl * 40) * 1.2 / Math.sqrt(all.length)); tell(p, 'O mal foi vencido! +500 de ouro e muito XP'); }
   if (G.modo === 'mal') roundEnd(true);
 }
+// o rei sempre empurra a corrupção: a cada pouco toma um pedaço na beira da terra sombria
+function spread(E) {
+  for (let n = 0; n < 40; n++) {
+    const a = rnd() * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a) * .6;
+    for (let r = 2; r < 320; r++) {
+      const x = Math.round(E.x + dx * r), y = Math.round(E.y + dy * r); if (!inside(x, y) || y >= SH) break;
+      const i = at(x, y); if (ter[i] === TER.DARK) continue;
+      if (ter[i] < 3 || ter[i] === TER.PEAK || fixture(obj[i])) break;
+      corrupt(x, y, 2); E.r = Math.min(220, Math.max(E.r, dist(x, y, E.x, E.y) + 2)); return;
+    }
+  }
+}
+// ---- a cada 1000 anos surge uma criatura mítica que guarda itens ----
+const MYTH_BEASTS = [['Fênix Ancestral', 'DRAGON'], ['Grifo Dourado', 'DRAGON'], ['Behemoth', 'OGRE'], ['Lobo Celestial', 'BLACKWOLF'], ['Aranha das Eras', 'SPIDER']];
+function mythTick() {
+  if (G.t % 40) return; if (!G.nextMyth) G.nextMyth = (Math.floor(year() / 1000) + 1) * 1000;
+  for (const u of units) if (u.myth && year() >= u.myth) { u.hp = 0; event(`${u.n} voltou a dormir`, '#c9bfd6'); }
+  if (!G.events || year() < G.nextMyth) return;
+  const H_ = heroes().filter(h => h.u.y < SH), c = H_.length ? pick(H_).u : pick([...vils.values()]); if (!c) return;
+  for (let n = 0; n < 200; n++) {
+    const x = (c.x | 0) + (rnd() * 25 - 12 | 0), y = (c.y | 0) + (rnd() * 17 - 8 | 0); if (!inside(x, y) || y >= SH || !walk(at(x, y), K.DRAGON) || ter[at(x, y)] < 3) continue;
+    const [name, k] = pick(MYTH_BEASTS), u = spawn(K[k], x, y, { n: name, boss: 1 }); u.myth = year() + 40; G.nextMyth += 1000;
+    event(`Uma criatura mítica surge: ${name}! Derrote-a para ganhar itens`, '#ffd23f'); G.shake = 20; return;
+  }
+}
+// cada herói perto (ou quem matou) leva um item lendário diferente e ouro
+function mythDown(b) {
+  event(`${b.n} foi vencida!`, '#ffe98a');
+  const team = heroes().filter(h => dist(h.u.x, h.u.y, b.x, b.y) < 20), pool = lootPool(900);
+  for (const { p, u } of team) { const it = pool.splice(rnd() * pool.length | 0, 1)[0]; p.gold += 400; gainGear(p, u, ...it) || (p.gold += sellPrice({ t: it[0], i: it[1] })); tell(p, `${b.n}: você ganhou ${itemName({ t: it[0], i: it[1] })} e 400 de ouro`); }
+  b.myth = 0;
+}
 function evilTick() {
   if (G.purge && G.t % 4 === 0) { // a terra volta a florescer
     const c = G.purge; let done = 0; for (let n = 0; n < 4000 && done < 40; n++) { const i = rnd() * W * SH | 0; if (ter[i] === TER.DARK && od[i] === TAINT) { ter[i] = TER.GRASS; obj[i] = rnd() < .06 ? OB.FLOWER : 0; od[i] = rnd() * 250; done++; redraw(X(i), Y(i), 1); } }
@@ -181,6 +213,7 @@ function evilTick() {
   const E = G.evil; if (!E) { if (G.t % 40 === 0 && !G.purge && year() >= (G.nextEvil || 0)) awaken(); return; } // todo mapa tem o rei do mal
   if (G.t % 10) return;
   if (!E.castle) buildCastle(E);
+  if (G.t % diff()[2] === 0) spread(E);
   if (G.t % 40 === 0) for (const u of units) if (u.k < 4 && u.y < SH && ter[at(u.x, u.y)] === TER.DARK && dist(u.x, u.y, E.x, E.y) < E.r) { hurt(u, u.pl ? .5 : .8); }
   if (G.t % 200 === 0 && units.filter(u => u.mal).length < EVIL_MINIONS + 6 * takenCount()) for (let n = 0; n < 2; n++) { const k = pick([K.SKEL, K.SKEL, K.BLACKWOLF, K.GHOST, K.DEMON]); spawn(k, E.x + (rnd() * 7 - 3 | 0), E.y + (rnd() * 5 - 2 | 0), { mal: 1 }); }
 }

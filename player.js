@@ -53,7 +53,29 @@ function askPlayer(p, u, w, kind) {
   if (p.ask && p.ask.from === q.id && p.ask.kind === kind && p.ask.t > G.t) return answer(p, u, 1);
   q.ask = { from: p.id, name: u.n, kind, t: G.t + 1200 }; tell(q, `${u.n} ${kind === 'casar' ? 'pediu você em casamento' : 'convidou você para o grupo'}`); tell(p, `Pedido enviado a ${w.n}`);
 }
+// x = posição na mochila + 100 * jeito (0 dar, 1 vender barato, 2 vender pelo preço cheio, 3 trocar)
+function offer(p, u, x) {
+  const k = x % 100, mode = x / 100 | 0, it = bagOf(p)[k], w = playerNear(u); if (!it) return;
+  if (!w) return tell(p, 'Chegue perto do outro jogador'); const q = PL.get(w.pl); if (!q) return;
+  const price = mode === 1 ? sellPrice(it) : mode === 2 ? sellPrice(it) * 2 : 0;
+  q.ask = { from: p.id, name: u.n, kind: mode === 3 ? 'troca' : 'item', it: { t: it.t, i: it.i }, price, t: G.t + 1200 };
+  tell(q, `${u.n} ofereceu ${itemName(it)}`); tell(p, `Oferta enviada a ${w.n}`);
+}
+// passa o item: quem recebe paga o preço ou, na troca, entrega o item "back" da própria mochila
+function deal(p, u, back) {
+  const a = p.ask; if (!a || a.t <= G.t || a.kind !== (back === undefined ? 'item' : 'troca')) return;
+  const q = PL.get(a.from), w = q && byId.get(q.uid); if (!w || w.hp <= 0 || dist(u.x, u.y, w.x, w.y) > 8) return tell(p, 'Fiquem perto um do outro');
+  const k = bagOf(q).findIndex(it => it.t === a.it.t && it.i === a.it.i); if (k < 0) { p.ask = null; return tell(p, 'O item não está mais disponível'); }
+  const mine = back === undefined ? null : bagOf(p)[back]; if (back !== undefined && !mine) return;
+  if (p.gold < a.price) return tell(p, `Faltam ${Math.ceil(a.price - p.gold)} de ouro`);
+  const stacks = (who, it) => (it.t === 'm' || it.t === 'p') && bagOf(who).some(o => o.t === it.t && o.i === it.i);
+  if (!mine && bagOf(p).length >= bagMax(p) && !stacks(p, a.it)) return tell(p, 'Sua mochila está cheia');
+  takeOne(q, k); if (mine) { const m = { t: mine.t, i: mine.i }; takeOne(p, back); addItem(p, a.it.t, a.it.i); addItem(q, m.t, m.i); tell(q, `Troca feita: você recebeu ${itemName(m)}`); }
+  else { addItem(p, a.it.t, a.it.i); p.gold -= a.price; q.gold += a.price; tell(q, a.price ? `${u.n} comprou por ${a.price} de ouro` : `${u.n} recebeu o item`); }
+  p.ask = null; tell(p, `Você recebeu ${itemName(a.it)}`);
+}
 function answer(p, u, yes) {
+  if (yes && p.ask && p.ask.kind === 'item') return deal(p, u);
   const a = p.ask; p.ask = null; if (!a || a.t <= G.t) return;
   const q = PL.get(a.from), w = q && byId.get(q.uid); if (!w || w.hp <= 0) return tell(p, 'Quem pediu não está mais aqui');
   if (!yes) return tell(q, `${u.n} recusou`);
@@ -123,6 +145,8 @@ function command(p, u, v, i, c, x) {
   if (c === 'mochila') return buyPack(p, u);
   if (c === 'grupo') return groupAction(p, u);
   if (c === 'aceitar') return answer(p, u, x);
+  if (c === 'oferta') return offer(p, u, x);
+  if (c === 'trocar') return deal(p, u, x);
   if (c === 'heroica') return heroic(p, u);
   if (c === 'agir') { if (!u.cd) use1(p, u, v, i); return; }
   if (c === 'ponto') { if (u.pts > 0 && x >= 0 && x < 6) { u.pts--; u.st[x]++; if (!x) u.hp += 1.6; } return; }

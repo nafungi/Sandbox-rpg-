@@ -1,6 +1,6 @@
 // Árvore de habilidades: 15 por classe (5 fileiras x 3 ramos). O herói nasce com uma habilidade,
 // aprende outras com pontos (1 por nível) e equipa até 4 de todas as que tem.
-const TREE_LVL = [1, 3, 6, 10, 15], TREE_POW = [1, 1.35, 1.75, 2.25, 2.9], TREE_TIER = [1, 1, 2, 3, 4];
+const TREE_COST = [1, 2, 3, 4, 6], TREE_LVL = [3, 6, 11, 17, 25], TREE_POW = [1, 1.35, 1.75, 2.25, 2.9], TREE_TIER = [1, 1, 2, 3, 4];
 // [nome, efeito, elemento] — cada linha da lista é uma fileira (ramo 1, ramo 2, ramo 3)
 const TREE_RAW = {
   guerreiro: 'Corte pesado:golpe|Pisão:area|Couraça:escudo|Golpe flamejante:golpe:fogo|Redemoinho de aço:area|Sangue quente:furia|Arremesso de machado:tiro|Onda de choque:area:gelo|Fôlego de batalha:cura|Fenda da terra:area:fogo|Carga brutal:salto|Muralha viva:escudo|Lâmina do trovão:cadeia:raio|Cataclismo:meteoro:fogo|Último bastião:furia',
@@ -30,14 +30,14 @@ for (const [cls, raw] of Object.entries(TREE_RAW)) TREE[cls] = raw.split('|').ma
 });
 const treeNode = id => { const [c, n] = id.split(':'); return TREE[c] && TREE[c][n]; };
 const knownOf = u => u.known || (u.known = [...(u.skills || [])]);
-const treePoints = u => (u.lvl || 1) - 1 - knownOf(u).filter(id => id.startsWith(u.cls + ':')).length;
+const treePoints = u => (u.lvl || 1) - 1 - knownOf(u).filter(id => id.startsWith(u.cls + ':')).reduce((s, id) => s + TREE_COST[treeNode(id).row], 0);
 // por que o nó não pode ser aprendido ('' = pode)
 function treeBlock(u, n) {
   const N_ = TREE[u.cls][n]; if (!N_) return 'x';
   if (knownOf(u).includes(N_.id)) return 'Você já sabe';
   if (u.lvl < TREE_LVL[N_.row]) return `Pede nível ${TREE_LVL[N_.row]}`;
   if (N_.row && !u.known.includes(TREE[u.cls][n - 3].id)) return `Aprenda antes: ${TREE[u.cls][n - 3].name}`;
-  return treePoints(u) > 0 ? '' : 'Sem pontos. Suba de nível';
+  return treePoints(u) >= TREE_COST[N_.row] ? '' : `Custa ${TREE_COST[N_.row]} pontos. Suba de nível`;
 }
 function learnNode(p, u, n) {
   if (!u.cls || !TREE[u.cls][n]) return; const no = treeBlock(u, n); if (no) return tell(p, no);

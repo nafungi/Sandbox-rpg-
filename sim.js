@@ -127,10 +127,13 @@ function wander(u, r = 5) {
 // perto de um herói, monstros e feras acompanham o nível dele
 function threat(u) {
   let l = 0; for (const p of PL.values()) { const h = p.uid && byId.get(p.uid); if (h && h.hp > 0 && h.lvl > l && dist(h.x, h.y, u.x, u.y) < 30) l = h.lvl; }
-  return l ? Math.min(6, 1.4 + (l - 1) * .15) : 1;
+  return l ? Math.min(6, 1.4 + (l - 1) * .15) * diff()[1] : 1;
 }
+// dificuldade escolhida por quem criou o mapa
+const DIFFS = [['Fácil', .7, 320], ['Normal', 1, 200], ['Difícil', 1.4, 130], ['Pesadelo', 1.9, 90]]; // nome, força dos inimigos, ritmo da corrupção
+const diff = () => DIFFS[G.diff ?? 1];
 const scales = u => u.k > 3 && !u.ally && (u.wb || kind(u.k).g === 'monstro' || kind(u.k).g === 'pred');
-function hurt(u, d) { if (u.shield > G.t) return; if (scales(u)) d /= threat(u); u.hp -= d; puff(u.x, u.y - .4, '#e8404f', 2); }
+function hurt(u, d) { if (u.shield > G.t) return; if (scales(u)) d /= threat(u); if (u.myth) d /= 8; u.hp -= d; puff(u.x, u.y - .4, '#e8404f', 2); }
 // onde está acontecendo alguma coisa: o território da vila (ou o ponto, no mato) fica vermelho por uns segundos
 const HOT = 200;
 function flare(i) {
@@ -154,6 +157,7 @@ function strike(a, b, mul = 1) {
 function kill(a, b) {
   if (a.ally) { a.foe = 0; a = byId.get(a.ally) || a; }
   a.kills = (a.kills || 0) + 1; a.foe = 0;
+  if (b.myth) mythDown(b);
   if (a.k < 4 && isMon(b.k)) { if (!a.pl) misAdd('monstro'); if (b.horda) misAdd('horda'); }
   if (a.pl) { dropLoot(a, b); lootGear(a, b); blood(a, b); if (b.boss) quest(a, 'chefe'); if (isPrey(b.k) || isPred(b.k)) quest(a, 'caca'); }
   if (b.k < 4 || isMon(b.k)) { if (a.k < 4) { chronicle(a, b.k < 4 ? `Venceu ${b.n} em combate` : `Matou um ${kind(b.k).sg.toLowerCase()}`); } for (const w of units) if (w !== a && w.k < 4 && !w.pl && dist(w.x, w.y, b.x, b.y) < 4) emote(w, b.k < 4 ? '😨' : '😄', .4); }
@@ -350,7 +354,7 @@ function tick() {
   for (const u of units) { const v = vils.get(u.v); if (v) { v.pop++; if (u.age >= ADULT) v.a++; } }
   for (const v of vils.values()) if (!v.pop) endVillage(v); else { develop(v); village(v); }
   if (G.t % YEAR === 0) { newYear(); evYear(); }
-  bossTick(); modeTick(); evilTick(); sagaTick(); centralTick();
+  bossTick(); modeTick(); evilTick(); sagaTick(); centralTick(); mythTick();
   nature(); fires(); hazards(); players(); chatter(); affects();
   for (const f of fx) if (f.k === 'm' && --f.t === 0) impact(f.x, f.y, f.god);
 }

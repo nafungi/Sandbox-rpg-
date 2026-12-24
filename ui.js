@@ -132,6 +132,7 @@ const note = text => { const p = document.createElement('p'); p.textContent = te
 function row_(box, o) { for (const [a, b] of Object.entries(o)) { const d = document.createElement('div'), s = document.createElement('span'), e = document.createElement('b'); s.textContent = a; e.textContent = b; d.append(s, e); box.append(d); } }
 let chosen = null;
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
+const otherNear = u => units.some(w => w.pl && w.id !== u.id && w.k < 4 && dist(u.x, u.y, w.x, w.y) < 5);
 const itemPrice = it => ((it.t === 'w' ? WEAPONS : it.t === 'a' ? ARMORS : it.t === 'j' ? JEWELRY : [])[it.i] || {}).price || 0;
 function slot(item, id, key, label) {
   const b = el('button', 'slot' + (chosen === key ? ' on' : '') + (item && itemPrice(item) >= 900 ? ' legend' : '')); b.type = 'button'; b.id = id; b.setAttribute('aria-label', item ? `${label ? label + ': ' : ''}${itemName(item)}` : label || 'Espaço vazio'); b.disabled = !item;
@@ -166,6 +167,11 @@ function inventory(p, u, have, near) {
   if (['w', 'a', 'n', 'r'].includes(chosen)) rows.push(itemDetail({ w: { t: 'w', i: u.wp || 0 }, a: { t: 'a', i: u.ar || 0 }, n: { t: 'j', i: (u.nk || 1) - 1 }, r: { t: 'j', i: (u.rg || 1) - 1 } }[chosen], ['Vestindo agora'], []));
   else if (chosen !== null) { const k = chosen, it = have[k], acts = []; if (it.t === 'w' || it.t === 'a' || it.t === 'j') acts.push(['Vestir', () => { cmd('equipar', k); chosen = null; }, false, 'eq' + k]); if (it.t === 'p') acts.push(['Beber', () => cmd('usar', k), u.hp >= maxHp(u) * .95, 'use' + k]); if (near) acts.push([`Vender por ${sellPrice(it)}`, () => cmd('vender', k), false, 'sell' + k]); rows.push(itemDetail(it, [compare(u, it), near ? '' : 'Para vender, chegue perto da barraca de uma vila.'], acts)); }
   else rows.push(note(have.length ? 'Toque num item para ver, vestir, beber ou vender.' : 'Vazio. Monstros deixam materiais, baús dão equipamentos, veios dão minérios e a loja vende o resto.'));
+  if (typeof chosen === 'number' && have[chosen] && otherNear(u)) {
+    const k = chosen, it = have[k], give = (label, mode) => { const b = el('button', 'wide', label); b.type = 'button'; b.id = 'of' + mode; b.onclick = () => { cmd('oferta', k + 100 * mode); chosen = null; bagKey = ''; }; return b; };
+    rows.push(head('Outro jogador por perto'), give('Dar de presente', 0), give(`Vender por ${sellPrice(it)} de ouro`, 1), give(`Vender por ${sellPrice(it) * 2} de ouro`, 2), give('Propor troca', 3));
+    if (p.ask && p.ask.kind === 'troca') { const b = el('button', 'wide', `Dar em troca de ${itemName(p.ask.it)}`); b.type = 'button'; b.id = 'swap'; b.onclick = () => { cmd('trocar', k); chosen = null; bagKey = ''; }; rows.push(b); }
+  }
   if (near && have.some(it => it.t === 'm')) { const b = el('button', 'wide', `Vender todos os materiais por ${have.reduce((g, it) => g + (it.t === 'm' ? sellPrice(it) * it.n : 0), 0)}`); b.type = 'button'; b.id = 'sellall'; b.onclick = () => cmd('vendertudo'); rows.push(b); }
   rows.push(head('Habilidades equipadas (até 4)'), skillList(u));
   const tb = el('button', 'wide', u.cls && treePoints(u) > 0 ? `Árvore de habilidades (${treePoints(u)} pontos)` : 'Árvore de habilidades'); tb.type = 'button'; tb.id = 'opentree'; tb.onclick = () => openPane('tree'); rows.push(tb);
@@ -180,7 +186,7 @@ function skillTree(u) {
   if (!u.cls) return [note('Sem classe.')];
   const rows = [note(`${CLASSES[u.cls].n}, nível ${u.lvl}. Pontos: ${Math.max(0, treePoints(u))}. Toque numa habilidade para ver.`)];
   const g = typeof chosen === 'string' && chosen.startsWith('t:') ? +chosen.slice(2) : null;
-  if (g !== null) { const n = TREE[u.cls][g], S_ = SKILLS[n.id], no = treeBlock(u, g), d = el('div', '', el('b', '', S_[0])); d.id = 'ivdet'; d.append(el('small', '', `${S_[3]}. Recarga ${S_[2]} s.`));
+  if (g !== null) { const n = TREE[u.cls][g], S_ = SKILLS[n.id], no = treeBlock(u, g), d = el('div', '', el('b', '', S_[0])); d.id = 'ivdet'; d.append(el('small', '', `${S_[3]}. Recarga ${S_[2]} s. Custa ${TREE_COST[n.row]} ponto${n.row ? 's' : ''}, nível ${TREE_LVL[n.row]}.`));
     const b = el('button', '', no || 'Aprender'); b.type = 'button'; b.id = 'learn'; b.disabled = !!no; b.onclick = () => { cmd('aprender', g); bagKey = ''; }; d.append(el('div', 'acts', b)); rows.push(d); }
   rows.push(el('div', 'tree', ...TREE[u.cls].map((n, k) => { const has = (u.known || []).includes(n.id), no = treeBlock(u, k), b = el('button', 'node' + (has ? ' has' : no && no !== 'Sem pontos. Suba de nível' ? ' lock' : '') + (g === k ? ' on' : ''), iconEl(skillIcon(n.id), 26), el('span', '', n.name), el('small', '', has ? 'aprendida' : 'nível ' + TREE_LVL[n.row])); b.type = 'button'; b.id = 'node' + k; b.onclick = () => { chosen = 't:' + k; bagKey = ''; hud(); }; return b; })));
   rows.push(head('Equipadas (até 4)'), skillList(u));
@@ -201,7 +207,7 @@ function store(p, u, near) {
   return rows;
 }
 function bag(p, u) {
-  if ($('shop').hidden || !u) return; const have = p.bag || [], near = !!shopNear(u), key = JSON.stringify([pane, near, have, u.id, u.wp, u.ar, Math.floor(p.gold), p.up, (shopNear(u) || {}).r, u.hp < maxHp(u) * .95, u.pts, u.st, u.lvl, u.trait, chosen, isKing(u), u.skills, u.known, u.cls]);
+  if ($('shop').hidden || !u) return; const have = p.bag || [], near = !!shopNear(u), key = JSON.stringify([pane, near, have, u.id, u.wp, u.ar, Math.floor(p.gold), p.up, (shopNear(u) || {}).r, !!otherNear(u), p.ask && p.ask.kind, u.hp < maxHp(u) * .95, u.pts, u.st, u.lvl, u.trait, chosen, isKing(u), u.skills, u.known, u.cls]);
   $('cme').hidden = pane !== 'bag';
   if (key !== bagKey) {
     bagKey = key; $('tab-bag').setAttribute('aria-pressed', pane === 'bag'); $('tab-shop').setAttribute('aria-pressed', pane === 'shop'); $('tab-tree').setAttribute('aria-pressed', pane === 'tree'); $('money').textContent = `Seu ouro: ${Math.floor(p.gold)}`;
@@ -220,7 +226,8 @@ const sheet = (p, u) => ({ [usesMana(u) ? 'Mana' : 'Energia']: `${Math.floor(mpO
 function hud() {
   if (mode !== 'aventura') return; const p = meInfo(), u = meUnit(); if (!p) return;
   if (p.n !== msgN) { if (p.msg) toast(p.msg); msgN = p.n; }
-  const a = p.ask && p.ask.t > G.t ? p.ask : null; $('ask').hidden = !a; if (a) $('asktext').textContent = `${a.name} ${a.kind === 'casar' ? 'quer casar com você' : 'convidou você para o grupo'}`;
+  const a = p.ask && p.ask.t > G.t ? p.ask : null; $('ask').hidden = !a; if (a) $('asktext').textContent = a.kind === 'item' ? `${a.name} oferece ${itemName(a.it)} ${a.price ? `por ${a.price} de ouro` : 'de graça'}` : a.kind === 'troca' ? `${a.name} quer trocar ${itemName(a.it)}. Abra o Inventário, toque num item e use "Dar em troca"` : `${a.name} ${a.kind === 'casar' ? 'quer casar com você' : 'convidou você para o grupo'}`;
+  $('askyes').hidden = !!a && a.kind === 'troca';
   $('mename').textContent = u ? 'Personagem' : 'Renascendo…'; $('cleave').textContent = net.room ? 'Sair da sala' : 'Sair do corpo'; $('mepts').hidden = !(u && u.pts); if (u && u.pts) $('mepts').textContent = `+${u.pts}`;
   const w = (i, v) => $(i).style.width = Math.max(0, Math.min(100, v)) + '%'; w('bhp', u ? u.hp / maxHp(u) * 100 : 0); w('bmp', u ? mpOf(u) / maxMp(u) * 100 : 0); $('vida').setAttribute('aria-label', u ? `Vida ${Math.round(u.hp)} de ${Math.round(maxHp(u))}` : 'Vida'); $('mana').setAttribute('aria-label', u && usesMana(u) ? 'Mana' : 'Energia'); $('bmp').className = u && usesMana(u) ? 'mana' : 'energia';
   const pots = (p.bag || []).reduce((g, it) => g + (it.t === 'p' ? it.n : 0), 0); $('qpot').textContent = `Poção ×${pots}`; $('qpot').disabled = !pots;
@@ -335,7 +342,7 @@ $('cpick').replaceChildren(...Object.entries(CLASSES).map(([k, C]) => { const b 
 for (const k of ['criar', 'aventura', 'amigo']) $('p-' + k).onclick = () => { play = k; menu(); }; $('r-hero').onclick = () => { role = 'heroi'; menu(); }; $('r-god').onclick = () => { role = 'deus'; menu(); }; 
 $('modo').replaceChildren(...Object.entries(MODES).map(([k, M]) => new Option(M[1] ? `${M[0]} (${M[1]} anos)` : M[0], k)));
 $('j-new').onclick = () => { joining = false; menu(); }; $('j-in').onclick = () => { joining = true; menu(); }; $('shape').onchange = menu;
-function openMenu() { if (!$('seed').value) $('seed').value = randSeed(); menu(); if (!$('dlg').open) { $('dlg').show(); $('shade').hidden = false; } }
+function openMenu() { $('diff').value = G.diff ?? 1; if (!$('seed').value) $('seed').value = randSeed(); menu(); if (!$('dlg').open) { $('dlg').show(); $('shade').hidden = false; } }
 bindOptions();
 // o Safari ignora user-scalable=no: barra o zoom da página aqui
 for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
@@ -356,7 +363,7 @@ $('form').onsubmit = async e => {
     if (net.room) leaveRoom(); dropPlayer('eu');
     if (fr) await openRoom(Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz'[rnd() * 23 | 0]).join(''), true, { name, race, style, god, cls, special: spSkill });
     if ($('shape').value !== 'atual') newWorld($('seed').value.trim() || randSeed(), $('shape').value, $('peopled').checked || play !== 'criar', $('events').checked); else G.events = $('events').checked;
-    G.modo = fr ? $('modo').value : 'coop'; G.round = null; for (const p of PL.values()) p.out = p.inf = 0;
+    G.diff = +$('diff').value; G.modo = fr ? $('modo').value : 'coop'; G.round = null; for (const p of PL.values()) p.out = p.inf = 0;
     sel = null; evN = G.ev ? G.ev.n : 0; home(); if (play === 'criar') setMode('criar'); else if (god) { G.cool = {}; G.events = $('events').checked; setSpeed(1); G.dark = newDark(); setMode('deus'); toEvil(); } else { enter({ race, name, style, cls, special: spSkill }); spSkill = npcSkill(); spins = 3; }
     if (fr) { try { location.hash = 'sala-' + net.code; } catch { } toast(`Sala ${net.code.toUpperCase()} aberta. Passe o código ao seu amigo`, true); } save(); $('dlg').close();
   } catch (x) { $('pinfo').textContent = x.message === 'codigo' ? 'O código tem 4 letras.' : !webRoom ? 'O modo com amigo precisa que cada um abra o jogo pelo link do Claude, com a própria conta conectada.' : x.message === 'sem-anfitriao' ? 'Sala não encontrada. Confira o código e se o anfitrião está com o jogo aberto.' : 'Não deu para conectar. Confira a internet e tente de novo.'; }
@@ -368,6 +375,14 @@ function home() { showLayer(0); paintLand(); paintBorders(); miniDirty = true; c
 
 // ---- salvar, tamanho e laço ----
 function save() { if (net.guest) return; try { localStorage.setItem(KEY, JSON.stringify(dump())); } catch { } }
+// ponto de salvamento de quem criou o mapa (o automático continua à parte)
+$('psave').onclick = () => { if (net.guest) return; G.diff = +$('diff').value; try { localStorage.setItem(KEY + '-ponto', JSON.stringify(dump())); save(); $('pinfo').textContent = 'Jogo salvo neste aparelho.'; } catch { $('pinfo').textContent = 'Não deu para salvar neste aparelho.'; } };
+$('pload').onclick = () => {
+  if (net.guest || net.host) return void ($('pinfo').textContent = 'Feche a sala antes de carregar.');
+  let ok = false; try { ok = restore(JSON.parse(localStorage.getItem(KEY + '-ponto'))); } catch { }
+  if (!ok) return void ($('pinfo').textContent = 'Ainda não há jogo salvo.');
+  sel = null; evN = G.ev ? G.ev.n : 0; $('diff').value = G.diff ?? 1; home(); setMode(PL.has('eu') ? 'aventura' : 'criar'); save(); $('dlg').close(); toast('Jogo carregado');
+};
 function resize() { screenShape(); dpr = Math.min(3, devicePixelRatio || 1); cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr); }
 addEventListener('resize', resize);
 // o iPhone às vezes avisa antes de terminar de girar, e o teclado pode deixar a página rolada
