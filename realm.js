@@ -57,6 +57,10 @@ function royal(p, u, c, x) {
   const r = x - 1; if (!pairOk(u.k, r)) return; if (!isKing(u)) return tell(p, 'Só o rei decide isso');
   if (c === 'guerra' && !atWar(u.k, r)) { declare(u.k, r); say(`O rei ${u.n} declara guerra: ${RACES[u.k].n} contra ${RACES[r].n}`, '#ff6f91'); }
   else if (c === 'paz' && atWar(u.k, r)) { if (rnd() < .6) { setWar(u.k, r, false); G.rel[key(u.k, r)] = -12; say(`O rei ${u.n} faz a paz com os ${RACES[r].n}`, '#fff5d6'); } else tell(p, `Os ${RACES[r].n} recusaram a paz`); }
+  else if (c === 'pacto' && !allied(u.k, r)) { // o mensageiro do rei vai sozinho
+    if (G.t < (p.pact || 0)) return tell(p, 'O mensageiro ainda não voltou'); p.pact = G.t + 300; const rel = relOf(u.k, r);
+    if (rel + stat(u, 5) * 1.5 + 20 + rnd() * 20 > 45) { if (atWar(u.k, r)) setWar(u.k, r, false); G.ally[key(u.k, r)] = 1; G.rel[key(u.k, r)] = Math.max(45, rel); quest(u, 'alianca'); say(`O rei ${u.n} sela a aliança entre ${RACES[u.k].n} e ${RACES[r].n}`, '#8fd14f'); tell(p, 'Aliança selada!'); } else { shift(u.k, r, 3); tell(p, `Os ${RACES[r].n} ainda não confiam o bastante`); }
+  }
   else if (c === 'romper' && allied(u.k, r)) { delete G.ally[key(u.k, r)]; shift(u.k, r, -40); say(`O rei ${u.n} rompe a aliança com os ${RACES[r].n}`, '#c9bfd6'); }
 }
 

@@ -132,7 +132,7 @@ function command(p, u, v, i, c, x) {
   if (c === 'skill') return useSkill(p, u, x);
   if (c === 'alvo') return setTarget(p, u, x);
   if (c === 'falar') return talk(p, u, byId.get(x));
-  if (c === 'trono' || c === 'guerra' || c === 'paz' || c === 'romper') return royal(p, u, c, x);
+  if (c === 'trono' || c === 'guerra' || c === 'paz' || c === 'romper' || c === 'pacto') return royal(p, u, c, x);
   if (c === 'equipar') return equip(p, u, x);
   if (c === 'joia') return buy(p, u, 'j', x);
   if (c === 'vender') return sell(p, u, x);
