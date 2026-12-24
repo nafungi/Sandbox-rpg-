@@ -46,6 +46,8 @@ RACES.forEach((_, k) => $('rp' + k).append(pic(U(k))));
 const pairs = o => Object.keys(o).map(k => k.split('-').map(r => RACES[r] ? RACES[r].n : '').join(' e ')).join('; ');
 let lastLog = '', evN = null, msgN = null;
 function toast(text, hot) { const d = document.createElement('div'); d.textContent = text; if (hot) d.className = 'hot'; $('toast').prepend(d); while ($('toast').children.length > (innerWidth < 600 || innerHeight < 600 ? 2 : 3)) $('toast').lastChild.remove(); setTimeout(() => d.remove(), 5200); }
+// catástrofes e eventos: letra pequena no canto
+function avisoSutil(text) { let box = $('evmsg'); if (!box) { box = document.createElement('div'); box.id = 'evmsg'; box.setAttribute('role', 'status'); $('app').append(box); } const d = document.createElement('div'); d.textContent = text; box.prepend(d); while (box.children.length > 2) box.lastChild.remove(); setTimeout(() => d.remove(), 6000); }
 // a ficha do vilão: vida, força e o quanto já dominou
 function kingCard() {
   if ($('kingcard').hidden || !G.dark) return;
@@ -75,7 +77,7 @@ function panels() {
   const w = pairs(G.war), al = pairs(G.ally); $('wars').textContent = w ? 'Guerra: ' + w : 'Nenhuma guerra'; $('allies').textContent = al ? 'Aliança: ' + al : 'Nenhuma aliança';
   const kk = G.log.slice(0, 6).map(l => l.y + l.text).join(); if (kk !== lastLog) { lastLog = kk; $('log').replaceChildren(...G.log.slice(0, 6).map(l => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = l.y; b.style.color = /^#[0-9a-f]{6}$/i.test(l.col) ? l.col : ''; li.append(b, l.text); return li; })); }
   if (season() !== seasonN) { if (seasonN !== null) toast(`Chegou ${['a primavera', 'o verão', 'o outono', 'o inverno'][season()]}`); seasonN = season(); }
-  if (G.ev && G.ev.n !== evN) { if (evN !== null) toast(G.ev.text, true); evN = G.ev.n; } else if (!G.ev) evN = 0;
+  if (G.ev && G.ev.n !== evN) { if (evN !== null) avisoSutil(G.ev.text); evN = G.ev.n; } else if (!G.ev) evN = 0;
   card(); hud(); cooldowns();
 }
 const DO = { cortar: 'cortando lenha', colher: 'colhendo comida', plantar: 'abrindo uma lavoura', construir: 'construindo uma casa', melhorar: 'melhorando uma casa', minerar: 'tirando pedra', cultivar: 'cuidando da lavoura', dormir: 'dormindo', brincar: 'brincando', comer: 'almoçando', conversar: 'conversando', vigiar: 'de vigia', entregar: 'levando carga para a vila', passear: 'passeando', descansar: 'descansando', marchar: 'marchando para a guerra', incendiar: 'atacando casas', voltar: 'voltando para casa', 'procurar terra': 'procurando onde viver', nadar: 'tentando sair daqui', 'caçar': 'caçando', pastar: 'pastando', comerciar: 'viajando para trocar', negociar: 'negociando', fugir: 'fugindo', seguir: 'seguindo seu líder', curar: 'curando alguém', rondar: 'rondando uma vila', voar: 'voando' };

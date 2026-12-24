@@ -142,6 +142,7 @@ function drawUnit(u) {
   if (u.wb && u.k === K.GHOST) return drawKing(u);
   if (u.wb && WBOSS[u.k]) { const B = WBOSS[u.k], ev = u.k === K.GHOST, f = S.unit[ev ? K.DEMON : u.k][u.dir + (u.moving ? (G.t >> 2) % 2 : 0)], x = Math.round(u.x * T), y = Math.round(u.y * T), m = ev ? 5 : 3, w = f.width * m, h = f.height * m, r = Math.max(0, Math.min(1, u.hp / B.hp));
     cx.fillStyle = B.col; cx.globalAlpha = .2 + .1 * Math.sin(frame / 8); cx.fillRect(x - (w >> 1) - 3, y - h, w + 6, h + 5); cx.globalAlpha = 1; cx.drawImage(f, x - (w >> 1), y - h + 4, w, h);
+    if (ev && !pertoDoRei(u)) return;
     cx.fillStyle = OUT; cx.fillRect(x - 17, y - h - 4, 34, 4); cx.fillStyle = '#e8404f'; cx.fillRect(x - 16, y - h - 3, Math.round(32 * r), 2); cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = OUT; const nm = ev && G.saga ? SAGA.king : B.n; cx.fillText(nm, x + 1, y - h - 6); cx.fillStyle = B.col; cx.fillText(nm, x, y - h - 7); return; }
   if (u.shield > G.t) { cx.fillStyle = 'rgba(255,233,138,.45)'; cx.fillRect(Math.round(u.x * T) - 6, Math.round(u.y * T) - 12, 12, 14); }
   const wk = u.moving && !u.hitPose, f = (u.k < 4 && u.ar ? S.gear[u.k][u.ar] : u.k < 4 && u.mix >= 0 && S.mix[u.k][u.mix] || (u.k < 4 && JOB_COL[u.job] ? jobFrames(u.k, u.job) : S.unit[u.k]))[u.dir + (wk ? (G.t + u.id >> 1) % 2 : 0)], baby = u.age < (u.k < 4 ? 9 : 1.5);
@@ -287,11 +288,14 @@ function kingSprites() {
   const pal = { y: '#ffd23f', r: '#e8402a', h: '#1f1430', H: '#4a3a64', s: '#c9b6d9', S: '#9a86b0', m: '#1f1430', w: '#ff4a5e', b: '#2a1d3b', a: '#6f6a85', A: '#b9b4cc', k: '#3b2d54', g: '#c04dff', G: '#f2a8ff', t: '#8a2f6b', c: '#8a1f3d', p: '#241a38', d: '#12091c' };
   return legs.map(l => spr([...top, ...l], pal));
 }
+// a vida do Rei do Mal só aparece para o herói que chega perto
+const pertoDoRei = u => { const m = mode === 'aventura' && meUnit(); return !!m && Math.hypot(m.x - u.x, m.y - u.y) < 10; };
 function drawKing(u) {
   const f = (kingFrames || (kingFrames = kingSprites()))[u.moving ? (G.t >> 2) % 2 : 0], x = Math.round(u.x * T), y = Math.round(u.y * T) + 2, w = f.width * 2, h = f.height * 2, r = Math.max(0, u.hp / maxHp(u));
   cx.fillStyle = 'rgba(30,20,60,.35)'; cx.fillRect(x - 11, y - 3, 22, 5);
   cx.fillStyle = '#c04dff'; cx.globalAlpha = .16 + .08 * Math.sin(frame / 8); cx.fillRect(x - (w >> 1) - 2, y - h, w + 4, h); cx.globalAlpha = 1;
   cx.save(); cx.translate(x, 0); if (u.dir === 2) cx.scale(-1, 1); cx.drawImage(f, -(w >> 1), y - h, w, h);
   cx.fillStyle = '#dfe6f0'; cx.fillRect(13, y - 36, 3, 22); cx.fillStyle = '#c04dff'; cx.fillRect(14, y - 34, 1, 18); cx.fillStyle = '#ffd23f'; cx.fillRect(10, y - 15, 9, 2); cx.fillStyle = '#4a2f22'; cx.fillRect(13, y - 13, 3, 6); cx.restore(); // espada
+  if (!pertoDoRei(u)) return;
   cx.fillStyle = OUT; cx.fillRect(x - 17, y - h - 6, 34, 4); cx.fillStyle = '#e8404f'; cx.fillRect(x - 16, y - h - 5, Math.round(32 * r), 2); cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = '#fff'; cx.fillText(u.n, x, y - h - 8);
 }
