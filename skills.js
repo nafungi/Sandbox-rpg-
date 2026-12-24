@@ -17,6 +17,9 @@ function rollSkill(min, max = min, have = []) { const c = Object.keys(SKILLS).fi
 const npcSkill = () => { const r = rnd(), t = r < .7 ? 1 : r < .92 ? 2 : r < .99 ? 3 : 4; return rollSkill(t); };
 function learn(u, id) {
   u.skills = u.skills || []; if (u.skills.includes(id)) return false;
+  if (u.pl) { // herói: tudo o que ganha fica guardado; equipa se houver vaga
+    const k = knownOf(u); if (k.includes(id)) return false; k.push(id); if (u.skills.length < 4) u.skills.push(id); const q = PL.get(u.pl); if (q) tell(q, `Novo poder ${TIER[SKILLS[id][1]].toLowerCase()}: ${SKILLS[id][0]}`); return true;
+  }
   if (u.skills.length < 4) u.skills.push(id); else { let w = 0; u.skills.forEach((s, i) => { if (SKILLS[s][1] < SKILLS[u.skills[w]][1]) w = i; }); if (SKILLS[id][1] < SKILLS[u.skills[w]][1]) return false; u.skills[w] = id; }
   const p = u.pl && PL.get(u.pl); if (p) tell(p, `Novo poder ${TIER[SKILLS[id][1]].toLowerCase()}: ${SKILLS[id][0]}`); return true;
 }
