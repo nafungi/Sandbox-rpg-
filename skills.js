@@ -27,7 +27,7 @@ function levelSkill(u) {
   if (u.pl) return; // herói aprende pela árvore
   const l = u.lvl; if (![4, 8, 12, 16, 20].includes(l) && !(l > 20 && l % 6 === 0)) return;
   const [a, b] = l === 4 ? [1, 2] : l === 8 ? [2, 2] : l === 12 ? [2, 3] : l === 16 ? [3, 3] : [3, 4];
-  learn(u, rnd() < .08 ? rollSkill(4, 4, u.skills) : rollSkill(a, b, u.skills));
+  learn(u, rnd() < .08 ? rollSkill(4, 4, u.known || u.skills) : rollSkill(a, b, u.known || u.skills));
 }
 function summon(u, k, n, secs) { for (let a = 0; a < n; a++) { const x = u.x + rnd() * 2 - 1 | 0, y = u.y + rnd() * 2 - 1 | 0, ok = inside(x, y) && walk(at(x, y), k), w = spawn(k, ok ? x : u.x | 0, ok ? y : u.y | 0, { age: 1 }); w.ally = u.id; w.ttl = G.t + secs * 20; byId.set(w.id, w); puff(w.x, w.y - .4, '#b7a0ff', 8, 1); } }
 function cast(u, id) {

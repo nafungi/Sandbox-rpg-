@@ -4,10 +4,10 @@ const BAG = 12, POTION = 15;
 const PACKS = [['Mochila de couro', 120], ['Mochila de viajante', 350], ['Mochila encantada', 800]];
 // cada povo vende o que sabe fazer (vilas mistas e livres vendem tudo)
 const STOCK = [
-  { n: 'Loja dos Humanos', w: ['Adaga', 'Espada', 'Lança', 'Alabarda', 'Besta', 'Rapieira', 'Cetro sagrado'], a: ['Couro', 'Cota de malha', 'Armadura de placas', 'Brigantina'], j: ['Colar de prata', 'Anel de ouro', 'Anel de rubi'] },
-  { n: 'Loja dos Elfos', w: ['Arco', 'Arco longo', 'Katana', 'Varinha', 'Cajado arcano', 'Orbe astral'], a: ['Manto arcano', 'Armadura élfica', 'Gibão de ladino'], j: ['Colar de esmeralda', 'Colar de prata', 'Anel de safira'] },
-  { n: 'Forja dos Anões', w: ['Adaga', 'Machado de guerra', 'Martelo de guerra', 'Maça', 'Besta'], a: ['Cota de malha', 'Armadura de placas', 'Escamas de aço'], j: ['Colar de ferro', 'Anel de ouro', 'Anel de mithril'] },
-  { n: 'Barraca dos Orcs', w: ['Machado de guerra', 'Maça', 'Foice', 'Adagas gêmeas', 'Lança', 'Grimório'], a: ['Couro', 'Brigantina', 'Capa das sombras', 'Manto das sombras'], j: ['Colar de ferro', 'Anel de rubi'] }
+  { n: 'Loja dos Humanos', w: ['Adaga', 'Espada', 'Lança', 'Alabarda', 'Besta', 'Rapieira', 'Cetro sagrado', 'Lâmina do Rei', 'Lança do inverno eterno'], a: ['Couro', 'Cota de malha', 'Armadura de placas', 'Brigantina', 'Armadura do Rei'], j: ['Colar de prata', 'Anel de ouro', 'Anel de rubi', 'Colar de pérolas', 'Anel de topázio', 'Colar das estrelas'] },
+  { n: 'Loja dos Elfos', w: ['Arco', 'Arco longo', 'Katana', 'Varinha', 'Cajado arcano', 'Orbe astral', 'Arco celestial', 'Cajado do arquimago'], a: ['Manto arcano', 'Armadura élfica', 'Gibão de ladino', 'Manto celestial'], j: ['Colar de esmeralda', 'Colar de prata', 'Anel de safira', 'Anel de ametista', 'Colar de pérolas', 'Colar das estrelas'] },
+  { n: 'Forja dos Anões', w: ['Adaga', 'Machado de guerra', 'Martelo de guerra', 'Maça', 'Besta', 'Machado do titã'], a: ['Cota de malha', 'Armadura de placas', 'Escamas de aço', 'Armadura do Rei'], j: ['Colar de ferro', 'Anel de ouro', 'Anel de mithril', 'Anel de topázio', 'Anel do dragão'] },
+  { n: 'Barraca dos Orcs', w: ['Machado de guerra', 'Maça', 'Foice', 'Adagas gêmeas', 'Lança', 'Grimório', 'Adagas do crepúsculo', 'Machado do titã'], a: ['Couro', 'Brigantina', 'Capa das sombras', 'Manto das sombras', 'Armadura da fênix'], j: ['Colar de ferro', 'Anel de rubi', 'Amuleto do lobo', 'Anel de ametista', 'Amuleto da fênix'] }
 ];
 function sells(v, t, i) { const s = v && STOCK[v.r]; return !s || t === 'p' || s[t].includes((t === 'w' ? WEAPONS : t === 'a' ? ARMORS : JEWELRY)[i].n); }
 const bagMax = p => BAG + 6 * ((p && p.up) || 0);

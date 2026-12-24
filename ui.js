@@ -132,8 +132,9 @@ const note = text => { const p = document.createElement('p'); p.textContent = te
 function row_(box, o) { for (const [a, b] of Object.entries(o)) { const d = document.createElement('div'), s = document.createElement('span'), e = document.createElement('b'); s.textContent = a; e.textContent = b; d.append(s, e); box.append(d); } }
 let chosen = null;
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
+const itemPrice = it => ((it.t === 'w' ? WEAPONS : it.t === 'a' ? ARMORS : it.t === 'j' ? JEWELRY : [])[it.i] || {}).price || 0;
 function slot(item, id, key, label) {
-  const b = el('button', 'slot' + (chosen === key ? ' on' : '')); b.type = 'button'; b.id = id; b.setAttribute('aria-label', item ? `${label ? label + ': ' : ''}${itemName(item)}` : label || 'Espaço vazio'); b.disabled = !item;
+  const b = el('button', 'slot' + (chosen === key ? ' on' : '') + (item && itemPrice(item) >= 900 ? ' legend' : '')); b.type = 'button'; b.id = id; b.setAttribute('aria-label', item ? `${label ? label + ': ' : ''}${itemName(item)}` : label || 'Espaço vazio'); b.disabled = !item;
   if (item) { b.append(iconEl(itemIcon(item), 30)); if (item.n > 1) b.append(el('em', '', String(item.n))); b.onclick = () => { chosen = key; bagKey = ''; hud(); }; }
   if (label) b.append(el('small', '', label)); return b;
 }

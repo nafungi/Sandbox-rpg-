@@ -12,7 +12,14 @@ const WEAPONS = [ // nome, ataque, alcance, preço em ouro (0 = só em masmorra)
   { n: 'Cajado do vazio', atk: 15, range: 5.5, price: 0, magic: 1, myth: 'vazio', col: '#c04dff', d: 'Abre um vazio que puxa e fere os inimigos' },
   // mais variedade (no fim da lista para não mudar os itens já salvos)
   { n: 'Lança', atk: 5, range: 1.9, price: 90 }, { n: 'Maça', atk: 6, price: 100 }, { n: 'Katana', atk: 9, price: 190 }, { n: 'Alabarda', atk: 8, range: 2, price: 170 }, { n: 'Besta', atk: 7, range: 5, price: 180 },
-  { n: 'Martelo de guerra', atk: 10, price: 260 }, { n: 'Foice', atk: 8, range: 1.7, price: 160 }, { n: 'Orbe astral', atk: 9, range: 4.8, price: 240, magic: 1 }, { n: 'Rapieira', atk: 7, price: 120 }, { n: 'Arco longo', atk: 6, range: 6, price: 200 }
+  { n: 'Martelo de guerra', atk: 10, price: 260 }, { n: 'Foice', atk: 8, range: 1.7, price: 160 }, { n: 'Orbe astral', atk: 9, range: 4.8, price: 240, magic: 1 }, { n: 'Rapieira', atk: 7, price: 120 }, { n: 'Arco longo', atk: 6, range: 6, price: 200 },
+  // lendárias vendidas na loja (caras, com efeito)
+  { n: 'Lâmina do Rei', atk: 17, price: 1500, myth: 'sol', col: '#ffd23f', d: 'Lendária: explode em fogo em volta do alvo' },
+  { n: 'Arco celestial', atk: 13, range: 6.2, price: 1300, myth: 'aurora', col: '#9fe8ff', d: 'Lendária: às vezes dispara em três alvos' },
+  { n: 'Cajado do arquimago', atk: 14, range: 5.5, price: 1400, magic: 1, myth: 'vazio', col: '#d06bff', d: 'Lendária: abre um vazio que puxa os inimigos' },
+  { n: 'Machado do titã', atk: 18, price: 1600, myth: 'trovao', col: '#ffb02e', d: 'Lendária: raios saltam para inimigos próximos' },
+  { n: 'Adagas do crepúsculo', atk: 13, price: 1200, myth: 'almas', col: '#ff5a9a', d: 'Lendária: devolve parte do dano como vida' },
+  { n: 'Lança do inverno eterno', atk: 14, range: 1.9, price: 1300, myth: 'inverno', col: '#bfeaff', d: 'Lendária: congela quem é atingido' }
 ];
 const MYTHS = WEAPONS.map((w, i) => w.myth ? i : 0).filter(Boolean);
 // o poder de cada arma mítica, a cada golpe
