@@ -305,7 +305,7 @@ $('atualizar').hidden = !!(window.claude && window.claude.use);
 $('atualizar').onclick = async () => {
   $('atualizar').disabled = true; $('atualizar').textContent = 'Atualizando…'; if (!net.guest && vils.size) save();
   const files = [location.pathname, 'guia.html', ...[...document.querySelectorAll('script[src],link[rel=stylesheet]')].map(e => e.getAttribute('src') || e.getAttribute('href'))];
-  try { const r = await Promise.all(files.map(f => fetch(f, { cache: 'reload' }))); if (r.some(x => !x.ok)) throw Error(); location.reload(); }
+  try { const r = await Promise.all(files.map(f => fetch(f, { cache: 'reload' }))); if (r.some(x => !x.ok)) throw Error(); await Promise.all(r.map(x => x.blob())); location.reload(); }
   catch { $('atualizar').disabled = false; $('atualizar').textContent = 'Atualizar'; $('pinfo').textContent = 'Sem internet. Tente de novo.'; }
 };
 $('new').onclick = () => { $('seed').value = randSeed(); openMenu(); }; $('dice').onclick = () => $('seed').value = randSeed(); $('cancel').onclick = () => { if (net.guest && !net.ready) { leaveRoom(); } $('go').disabled = false; $('dlg').close(); };
