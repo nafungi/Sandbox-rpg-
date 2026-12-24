@@ -187,18 +187,20 @@ function skillTree(u) {
 }
 function store(p, u, near) {
   if (!near) return [note('Você está longe de uma loja. Procure a barraca listrada perto do centro de uma vila amiga.')];
-  const goods = [['p', 0], ...WEAPONS.map((w, i) => w.price ? ['w', i] : null), ...ARMORS.map((a, i) => a.price ? ['a', i] : null), ...JEWELRY.map((j, i) => ['j', i])].filter(Boolean), rows = [];
+  const goods = [['p', 0], ...WEAPONS.map((w, i) => w.price ? ['w', i] : null), ...ARMORS.map((a, i) => a.price ? ['a', i] : null), ...JEWELRY.map((j, i) => ['j', i])].filter(q => q && sells(shopNear(u), ...q)), rows = [];
   const price = ([t, i]) => t === 'p' ? POTION : t === 'j' ? JEWELRY[i].price : (t === 'w' ? WEAPONS : ARMORS)[i].price;
   for (const [type, title] of [['p', 'Poções'], ['w', 'Armas'], ['a', 'Armaduras'], ['j', 'Colares e anéis']]) rows.push(head(title), el('div', 'grid', ...goods.filter(q => q[0] === type).map(([t, i]) => slot({ t, i, n: 1 }, `shop-${t}${i}`, `s:${t}:${i}`))));
-  const g = typeof chosen === 'string' && chosen.startsWith('s:') ? [chosen[2], +chosen.slice(4)] : null;
+  const c = typeof chosen === 'string' && chosen.startsWith('s:') ? [chosen[2], +chosen.slice(4)] : null, g = c && sells(shopNear(u), ...c) ? c : null;
+  const own_ = STOCK[shopNear(u).r];
   if (g) { const [t, i] = g, item = { t, i }; rows.unshift(itemDetail(item, [compare(u, item), `${price(g)} de ouro`], [['Comprar', () => t === 'p' ? cmd('pocao') : t === 'j' ? cmd('joia', i) : cmd(t === 'w' ? 'comprar' : 'armadura', i), p.gold < price(g), t === 'p' ? 'pot' : t === 'j' ? 'jw' + i : (t === 'w' ? 'buy' : 'arm') + i]])); }
   else rows.unshift(note('Toque num item para ver o preço e comprar.'));
+  rows.unshift(note(`${own_ ? own_.n : 'Loja da cidade'}. Cada povo vende itens diferentes.`));
   const next = PACKS[p.up || 0];
   if (next) { const b = el('button', '', `${next[0]}: +6 espaços por ${next[1]} de ouro`); b.type = 'button'; b.id = 'pack'; b.disabled = p.gold < next[1]; b.onclick = () => { cmd('mochila'); bagKey = ''; }; rows.unshift(head('Mochila maior'), b); }
   return rows;
 }
 function bag(p, u) {
-  if ($('shop').hidden || !u) return; const have = p.bag || [], near = !!shopNear(u), key = JSON.stringify([pane, near, have, u.id, u.wp, u.ar, Math.floor(p.gold), p.up, u.hp < maxHp(u) * .95, u.pts, u.st, u.lvl, u.trait, chosen, isKing(u), u.skills, u.known, u.cls]);
+  if ($('shop').hidden || !u) return; const have = p.bag || [], near = !!shopNear(u), key = JSON.stringify([pane, near, have, u.id, u.wp, u.ar, Math.floor(p.gold), p.up, (shopNear(u) || {}).r, u.hp < maxHp(u) * .95, u.pts, u.st, u.lvl, u.trait, chosen, isKing(u), u.skills, u.known, u.cls]);
   $('cme').hidden = pane !== 'bag';
   if (key !== bagKey) {
     bagKey = key; $('tab-bag').setAttribute('aria-pressed', pane === 'bag'); $('tab-shop').setAttribute('aria-pressed', pane === 'shop'); $('tab-tree').setAttribute('aria-pressed', pane === 'tree'); $('money').textContent = `Seu ouro: ${Math.floor(p.gold)}`;

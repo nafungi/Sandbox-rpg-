@@ -2,6 +2,14 @@
 const BAG = 12, POTION = 15;
 // mochilas à venda: cada uma dá 6 espaços a mais
 const PACKS = [['Mochila de couro', 120], ['Mochila de viajante', 350], ['Mochila encantada', 800]];
+// cada povo vende o que sabe fazer (vilas mistas e livres vendem tudo)
+const STOCK = [
+  { n: 'Loja dos Humanos', w: ['Adaga', 'Espada', 'Lança', 'Alabarda', 'Besta', 'Rapieira', 'Cetro sagrado'], a: ['Couro', 'Cota de malha', 'Armadura de placas', 'Brigantina'], j: ['Colar de prata', 'Anel de ouro', 'Anel de rubi'] },
+  { n: 'Loja dos Elfos', w: ['Arco', 'Arco longo', 'Katana', 'Varinha', 'Cajado arcano', 'Orbe astral'], a: ['Manto arcano', 'Armadura élfica', 'Gibão de ladino'], j: ['Colar de esmeralda', 'Colar de prata', 'Anel de safira'] },
+  { n: 'Forja dos Anões', w: ['Adaga', 'Machado de guerra', 'Martelo de guerra', 'Maça', 'Besta'], a: ['Cota de malha', 'Armadura de placas', 'Escamas de aço'], j: ['Colar de ferro', 'Anel de ouro', 'Anel de mithril'] },
+  { n: 'Barraca dos Orcs', w: ['Machado de guerra', 'Maça', 'Foice', 'Adagas gêmeas', 'Lança', 'Grimório'], a: ['Couro', 'Brigantina', 'Capa das sombras', 'Manto das sombras'], j: ['Colar de ferro', 'Anel de rubi'] }
+];
+function sells(v, t, i) { const s = v && STOCK[v.r]; return !s || t === 'p' || s[t].includes((t === 'w' ? WEAPONS : t === 'a' ? ARMORS : JEWELRY)[i].n); }
 const bagMax = p => BAG + 6 * ((p && p.up) || 0);
 function buyPack(p, u) {
   const v = shopNear(u); if (!v) return needShop(p);
@@ -66,6 +74,7 @@ const needShop = p => tell(p, 'Vá até a barraca da loja numa vila amiga');
 function buy(p, u, t, i) {
   const v = shopNear(u); if (!v) return needShop(p);
   const price = t === 'p' ? POTION : t === 'j' ? JEWELRY[i].price : ((t === 'w' ? WEAPONS : ARMORS)[i] || {}).price; if (!price) return;
+  if (!sells(v, t, i)) return tell(p, 'Esta loja não vende isso. Procure a vila de outro povo');
   if (p.gold < price) return tell(p, `Faltam ${Math.ceil(price - p.gold)} de ouro`);
   if (!(t === 'p' ? addItem(p, 'p', 0) : t === 'j' ? addItem(p, 'j', i) : gainGear(p, u, t, i))) return tell(p, 'Mochila cheia. Venda algo antes');
   p.gold -= price; v.gold += price; tell(p, `Comprado: ${itemName({ t, i })}`);
