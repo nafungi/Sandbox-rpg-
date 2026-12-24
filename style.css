@@ -230,7 +230,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow:hidden;overscr
 #ctalk{width:100%;margin-top:8px;background:#3d5a9a}
 
 /* iPhone deitado (Safari): janela de menu cabe na altura visível e rola */
-#dlg,dialog{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#dlg,dialog{max-height:calc(100% - 16px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .h640 dialog{padding:12px 14px;width:min(460px,calc(100% - 24px))}
 .h640 dialog h2{font-size:22px;margin:0 0 6px}
 .h640 dialog p{font-size:14px;margin:6px 0}
@@ -271,3 +271,7 @@ html [data-mode=aventura] #hud button{pointer-events:auto}
 /* avisos pequenos no celular, para não cobrir o jogo */
 html.w500 #toast div,html.deitado #toast div{font-size:12px;line-height:1.2;padding:3px 8px}
 html.deitado [data-mode=aventura] #toast{top:8px;bottom:auto;left:50%;width:min(250px,calc(100% - 500px));gap:5px}
+/* Criar/Jogar sempre à vista no rodapé da janela */
+#form>.row:last-child{position:sticky;bottom:-20px;margin:8px -4px -12px;padding:8px 4px 12px;background:var(--plum);z-index:2}
+.h640 #form>.row:last-child{bottom:-12px}
+#opts{max-height:calc(100dvh - 16px)}.girado #opts{max-height:calc(100vw - 16px)}
