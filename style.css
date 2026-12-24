@@ -248,3 +248,37 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow:hidden;overscr
 .h640 dialog h2{font-size:22px;margin:0 0 6px}
 .h640 dialog p{font-size:14px;margin:6px 0}
 .h640 dialog button{min-height:36px}
+
+/* missão do mundo */
+#missao{position:fixed;top:150px;left:50%;transform:translateX(-50%);max-width:calc(100% - 26px);width:max-content;padding:3px 10px;background:var(--deep);color:var(--ink);opacity:.8;font-size:13px;text-align:center;pointer-events:none;z-index:2}
+#missao[hidden]{display:none}
+#missao:not([hidden])~#toast{top:190px}
+/* Aventura: controles soltos sobre a tela (habilidades à esquerda, ações à direita). Sem position:fixed
+   dentro do #dock: no iPhone o Safari recortava o HUD girado e ele sumia. */
+html [data-mode=aventura] #dock{position:fixed;inset:0;width:auto;max-width:none;max-height:none;transform:none;overflow:visible;background:none;box-shadow:none;pointer-events:none;z-index:1}
+html [data-mode=aventura] #bar,html [data-mode=aventura] #tools,html [data-mode=aventura] #tip{display:none}
+html [data-mode=aventura] #hud{position:absolute;inset:0;display:block;width:auto;max-width:none;max-height:none;overflow:visible;padding:0;background:none;box-shadow:none;pointer-events:none}
+html [data-mode=aventura] #hud[hidden]{display:none}
+html [data-mode=aventura] #hud>#quick,html [data-mode=aventura] #hud>.vit,html [data-mode=aventura] #hud>#team{position:absolute;left:8px;width:200px;pointer-events:auto}
+html [data-mode=aventura] #hud>#quick{top:62px}
+html [data-mode=aventura] #hud>.vit{top:108px}
+html [data-mode=aventura] #hud>#team{top:138px;width:max-content}
+html [data-mode=aventura] #powers{position:absolute;left:8px;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:row;align-items:flex-end;gap:6px;width:auto}
+html [data-mode=aventura] #powers #cls,html [data-mode=aventura] #powers #skills{display:flex;flex-direction:column;flex:none;width:62px;gap:5px}
+html [data-mode=aventura] #powers button:not(.up){min-height:46px;pointer-events:auto}
+html [data-mode=aventura] #powers button.up{pointer-events:auto}
+html [data-mode=aventura] #powers #skills b,html [data-mode=aventura] #powers #cls b{display:none}
+html [data-mode=aventura] #acts{position:absolute;right:8px;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(3,62px);gap:5px;pointer-events:auto}
+html [data-mode=aventura] #acts .act,html [data-mode=aventura] #acts #tool-a-agir{height:50px;min-width:0;width:62px;font-size:13px;overflow:hidden;flex:none}
+html [data-mode=aventura] #acts #tool-a-agir{grid-column:span 2;width:auto}
+html [data-mode=aventura] #acts [hidden]{display:none}
+html [data-mode=aventura] #social{position:absolute;right:8px;bottom:calc(180px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:flex-end;gap:4px;max-height:45%;overflow-y:auto;pointer-events:auto}
+html [data-mode=aventura] #social[hidden]{display:none}
+html [data-mode=aventura] #social .act{height:40px;width:110px;flex:none}
+html [data-mode=aventura] #toast{top:176px;bottom:auto}
+html.deitado [data-mode=aventura] #toast{top:96px}
+.deitado #missao{top:58px}
+html.deitado [data-mode=aventura] #toast{width:min(300px,calc(100% - 440px))}
+html [data-mode=aventura] #hud>#quick{width:240px}
+html:not(.w500) [data-mode=aventura] #shop,html:not(.w500) [data-mode=aventura] #card,html:not(.w500) [data-mode=aventura] #diplo{left:262px;right:auto;max-width:calc(100% - 272px)}
+html.w500:not(.deitado) [data-mode=aventura] #card{top:152px;max-height:calc(100% - 380px)}

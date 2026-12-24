@@ -33,22 +33,23 @@ function find(start, k, test, max = 900) {
   return null;
 }
 // ---- atributos ----
-const maxHp = u => u.k < 4 ? 8 + stat(u, 0) * 1.6 + (u.hero ? 25 : 0) : kind(u.k).hp;
+const maxHp = u => u.wb ? WBOSS[u.k].hp : u.k < 4 ? 8 + stat(u, 0) * 1.6 + (u.hero ? 25 : 0) : kind(u.k).hp;
 const speedOf = u => (u.k < 4 ? .065 + Math.min(stat(u, 4), 26) * .006 : kind(u.k).sp) * (u.sick ? .7 : 1) * (u.haste > G.t ? 1.6 : 1) * (obj[at(u.x, u.y)] === OB.ROAD ? 1.3 : 1) * .6;
 const realmOf = r => G.realms[r] || { lvl: 0 };
 const arcane = u => u.job === 'mago';
 const rangeOf = u => u.wp && WEAPONS[u.wp].range ? WEAPONS[u.wp].range : u.cls && CLASSES[u.cls].range ? CLASSES[u.cls].range : arcane(u) ? 5 : u.k === 1 && u.st ? 3.4 : kind(u.k).range || 1.15;
 function atkOf(u) {
-  if (u.k > 3) return kind(u.k).atk;
+  if (u.k > 3) return u.wb ? WBOSS[u.k].atk : kind(u.k).atk;
   const v = vils.get(u.v), w = WEAPONS[u.wp || 0]; let a = (arcane(u) || w.magic || u.cls && CLASSES[u.cls].magic ? stat(u, 3) * .5 : stat(u, 1) * .42) + w.atk;
   if (u.trait === 'corajoso' || u.trait === 'agressivo') a *= 1.15; if (u.rage > G.t) a *= 2;
   return a * (1 + (v ? v.arms * .08 : 0) + realmOf(u.k).lvl * .08) * (u.pl ? 1.35 : 1);
 }
 const xpNeed = l => 18 + l * l * 11;
 function gain(u, n) {
-  if (u.k > 3) return; n *= (1 + u.st[3] * .02) * (u.trait === 'ambicioso' ? 1.4 : 1); u.xp += n;
+  if (u.k > 3) return;
+  if (u.pl && !u.sharing) { const team = units.filter(w => w.pl && w.hp > 0 && (w === u || !hostile(u, w) && dist(u.x, u.y, w.x, w.y) < 16)); if (team.length > 1) { for (const w of team) { w.sharing = 1; gain(w, n * 1.2 / team.length); w.sharing = 0; } return; } }
+  n *= (1 + u.st[3] * .02) * (u.trait === 'ambicioso' ? 1.4 : 1); u.xp += n;
   const p = u.pl && PL.get(u.pl); if (p) p.score += n;
-  if (u.pl && u.party && !u.sharing) for (const w of units) if (w !== u && w.pl && w.party === u.party && dist(u.x, u.y, w.x, w.y) < 12) { w.sharing = 1; gain(w, n * .5); w.sharing = 0; }
   while (u.xp >= xpNeed(u.lvl)) {
     u.xp -= xpNeed(u.lvl); u.lvl++; puff(u.x, u.y - .6, '#ffe98a', 8, 1);
     if (p) { u.pts += 2; tell(p, `Nível ${u.lvl}! Você ganhou 2 pontos de atributo`); } else for (let n = 0; n < 2; n++) u.st[rnd() * 6 | 0]++;
@@ -128,7 +129,7 @@ function flare(i) {
 // só conta luta que envolve gente: entre povos, ou contra monstros (caça e bichos não contam)
 function conflict(a, b) { if (b.k < 4 && (a.k < 4 || isMon(a.k)) || a.k < 4 && isMon(b.k)) flare(at(b.x, b.y)); }
 function strike(a, b, mul = 1) {
-  conflict(a, b);
+  conflict(a, b); if (b.wb && a.pl) (b.hit_ = b.hit_ || {})[a.pl] = 1;
   const R = rangeOf(a), far = dist(a.x, a.y, b.x, b.y) > 1.3;
   if (far) big({ k: 'z', x: a.x, y: a.y - .4, x2: b.x, y2: b.y - .4, t: 6, m: 6, c: arcane(a) ? 1 : a.k === 15 ? 2 : 0 });
   if (a.pl && b.k < 4 && !b.pl) { b.anger = G.t + YEAR * 3; emote(b, '😠'); }
@@ -142,6 +143,7 @@ function strike(a, b, mul = 1) {
 function kill(a, b) {
   if (a.ally) { a.foe = 0; a = byId.get(a.ally) || a; }
   a.kills = (a.kills || 0) + 1; a.foe = 0;
+  if (a.k < 4 && isMon(b.k)) { misAdd('monstro'); if (b.horda) misAdd('horda'); }
   if (a.pl) { dropLoot(a, b); lootGear(a, b); blood(a, b); if (b.boss) quest(a, 'chefe'); if (isPrey(b.k) || isPred(b.k)) quest(a, 'caca'); }
   if (b.k < 4 || isMon(b.k)) { if (a.k < 4) { chronicle(a, b.k < 4 ? `Venceu ${b.n} em combate` : `Matou um ${kind(b.k).sg.toLowerCase()}`); } for (const w of units) if (w !== a && w.k < 4 && !w.pl && dist(w.x, w.y, b.x, b.y) < 4) emote(w, b.k < 4 ? '😨' : '😄', .4); }
   if (a.pl) pay(a, isMon(b.k) ? Math.ceil(kind(b.k).xp / 2) * (b.boss ? 2 : 1) : b.k < 4 ? 6 : 2);
@@ -243,7 +245,7 @@ let byId = new Map();
 function live(u) {
   const Q = kind(u.k), sp = speedOf(u), i = at(u.x, u.y);
   u.age += 1 / YEAR; u.hun += .22; if (u.cd > 0) u.cd--;
-  if (!u.hero && !u.den && !u.lair && !Q.water && u.age > Q.life * (.85 + (u.id % 10) * .04)) { u.hp = 0; u.old = 1; return; }
+  if (!u.hero && !u.den && !u.lair && !u.wb && !Q.water && u.age > Q.life * (.85 + (u.id % 10) * .04)) { u.hp = 0; u.old = 1; return; }
   if (fire[i] && !Q.burn) hurt(u, .5);
   if (u.sick) { u.hp -= .022; if (--u.sick % 25 === 0) { const w = near(u, 1.6, w => w.k < 4 && !w.sick && !w.imm); if (w && rnd() < .22) { w.sick = 420; w.imm = 1; } puff(u.x, u.y - .7, '#a5d84f', 1); } }
   if (u.den || u.lair || Q.water) u.hun = 0;
@@ -324,9 +326,10 @@ function tick() {
   for (const v of vils.values()) v.pop = v.a = 0;
   for (const u of units) { const v = vils.get(u.v); if (v) { v.pop++; if (u.age >= ADULT) v.a++; } }
   for (const v of vils.values()) if (!v.pop) endVillage(v); else { develop(v); village(v); }
-  if (G.t % YEAR === 0) newYear();
+  if (G.t % YEAR === 0) { newYear(); evYear(); }
+  bossTick(); modeTick(); evilTick();
   nature(); fires(); hazards(); players(); chatter(); affects();
-  for (const f of fx) if (f.k === 'm' && --f.t === 0) impact(f.x, f.y);
+  for (const f of fx) if (f.k === 'm' && --f.t === 0) impact(f.x, f.y, f.god);
 }
 function endVillage(v) {
   say(`${v.n} foi abandonada`, '#c9bfd6'); vils.delete(v.id);

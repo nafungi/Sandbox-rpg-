@@ -19,8 +19,8 @@ const TABS = {
     { id: 'bolt', n: 'Raio', i: S.icon.bolt, one: 1, gap: 3, tip: 'Acerta um ponto e pode iniciar um incêndio.' }, { id: 'burn', n: 'Fogo', i: S.icon.burn, gap: 1, tip: 'Queima mata, lavoura e casas.' },
     { id: 'meteor', n: 'Meteoro', i: S.icon.meteor, one: 1, gap: 6, tip: 'Abre uma cratera. Ninguém por perto sobrevive.' },
     { id: 'tornado', n: 'Tornado', i: S.icon.tornado, one: 1, gap: 8, tip: 'Anda sem rumo e arranca o que encontra.' }, { id: 'quake', n: 'Terremoto', i: S.icon.quake, gap: 6, tip: 'Derruba casas e racha o chão.' }, { id: 'volcano', n: 'Vulcão', i: S.icon.volcano, one: 1, gap: 8, tip: 'Ergue uma montanha que cospe fogo.' },
-    { id: 'plague', n: 'Praga', i: S.icon.plague, gap: 4, tip: 'Doença que passa de pessoa para pessoa. Magos curam.' }, { id: 'portal', n: 'Portal', i: pic1(S.portal[0]), one: 1, gap: 8, tip: 'Traz demônios por alguns anos.' }, { id: 'erase', n: 'Apagar', i: S.icon.erase, gap: 1, tip: 'Remove tudo o que estiver sobre o chão.' }
-  ].map(t => ({ ...t, gap: t.gap || 1, f: (x, y) => { POWERS[t.id](x, y, brush); if (t.id === 'erase') miniDirty = true; } }))]
+    { id: 'plague', n: 'Praga', i: S.icon.plague, gap: 4, tip: 'Doença que passa de pessoa para pessoa. Magos curam.' }, { id: 'portal', n: 'Portal', i: pic1(S.portal[0]), one: 1, gap: 8, tip: 'Traz demônios por alguns anos.' }, { id: 'chefe', n: 'Chefe', i: U(23), one: 1, gap: 10, tip: 'Desperta um chefe poderoso. Derrotem juntos.' }, { id: 'cata', n: 'Catástrofe', i: S.icon.volcano, one: 1, gap: 10, tip: 'Uma catástrofe ao acaso cai aqui.' }, { id: 'mal', n: 'Reino do Mal', i: U(16), one: 1, gap: 20, tip: 'Desperta Malakar, que corrompe o mapa até cair.' }, { id: 'erase', n: 'Apagar', i: S.icon.erase, gap: 1, tip: 'Remove tudo o que estiver sobre o chão.' }
+  ].map(t => ({ ...t, gap: t.gap || 1, f: (x, y) => { divine(t.id, x, y, brush); if (t.id === 'erase') miniDirty = true; } }))]
 };
 const LOOK = { id: 'look', n: 'Observar', i: S.icon.look, tip: 'Arraste para mover o mapa. Toque em alguém para conhecer.' };
 for (const k in TABS) TABS[k][1].forEach(t => t.r = 1);
@@ -43,6 +43,7 @@ const pairs = o => Object.keys(o).map(k => k.split('-').map(r => RACES[r] ? RACE
 let lastLog = '', evN = null, msgN = null;
 function toast(text, hot) { const d = document.createElement('div'); d.textContent = text; if (hot) d.className = 'hot'; $('toast').prepend(d); while ($('toast').children.length > 3) $('toast').lastChild.remove(); setTimeout(() => d.remove(), 5200); }
 function panels() {
+  const mt = misText(); $('missao').textContent = mt; $('missao').hidden = !mt;
   $('wname').textContent = G.name; $('year').textContent = anoTxt();
   const c = Array(16).fill(0), vc = [0, 0, 0, 0]; for (const u of units) c[u.k]++; for (const v of vils.values()) if (v.r < 4) vc[v.r]++; const m = Math.max(1, ...c.slice(0, 4));
   for (let k = 0; k < 4; k++) { $('rn' + k).textContent = RACES[k].n + (G.realms[k].lvl ? ', ' + REALM[G.realms[k].lvl] : ''); $('rc' + k).textContent = c[k] ? `${c[k]} em ${vc[k]}` : 'extintos'; $('rb' + k).style.width = c[k] / m * 100 + '%'; }
@@ -289,12 +290,13 @@ function menu() {
   for (const k of ['criar', 'aventura', 'amigo']) $('p-' + k).setAttribute('aria-pressed', k === play); $('pdesc').textContent = DESC[play]; const fr = play === 'amigo', jn = fr && joining;
   $('prace').hidden = play === 'criar' || fr && role === 'deus'; $('prole').hidden = !fr; $('r-hero').setAttribute('aria-pressed', role === 'heroi'); $('r-god').setAttribute('aria-pressed', role === 'deus'); 
   $('sdesc').textContent = `Um personagem só, mais forte, que renasce. Habilidade extra: ${HEROIC[race][0].toLowerCase()}.`;
-  $('pfriend').hidden = !fr; $('j-new').setAttribute('aria-pressed', !joining); $('j-in').setAttribute('aria-pressed', joining); $('pcode').hidden = !jn; $('pworld').hidden = jn; $('pseed').hidden = $('shape').value === 'atual'; $('pinfo').textContent = '';
+  $('pfriend').hidden = !fr; $('pmodo').hidden = !fr || jn; $('j-new').setAttribute('aria-pressed', !joining); $('j-in').setAttribute('aria-pressed', joining); $('pcode').hidden = !jn; $('pworld').hidden = jn; $('pseed').hidden = $('shape').value === 'atual'; $('pinfo').textContent = '';
   $('go').textContent = jn ? 'Entrar na sala' : fr ? 'Criar sala' : 'Jogar'; $('rpick').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', k === race)); $('cpick').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.id === 'pick-' + cls)); showSpecial(); $('cdesc').textContent = `${CLASSES[cls].d}. Uma das três habilidades é sorteada como principal.`; $('cskills').replaceChildren(...CLASSES[cls].sk.map(([n, d], k) => { const li = document.createElement('li'), t = document.createElement('span'); t.textContent = `${n}: ${d.toLowerCase()}`; li.append(iconEl(skillIcon(cls + k), 24), t); return li; })); const R = RACES[race]; $('rdesc').textContent = `${R.trait}. ${R.sk}: ${R.skd.toLowerCase()}.`; $('rstats').innerHTML = STATS.map(([, n], i) => `<div><span>${n}</span><div class="bar"><div style="width:${(R.st[i] + CLASSES[cls].mod[i]) * 6}%;background:${R.col}"></div></div><b>${R.st[i] + CLASSES[cls].mod[i]}</b></div>`).join('');
 }
 $('rpick').replaceChildren(...RACES.map((R, k) => { const b = toolBtn({ id: 'race' + k, n: R.n, i: U(k) }); b.className = 'act'; b.type = 'button'; b.onclick = () => { race = k; menu(); }; return b; }));
 $('cpick').replaceChildren(...Object.entries(CLASSES).map(([k, C]) => { const b = document.createElement('button'); b.type = 'button'; b.id = 'pick-' + k; b.textContent = C.n; b.onclick = () => { cls = k; menu(); }; return b; }));
 for (const k of ['criar', 'aventura', 'amigo']) $('p-' + k).onclick = () => { play = k; menu(); }; $('r-hero').onclick = () => { role = 'heroi'; menu(); }; $('r-god').onclick = () => { role = 'deus'; menu(); }; 
+$('modo').replaceChildren(...Object.entries(MODES).map(([k, M]) => new Option(M[1] ? `${M[0]} (${M[1]} anos)` : M[0], k)));
 $('j-new').onclick = () => { joining = false; menu(); }; $('j-in').onclick = () => { joining = true; menu(); }; $('shape').onchange = menu;
 function openMenu() { if (!$('seed').value) $('seed').value = randSeed(); menu(); if (!$('dlg').open) { $('dlg').show(); $('shade').hidden = false; } }
 bindOptions();
@@ -307,6 +309,7 @@ $('form').onsubmit = async e => {
     if (net.room) leaveRoom(); dropPlayer('eu');
     if (fr) await openRoom(Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz'[rnd() * 23 | 0]).join(''), true, { name, race, style, god, cls, special: spSkill });
     if ($('shape').value !== 'atual') newWorld($('seed').value.trim() || randSeed(), $('shape').value, $('peopled').checked || play !== 'criar', $('events').checked); else G.events = $('events').checked;
+    G.modo = fr ? $('modo').value : 'coop'; G.round = null; for (const p of PL.values()) p.out = p.inf = 0;
     sel = null; evN = G.ev ? G.ev.n : 0; home(); if (play === 'criar') setMode('criar'); else if (god) { G.cool = {}; G.events = $('events').checked; setSpeed(1); setMode('deus'); } else { enter({ race, name, style, cls, special: spSkill }); spSkill = npcSkill(); spins = 3; }
     if (fr) { try { location.hash = 'sala-' + net.code; } catch { } toast(`Sala ${net.code.toUpperCase()} aberta. Passe o código ao seu amigo`, true); } save(); $('dlg').close();
   } catch (x) { $('pinfo').textContent = x.message === 'codigo' ? 'O código tem 4 letras.' : 'O modo com amigo precisa que cada um abra o jogo pelo link do Claude, com a própria conta conectada.'; }
@@ -333,7 +336,7 @@ function loop(t) {
     if (u) { const deep = u.y >= UY ? 1 : 0; if (deep !== under) { showLayer(deep); setFree(false); }
       if (!livre) {
       // centra o herói na parte do mapa que o painel não cobre
-      const flat = document.documentElement.classList.contains('deitado'), k = dpr / cam.s, side = flat ? $('dock').offsetWidth / 2 * k : 0, dy = flat ? 0 : Math.max(0, $('hud').offsetHeight - $('top').offsetHeight) / 2 * k; cam.pad = flat ? 0 : $('hud').offsetHeight * k; cam.padx = side * 2; cam.x = u.x * T + side; cam.y = u.y * T + dy; } }
+      const side = 0, dy = 0; cam.pad = cam.padx = 0; cam.x = u.x * T + side; cam.y = u.y * T + dy; } }
   }
   if (net.guest) { acc += dt; while (acc >= 50) { acc -= 50; guestTick(); } }
   else if ((busy || net.host) && speed) { acc += dt * speed; const t0 = performance.now(); while (acc >= 50) { acc -= 50; tick(); if (performance.now() - t0 > 22) { acc = 0; break; } } }
