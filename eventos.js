@@ -13,6 +13,8 @@ const worldBoss = () => units.find(u => u.wb && !u.evil && u.hp > 0);
 function summonBoss(x, y) {
   if (worldBoss()) return;
   if (x === undefined) { const i = nearVil(20); if (i < 0) return; x = X(i); y = Y(i); }
+  x = Math.max(1, Math.min(W - 2, x)); y = Math.max(1, Math.min(SH - 2, y));
+  if (!walk(at(x, y), 0)) { let best = -1, bd = 1e9; for (let i = 0; i < W * SH; i++) { const d = (X(i) - x) ** 2 + (Y(i) - y) ** 2; if (d < bd && walk(i, 0)) { bd = d; best = i; } } if (best < 0) return; x = X(best); y = Y(best); }
   const k = +pick(Object.keys(WBOSS).filter(q => !WBOSS[q].evil)), B = WBOSS[k], u = spawn(k, x, y, { wb: 1, n: B.n, born: year(), hit_: {} }); u.hp = B.hp;
   event(`CHEFE: ${B.n} despertou. Unam-se!`, B.col); G.shake = 20; big({ k: 'b', x: u.x, y: u.y, t: 9, s: rnd() * 1e6 | 0 });
   G.mis = { k: 'chefe', t: `Derrotem ${B.n}`, c: 0, m: 1, end: year() + BOSS_YEARS, pay: 0 };

@@ -41,7 +41,7 @@ $('races').innerHTML = RACES.map((R, k) => `<li><i id="rp${k}"></i><b id="rn${k}
 RACES.forEach((_, k) => $('rp' + k).append(pic(U(k))));
 const pairs = o => Object.keys(o).map(k => k.split('-').map(r => RACES[r] ? RACES[r].n : '').join(' e ')).join('; ');
 let lastLog = '', evN = null, msgN = null;
-function toast(text, hot) { const d = document.createElement('div'); d.textContent = text; if (hot) d.className = 'hot'; $('toast').prepend(d); while ($('toast').children.length > 3) $('toast').lastChild.remove(); setTimeout(() => d.remove(), 5200); }
+function toast(text, hot) { const d = document.createElement('div'); d.textContent = text; if (hot) d.className = 'hot'; $('toast').prepend(d); while ($('toast').children.length > (innerWidth < 600 || innerHeight < 600 ? 2 : 3)) $('toast').lastChild.remove(); setTimeout(() => d.remove(), 5200); }
 function panels() {
   const mt = misText(); $('missao').textContent = mt; $('missao').hidden = !mt;
   $('wname').textContent = G.name; $('year').textContent = anoTxt();
