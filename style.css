@@ -149,15 +149,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow:hidden;overscr
 .deitado #card{left:8px;top:58px;bottom:auto;max-height:calc(100% - 66px);z-index:2}.deitado #shop{left:8px;top:8px;max-height:calc(100% - 16px);z-index:3}
 .deitado #toast{top:58px}
 .deitado #dock{bottom:8px;max-width:calc(100% - 16px)}.deitado .tool{height:52px;width:66px;font-size:15px}.deitado #tip{display:none}.deitado #tabs button{min-height:36px}
-.deitado [data-mode=aventura] #dock{left:auto;right:8px;top:8px;transform:none;width:320px;max-width:46%;overflow-y:auto}
-.deitado [data-mode=aventura] #hud{width:100%;padding:6px;gap:4px 8px}
 .deitado [data-mode=aventura] #top{right:auto;max-width:calc(100% - 344px)}
-.deitado [data-mode=aventura] #toast{left:calc(50% - 164px);width:min(360px,calc(100% - 350px))}
 .deitado #mecard,.deitado #leave{min-height:34px;padding:3px 8px}.deitado #hud p,.deitado .vit{font-size:14px;gap:6px}
 .deitado #cls button:not(.up){min-height:38px}.deitado #cls b{font-size:15px}.deitado #cls small{font-size:13px}
 .deitado #skills button{min-height:34px}.deitado #skills b{font-size:15px}.deitado #skills small{font-size:12px}
 .deitado #acts,.deitado #social{flex-wrap:wrap}.deitado #acts .act,.deitado #acts #tool-a-agir,.deitado #social .act{flex:1 0 30%;height:46px;font-size:14px}
-.deitado [data-mode=aventura] #toast{top:auto;bottom:10px}.deitado #side{top:110px;max-height:calc(100% - 118px);z-index:2}
 .deitado #top{gap:6px}.deitado #top button{font-size:17px}.deitado #speed button{min-width:34px;padding:4px 6px}
 #special{display:flex;gap:10px;align-items:center;background:var(--deep);padding:8px 10px;margin-top:8px}#special>div{flex:1;display:grid;line-height:1.15}#special span,#special small{font-size:15px;color:var(--soft)}#special b{font-size:22px;color:#ffe14a}#reroll{flex:none}
 #shop{width:340px;z-index:3}#shop header{gap:8px}#shop header .seg{flex:1}#money{margin:8px 0 0;color:#ffe14a}
@@ -193,7 +189,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow:hidden;overscr
 [data-mode=aventura] #card{z-index:4}
 .w860 [data-mode=aventura] #card,.w500 [data-mode=aventura] #card{top:70px;bottom:auto;max-height:calc(100% - 310px);min-height:200px}
 .w500 [data-mode=aventura] #toast{top:70px}
-.deitado [data-mode=aventura] #dock{top:auto;bottom:8px;max-height:calc(100% - 16px)}
 .deitado [data-mode=aventura] #top{max-width:calc(100% - 20px)}
 .deitado [data-mode=aventura] #card{top:58px;max-height:calc(100% - 66px);left:8px}
 .deitado [data-mode=aventura] #side{top:58px}
@@ -233,14 +228,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow:hidden;overscr
 #shop #cme{display:flex;gap:6px;margin-top:10px}#shop #cme[hidden]{display:none}#shop #cme button{flex:1;padding:6px}
 #wares .ivstats button{min-height:0;height:20px;width:26px;line-height:18px;padding:0;display:block;text-align:center}.ivstats div{min-height:22px}
 #ctalk{width:100%;margin-top:8px;background:#3d5a9a}
-/* deitado (celular na horizontal): os botões de ação ficam numa faixa embaixo, em linha */
-.deitado [data-mode=aventura] #hud{position:fixed;left:0;right:0;bottom:0;width:auto;max-width:none;max-height:none;overflow:visible;display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 6px;padding:4px 6px 6px;background:none;z-index:4;pointer-events:none}
-.deitado [data-mode=aventura] #hud>*{pointer-events:auto}
-.deitado [data-mode=aventura] #hud>#quick,.deitado [data-mode=aventura] #hud>.vit,.deitado [data-mode=aventura] #hud>#team{flex:1 1 100%}
-.deitado [data-mode=aventura] #powers{flex:1 1 auto;flex-direction:row;min-width:0}
-.deitado [data-mode=aventura] #acts{flex:2 1 auto;flex-direction:row;flex-wrap:nowrap;grid-column:auto}
-.deitado [data-mode=aventura] #acts .act,.deitado [data-mode=aventura] #acts #tool-a-agir{flex:1 1 0;height:46px;min-width:0;font-size:13px;overflow:hidden}
-.deitado [data-mode=aventura] #social{flex:none;flex-direction:column}
 
 /* iPhone deitado (Safari): janela de menu cabe na altura visível e rola */
 #dlg,dialog{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
@@ -276,9 +263,11 @@ html [data-mode=aventura] #social{position:absolute;right:8px;bottom:calc(180px 
 html [data-mode=aventura] #social[hidden]{display:none}
 html [data-mode=aventura] #social .act{height:40px;width:110px;flex:none}
 html [data-mode=aventura] #toast{top:176px;bottom:auto}
-html.deitado [data-mode=aventura] #toast{top:96px}
 .deitado #missao{top:58px}
-html.deitado [data-mode=aventura] #toast{width:min(300px,calc(100% - 440px))}
 html [data-mode=aventura] #hud>#quick{width:240px}
 html:not(.w500) [data-mode=aventura] #shop,html:not(.w500) [data-mode=aventura] #card,html:not(.w500) [data-mode=aventura] #diplo{left:262px;right:auto;max-width:calc(100% - 272px)}
 html.w500:not(.deitado) [data-mode=aventura] #card{top:152px;max-height:calc(100% - 380px)}
+html [data-mode=aventura] #hud button{pointer-events:auto}
+/* avisos pequenos no celular, para não cobrir o jogo */
+html.w500 #toast div,html.deitado #toast div{font-size:12px;line-height:1.2;padding:3px 8px}
+html.deitado [data-mode=aventura] #toast{top:8px;bottom:auto;left:50%;width:min(250px,calc(100% - 500px));gap:5px}
