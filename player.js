@@ -39,13 +39,25 @@ function players() { for (const p of PL.values()) { if (p.cd > 0) p.cd--; if (p.
 const envoy = (u, race) => near(u, 6, w => w.k === race && !w.pl && !w.ally && w.hp > 0 && w.age >= ADULT);
 const person = (u, r = 2.4) => near(u, r, w => w.k < 4 && !isMon(w.k) && w.fol !== u.id && !hostile(u, w)) || near(u, r, w => w.k < 4 && !hostile(u, w));
 
+// toque no mapa: acha o caminho até o ponto (ou o tile andável mais perto dele)
+function goTo(p, u, t) {
+  p.walk = null; if (!(t >= 0 && t < N)) return;
+  let best = 1e9; const tx = X(t), ty = Y(t), path = find(at(u.x, u.y), u.k, j => { const d = (X(j) - tx) ** 2 + (Y(j) - ty) ** 2; if (d < best) best = d; return d === 0; }, 8000)
+    || find(at(u.x, u.y), u.k, j => (X(j) - tx) ** 2 + (Y(j) - ty) ** 2 <= best, 8000);
+  if (path) { if (p.target) setTarget(p, u, 0); p.walk = path.slice(1); p.wd = 99; p.stuck = 0; if (!p.walk.length) p.walk = null; }
+}
 function playerLive(u, i, sp) {
   const p = PL.get(u.pl); if (!p) { u.pl = 0; return; }
   if (!u.cls) outfit(p, u);
   gate(p, u); i = at(u.x, u.y);
   if (u.frozen > G.t) return;
   const v = vils.get(u.v), dry = walk(i, u.k), swim = !dry && i < W * SH && ter[i] <= 2; let s = sp * 1.7 * (u.carry ? .9 : 1); if (!dry) { s *= swim ? .55 : .4; if (!swim || ter[i] === 0) u.hp -= .04; } u.swim = swim;
-  let a = +p.x || 0, b = +p.y || 0; const m = Math.hypot(a, b); u.moving = m > .15;
+  let a = +p.x || 0, b = +p.y || 0; if (Math.hypot(a, b) > .15 || p.hold) p.walk = null;
+  else if (p.walk) { // caminha até o ponto tocado
+    const t = p.walk[0], dx = X(t) + .5 - u.x, dy = Y(t) + .5 - u.y, d = Math.hypot(dx, dy);
+    if (d < .35 || (p.stuck = d < p.wd - .01 ? 0 : p.stuck + 1) > 30) { p.walk.shift(); if (!p.walk.length) p.walk = null; p.wd = 99; p.stuck = 0; } else { p.wd = d; const k = Math.min(1, d / s); a = dx / d * k; b = dy / d * k; }
+  }
+  const m = Math.hypot(a, b); u.moving = m > .15;
   if (u.moving) {
     a *= s / Math.max(1, m); b *= s / Math.max(1, m); if (u.w > 0) { u.w = 0; u.act = ''; } if (Math.abs(a) > .01) u.dir = a < 0 ? 2 : 0;
     const ok = (x, y) => inside(x, y) && (walk(at(x, y), u.k) || !dry || y < SH && ter[at(x, y)] <= 2); if (ok(u.x + a, u.y)) u.x += a; if (ok(u.x, u.y + b)) u.y += b;
@@ -73,6 +85,7 @@ function use1(p, u, v, i) {
   u.cd = 6; u.hit = G.t;
 }
 function command(p, u, v, i, c, x) {
+  if (c === 'ir') return goTo(p, u, x);
   if (c === 'skill') return useSkill(p, u, x);
   if (c === 'alvo') return setTarget(p, u, x);
   if (c === 'falar') return talk(p, u, byId.get(x));

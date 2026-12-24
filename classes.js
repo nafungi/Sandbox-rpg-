@@ -8,9 +8,9 @@ const CLASSES = { // mod: Vida, Força, Defesa, Inteligência, Agilidade, Carism
   invocador: { n: 'Invocador', d: 'Luta com criaturas chamadas', mod: [1, -1, 0, 4, 0, 3], wp: 9, range: 3.5, magic: 1, sk: [['Chamar lobo', 'Um lobo negro luta ao seu lado', 20], ['Espíritos', 'Fantasmas atacam por você', 30], ['Chamar golem', 'Um golem gigante defende o grupo', 60]] },
   assassino: { n: 'Assassino', d: 'Rápido, letal e difícil de ver', mod: [0, 3, -2, 0, 5, 0], wp: 8, sk: [['Golpe pelas costas', 'Surge atrás do inimigo', 6], ['Sumir nas sombras', 'Ninguém vê você por um tempo', 18], ['Execução', 'Acaba com um inimigo enfraquecido', 22]] }
 };
-const MAXRANK = 5, SLOT_LVL = [1, 2, 4];
+const MAXRANK = 5, SLOT_LVL = [1, 5, 10];
 // a habilidade principal é sorteada na criação: ela vem liberada e as outras duas abrem depois, na ordem
-const needLevel = (slot, rank, main = 0) => SLOT_LVL[slot === main ? 0 : slot < main ? slot + 1 : slot] + (rank - 1) * 2; // nível do personagem pedido para cada nível da habilidade
+const needLevel = (slot, rank, main = 0) => SLOT_LVL[slot === main ? 0 : slot < main ? slot + 1 : slot] + (rank - 1) * 3; // nível do personagem pedido para cada nível da habilidade
 const ARMORS = [ // defesa, mod de atributos, preço (0 = só em masmorra), cor
   { n: 'Roupa comum', def: 0, price: null }, { n: 'Couro', def: 3, mod: [1, 0, 0, 0, 1, 0], price: 40, col: '#a5764a' }, { n: 'Cota de malha', def: 6, mod: [2, 0, 0, 0, -1, 0], price: 110, col: '#9aa3b5', helm: 'mail' },
   { n: 'Armadura de placas', def: 11, mod: [4, 1, 0, 0, -2, 0], price: 240, col: '#dfe6f0', helm: 'plate' }, { n: 'Manto arcano', def: 2, mod: [0, 0, 0, 6, 0, 1], price: 130, col: '#6a48c8', helm: 'hat' }, { n: 'Capa das sombras', def: 3, mod: [0, 1, 0, 0, 5, 0], price: 130, col: '#2e2844', helm: 'hood' },

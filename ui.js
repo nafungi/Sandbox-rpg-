@@ -234,7 +234,7 @@ function use(e) { const [a, b] = toWorld(...pos(e)), x = Math.floor(a), y = Math
   const d = Math.max(Math.abs(x - last[0]), Math.abs(y - last[1])); if (d < tool.gap) return; const n = Math.floor(d / tool.gap), l = last; for (let k = 1; k <= n; k++) tool.f(Math.round(l[0] + (x - l[0]) * k / n), Math.round(l[1] + (y - l[1]) * k / n)); last = [x, y]; }
 function pickAt(e) {
   const [px, py] = pos(e), b = boxes.find(o => px >= o.x && px <= o.x + o.w && py >= o.y && py <= o.y + 20); if (b) { sel = { v: b.v }; return card(); }
-  const [x, y] = toWorld(px, py); if (mode === 'aventura' && meUnit() && !e.shiftKey && tapAdventure(x, y)) return; let best = null, bd = Math.max(1.1, 14 * dpr / cam.s / T); for (const u of units) { const d = Math.hypot(u.x - x, u.y - .5 - y); if (d < bd) { bd = d; best = u; } }
+  const [x, y] = toWorld(px, py); if (mode === 'aventura' && meUnit() && !e.shiftKey) { if (tapAdventure(x, y)) return; if (inside(x, y) && !units.some(w => w !== meUnit() && Math.hypot(w.x - x, w.y - .5 - y) < .9)) { sel = null; card(); cmd('ir', at(x, y)); puff(x, y, '#ffffff', 8, 1); return; } } let best = null, bd = Math.max(1.1, 14 * dpr / cam.s / T); for (const u of units) { const d = Math.hypot(u.x - x, u.y - .5 - y); if (d < bd) { bd = d; best = u; } }
   if (best) sel = { u: best }; else { const v = inside(x, y) && vils.get(own[at(x, y)]); sel = v ? { v } : null; } card();
 }
 // na aventura, tocar num inimigo marca o alvo; tocar na barraca abre a loja
@@ -243,6 +243,7 @@ function tapAdventure(x, y) {
   for (const v of under ? [] : vils.values()) { const i = shopSpot(v); if (i >= 0 && Math.abs(x - X(i) - .5) < 1.3 && y > Y(i) - 1.3 && y < Y(i) + 1.2) { if (Math.hypot(X(i) + .5 - u.x, Y(i) + .5 - u.y) <= SHOP_R) openPane('shop'); else toast('Chegue perto da barraca para comprar e vender'); return true; } }
   let best = null, bd = Math.max(1.2, 20 * dpr / cam.s / T); for (const w of units) { if (w === u) continue; const d = Math.hypot(w.x - x, w.y - .5 - y); if (d < bd) { bd = d; best = w; } }
   const enemy = w => w.k > 3 || atWar(u.k, w.k) || w.raid;
+  if (best && !enemy(best) && Math.hypot(best.x - x, best.y - .5 - y) < .9) return false; // tocar em alguém abre a ficha
   if (best && enemy(best)) { cmd('alvo', p.target === best.id ? 0 : best.id); return true; }
   if (!best && p.target) { cmd('alvo', 0); return true; }
   return false;
@@ -250,6 +251,7 @@ function tapAdventure(x, y) {
 cv.addEventListener('pointerdown', e => {
   if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   cv.setPointerCapture(e.pointerId); const [ex, ey] = pos(e); ptr.set(e.pointerId, [ex, ey]); moved = 0; hover = toWorld(ex, ey);
+  if (ptr.size === 2 && zoomLock && mode === 'aventura') { ptr.delete(e.pointerId); return; } // segundo dedo na batalha não faz nada
   if (ptr.size === 2) { clearTimeout(wait); wait = null; painting = false; holdAt = null; joy = null; const [a, b] = [...ptr.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: cam.s }; moved = 99; return; }
   if (mode === 'aventura' && e.pointerType === 'touch' && !livre) { joy = { x: ex, y: ey, a: 0, b: 0 }; return; }
   if (tool === LOOK || e.button) return; last = null;
@@ -257,7 +259,7 @@ cv.addEventListener('pointerdown', e => {
 });
 cv.addEventListener('pointermove', e => {
   const [ex, ey] = pos(e); hover = toWorld(ex, ey); const p = ptr.get(e.pointerId); if (!p) return; const dx = ex - p[0], dy = ey - p[1];
-  if (ptr.size === 2) { cam.x -= dx / 2 * dpr / cam.s; cam.y -= dy / 2 * dpr / cam.s; ptr.set(e.pointerId, [ex, ey]); const [a, b] = [...ptr.values()]; if (pinch) zoomTo(Math.round(pinch.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); return; }
+  if (ptr.size === 2) { cam.x -= dx / 2 * dpr / cam.s; cam.y -= dy / 2 * dpr / cam.s; ptr.set(e.pointerId, [ex, ey]); const [a, b] = [...ptr.values()]; if (pinch && !zoomLock) zoomTo(Math.round(pinch.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); return; }
   moved += Math.abs(dx) + Math.abs(dy); ptr.set(e.pointerId, [ex, ey]);
   if (joy) { const m = Math.hypot(ex - joy.x, ey - joy.y), q = m < 8 ? 0 : Math.min(1, m / 44) / m; joy.a = (ex - joy.x) * q; joy.b = (ey - joy.y) * q; return; }
   if (painting) use(e); else if ((mode !== 'aventura' || livre) && !wait && !pinch && (tool === LOOK || e.buttons & 6)) { cam.x -= dx * dpr / cam.s; cam.y -= dy * dpr / cam.s; }
@@ -267,6 +269,8 @@ cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); 
 const ZMAX = () => Math.ceil(8 * Math.max(1, dpr * .8)), ZMIN = () => Math.max(1, Math.floor(Math.min(cv.width / PW, cv.height / (SH * T))));
 function zoomTo(s, px = VW / 2, py = VH / 2) { s = Math.max(ZMIN(), Math.min(ZMAX(), s)); if (s === cam.s) return; const [a, b] = toWorld(px, py); cam.s = s; const [c, d] = toWorld(px, py); cam.x += (a - c) * T; cam.y += (b - d) * T; }
 let wheel = 0; cv.addEventListener('wheel', e => { e.preventDefault(); wheel += e.deltaY; if (Math.abs(wheel) > 40) { zoomTo(cam.s - Math.sign(wheel), ...pos(e)); wheel = 0; } }, { passive: false });
+let zoomLock = true; // a lupa destrava o zoom (botões e pinça)
+$('lupa').onclick = () => { zoomLock = !zoomLock; document.documentElement.classList.toggle('zoomon', !zoomLock); $('lupa').setAttribute('aria-pressed', !zoomLock); toast(zoomLock ? 'Zoom travado' : 'Zoom liberado: use + e − ou a pinça'); };
 $('zin').onclick = () => zoomTo(cam.s + 1); $('zout').onclick = () => zoomTo(cam.s - 1);
 const jump = e => { const r = mini.getBoundingClientRect(), rows = under ? H - UY : SH, off = (SH - rows) >> 1, [x, y] = pos(e), [left, top, w, h] = turned ? [r.top, innerWidth - r.right, r.height, r.width] : [r.left, r.top, r.width, r.height]; cam.x = (x - left) / w * PW; cam.y = (under ? UY * T : 0) + ((y - top) / h * SH - off) * T; };
 function showLayer(n) { under = n; $('layer').textContent = n ? 'Ver superfície' : 'Ver subsolo'; miniDirty = true; }

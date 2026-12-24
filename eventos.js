@@ -1,10 +1,10 @@
 // Missões do mundo (em conjunto), chefes e catástrofes. Números aqui.
 const WBOSS = {
-  [K.GOLEM]: { n: 'Colosso de Pedra', hp: 2600, atk: 30, col: '#c9cedb' },
-  [K.SKEL]: { n: 'Rei Lich', hp: 1400, atk: 18, col: '#8df0d0' },
-  [K.DEMON]: { n: 'Senhor das Chamas', hp: 1800, atk: 24, col: '#ff6a2b' },
-  [K.SPIDER]: { n: 'Rainha das Aranhas', hp: 1300, atk: 18, col: '#b7a0ff' },
-  [K.OGRE]: { n: 'Devorador', hp: 2200, atk: 32, col: '#e8404f' }
+  [K.GOLEM]: { n: 'Colosso de Pedra', hp: 5200, atk: 30, col: '#c9cedb' },
+  [K.SKEL]: { n: 'Rei Lich', hp: 2800, atk: 18, col: '#8df0d0' },
+  [K.DEMON]: { n: 'Senhor das Chamas', hp: 3600, atk: 24, col: '#ff6a2b' },
+  [K.SPIDER]: { n: 'Rainha das Aranhas', hp: 2600, atk: 18, col: '#b7a0ff' },
+  [K.OGRE]: { n: 'Devorador', hp: 4400, atk: 32, col: '#e8404f' }
 };
 const BOSS_YEARS = 40, BOSS_XP = 500, BOSS_GOLD = 200;
 const heroes = () => [...PL.values()].map(p => ({ p, u: p.uid && byId.get(p.uid) })).filter(h => h.u && h.u.hp > 0);
@@ -135,7 +135,7 @@ function modeTick() {
 }
 const roundText = () => { const M = MODES[G.modo], R = G.round; if (!M || G.modo === 'coop') return ''; if (!R) return M[0]; if (G.modo === 'ondas') return `Ondas: ${R.wave || 0} de ${WAVES}`; if (G.modo === 'mal') return M[0]; const left = `${Math.max(0, R.end - year())} anos`; return G.modo === 'civ' ? `${civScore().map((s, r) => `${RACES[r].n} ${s}`).join(' · ')} (${left})` : `${M[0]}: faltam ${left}`; };
 // ---- Reino do Mal: o vilão supremo corrompe o mapa e destrói tudo até cair ----
-WBOSS[K.GHOST] = { n: 'Malakar, o Senhor do Mal', hp: 5000, atk: 36, col: '#c04dff', evil: 1 };
+WBOSS[K.GHOST] = { n: 'Malakar, o Senhor do Mal', hp: 10000, atk: 36, col: '#c04dff', evil: 1 };
 const EVIL_MINIONS = 16, TAINT = 254, CASTLE = 6;
 const villain = () => units.find(u => u.evil && u.hp > 0);
 function corrupt(cx_, cy_, rad) {
