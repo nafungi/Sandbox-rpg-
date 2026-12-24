@@ -2,7 +2,7 @@
 // Usa a sala do artefato (window.claude.use('room')). Anfitrião fala por eventos, convidado por presença.
 const net = { room: null, code: '', host: false, guest: false, state: '', ready: false, me: null };
 const TOPIC = 'mundo', LIM = 3300;
-let roomApi; const roomReady = () => roomApi || (roomApi = Promise.resolve(window.claude && window.claude.use ? window.claude.use('room') : null).catch(() => null));
+let roomApi; const roomReady = () => roomApi || (roomApi = Promise.resolve(window.claude && window.claude.use ? window.claude.use('room') : typeof webRoom === 'undefined' ? null : webRoom).catch(() => null));
 const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 4096) s += String.fromCharCode(...u8.subarray(i, i + 4096)); return btoa(s); };
 const un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const gz = async t => new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
@@ -11,7 +11,7 @@ const timeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms, n
 
 async function openRoom(code, host, opts) {
   leaveRoom(); const api = await timeout(roomReady(), 15000); if (!api) throw Error('sem-sala');
-  let room; try { room = api.join ? await api.join('mundo-' + code) : api; } catch { room = api; }
+  let room; try { room = api.join ? await api.join('mundo-' + code, host) : api; } catch (e) { if (api.strict) throw e; room = api; }
   Object.assign(net, { room, code, host, guest: !host, ready: false, opts, off: [], sent: new Map(), godPeer: '', seq: 0, seqOut: 0, hostPeer: '', p: null, me: null, out: [], parts: {}, shadow: null, t: 0, since: performance.now(), heard: performance.now(), queue: [] });
   const dead = e => netLost(e && e.code);
   if (host) net.off.push(room.onPeers(c => hostPeers(c.peers), dead)); else { net.off.push(room.on(TOPIC, m => hear(m), dead)); pushInput(true); }

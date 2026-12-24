@@ -312,7 +312,7 @@ $('form').onsubmit = async e => {
     G.modo = fr ? $('modo').value : 'coop'; G.round = null; for (const p of PL.values()) p.out = p.inf = 0;
     sel = null; evN = G.ev ? G.ev.n : 0; home(); if (play === 'criar') setMode('criar'); else if (god) { G.cool = {}; G.events = $('events').checked; setSpeed(1); setMode('deus'); } else { enter({ race, name, style, cls, special: spSkill }); spSkill = npcSkill(); spins = 3; }
     if (fr) { try { location.hash = 'sala-' + net.code; } catch { } toast(`Sala ${net.code.toUpperCase()} aberta. Passe o código ao seu amigo`, true); } save(); $('dlg').close();
-  } catch (x) { $('pinfo').textContent = x.message === 'codigo' ? 'O código tem 4 letras.' : 'O modo com amigo precisa que cada um abra o jogo pelo link do Claude, com a própria conta conectada.'; }
+  } catch (x) { $('pinfo').textContent = x.message === 'codigo' ? 'O código tem 4 letras.' : !webRoom ? 'O modo com amigo precisa que cada um abra o jogo pelo link do Claude, com a própria conta conectada.' : x.message === 'sem-anfitriao' ? 'Sala não encontrada. Confira o código e se o anfitrião está com o jogo aberto.' : 'Não deu para conectar. Confira a internet e tente de novo.'; }
   finally { if (!(net.guest && !net.ready)) $('go').disabled = false; if (!net.guest) $('go').textContent = fr ? 'Criar sala' : 'Jogar'; }
 };
 $('dlg').addEventListener('close', () => { $('go').disabled = false; $('shade').hidden = true; });
@@ -347,7 +347,7 @@ function loop(t) {
 function start(d) {
   let ok = false; try { ok = restore(d && d.v ? d : JSON.parse(localStorage.getItem(KEY))); } catch { ok = false; }
   if (!ok) newWorld('ipê-2026', 'continente'); evN = G.ev ? G.ev.n : 0; try { $('nick').value = localStorage.getItem('sandbox-nome') || ''; } catch { }
-  resize(); cam.s = Math.max(ZMIN(), Math.round(2.6 * dpr)); setTab('povos'); setTool(LOOK); setSpeed(1); home(); const back = PL.has('eu'); setMode(back ? 'aventura' : 'criar'); $('load').remove(); requestAnimationFrame(loop); const mp = !!(window.claude && window.claude.use); $('p-amigo').hidden = !mp; const h = mp ? /^#sala-([a-z0-9]{4})$/.exec(location.hash) : null; if (h) { play = 'amigo'; joining = true; $('code').value = h[1].toUpperCase(); openMenu(); } else if (!back) openMenu();
+  resize(); cam.s = Math.max(ZMIN(), Math.round(2.6 * dpr)); setTab('povos'); setTool(LOOK); setSpeed(1); home(); const back = PL.has('eu'); setMode(back ? 'aventura' : 'criar'); $('load').remove(); requestAnimationFrame(loop); const mp = !!(window.claude && window.claude.use) || !!(typeof webRoom !== 'undefined' && webRoom); $('p-amigo').hidden = !mp; const h = mp ? /^#sala-([a-z0-9]{4})$/.exec(location.hash) : null; if (h) { play = 'amigo'; joining = true; $('code').value = h[1].toUpperCase(); openMenu(); } else if (!back) openMenu();
 }
 const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => net.guest ? {} : dump());
 setTimeout(() => hot && hot.ready ? hot.ready(start) : start(hot && hot.data), 0);
