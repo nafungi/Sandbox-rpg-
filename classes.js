@@ -92,13 +92,9 @@ const PARTY_MAX = 5;
 const members = key => units.filter(w => w.party === key && w.hp > 0);
 function leaveParty(u) { u.party = ''; u.fol = 0; }
 function groupAction(p, u) {
-  const w = near(u, 2.6, w => w.k < 4 && !w.ally && !w.den && w.hp > 0); if (!w) return tell(p, 'Chegue perto de alguém para chamar para o grupo');
+  const w = playerNear(u) || near(u, 2.6, w => w.k < 4 && !w.ally && !w.den && w.hp > 0); if (!w) return tell(p, 'Chegue perto de alguém para chamar para o grupo');
   if (u.party && w.party === u.party) { if (u.party !== p.id) { p.party = ''; u.party = ''; return tell(p, 'Você saiu do grupo'); } if (w.pl) { const q = PL.get(w.pl); if (q) { q.party = ''; tell(q, 'Você foi removido do grupo'); } } leaveParty(w); return tell(p, `${w.n} saiu do grupo`); }
-  if (w.pl) {
-    const q = PL.get(w.pl); if (!q) return;
-    if (p.invite && p.invite.from === q.id && p.invite.t > G.t) { const key = p.invite.key; if (members(key).length >= PARTY_MAX) return tell(p, 'O grupo está cheio'); p.party = u.party = key; p.invite = null; tell(q, `${u.n} entrou no grupo`); return tell(p, `Você entrou no grupo de ${w.n}`); }
-    q.invite = { from: p.id, key: u.party || p.id, t: G.t + 600 }; if (!u.party) p.party = u.party = p.id; tell(q, `${u.n} convidou você. Chegue perto e use Grupo para aceitar`); return tell(p, `Convite enviado a ${w.n}`);
-  }
+  if (w.pl) return askPlayer(p, u, w, 'grupo');
   const key = u.party || p.id; if (members(key).length >= PARTY_MAX) return tell(p, 'O grupo está cheio'); if (w.age < ADULT) return tell(p, `${w.n} ainda é criança`); if (w.party) return tell(p, `${w.n} já está em outro grupo`);
   if (rnd() > .35 + stat(u, 5) * .03 + (w.like || 0) + (w.k === u.k ? .15 : 0)) return tell(p, `${w.n} recusou. Um presente ajuda`);
   p.party = u.party = key; w.party = key; w.raid = 0; w.trade = 0; w.path = null; w.act = ''; if (!w.cls) setClass(w, pick(Object.keys(CLASSES))); w.rank = [0, 1, 2].map(n => +(n === w.main || n === (w.main + 1) % 3)); w.hp = maxHp(w);

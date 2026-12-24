@@ -86,6 +86,8 @@ const side = x => { const p = x.party && PL.get(x.party); return p ? p.race : x.
 function hostile(u, w) {
   if (w.hp <= 0 || u === w || w.hidden > G.t) return false;
   if (u.party && u.party === w.party) return false;
+  const eu = u.mal && u.k < 4, ew = w.mal && w.k < 4; // orcs do mal são aliados dos monstros
+  if (eu || ew) { if (eu && ew) return false; const o = eu ? w : u; return !(o.mal || isMon(o.k) && !o.ally); }
   if (u.pl) { const p = PL.get(u.pl); if (p && p.target === w.id) return true; } // alvo marcado pelo jogador
   if (u.ally) { if (w.id === u.ally || w.ally === u.ally) return false; const o = byId.get(u.ally); return isMon(w.k) && !w.ally || !!o && w.k < 4 && hostile(o, w); }
   // criaturas do mar pegam quem entra na água (e heróis na praia); moradores de bioma só defendem o território
@@ -171,6 +173,7 @@ function think(u) {
   if (u.party && !u.pl && companion(u, i)) return;
   if (u.ally) { const o = byId.get(u.ally); if (o && dist(u.x, u.y, o.x, o.y) > 2.5 && go(u, find(i, u.k, j => dist(X(j) + .5, Y(j) + .5, o.x, o.y) < 2, 500), 'seguir', 2)) return; u.act = 'seguir'; u.w = 6; u.path = null; return; }
   if (u.k < 4 && i >= W * UY && !u.fol) { const v = vils.get(u.v) || vils.values().next().value; if (v) { u.x = v.x + .5; u.y = v.y + .5; u.path = null; } return; }
+  if (u.mal && u.k < 4) { u.hun = 0; return raider(u, i); }
   if (isMon(u.k)) return monster(u, i);
   if (u.k > 3) {
     if (isPrey(u.k) && u.hun > 50 && ter[i] >= 4 && ter[i] <= 7) { u.hun = 0; u.act = 'pastar'; u.w = 30; u.path = null; return; }

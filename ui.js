@@ -215,6 +215,7 @@ const sheet = (p, u) => ({ [usesMana(u) ? 'Mana' : 'Energia']: `${Math.floor(mpO
 function hud() {
   if (mode !== 'aventura') return; const p = meInfo(), u = meUnit(); if (!p) return;
   if (p.n !== msgN) { if (p.msg) toast(p.msg); msgN = p.n; }
+  const a = p.ask && p.ask.t > G.t ? p.ask : null; $('ask').hidden = !a; if (a) $('asktext').textContent = `${a.name} ${a.kind === 'casar' ? 'quer casar com você' : 'convidou você para o grupo'}`;
   $('mename').textContent = u ? 'Personagem' : 'Renascendo…'; $('cleave').textContent = net.room ? 'Sair da sala' : 'Sair do corpo'; $('mepts').hidden = !(u && u.pts); if (u && u.pts) $('mepts').textContent = `+${u.pts}`;
   const w = (i, v) => $(i).style.width = Math.max(0, Math.min(100, v)) + '%'; w('bhp', u ? u.hp / maxHp(u) * 100 : 0); w('bmp', u ? mpOf(u) / maxMp(u) * 100 : 0); $('vida').setAttribute('aria-label', u ? `Vida ${Math.round(u.hp)} de ${Math.round(maxHp(u))}` : 'Vida'); $('mana').setAttribute('aria-label', u && usesMana(u) ? 'Mana' : 'Energia'); $('bmp').className = u && usesMana(u) ? 'mana' : 'energia';
   const pots = (p.bag || []).reduce((g, it) => g + (it.t === 'p' ? it.n : 0), 0); $('qpot').textContent = `Poção ×${pots}`; $('qpot').disabled = !pots;
@@ -296,6 +297,7 @@ const ZMAX = () => Math.ceil(8 * Math.max(1, dpr * .8)), ZMIN = () => Math.max(1
 function zoomTo(s, px = VW / 2, py = VH / 2) { s = Math.max(ZMIN(), Math.min(ZMAX(), s)); if (s === cam.s) return; const [a, b] = toWorld(px, py); cam.s = s; const [c, d] = toWorld(px, py); cam.x += (a - c) * T; cam.y += (b - d) * T; }
 let wheel = 0; cv.addEventListener('wheel', e => { e.preventDefault(); wheel += e.deltaY; if (Math.abs(wheel) > 40) { zoomTo(cam.s - Math.sign(wheel), ...pos(e)); wheel = 0; } }, { passive: false });
 let zoomLock = true; // a lupa destrava o zoom (botões e pinça)
+$('askyes').onclick = () => { cmd('aceitar', 1); $('ask').hidden = true; }; $('askno').onclick = () => { cmd('aceitar', 0); $('ask').hidden = true; };
 $('lupa').onclick = () => { zoomLock = !zoomLock; document.documentElement.classList.toggle('zoomon', !zoomLock); $('lupa').setAttribute('aria-pressed', !zoomLock); toast(zoomLock ? 'Zoom travado' : 'Zoom liberado: use + e − ou a pinça'); };
 $('zin').onclick = () => zoomTo(cam.s + 1); $('zout').onclick = () => zoomTo(cam.s - 1);
 const jump = e => { const r = mini.getBoundingClientRect(), rows = under ? H - UY : SH, off = (SH - rows) >> 1, [x, y] = pos(e), [left, top, w, h] = turned ? [r.top, innerWidth - r.right, r.height, r.width] : [r.left, r.top, r.width, r.height]; cam.x = (x - left) / w * PW; cam.y = (under ? UY * T : 0) + ((y - top) / h * SH - off) * T; };

@@ -297,3 +297,5 @@ html.zoomon #top #zoom{display:flex;order:3}
 html.deitado [data-mode=aventura] #missao{top:8px;left:auto;right:8px;transform:none;max-width:240px;text-align:right}
 html.deitado [data-mode=aventura] #toast{top:8px;left:auto;right:8px;transform:none;justify-items:end;text-align:right;width:min(240px,40%)}
 html.deitado [data-mode=aventura] #missao:not([hidden])~#toast{top:52px}
+
+#ask{position:fixed;left:50%;top:38%;transform:translateX(-50%);z-index:5;text-align:center;max-width:calc(100% - 26px);width:280px;padding:10px}#ask p{margin:0 0 8px}#ask button{margin:0 6px;padding:8px 14px}#ask[hidden]{display:none}
