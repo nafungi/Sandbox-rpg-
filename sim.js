@@ -121,8 +121,10 @@ function wander(u, r = 5) {
     const w = u.age >= ADULT && near(u, 3, w => w.k < 4 && !w.pl && !w.foe);
     u.path = null; u.w = 40 + rnd() * 60; u.act = u.age < ADULT ? 'brincar' : w ? 'conversar' : 'descansar'; if (w) { u.dir = w.x < u.x ? 2 : 0; emote(u, pick(['💬', '😊', '🎵']), .04); } else if (u.age < ADULT) emote(u, '🎈', .03); return;
   }
-  const x = u.x + (rnd() * 2 - 1) * r | 0, y = u.y + (rnd() * 2 - 1) * r | 0;
-  if (inside(x, y) && walk(at(x, y), u.k)) { const t = at(x, y); if (go(u, find(at(u.x, u.y), u.k, i => i === t, 200), 'passear', 10 + rnd() * 25)) return; }
+  let cx_ = u.x, cy_ = u.y, far = 200;
+  if (u.k > 3 && PASTO[u.k]) { const h = pastoOf(u), R = PASTO[u.k]; if (dist(u.x, u.y, h[0], h[1]) > R * 2) far = 2500; cx_ = h[0]; cy_ = h[1]; r = R; }
+  const x = cx_ + (rnd() * 2 - 1) * r | 0, y = cy_ + (rnd() * 2 - 1) * r | 0;
+  if (inside(x, y) && walk(at(x, y), u.k)) { const t = at(x, y); if (go(u, find(at(u.x, u.y), u.k, i => i === t, far), 'passear', 10 + rnd() * 25)) return; }
   u.act = 'descansar'; u.w = 15 + rnd() * 30; u.path = null;
 }
 // perto de um herói, monstros e feras acompanham o nível dele
