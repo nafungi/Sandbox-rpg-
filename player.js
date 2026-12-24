@@ -46,6 +46,24 @@ function goTo(p, u, t) {
     || find(at(u.x, u.y), u.k, j => (X(j) - tx) ** 2 + (Y(j) - ty) ** 2 <= best, 8000);
   if (path) { if (p.target) setTarget(p, u, 0); p.walk = path.slice(1); p.wd = 99; p.stuck = 0; if (!p.walk.length) p.walk = null; }
 }
+// pedidos entre jogadores (grupo e casamento): quem recebe vê os botões Aceitar e Recusar
+const playerNear = u => near(u, 5, w => w.pl && w.k < 4 && w.hp > 0 && !hostile(u, w));
+function askPlayer(p, u, w, kind) {
+  const q = PL.get(w.pl); if (!q) return;
+  if (p.ask && p.ask.from === q.id && p.ask.kind === kind && p.ask.t > G.t) return answer(p, u, 1);
+  q.ask = { from: p.id, name: u.n, kind, t: G.t + 1200 }; tell(q, `${u.n} ${kind === 'casar' ? 'pediu você em casamento' : 'convidou você para o grupo'}`); tell(p, `Pedido enviado a ${w.n}`);
+}
+function answer(p, u, yes) {
+  const a = p.ask; p.ask = null; if (!a || a.t <= G.t) return;
+  const q = PL.get(a.from), w = q && byId.get(q.uid); if (!w || w.hp <= 0) return tell(p, 'Quem pediu não está mais aqui');
+  if (!yes) return tell(q, `${u.n} recusou`);
+  if (a.kind === 'casar') {
+    if (u.mate && byId.has(u.mate) || w.mate && byId.has(w.mate)) return tell(p, 'Um de vocês já é casado');
+    marry(u, w); quest(u, 'casar'); quest(w, 'casar'); tell(q, `${u.n} aceitou o casamento`); return tell(p, `Você casou com ${w.n}`);
+  }
+  const key = w.party || q.id; if (members(key).length >= PARTY_MAX) return tell(p, 'O grupo está cheio');
+  q.party = w.party = key; p.party = u.party = key; tell(q, `${u.n} entrou no grupo`); tell(p, `Você entrou no grupo de ${w.n}`);
+}
 function playerLive(u, i, sp) {
   const p = PL.get(u.pl); if (!p) { u.pl = 0; return; }
   if (!u.cls) outfit(p, u);
@@ -102,7 +120,9 @@ function command(p, u, v, i, c, x) {
   if (c === 'subir') return upgrade(p, u, x);
   if (c === 'comprar') return buy(p, u, 'w', x);
   if (c === 'armadura') return buy(p, u, 'a', x);
+  if (c === 'mochila') return buyPack(p, u);
   if (c === 'grupo') return groupAction(p, u);
+  if (c === 'aceitar') return answer(p, u, x);
   if (c === 'heroica') return heroic(p, u);
   if (c === 'agir') { if (!u.cd) use1(p, u, v, i); return; }
   if (c === 'ponto') { if (u.pts > 0 && x >= 0 && x < 6) { u.pts--; u.st[x]++; if (!x) u.hp += 1.6; } return; }
@@ -115,7 +135,7 @@ function command(p, u, v, i, c, x) {
     if (roomy(i)) { if (v.wood < 5) return tell(p, 'A vila precisa de 5 de madeira'); v.wood -= 5; u.act = 'construir'; } else if (ter[i] !== 3) u.act = 'plantar'; else return tell(p, 'Muito perto de outra casa');
     u.w = 30; u.tile = i; return;
   }
-  const w = c === 'aliar' && x ? envoy(u, x - 1) : person(u); if (!w) return tell(p, 'Ninguém por perto para conversar'); const o = vils.get(w.v), charm = u.st[5] * .02 + (w.trait === 'bondoso' ? .15 : 0) - (w.trait === 'agressivo' ? .15 : 0); if (u.cd) return; u.cd = 12;
+  const w = c === 'aliar' && x ? envoy(u, x - 1) : c === 'casar' && playerNear(u) || person(u); if (!w) return tell(p, 'Ninguém por perto para conversar'); const o = vils.get(w.v), charm = u.st[5] * .02 + (w.trait === 'bondoso' ? .15 : 0) - (w.trait === 'agressivo' ? .15 : 0); if (u.cd) return; u.cd = 12;
   if (c === 'presentear') {
     if (!v) return tell(p, 'Você precisa de uma vila'); if (v !== o && o && v.food >= 8) { v.food -= 8; deal(u, v, o, 'food', 8); return tell(p, `Troca feita com ${o.n}. ${POVO(o.r).n} gostam mais do seu povo`); }
     if (v.food < 3) return tell(p, 'A vila está sem comida para presentear'); v.food -= 3; w.hun = 0; w.like = (w.like || 0) + .25; shift(u.k, w.k, 2); gain(u, 4); quest(u, 'presente'); emote(w, '😊'); puff(w.x, w.y - .7, '#ff7aa8', 4, .8); return tell(p, `${w.n} agradece o presente`);
@@ -125,7 +145,7 @@ function command(p, u, v, i, c, x) {
     if (rnd() < .3 + charm + (w.like || 0) + (w.k === u.k ? .2 : -.1)) { w.fol = u.id; w.folT = G.t + YEAR * 8; w.path = null; w.act = ''; w.raid = 0; gain(u, 5); quest(u, 'recruta'); emote(w, '🤝'); return tell(p, `${w.n} agora segue você`); } emote(w, '🙅'); return tell(p, `${w.n} não quis ir. Tente um presente`);
   }
   if (c === 'casar') {
-    if (u.mate && byId.has(u.mate)) return tell(p, 'Você já é casado'); if (w.mate && byId.has(w.mate) || w.age < ADULT) return tell(p, `${w.n} não está disponível`); if (w.id === u.par || w.id === u.par2 || w.par === u.id || w.par2 === u.id || u.par && w.par === u.par) return tell(p, 'Vocês são da mesma família'); if (w.pl) return tell(p, 'Outro jogador precisa decidir por si');
+    if (u.mate && byId.has(u.mate)) return tell(p, 'Você já é casado'); if (w.mate && byId.has(w.mate) || w.age < ADULT) return tell(p, `${w.n} não está disponível`); if (w.id === u.par || w.id === u.par2 || w.par === u.id || w.par2 === u.id || u.par && w.par === u.par) return tell(p, 'Vocês são da mesma família'); if (w.pl) return askPlayer(p, u, w, 'casar');
     if (rnd() < .2 + charm + (w.like || 0) + (w.trait === 'romantico' ? .25 : 0) - (w.k !== u.k ? .15 : 0)) { marry(u, w); quest(u, 'casar'); gain(u, 15); return tell(p, `${w.n} aceitou! Os filhos podem herdar sua história`); } w.like = (w.like || 0) - .05; emote(w, '😅'); return tell(p, `${w.n} recusou. Um presente ajuda`);
   }
   if (c === 'aliar') {

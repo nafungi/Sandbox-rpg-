@@ -49,8 +49,28 @@ function sagaPopulate() {
   });
   G.home = { 0: 1, 1: 1, 2: 1, 3: 1, wild: 1 }; for (let k = 4; k < 11; k++) for (let g = 0; g < (k === 4 ? 4 : 2); g++) herd(k, isPred(k) ? 2 : 4);
 }
+// hordas de Morhun: orcs do mal, monstros e dragões marcham contra as cidades
+function evilOrc(x, y) { const u = spawn(3, x, y, { mal: 1, war: 1, age: 24, n: 'Orc sombrio' }); u.lvl = 4; u.st = u.st.map(q => q + 3); u.wp = 2; u.ar = 1; u.hp = maxHp(u); byId.set(u.id, u); return u; }
+function horde_(x, y, orcs, beasts, dragons) {
+  const spot = () => { for (let t = 0; t < 30; t++) { const a = x + (rnd() * 9 - 4 | 0), b = y + (rnd() * 9 - 4 | 0); if (inside(a, b) && walk(at(a, b), 3)) return [a, b]; } return [x, y]; };
+  for (let n = 0; n < orcs; n++) evilOrc(...spot());
+  for (let n = 0; n < beasts; n++) byId.set(...(u => [u.id, u])(spawn(pick([K.SKEL, K.BLACKWOLF, K.OGRE, K.SKEL, K.DEMON]), ...spot(), { mal: 1, war: 1 })));
+  for (let n = 0; n < dragons; n++) spawn(K.DRAGON, ...spot(), { mal: 1, war: 1 });
+}
+// atacam o herói mais perto; sem herói, a vila mais próxima que não seja de orcs
+function raider(u, i) {
+  let t = null, bd = 35; for (const h of heroes()) { const d = dist(u.x, u.y, h.u.x, h.u.y); if (d < bd) { bd = d; t = h.u; } }
+  if (!t) { let vd = 1e9; for (const v of vils.values()) { if (v.r === 3) continue; const d = dist(u.x, u.y, v.x, v.y); if (d < vd) { vd = d; t = v; } } }
+  if (t && dist(u.x, u.y, t.x, t.y) > 3 && go(u, find(i, u.k, j => dist(X(j), Y(j), t.x, t.y) < 3, 9000), 'marchar', 4)) return;
+  return wander(u, 6);
+}
 function sagaTick() {
   const S_ = G.saga; if (!S_ || G.t % 20) return;
+  if (!S_.next) { S_.next = G.t + 1800; S_.wave = 0; horde_(266, 40, 10, 14, 1); horde_(272, 76, 8, 10, 1); } // guarnição de Morhun
+  if (G.evil && G.t >= S_.next) { // nova onda pelo Portão Negro
+    S_.next = G.t + 2400;
+    if (units.filter(u => u.war).length < 70) { S_.wave++; horde_(250, 56, 8 + Math.min(S_.wave, 6), 6, S_.wave % 2 ? 0 : 1); event(`Uma onda de orcs${S_.wave % 2 ? '' : ' e um dragão'} sai do Portão Negro!`, '#ff4a5e'); }
+  }
   const C = SAGA.chapters[S_.ch]; if (!C) return;
   const [, x, y, r] = C, here = heroes().filter(h => dist(h.u.x, h.u.y, x, y) < r);
   if (S_.ch === 4) { // cerco: vencer os atacantes

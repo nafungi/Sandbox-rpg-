@@ -138,6 +138,7 @@ const EVENTS = [ // [peso, ano mínimo, função]
 function randomEvent() { if (!vils.size) return; const y = year(), mon = monsters(), c = EVENTS.filter((e, i) => e[1] <= y && !(mon > 14 && [5, 6, 7, 10, 11].includes(i))); let r = rnd() * c.reduce((a, e) => a + e[0], 0); for (const e of c) if ((r -= e[0]) <= 0) return e[2](); }
 function plague(x, y, r) { for (const u of units) if (u.k < 4 && !u.imm && dist(u.x, u.y, x, y) <= r && rnd() < .6) { u.sick = 420; u.imm = 1; } }
 function monster(u, i) {
+  if (u.war) return raider(u, i);
   if (u.evil) { u.path = null; u.act = ''; return; } // o rei não sai do castelo
   if (u.mal) { // marcham até a fronteira e conquistam a terra aos poucos
     if (!G.evil) return wander(u, 7);

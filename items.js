@@ -1,5 +1,22 @@
 // Mochila, loja da vila, venda, materiais dos monstros e o alvo marcado. Números aqui.
 const BAG = 12, POTION = 15;
+// mochilas à venda: cada uma dá 6 espaços a mais
+const PACKS = [['Mochila de couro', 120], ['Mochila de viajante', 350], ['Mochila encantada', 800]];
+// cada povo vende o que sabe fazer (vilas mistas e livres vendem tudo)
+const STOCK = [
+  { n: 'Loja dos Humanos', w: ['Adaga', 'Espada', 'Lança', 'Alabarda', 'Besta', 'Rapieira', 'Cetro sagrado'], a: ['Couro', 'Cota de malha', 'Armadura de placas', 'Brigantina'], j: ['Colar de prata', 'Anel de ouro', 'Anel de rubi'] },
+  { n: 'Loja dos Elfos', w: ['Arco', 'Arco longo', 'Katana', 'Varinha', 'Cajado arcano', 'Orbe astral'], a: ['Manto arcano', 'Armadura élfica', 'Gibão de ladino'], j: ['Colar de esmeralda', 'Colar de prata', 'Anel de safira'] },
+  { n: 'Forja dos Anões', w: ['Adaga', 'Machado de guerra', 'Martelo de guerra', 'Maça', 'Besta'], a: ['Cota de malha', 'Armadura de placas', 'Escamas de aço'], j: ['Colar de ferro', 'Anel de ouro', 'Anel de mithril'] },
+  { n: 'Barraca dos Orcs', w: ['Machado de guerra', 'Maça', 'Foice', 'Adagas gêmeas', 'Lança', 'Grimório'], a: ['Couro', 'Brigantina', 'Capa das sombras', 'Manto das sombras'], j: ['Colar de ferro', 'Anel de rubi'] }
+];
+function sells(v, t, i) { const s = v && STOCK[v.r]; return !s || t === 'p' || s[t].includes((t === 'w' ? WEAPONS : t === 'a' ? ARMORS : JEWELRY)[i].n); }
+const bagMax = p => BAG + 6 * ((p && p.up) || 0);
+function buyPack(p, u) {
+  const v = shopNear(u); if (!v) return needShop(p);
+  const next = PACKS[p.up || 0]; if (!next) return tell(p, 'Sua mochila já é a maior');
+  const [n, price] = next; if (p.gold < price) return tell(p, `Faltam ${Math.ceil(price - p.gold)} de ouro`);
+  p.gold -= price; v.gold += price; p.up = (p.up || 0) + 1; tell(p, `${n}: agora cabem ${bagMax(p)} itens`);
+}
 const MATS = [['Pele', 8], ['Osso', 6], ['Gosma', 5], ['Seda de aranha', 9], ['Essência fantasma', 14], ['Presa', 12], ['Pedra de golem', 20], ['Chifre de demônio', 35], ['Escama de dragão', 150], ['Escama de serpente', 25]];
 const DROPS = { 5: 0, 18: 0, 10: 0, 9: 0, 6: 0, 11: 1, 12: 2, 17: 3, 16: 4, 13: 5, 19: 5, 22: 5, 23: 6, 14: 7, 15: 8, 20: 9 }; // criatura -> material
 const itemName = it => it.t === 'w' ? WEAPONS[it.i].n : it.t === 'a' ? ARMORS[it.i].n : it.t === 'm' ? MATS[it.i][0] : it.t === 'j' ? JEWELRY[it.i].n : 'Poção de vida';
@@ -10,7 +27,7 @@ const bagOf = p => {
 };
 function addItem(p, t, i) { // poções e materiais se empilham
   const bag = bagOf(p), s = (t === 'm' || t === 'p') && bag.find(it => it.t === t && it.i === i);
-  if (s) s.n++; else if (bag.length >= BAG) return false; else bag.push({ t, i, n: 1 }); return true;
+  if (s) s.n++; else if (bag.length >= bagMax(p)) return false; else bag.push({ t, i, n: 1 }); return true;
 }
 const takeOne = (p, k) => { const it = p.bag[k]; if (--it.n <= 0) p.bag.splice(k, 1); };
 function setGear(p, u, t, i) { if (t === 'w') u.wp = p.wp = i; else u.ar = p.ar = i; u.hp = Math.min(u.hp, maxHp(u)); puff(u.x, u.y - .6, '#ffffff', 8, .8); }
@@ -26,7 +43,7 @@ function equip(p, u, k) {
 // item ganho: veste na hora se for melhor, senão guarda. Devolve falso quando não há lugar
 function gainGear(p, u, t, i) {
   const list = t === 'w' ? WEAPONS : ARMORS, key = t === 'w' ? 'atk' : 'def', old = (t === 'w' ? u.wp : u.ar) || 0;
-  if (list[i][key] > list[old][key] && (!old || bagOf(p).length < BAG)) { if (old) p.bag.push({ t, i: old, n: 1 }); setGear(p, u, t, i); return true; }
+  if (list[i][key] > list[old][key] && (!old || bagOf(p).length < bagMax(p))) { if (old) p.bag.push({ t, i: old, n: 1 }); setGear(p, u, t, i); return true; }
   return addItem(p, t, i);
 }
 // quem morre larga o que segura: arma, armadura e ferramenta de ofício
@@ -57,6 +74,7 @@ const needShop = p => tell(p, 'Vá até a barraca da loja numa vila amiga');
 function buy(p, u, t, i) {
   const v = shopNear(u); if (!v) return needShop(p);
   const price = t === 'p' ? POTION : t === 'j' ? JEWELRY[i].price : ((t === 'w' ? WEAPONS : ARMORS)[i] || {}).price; if (!price) return;
+  if (!sells(v, t, i)) return tell(p, 'Esta loja não vende isso. Procure a vila de outro povo');
   if (p.gold < price) return tell(p, `Faltam ${Math.ceil(price - p.gold)} de ouro`);
   if (!(t === 'p' ? addItem(p, 'p', 0) : t === 'j' ? addItem(p, 'j', i) : gainGear(p, u, t, i))) return tell(p, 'Mochila cheia. Venda algo antes');
   p.gold -= price; v.gold += price; tell(p, `Comprado: ${itemName({ t, i })}`);

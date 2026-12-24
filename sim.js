@@ -41,7 +41,7 @@ const realmOf = r => G.realms[r] || { lvl: 0 };
 const arcane = u => u.job === 'mago';
 const rangeOf = u => u.evil ? 4 : u.wp && WEAPONS[u.wp].range ? WEAPONS[u.wp].range : u.cls && CLASSES[u.cls].range ? CLASSES[u.cls].range : arcane(u) ? 5 : u.k === 1 && u.st ? 3.4 : kind(u.k).range || 1.15;
 function atkOf(u) {
-  if (u.k > 3) return u.wb ? WBOSS[u.k].atk : kind(u.k).atk * (1 + ((u.pow || 1) - 1) * .5);
+  if (u.k > 3) return (u.wb ? WBOSS[u.k].atk : kind(u.k).atk * (1 + ((u.pow || 1) - 1) * .5)) * (scales(u) ? 1 + (threat(u) - 1) * (u.wb ? .25 : .6) : 1);
   const v = vils.get(u.v), w = WEAPONS[u.wp || 0]; let a = (arcane(u) || w.magic || u.cls && CLASSES[u.cls].magic ? stat(u, 3) * .5 : stat(u, 1) * .42) + w.atk;
   if (u.trait === 'corajoso' || u.trait === 'agressivo') a *= 1.15; if (u.rage > G.t) a *= 2;
   return a * (1 + (v ? v.arms * .08 : 0) + realmOf(u.k).lvl * .08) * (u.pl ? 1.35 : 1);
@@ -86,6 +86,8 @@ const side = x => { const p = x.party && PL.get(x.party); return p ? p.race : x.
 function hostile(u, w) {
   if (w.hp <= 0 || u === w || w.hidden > G.t) return false;
   if (u.party && u.party === w.party) return false;
+  const eu = u.mal && u.k < 4, ew = w.mal && w.k < 4; // orcs do mal são aliados dos monstros
+  if (eu || ew) { if (eu && ew) return false; const o = eu ? w : u; return !(o.mal || isMon(o.k) && !o.ally); }
   if (u.pl) { const p = PL.get(u.pl); if (p && p.target === w.id) return true; } // alvo marcado pelo jogador
   if (u.ally) { if (w.id === u.ally || w.ally === u.ally) return false; const o = byId.get(u.ally); return isMon(w.k) && !w.ally || !!o && w.k < 4 && hostile(o, w); }
   // criaturas do mar pegam quem entra na água (e heróis na praia); moradores de bioma só defendem o território
@@ -122,7 +124,13 @@ function wander(u, r = 5) {
   if (inside(x, y) && walk(at(x, y), u.k)) { const t = at(x, y); if (go(u, find(at(u.x, u.y), u.k, i => i === t, 200), 'passear', 10 + rnd() * 25)) return; }
   u.act = 'descansar'; u.w = 15 + rnd() * 30; u.path = null;
 }
-function hurt(u, d) { if (u.shield > G.t) return; u.hp -= d; puff(u.x, u.y - .4, '#e8404f', 2); }
+// perto de um herói, monstros e feras acompanham o nível dele
+function threat(u) {
+  let l = 0; for (const p of PL.values()) { const h = p.uid && byId.get(p.uid); if (h && h.hp > 0 && h.lvl > l && dist(h.x, h.y, u.x, u.y) < 30) l = h.lvl; }
+  return l ? Math.min(6, 1.4 + (l - 1) * .15) : 1;
+}
+const scales = u => u.k > 3 && !u.ally && (u.wb || kind(u.k).g === 'monstro' || kind(u.k).g === 'pred');
+function hurt(u, d) { if (u.shield > G.t) return; if (scales(u)) d /= threat(u); u.hp -= d; puff(u.x, u.y - .4, '#e8404f', 2); }
 // onde está acontecendo alguma coisa: o território da vila (ou o ponto, no mato) fica vermelho por uns segundos
 const HOT = 200;
 function flare(i) {
@@ -165,6 +173,7 @@ function think(u) {
   if (u.party && !u.pl && companion(u, i)) return;
   if (u.ally) { const o = byId.get(u.ally); if (o && dist(u.x, u.y, o.x, o.y) > 2.5 && go(u, find(i, u.k, j => dist(X(j) + .5, Y(j) + .5, o.x, o.y) < 2, 500), 'seguir', 2)) return; u.act = 'seguir'; u.w = 6; u.path = null; return; }
   if (u.k < 4 && i >= W * UY && !u.fol) { const v = vils.get(u.v) || vils.values().next().value; if (v) { u.x = v.x + .5; u.y = v.y + .5; u.path = null; } return; }
+  if (u.mal && u.k < 4) { u.hun = 0; return raider(u, i); }
   if (isMon(u.k)) return monster(u, i);
   if (u.k > 3) {
     if (isPrey(u.k) && u.hun > 50 && ter[i] >= 4 && ter[i] <= 7) { u.hun = 0; u.act = 'pastar'; u.w = 30; u.path = null; return; }

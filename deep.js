@@ -45,7 +45,15 @@ function fillDen(d, n) {
   const mob = (k, r, extra) => { for (let a = 0; a < 30; a++) { const x = r.x + 1 + (rnd() * (r.w - 2) | 0), y = r.y + 1 + (rnd() * (r.h - 2) | 0), i = at(x, y); if (ter[i] === TER.CAVE && obj[i] !== OB.CHEST) return native(k, x, y, { den: n + 1, home: [x, y], ...extra }); } };
   for (let r = 1; r < 4; r++) for (let a = 0; a < 3; a++) mob(DEN_MOBS[n % 4][a % 2], rooms[r]);
   const boss = mob(DEN_BOSS[n % 4], f, { boss: 1 }); if (boss) { boss.x = cxx + .5; boss.y = cyy - 2.5; boss.home = [cxx, cyy - 3]; }
-  d.full = true; d.lvl++; redraw(x0 + SLOT / 2, UY + 32, 34);
+  denOut(n); d.full = true; d.lvl++; redraw(x0 + SLOT / 2, UY + 32, 34);
+}
+// saída no fim: na sala do baú, ao lado das tochas (vale também para mundos já salvos)
+function denOut(n) {
+  const y = H - 5, x0 = n * SLOT, xs = [];
+  for (let x = x0; x < x0 + SLOT; x++) if (obj[at(x, y)] === OB.TORCH) xs.push(x);
+  if (xs.length < 2) return;
+  const i = at((xs[0] + xs[xs.length - 1] >> 1) + 6, y); if (ter[i] !== TER.CAVE || obj[i] === OB.EXIT || obj[i] === OB.CHEST) return;
+  obj[i] = OB.EXIT; redraw(X(i), y, 2);
 }
 function makeDens() {
   G.dens = [];
@@ -59,7 +67,7 @@ function makeDens() {
   terrDirty = true;
 }
 function densYear() {
-  G.dens.forEach((d, n) => { if (obj[at(d.x, d.y)] !== OB.STAIRS) obj[at(d.x, d.y)] = OB.STAIRS; if (!d.full && year() >= d.back) { fillDen(d, n); event(`${DEN_NAME[n]}: os monstros voltaram`, '#b7a0ff'); } });
+  G.dens.forEach((d, n) => { denOut(n); if (obj[at(d.x, d.y)] !== OB.STAIRS) obj[at(d.x, d.y)] = OB.STAIRS; if (!d.full && year() >= d.back) { fillDen(d, n); event(`${DEN_NAME[n]}: os monstros voltaram`, '#b7a0ff'); } });
   if (year() % 3 === 0) fillLairs();
 }
 function openChest(p, u, i) {
