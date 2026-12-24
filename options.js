@@ -106,7 +106,7 @@ let heard = null;
 function soundTick() {
   if (!OPT.som || !AC || AC.state !== 'running' || typeof cv === 'undefined' || $('dlg').open) return;
   const rx = cv.width / cam.s / 2 / T, ry = cv.height / cam.s / 2 / T, cx0 = cam.x / T, cy0 = cam.y / T, seen = [];
-  for (const u of units) if (u.hp > 0 && Math.abs(u.x - cx0) < rx && Math.abs(u.y - cy0) < ry) { if (u.hit && u.hit !== u.hs && G.t - u.hit < 30) { u.hs = u.hit; playSnd(EFFECT, 'hit', .18); } if (VOICE[u.k]) seen.push(u); }
+  for (const u of units) if (u.hp > 0 && Math.abs(u.x - cx0) < rx && Math.abs(u.y - cy0) < ry) { if (u.hit && u.hit !== u.hv && G.t - u.hit < 30 && !(G.t - u.hs < 9)) { u.hv = u.hit; u.hs = G.t; playSnd(EFFECT, 'hit', .18); } if (VOICE[u.k]) seen.push(u); }
   if (seen.length && Math.random() < .09) { const u = seen[Math.random() * seen.length | 0]; playSnd(VOICE, u.k, 3); }
   for (const f of fx) { if (f.snd || f.k === 'p') continue; f.snd = 1; if (Math.abs(f.x - cx0) > rx + 6 || Math.abs(f.y - cy0) > ry + 6) continue;
     if (f.k === 'b') playSnd(EFFECT, 'thunder', .3); else if (f.k === 'm') playSnd(EFFECT, 'fall', .4); else if (f.k === 'r') playSnd(EFFECT, 'boom', .3); else if (f.k === 'v' && !['drop', 'ring', 'flash'].includes(f.v)) playSnd(EFFECT, f.v === 'boom' ? 'boom' : 'magic', .25); }
