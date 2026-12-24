@@ -12,7 +12,7 @@ function outfit(p, u) {
 // no personagem novo, o aviso de entrada diz qual habilidade foi sorteada
 const mainText = (p, u) => p.prog ? '' : `. Habilidade principal: ${CLASSES[u.cls].sk[u.main][0]}`;
 function embodyHero(p) {
-  const r = p.race, v = vils.get(G.realms[r].cap) || [...vils.values()].find(v => v.r === r) || vils.get(p.home);
+  const r = p.race, v = G.saga && !p.lives && vils.get(G.saga.home) || vils.get(G.realms[r].cap) || [...vils.values()].find(v => v.r === r) || vils.get(p.home);
   let i = v ? find(at(v.x, v.y), r, j => walk(j, r) && !obj[j] && !fire[j], 200) : null; i = i ? i[i.length - 1] : goodSpot(RACES[r], false); if (i < 0) i = randomSpot([3, 4, 5, 6]);
   if (!p.hero) p.hero = { n: p.name, st: RACES[r].st.map(x => x + 4), trait: 'corajoso', lvl: 1, xp: 0, pts: 2 };
   const u = spawn(r, X(i), Y(i), { ...p.hero, st: [...p.hero.st], age: 22, v: v ? v.id : 0, hero: 1, pl: p.id }); u.shield = G.t + 80; outfit(p, u); p.uid = u.id; p.lives++; p.home = u.v; byId.set(u.id, u);

@@ -82,14 +82,12 @@ function evYear() {
   G.nextCat = G.nextCat || y + 14; G.nextBoss = G.nextBoss || y + 20; G.nextMis = G.nextMis || y + 3;
   if (G.mis && y >= G.mis.end) misEnd(false);
   if (G.modo === 'cata' || G.modo === 'deus' || G.modo === 'ondas') return;
-  G.nextEvil = G.nextEvil || y + 45;
-  if (!G.evil && G.modo !== 'mal' && y >= G.nextEvil) return awaken();
   if (y >= G.nextCat) { G.nextCat = y + 18 + (rnd() * 14 | 0); catastrophe(); }
   else if (y >= G.nextBoss) { G.nextBoss = y + 35 + (rnd() * 20 | 0); summonBoss(); }
   else if (!G.mis && y >= G.nextMis && (G.modo === 'coop' || G.modo === 'inf')) newMission();
 }
-const misText = () => [roundText(), missionText()].filter(Boolean).join(' | ');
-const missionText = () => { const m = G.mis, b = worldBoss(), v = villain(); if (v) return `Reino do Mal: derrotem Malakar (vida ${Math.max(1, Math.round(v.hp / maxHp(v) * 100))}%)`; if (b) return `Missão: derrotem ${WBOSS[b.k].n} (vida ${Math.max(1, Math.round(b.hp / maxHp(b) * 100))}%)`; return m && m.k !== 'chefe' ? `Missão: ${m.t} (${Math.min(Math.floor(m.c), m.m)}/${m.m}), ${Math.max(0, m.end - year())} anos` : ''; };
+const misText = () => [roundText(), sagaText(), missionText()].filter(Boolean).join(' | ');
+const missionText = () => { const m = G.mis, b = worldBoss(), v = villain(), pct = u => Math.max(1, Math.round(u.hp / maxHp(u) * 100)); if (b) return `Missão: derrotem ${WBOSS[b.k].n} (vida ${pct(b)}%)`; if (m && m.k !== 'chefe') return `Missão: ${m.t} (${Math.min(Math.floor(m.c), m.m)}/${m.m}), ${Math.max(0, m.end - year())} anos`; return v && !sagaText() ? `Reino do Mal: derrotem ${v.n.split(',')[0]} (vida ${pct(v)}%)` : ''; };
 EVENTS.push(
   [2, 5, () => { event('Um mercador errante passa: ouro para os heróis', '#f2c53d'); for (const { p } of heroes()) { p.gold += 40; tell(p, 'O mercador deixou 40 de ouro'); } for (const v of vils.values()) v.gold += 5; }],
   [1.5, 5, () => { event('Chuva de estrelas: os heróis se inspiram', '#b7f0ff'); for (const { u } of heroes()) gainSolo(u, 30 + u.lvl * 8); }]
@@ -138,7 +136,7 @@ function modeTick() {
 const roundText = () => { const M = MODES[G.modo], R = G.round; if (!M || G.modo === 'coop') return ''; if (!R) return M[0]; if (G.modo === 'ondas') return `Ondas: ${R.wave || 0} de ${WAVES}`; if (G.modo === 'mal') return M[0]; const left = `${Math.max(0, R.end - year())} anos`; return G.modo === 'civ' ? `${civScore().map((s, r) => `${RACES[r].n} ${s}`).join(' · ')} (${left})` : `${M[0]}: faltam ${left}`; };
 // ---- Reino do Mal: o vilão supremo corrompe o mapa e destrói tudo até cair ----
 WBOSS[K.GHOST] = { n: 'Malakar, o Senhor do Mal', hp: 5000, atk: 36, col: '#c04dff', evil: 1 };
-const EVIL_GROW = .8, EVIL_MINIONS = 24, TAINT = 254;
+const EVIL_MINIONS = 16, TAINT = 254, CASTLE = 6;
 const villain = () => units.find(u => u.evil && u.hp > 0);
 function corrupt(cx_, cy_, rad) {
   disc(cx_, cy_, rad, i => {
@@ -148,17 +146,29 @@ function corrupt(cx_, cy_, rad) {
   });
   terrDirty = true; redraw(cx_, cy_, rad + 1);
 }
+// território conquistado pelos monstros (o rei não sai do castelo)
+function conquer(x, y) { const E = G.evil; corrupt(x, y, 1); if (E) E.r = Math.min(220, Math.max(E.r, dist(x, y, E.x, E.y) + 1)); }
+function buildCastle(E) {
+  corrupt(E.x, E.y, CASTLE + 3); E.castle = 1;
+  for (let b = -CASTLE; b <= CASTLE; b++) for (let a = -CASTLE; a <= CASTLE; a++) {
+    const x = E.x + a, y = E.y + b, A = Math.abs(a), B = Math.abs(b); if (!inside(x, y) || y >= SH) continue;
+    const i = at(x, y); if (ter[i] !== TER.DARK || fixture(obj[i])) continue;
+    const wall = Math.max(A, B) === CASTLE, gate = Math.min(A, B) <= 1; // um portão em cada lado
+    obj[i] = !wall || gate ? 0 : A === B ? OB.CRYSTAL : Math.min(A, B) === 2 ? OB.TORCH : OB.WALL;
+  }
+  redraw(E.x, E.y, CASTLE + 3);
+}
 function awaken(x, y) {
-  if (G.evil || !vils.size) return;
-  if (x === undefined) { let best = -1, bd = -1; for (let n = 0; n < 200; n++) { const i = randomSpot([4, 5, 6, 7, 8]); if (i < 0) continue; const v = vilNear(X(i), Y(i), 999), d = v ? dist(X(i), Y(i), v.x, v.y) : 999; if (d > bd) { bd = d; best = i; } } if (best < 0) return; x = X(best); y = Y(best); }
+  if (G.evil) return;
+  if (x === undefined) { let best = -1, bd = -1; for (let n = 0; n < 300; n++) { const i = randomSpot([4, 5, 6, 7, 8]); if (i < 0 || X(i) < 10 || X(i) > W - 11 || Y(i) < 10 || Y(i) > SH - 11) continue; const v = vilNear(X(i), Y(i), 999), d = v ? dist(X(i), Y(i), v.x, v.y) : 999 + rnd(); if (d > bd) { bd = d; best = i; } } if (best < 0) return; x = X(best); y = Y(best); }
   if (!walk(at(x, y), K.GHOST)) return;
-  G.evil = { x, y, r: 6 }; corrupt(x, y, 6); for (const [a, b] of [[-4, -3], [4, -3], [-4, 3], [4, 3]]) if (inside(x + a, y + b)) obj[at(x + a, y + b)] = OB.CRYSTAL;
-  const B = WBOSS[K.GHOST], u = spawn(K.GHOST, x, y, { wb: 1, evil: 1, n: B.n, home: [x, y], hit_: {} }); u.hp = B.hp;
-  event(`O REINO DO MAL desperta. ${B.n} quer corromper o mundo!`, B.col); G.shake = 30; big({ k: 'b', x: x + .5, y: y + .5, t: 9, s: rnd() * 1e6 | 0 });
+  G.evil = { x, y, r: CASTLE + 3 }; buildCastle(G.evil);
+  const B = WBOSS[K.GHOST], u = spawn(K.GHOST, x, y, { wb: 1, evil: 1, n: G.saga ? SAGA.king : B.n, home: [x, y], hit_: {} }); u.hp = B.hp;
+  event(`O REINO DO MAL desperta. ${B.n} quer corromper o mundo!`.replace(B.n, u.n), B.col); G.shake = 30; big({ k: 'b', x: x + .5, y: y + .5, t: 9, s: rnd() * 1e6 | 0 });
 }
 function evilDown(b) {
   G.evil = null; G.purge = { x: X(at(b.x, b.y)), y: b.y | 0, n: 900 }; G.nextEvil = year() + 90;
-  event('Malakar caiu! O Reino do Mal desmorona', '#ffe98a'); for (const u of units) if (u.mal) u.hp = 0;
+  event(`${b.n} caiu! O Reino do Mal desmorona`, '#ffe98a'); for (const u of units) if (u.mal) u.hp = 0;
   const all = heroes(); for (const { p, u } of all) { p.gold += 500; gainSolo(u, (900 + u.lvl * 40) * 1.2 / Math.sqrt(all.length)); tell(p, 'O mal foi vencido! +500 de ouro e muito XP'); }
   if (G.modo === 'mal') roundEnd(true);
 }
@@ -167,9 +177,9 @@ function evilTick() {
     const c = G.purge; let done = 0; for (let n = 0; n < 4000 && done < 40; n++) { const i = rnd() * W * SH | 0; if (ter[i] === TER.DARK && od[i] === TAINT) { ter[i] = TER.GRASS; obj[i] = rnd() < .06 ? OB.FLOWER : 0; od[i] = rnd() * 250; done++; redraw(X(i), Y(i), 1); } }
     terrDirty = true; if (!done || --c.n <= 0) G.purge = null;
   }
-  const E = G.evil; if (!E || G.t % 10) return;
-  E.r = Math.min(220, E.r + EVIL_GROW * 10 / YEAR);
-  const g = rnd() * 6.3, d = E.r * (rnd() < .7 ? .65 + rnd() * .35 : rnd()), x = E.x + Math.cos(g) * d | 0, y = E.y + Math.sin(g) * d | 0; if (inside(x, y) && y < SH) corrupt(x, y, 3);
+  const E = G.evil; if (!E) { if (G.t % 40 === 0 && !G.purge && year() >= (G.nextEvil || 0)) awaken(); return; } // todo mapa tem o rei do mal
+  if (G.t % 10) return;
+  if (!E.castle) buildCastle(E);
   if (G.t % 40 === 0) for (const u of units) if (u.k < 4 && u.y < SH && ter[at(u.x, u.y)] === TER.DARK && dist(u.x, u.y, E.x, E.y) < E.r) { hurt(u, u.pl ? .5 : .8); }
-  if (G.t % 200 === 0 && units.filter(u => u.mal).length < EVIL_MINIONS) for (let n = 0; n < 3; n++) { const k = pick([K.SKEL, K.SKEL, K.BLACKWOLF, K.GHOST, K.DEMON]); spawn(k, E.x + (rnd() * 7 - 3 | 0), E.y + (rnd() * 5 - 2 | 0), { mal: 1 }); }
+  if (G.t % 200 === 0 && units.filter(u => u.mal).length < EVIL_MINIONS) for (let n = 0; n < 2; n++) { const k = pick([K.SKEL, K.SKEL, K.BLACKWOLF, K.GHOST, K.DEMON]); spawn(k, E.x + (rnd() * 7 - 3 | 0), E.y + (rnd() * 5 - 2 | 0), { mal: 1 }); }
 }
