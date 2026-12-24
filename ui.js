@@ -136,11 +136,11 @@ const otherNear = u => units.some(w => w.pl && w.id !== u.id && w.k < 4 && dist(
 const itemPrice = it => ((it.t === 'w' ? WEAPONS : it.t === 'a' ? ARMORS : it.t === 'j' ? JEWELRY : [])[it.i] || {}).price || 0;
 function slot(item, id, key, label) {
   const b = el('button', 'slot' + (chosen === key ? ' on' : '') + (item && itemPrice(item) >= 900 ? ' legend' : '')); b.type = 'button'; b.id = id; b.setAttribute('aria-label', item ? `${label ? label + ': ' : ''}${itemName(item)}` : label || 'Espaço vazio'); b.disabled = !item;
-  if (item) { b.append(iconEl(itemIcon(item), 30)); if (item.n > 1) b.append(el('em', '', String(item.n))); b.onclick = () => { chosen = key; bagKey = ''; hud(); }; }
+  if (item) { b.append(iconEl(itemIcon(item), 30)); if (item.n > 1) b.append(el('em', '', String(item.n))); else if (item.req > 1) b.append(el('em', '', `N${item.req}`)); b.onclick = () => { chosen = key; bagKey = ''; hud(); }; }
   if (label) b.append(el('small', '', label)); return b;
 }
 function itemDetail(item, extra, buttons) {
-  const d = el('div', '', el('b', '', itemName(item) + (item.n > 1 ? ` ×${item.n}` : ''))); d.id = 'ivdet'; for (const l of [itemText(item), ...extra].filter(Boolean)) d.append(el('small', '', l));
+  const d = el('div', '', el('b', '', itemName(item) + (item.n > 1 ? ` ×${item.n}` : ''))); d.id = 'ivdet'; for (const l of [itemText(item), item.req > 1 ? `Saque: pede nível ${item.req}` : '', ...extra].filter(Boolean)) d.append(el('small', '', l));
   const acts = el('div', 'acts'); for (const [label, fn, off, bid] of buttons) { const b = el('button', '', label); b.type = 'button'; b.id = bid; b.disabled = !!off; b.onclick = fn; acts.append(b); } d.append(acts); return d;
 }
 // o boneco com a roupa e a arma que estão equipadas
@@ -165,7 +165,7 @@ function inventory(p, u, have, near) {
   rows.push(head(`Mochila (${have.length} de ${bagMax(p)})`));
   rows.push(el('div', 'grid', ...Array.from({ length: bagMax(p) }, (_, k) => slot(have[k] || null, 'slot' + k, k))));
   if (['w', 'a', 'n', 'r'].includes(chosen)) rows.push(itemDetail({ w: { t: 'w', i: u.wp || 0 }, a: { t: 'a', i: u.ar || 0 }, n: { t: 'j', i: (u.nk || 1) - 1 }, r: { t: 'j', i: (u.rg || 1) - 1 } }[chosen], ['Vestindo agora'], []));
-  else if (chosen !== null) { const k = chosen, it = have[k], acts = []; if (it.t === 'w' || it.t === 'a' || it.t === 'j') acts.push(['Vestir', () => { cmd('equipar', k); chosen = null; }, false, 'eq' + k]); if (it.t === 'p') acts.push(['Beber', () => cmd('usar', k), u.hp >= maxHp(u) * .95, 'use' + k]); if (near) acts.push([`Vender por ${sellPrice(it)}`, () => cmd('vender', k), false, 'sell' + k]); rows.push(itemDetail(it, [compare(u, it), near ? '' : 'Para vender, chegue perto da barraca de uma vila.'], acts)); }
+  else if (chosen !== null) { const k = chosen, it = have[k], acts = []; if (it.t === 'w' || it.t === 'a' || it.t === 'j') acts.push(['Vestir', () => { cmd('equipar', k); chosen = null; }, it.req > u.lvl, 'eq' + k]); if (it.t === 'p') acts.push(['Beber', () => cmd('usar', k), u.hp >= maxHp(u) * .95, 'use' + k]); if (near) acts.push([`Vender por ${sellPrice(it)}`, () => cmd('vender', k), false, 'sell' + k]); rows.push(itemDetail(it, [compare(u, it), near ? '' : 'Para vender, chegue perto da barraca de uma vila.'], acts)); }
   else rows.push(note(have.length ? 'Toque num item para ver, vestir, beber ou vender.' : 'Vazio. Monstros deixam materiais, baús dão equipamentos, veios dão minérios e a loja vende o resto.'));
   if (typeof chosen === 'number' && have[chosen] && otherNear(u)) {
     const k = chosen, it = have[k], give = (label, mode) => { const b = el('button', 'wide', label); b.type = 'button'; b.id = 'of' + mode; b.onclick = () => { cmd('oferta', k + 100 * mode); chosen = null; bagKey = ''; }; return b; };

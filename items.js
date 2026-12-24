@@ -25,33 +25,41 @@ const bagOf = p => {
   if (!p.bag) { const u = byId.get(p.uid), on = { w: u ? u.wp : p.wp, a: u ? u.ar : p.ar }; p.bag = []; for (const t of ['w', 'a']) for (const i of (p.inv && p.inv[t]) || []) if (i && i !== on[t]) p.bag.push({ t, i, n: 1 }); }
   return p.bag;
 };
-function addItem(p, t, i) { // poções e materiais se empilham
+// saque (masmorra, monstro, inimigo) pede nível conforme a força; o que vem da loja não pede
+function levelReq(t, i) {
+  const n = t === 'w' ? WEAPONS[i].atk - 4 : t === 'a' ? ARMORS[i].def - 4 : t === 'j' ? JEWELRY[i].mod.reduce((s, v) => s + v, 0) - 2 : 0;
+  return Math.max(1, Math.round(n * 1.2));
+}
+const tooLow = (p, u, it) => it.req > u.lvl && (tell(p, `${itemName(it)} pede nível ${it.req}`), true);
+function addItem(p, t, i, req) { // poções e materiais se empilham
   const bag = bagOf(p), s = (t === 'm' || t === 'p') && bag.find(it => it.t === t && it.i === i);
-  if (s) s.n++; else if (bag.length >= bagMax(p)) return false; else bag.push({ t, i, n: 1 }); return true;
+  if (s) s.n++; else if (bag.length >= bagMax(p)) return false; else bag.push(req > 1 ? { t, i, n: 1, req } : { t, i, n: 1 }); return true;
 }
 const takeOne = (p, k) => { const it = p.bag[k]; if (--it.n <= 0) p.bag.splice(k, 1); };
 function setGear(p, u, t, i) { if (t === 'w') u.wp = p.wp = i; else u.ar = p.ar = i; u.hp = Math.min(u.hp, maxHp(u)); puff(u.x, u.y - .6, '#ffffff', 8, .8); }
 function equipJewel(p, u, k, it) {
+  if (tooLow(p, u, it)) return;
   const key = JEWELRY[it.i].slot === 'n' ? 'nk' : 'rg', old = u[key] || 0;
   p.bag.splice(k, 1); if (old) p.bag.push({ t: 'j', i: old - 1, n: 1 }); u[key] = p[key] = it.i + 1; u.hp = Math.min(u.hp, maxHp(u));
   puff(u.x, u.y - .6, JEWELRY[it.i].col, 8, .8); tell(p, `Equipado: ${JEWELRY[it.i].n}`);
 }
 function equip(p, u, k) {
-  const it = bagOf(p)[k]; if (it && it.t === 'j') return equipJewel(p, u, k, it); if (!it || it.t !== 'w' && it.t !== 'a') return; const old = (it.t === 'w' ? u.wp : u.ar) || 0;
+  const it = bagOf(p)[k]; if (it && it.t === 'j') return equipJewel(p, u, k, it); if (!it || it.t !== 'w' && it.t !== 'a' || tooLow(p, u, it)) return; const old = (it.t === 'w' ? u.wp : u.ar) || 0;
   p.bag.splice(k, 1); if (old) p.bag.push({ t: it.t, i: old, n: 1 }); setGear(p, u, it.t, it.i); tell(p, `Equipado: ${itemName(it)}`);
 }
 // item ganho: veste na hora se for melhor, senão guarda. Devolve falso quando não há lugar
-function gainGear(p, u, t, i) {
-  if (t === 'j') return addItem(p, t, i); // joias vão para a mochila
+function gainGear(p, u, t, i, shop) {
+  const req = shop ? 0 : levelReq(t, i);
+  if (t === 'j' || req > u.lvl) return addItem(p, t, i, req); // joias e o que pede mais nível vão para a mochila
   const list = t === 'w' ? WEAPONS : ARMORS, key = t === 'w' ? 'atk' : 'def', old = (t === 'w' ? u.wp : u.ar) || 0;
   if (list[i][key] > list[old][key] && (!old || bagOf(p).length < bagMax(p))) { if (old) p.bag.push({ t, i: old, n: 1 }); setGear(p, u, t, i); return true; }
-  return addItem(p, t, i);
+  return addItem(p, t, i, req);
 }
 // quem morre larga o que segura: arma, armadura e ferramenta de ofício
 function lootGear(u, b) {
   const p = u.pl && PL.get(u.pl); if (!p || b.k > 3) return; const got = [];
-  if (b.wp && rnd() < .7 && addItem(p, 'w', b.wp)) got.push(WEAPONS[b.wp].n);
-  if (b.ar && rnd() < .7 && addItem(p, 'a', b.ar)) got.push(ARMORS[b.ar].n);
+  if (b.wp && rnd() < .7 && addItem(p, 'w', b.wp, levelReq('w', b.wp))) got.push(WEAPONS[b.wp].n);
+  if (b.ar && rnd() < .7 && addItem(p, 'a', b.ar, levelReq('a', b.ar))) got.push(ARMORS[b.ar].n);
   const tool = MATS.findIndex(m => m[0] === 'Ferramenta de ofício');
   if (TOOL_OF[b.job] && rnd() < .6 && addItem(p, 'm', tool)) got.push('ferramenta');
   if (got.length) tell(p, `Você pegou: ${got.join(', ')}`);
@@ -77,7 +85,7 @@ function buy(p, u, t, i) {
   const price = t === 'p' ? POTION : t === 'j' ? JEWELRY[i].price : ((t === 'w' ? WEAPONS : ARMORS)[i] || {}).price; if (!price) return;
   if (!sells(v, t, i)) return tell(p, 'Esta loja não vende isso. Procure a vila de outro povo');
   if (p.gold < price) return tell(p, `Faltam ${Math.ceil(price - p.gold)} de ouro`);
-  if (!(t === 'p' ? addItem(p, 'p', 0) : t === 'j' ? addItem(p, 'j', i) : gainGear(p, u, t, i))) return tell(p, 'Mochila cheia. Venda algo antes');
+  if (!(t === 'p' ? addItem(p, 'p', 0) : t === 'j' ? addItem(p, 'j', i) : gainGear(p, u, t, i, true))) return tell(p, 'Mochila cheia. Venda algo antes');
   p.gold -= price; v.gold += price; tell(p, `Comprado: ${itemName({ t, i })}`);
 }
 function sell(p, u, k) {

@@ -113,7 +113,7 @@ function roundEnd(won) {
 }
 function modeTick() {
   const m = G.modo, M = MODES[m]; if (!M) return;
-  if (m === 'inf') for (const { p, u } of heroes()) { p.cd2 = 0; u.ccd = [0, 0, 0]; u.cds = {}; u.mp = maxMp(u); p.gold = Math.max(p.gold, 9999); if (!p.inf) { p.inf = 1; for (const w of MYTHS) gainGear(p, u, 'w', w); tell(p, 'Magias sem recarga, mana e ouro sem fim, armas míticas na mochila'); } }
+  if (m === 'inf') for (const { p, u } of heroes()) { p.cd2 = 0; u.ccd = [0, 0, 0]; u.cds = {}; u.mp = maxMp(u); p.gold = Math.max(p.gold, 9999); if (!p.inf) { p.inf = 1; for (const w of MYTHS) gainGear(p, u, 'w', w, true); tell(p, 'Magias sem recarga, mana e ouro sem fim, armas míticas na mochila'); } }
   if (G.t % 20 || !M[1] && m !== 'ondas' && m !== 'mal') return;
   if (!G.round) { if (heroes().length) { G.round = { end: year() + (M[1] || 999), next: year() + 2 }; event(`Começa a rodada: ${M[0]}`, '#ffe98a'); } return; }
   const R = G.round, alive = heroes();
