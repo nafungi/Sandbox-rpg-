@@ -59,7 +59,7 @@ function slide(f, to, d, type, v, t, dest = sfxG) {
   o.connect(g); g.connect(dest); o.start(t); o.stop(t + d + .03);
 }
 let noiseBuf = null;
-function noise(d, freq, v, t, type = 'lowpass', dest = sfxG) {
+function hiss(d, freq, v, t, type = 'lowpass', dest = sfxG) {
   if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const a = noiseBuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
   const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noiseBuf; f.type = type; f.frequency.value = freq;
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(f); f.connect(g); g.connect(dest); s.start(t); s.stop(t + d + .03);
@@ -71,28 +71,28 @@ const VOICE = { // uma voz por bicho (número do tipo em data.js)
   7: t => { for (let n = 0; n < 3; n++) slide(760, 520, .06, 'square', .05, t + n * .11); }, // galinha
   8: t => slide(1200, 1700, .09, 'sine', .06, t), // coelho
   9: t => slide(620, 390, .25, 'triangle', .1, t), // veado
-  10: t => { slide(100, 65, .7, 'sawtooth', .16, t); noise(.6, 300, .12, t); }, // urso
-  11: t => { for (let n = 0; n < 5; n++) noise(.035, 2500, .14, t + n * .07, 'bandpass'); }, // esqueleto
+  10: t => { slide(100, 65, .7, 'sawtooth', .16, t); hiss(.6, 300, .12, t); }, // urso
+  11: t => { for (let n = 0; n < 5; n++) hiss(.035, 2500, .14, t + n * .07, 'bandpass'); }, // esqueleto
   12: t => slide(240, 70, .22, 'sine', .18, t), // gosma
   13: t => slide(120, 60, .45, 'square', .1, t), // ogro
   14: t => { slide(220, 55, .7, 'sawtooth', .12, t); slide(233, 58, .7, 'sawtooth', .08, t); }, // demônio
-  15: t => { noise(1.2, 500, .3, t); slide(130, 50, 1.2, 'sawtooth', .16, t); }, // dragão
+  15: t => { hiss(1.2, 500, .3, t); slide(130, 50, 1.2, 'sawtooth', .16, t); }, // dragão
   16: t => { slide(520, 340, .5, 'sine', .08, t); slide(340, 450, .5, 'sine', .07, t + .45); }, // fantasma
-  17: t => noise(.35, 4000, .12, t, 'highpass'), // aranha
+  17: t => hiss(.35, 4000, .12, t, 'highpass'), // aranha
   18: t => { slide(220, 450, .5, 'sawtooth', .07, t); slide(450, 200, .6, 'sawtooth', .06, t + .5); }, // lobo negro
-  19: t => noise(.5, 700, .15, t), 20: t => noise(.6, 3000, .1, t, 'highpass'), 21: t => slide(300, 600, .08, 'sine', .06, t),
+  19: t => hiss(.5, 700, .15, t), 20: t => hiss(.6, 3000, .1, t, 'highpass'), 21: t => slide(300, 600, .08, 'sine', .06, t),
   22: t => { slide(1900, 1400, .07, 'square', .03, t); slide(1900, 1400, .07, 'square', .03, t + .1); }, // morcego
-  23: t => { noise(.3, 180, .3, t); slide(80, 45, .4, 'square', .12, t); } // golem
+  23: t => { hiss(.3, 180, .3, t); slide(80, 45, .4, 'square', .12, t); } // golem
 };
 const EFFECT = {
-  hit: t => { noise(.08, 1400, .22, t); slide(180, 80, .08, 'square', .08, t); },
+  hit: t => { hiss(.08, 1400, .22, t); slide(180, 80, .08, 'square', .08, t); },
   hurt: t => slide(330, 130, .18, 'square', .1, t),
   death: t => [392, 330, 262, 196].forEach((f, n) => tone(f, .3, 'triangle', .14, t + n * .2, sfxG)),
   level: t => [523, 659, 784, 1047].forEach((f, n) => tone(f, .18, 'square', .08, t + n * .09, sfxG)),
   coin: t => { tone(988, .07, 'square', .06, t, sfxG); tone(1319, .18, 'square', .06, t + .07, sfxG); },
-  door: t => { noise(.18, 500, .2, t); slide(140, 90, .18, 'triangle', .1, t); },
-  boom: t => { noise(.7, 600, .45, t); slide(120, 35, .6, 'sine', .25, t); },
-  thunder: t => { noise(.15, 5000, .3, t, 'highpass'); noise(.8, 350, .4, t + .05); },
+  door: t => { hiss(.18, 500, .2, t); slide(140, 90, .18, 'triangle', .1, t); },
+  boom: t => { hiss(.7, 600, .45, t); slide(120, 35, .6, 'sine', .25, t); },
+  thunder: t => { hiss(.15, 5000, .3, t, 'highpass'); hiss(.8, 350, .4, t + .05); },
   fall: t => slide(1400, 300, .7, 'sine', .08, t),
   magic: t => { slide(500, 1100, .22, 'triangle', .09, t); slide(750, 1500, .22, 'sine', .06, t + .08); }
 };
@@ -134,7 +134,7 @@ function placeMusic(place) {
     if (place === 'bar') { // alegre e saltitante
       const n = mBar % 32, step = .2, bass = BAR_BASS[n >> 2];
       if (BAR_TUNE[n]) tone(BAR_TUNE[n], step * 1.3, 'square', .14, mt, musG);
-      tone(n % 2 ? bass * 2 : bass, step * .8, 'triangle', n % 2 ? .35 : .8, mt, musG); if (n % 4 === 2) noise(.05, 6000, .25, mt, 'highpass', musG);
+      tone(n % 2 ? bass * 2 : bass, step * .8, 'triangle', n % 2 ? .35 : .8, mt, musG); if (n % 4 === 2) hiss(.05, 6000, .25, mt, 'highpass', musG);
       mt += step;
     } else { // lenta, grave, com ecos e gotas
       if (mBar % 16 === 0) { tone(55, 7, 'sine', .9, mt, musG); tone(82.4, 7, 'sine', .4, mt, musG); }
