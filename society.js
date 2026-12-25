@@ -170,7 +170,12 @@ function noturnos() {
 }
 function monster(u, i) {
   if (u.war) return raider(u, i);
-  if (u.evil) { u.path = null; u.act = ''; return; } // o rei só anda quando o jogador manda
+  if (u.escolta) { const k = villain(); if (k && dist(u.x, u.y, k.x, k.y) > 2.5) go(u, find(i, u.k, j => dist(X(j), Y(j), k.x, k.y) < 2, 6000), 'marchar', 1) || stepTo(u, k.x, k.y, speedOf(u)); return; }
+  if (u.evil) { // o rei do jogador só anda quando mandado; o da IA, só depois que o guarda cai
+    u.path = null; u.act = ''; if (G.dark || guardaVivo() || !u.home) return;
+    const f = near(u, 20, w => w.k < 4 && !w.mal), x = f ? f.x : u.home[0], y = f ? f.y : u.home[1];
+    if (dist(u.x, u.y, x, y) > 3) go(u, find(i, u.k, j => ter[j] === TER.DARK && dist(X(j), Y(j), x, y) < 3, 4000), 'andar', 1); return;
+  }
   if (u.mal) { // marcham até a fronteira e conquistam a terra aos poucos
     if (!G.evil || !nightness()) return wander(u, 4); // de dia o mal não avança
     const R = G.evil.rally; if (R && G.t < R.t && dist(u.x, u.y, R.x, R.y) > 5 && go(u, find(i, u.k, j => dist(X(j), Y(j), R.x, R.y) < 4, 9000), 'marchar', 2)) return; // ordem do rei

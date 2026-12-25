@@ -164,7 +164,7 @@ const abrigado = i => { for (const id of protegidas.keys()) { const v = vils.get
 const MARCHA_ANOS = 40, MARCHA_DURA = 1200, MARCHA_TROPA = 6;
 function fronteira(x, y) { let best = -1, bd = 1e9; for (let i = 0; i < W * SH; i++) if (ter[i] === TER.DARK && od[i] === TAINT && !(G.evil && dist(X(i), Y(i), G.evil.x, G.evil.y) < 16)) { const d = (X(i) - x) ** 2 + (Y(i) - y) ** 2; if (d < bd) { bd = d; best = i; } } return best; }
 function marchaTick() {
-  if (G.t % 40 || !G.events || !G.evil || G.dark || !villain()) return;
+  if (G.t % 40 || !G.events || !G.evil || G.dark || !villain() || (G.evil.pc || 0) < REIS_LUTAM) return;
   if (!G.nextMarcha) G.nextMarcha = year() + 10; if (year() < G.nextMarcha) return;
   G.nextMarcha = year() + MARCHA_ANOS;
   for (let n = 0; n < 4; n++) {
@@ -181,19 +181,25 @@ function marchaTick() {
   }
 }
 // ---- cerco: os quatro povos mandam, aos poucos e um de cada vez, soldados contra o Rei do Mal, cada povo por um lado ----
-const CERCO_CADA = 400, CERCO_TROPA = 4, CERCO_MAX = 10, CERCO_DURA = 9000, LADOS = [[0, 3], [3, 0], [0, -3], [-3, 0]];
+const CERCO_CADA = 400, CERCO_TROPA = 4, CERCO_MAX = 10, CERCO_DURA = 9000, CERCO_DOMINIO = 20, GUERRA_TOTAL = 60, REIS_LUTAM = 80, PERTO_CIDADE = 22, LADOS = [[0, 3], [3, 0], [0, -3], [-3, 0]];
 function cercoTick() {
   const E = G.evil, k = E && villain(); if (!k) return;
+  const pc = E.pc || 0;
+  if (G.t % 40 === 0) for (const u of units) if (monarcas.has(u.id) && !u.pl && u.hp > 0) { const v = vils.get(u.v); if (v && dist(v.x, v.y, k.x, k.y) < PERTO_CIDADE && dist(u.x, u.y, k.x, k.y) < PERTO_CIDADE) { u.foe = k.id; u.hunt = 80; u.path = null; u.act = ''; } }
+  if (pc >= GUERRA_TOTAL && !E.guerra) { E.guerra = 1; event('O Rei do Mal dominou demais: todos os povos declaram guerra contra ele!', '#ff6f91'); }
+  if (pc < CERCO_DOMINIO) { if (G.t % 40 === 0) for (const u of units) if (u.cerco !== undefined) { u.marcha = 0; delete u.cerco; u.path = null; u.act = ''; } return; }
   if (G.t % 40 === 0) for (const u of units) if (u.cerco !== undefined && u.marcha) { const [a, b] = LADOS[u.cerco]; u.alvo = at(Math.max(1, Math.min(W - 2, (k.x | 0) + a)), Math.max(1, Math.min(SH - 2, (k.y | 0) + b))); }
   if (G.t % CERCO_CADA || year() < 10) return;
   const r = G.vezCerco = ((G.vezCerco ?? -1) + 1) % 4;
-  if (units.filter(u => u.k === r && u.marcha && u.cerco !== undefined).length >= CERCO_MAX) return;
+  if (units.filter(u => u.k === r && u.marcha && u.cerco !== undefined).length >= (pc >= GUERRA_TOTAL ? CERCO_MAX * 1.6 : CERCO_MAX)) return;
   const casa = vils.get(!r && G.central ? G.central.v : G.realms[r].cap), v = casa && casa.r === r ? casa : [...vils.values()].filter(w => w.r === r).sort((a, b) => b.pop - a.pop)[0]; if (!v) return;
   const [a, b] = LADOS[r], alvo = at(Math.max(1, Math.min(W - 2, (k.x | 0) + a)), Math.max(1, Math.min(SH - 2, (k.y | 0) + b)));
   if (!find(at(v.x | 0, v.y | 0), r, j => dist(X(j), Y(j), k.x, k.y) < 6, N)) return; // o mar barra o caminho
   const gente = units.filter(u => u.v === v.id && u.k === r && !u.pl && !u.marcha && !u.party && !u.av && u.age >= ADULT && !monarcas.has(u.id));
   if (gente.length < 6) return; // a vila não fica vazia
-  for (const u of gente.sort((a, b) => (b.job === 'soldado') - (a.job === 'soldado') || b.lvl - a.lvl).slice(0, Math.min(CERCO_TROPA, gente.length - 5))) { u.cerco = r; u.marcha = G.t + CERCO_DURA; u.alvo = alvo; u.hp = maxHp(u); u.hun = 0; u.path = null; u.act = ''; u.raid = 0; u.trade = 0; u.fol = 0; }
+  const tropa = gente.sort((a, b) => (b.job === 'soldado') - (a.job === 'soldado') || b.lvl - a.lvl).slice(0, Math.min(pc >= GUERRA_TOTAL ? CERCO_TROPA + 2 : CERCO_TROPA, gente.length - 5));
+  if (pc >= REIS_LUTAM) tropa.push(...units.filter(u => u.v === v.id && u.k === r && !u.pl && !u.marcha && monarcas.has(u.id)));
+  for (const u of tropa) { u.cerco = r; u.marcha = G.t + CERCO_DURA; u.alvo = alvo; u.hp = maxHp(u); u.hun = 0; u.path = null; u.act = ''; u.raid = 0; u.trade = 0; u.fol = 0; }
   event(`${RACES[r].n} enviam tropas para cercar o Rei do Mal`, RACES[r].col);
 }
 // quem marcha vai até a fronteira, enfrenta os monstros que achar e devolve a terra à vida
