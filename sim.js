@@ -137,7 +137,7 @@ function threat(u) {
   return l ? Math.min(6, 1.4 + (l - 1) * .15) * diff()[1] : 1;
 }
 // dificuldade escolhida por quem criou o mapa
-const DIFFS = [['Fácil', .7, 320], ['Normal', 1, 200], ['Difícil', 1.4, 130], ['Pesadelo', 1.9, 90]]; // nome, força dos inimigos, ritmo da corrupção
+const DIFFS = [['Fácil', .7, 320], ['Normal', 1, 400], ['Difícil', 1.4, 130], ['Pesadelo', 1.9, 90]]; // nome, força dos inimigos, ritmo da corrupção
 const diff = () => DIFFS[G.diff ?? 1];
 // criaturas do Rei do Mal na terra sombria ou perto do castelo: batem e resistem 50% a mais
 const bravo = u => !!(u.mal && !u.wb && !u.escolta && G.evil && u.y < SH && (ter[at(u.x, u.y)] === TER.DARK || dist(u.x, u.y, G.evil.x, G.evil.y) < G.evil.r + 10));
