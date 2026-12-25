@@ -346,3 +346,5 @@ html body.cfg[data-mode=deus] #toast{display:none}
 html body.hab[data-mode=deus] #tools{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible}
 html body[data-mode=deus] #tools .tool{width:auto;min-width:0}
 html body[data-mode=deus] #tip{display:none}
+body[data-mode=deus] #zoom{display:none!important}
+body[data-mode=deus] #game{touch-action:none}
