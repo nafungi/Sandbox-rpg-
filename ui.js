@@ -424,6 +424,16 @@ $('atualizar').onclick = async () => {
   try { const r = await Promise.all(files.map(f => fetch(f, { cache: 'reload' }))); if (r.some(x => !x.ok)) throw Error(); await Promise.all(r.map(x => x.blob())); location.reload(); }
   catch { $('atualizar').disabled = false; $('atualizar').style.opacity = ''; $('pinfo').textContent = 'Sem internet. Tente de novo.'; }
 };
+// o app salvo na tela de início fica na memória: ao abrir ou voltar, confere a versão do site e se atualiza
+async function confereVersao() {
+  const v = $('versao'); if (!v || document.hidden || net.room || $('atualizar').hidden || !location.protocol.startsWith('http')) return;
+  try {
+    const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text(), nova = (t.match(/id="versao"[^>]*>([^<]*)</) || [])[1];
+    if (!nova || nova === v.textContent || sessionStorage.getItem('sandbox-versao') === nova) return;
+    sessionStorage.setItem('sandbox-versao', nova); $('atualizar').onclick();
+  } catch { }
+}
+document.addEventListener('visibilitychange', confereVersao); addEventListener('pageshow', confereVersao);
 $('new').onclick = () => { $('seed').value = randSeed(); openMenu(); }; $('dice').onclick = () => $('seed').value = randSeed(); $('cancel').onclick = () => { if (net.guest && !net.ready) { leaveRoom(); } $('go').disabled = false; if (comecou || net.guest) $('dlg').close(); };
 $('form').onsubmit = async e => {
   e.preventDefault(); if ($('go').disabled) return; const fr = play === 'amigo', god = play !== 'criar' && role === 'deus', name = (fr && $('nick').value.trim()) || pick(NAMES[race]); try { localStorage.setItem('sandbox-nome', $('nick').value.trim()); } catch { }
