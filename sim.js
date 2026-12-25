@@ -142,7 +142,7 @@ const scales = u => u.k > 3 && !u.ally && (u.wb || kind(u.k).g === 'monstro' || 
 const VILA_R = 9;
 const solto = u => u.k > 3 && !u.ally && !u.wb && !u.mal && !u.war && !u.wave && !u.den && !u.lair && !u.boss && !u.myth && u.y < SH;
 const barrado = (u, x, y) => { if (!isMon(u.k) && !isPred(u.k) || u.k === K.DRAGON || !solto(u)) return false; const v = vilNear(x, y, VILA_R); return !!v && dist(x, y, v.x, v.y) < dist(u.x, u.y, v.x, v.y); };
-function hurt(u, d) { if (u.shield > G.t || u.deus) return; if (scales(u)) d /= threat(u); if (u.myth) d /= 8; if (u.marcha) d /= u.cerco === undefined ? 4 : 14; u.hp -= d; puff(u.x, u.y - .4, '#e8404f', 2); }
+function hurt(u, d) { if (u.shield > G.t || u.deus) return; if (scales(u)) d /= threat(u); if (u.myth) d /= 8; if (u.escolta) d /= 5; if (u.marcha) d /= u.cerco === undefined ? 4 : 14; u.hp -= d; puff(u.x, u.y - .4, '#e8404f', 2); }
 // onde está acontecendo alguma coisa: o território da vila (ou o ponto, no mato) fica vermelho por uns segundos
 const HOT = 200;
 function flare(i) {
@@ -274,8 +274,8 @@ function stepTo(u, tx, ty, sp) {
 let byId = new Map();
 function live(u) {
   const Q = kind(u.k), sp = speedOf(u), i = at(u.x, u.y);
-  u.age += 1 / YEAR; u.hun += .22; if (u.cd > 0) u.cd--; if (u.deus || u.marcha) u.sick = u.hun = 0;
-  if (!u.hero && !u.den && !u.lair && !u.wb && !Q.water && u.age > Q.life * (.85 + (u.id % 10) * .04)) { u.hp = 0; u.old = 1; return; }
+  u.age += 1 / YEAR; u.hun += .22; if (u.cd > 0) u.cd--; if (u.deus || u.marcha || u.escolta) u.sick = u.hun = 0;
+  if (!u.hero && !u.den && !u.lair && !u.wb && !u.escolta && !Q.water && u.age > Q.life * (.85 + (u.id % 10) * .04)) { u.hp = 0; u.old = 1; return; }
   if (fire[i] && !Q.burn) hurt(u, .5);
   if (u.sick) { u.hp -= .022; if (--u.sick % 25 === 0) { const w = near(u, 1.6, w => w.k < 4 && !w.sick && !w.imm); if (w && rnd() < .22) { w.sick = 420; w.imm = 1; } puff(u.x, u.y - .7, '#a5d84f', 1); } }
   if (u.den || u.lair || Q.water) u.hun = 0;
@@ -319,7 +319,7 @@ function live(u) {
   }
   if (u.foe) {
     const f = byId.get(u.foe);
-    if (!f || f.hp <= 0 || --u.hunt < 0) { u.foe = 0; if (u.act === 'caçar') u.act = ''; }
+    if (!f || f.hp <= 0 || --u.hunt < 0 || u.escolta && G.evil && dist(f.x, f.y, G.evil.rx || f.x, G.evil.ry || f.y) > 9) { u.foe = 0; if (u.act === 'caçar') u.act = ''; }
     else {
       if (dist(u.x, u.y, f.x, f.y) < rangeOf(u)) { if (!u.cd) strike(u, f); if (f.hp <= 0) { u.foe = 0; if (u.act === 'caçar') u.act = ''; } }
       else if (u.evil) u.foe = 0; else { u.moving = true; if (stepTo(u, f.x, f.y, sp * 1.15) === null) { u.foe = 0; u.act = ''; } }

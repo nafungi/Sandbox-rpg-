@@ -242,7 +242,9 @@ function evilTick() {
   if (G.dark && G.evil && G.t % 20 === 0) { for (const v of vils.values()) if (inside(v.x + 1, v.y) && ter[at(v.x + 1, v.y)] === TER.DARK) G.dark.taken[v.id] = 1; G.dark.pts = Math.min(400, G.dark.pts + 1 + takenCount()); }
   const E = G.evil; if (!E) { if (G.t % 40 === 0 && !G.purge && year() >= (G.nextEvil || 0)) awaken(); return; } // todo mapa tem o rei do mal
   if (G.t % 20 === 0) { const k = villain(); if (k) { const out = k.y >= SH || ter[at(k.x, k.y)] !== TER.DARK; k.hp = out ? k.hp - maxHp(k) * .01 : Math.min(maxHp(k), k.hp + maxHp(k) * .003); if (out && G.t % 200 === 0) event('O Rei do Mal perde vida fora do seu domínio', '#c04dff'); } }
-  if (G.dark && G.t % 200 === 0) { let land = 0, dark = 0; for (let i = 0; i < W * SH; i++) if (ter[i] === TER.DARK) { if (od[i] === TAINT) dark++, land++; } else if (ter[i] >= 3 && ter[i] !== TER.PEAK && !fixture(obj[i])) land++; G.dark.pc = land ? Math.floor(dark / land * 100) : 0; }
+  if (G.t % 20 === 0) guardaTick(E);
+  if (!G.dark) reiIA(E);
+  if (G.t % 200 === 0) { let land = 0, dark = 0; for (let i = 0; i < W * SH; i++) if (ter[i] === TER.DARK) { if (od[i] === TAINT) dark++, land++; } else if (ter[i] >= 3 && ter[i] !== TER.PEAK && !fixture(obj[i])) land++; E.pc = land ? Math.floor(dark / land * 100) : 0; if (G.dark) G.dark.pc = E.pc; }
   // o reino do vilão começa pequeno e cresce mais depressa a cada nível de domínio
   if (G.dark && G.t % 20 === 0) G.dark.call = callCount();
   const noite = nightness() > 0, ritmo = diff()[2]; // o domínio só avança à noite; a pressa vem da dificuldade
@@ -252,6 +254,28 @@ function evilTick() {
   if (noite && !G.dark && G.t % (Math.round(ritmo / 40) * 10) === 0) spread(E);
   if (G.t % 40 === 0) for (const u of units) if (u.k < 4 && u.y < SH && ter[at(u.x, u.y)] === TER.DARK && dist(u.x, u.y, E.x, E.y) < E.r) { hurt(u, u.pl ? .5 : .8); }
   if (G.t % 200 === 0 && units.filter(u => u.mal).length < EVIL_MINIONS + 6 * takenCount()) for (let n = 0; n < 2; n++) { const k = pick([K.SKEL, K.SKEL, K.BLACKWOLF, K.GHOST, K.DEMON]); spawn(k, E.x + (rnd() * 7 - 3 | 0), E.y + (rnd() * 5 - 2 | 0), { mal: 1 }); }
+}
+
+// o guarda anda com o rei e enfrenta quem vem atrás dele; enquanto vive, o rei não sai do lugar
+const guardaVivo = () => !!(G.evil && G.evil.guarda && units.some(u => u.id === G.evil.guarda && u.hp > 0));
+function guardaTick(E) {
+  const k = villain(); if (!k) return; E.rx = k.x; E.ry = k.y;
+  if (E.guarda === undefined) {
+    const i = find(at(k.x | 0, k.y | 0), K.OGRE, j => dist(X(j), Y(j), k.x, k.y) >= 2, 200), j = i ? i[i.length - 1] : at(k.x | 0, k.y | 0);
+    const u = spawn(K.OGRE, X(j), Y(j), { mal: 1, escolta: 1, n: 'Guarda do Rei' }); u.pow = 4; u.hp = maxHp(u); E.guarda = u.id;
+  } else if (E.guarda && !guardaVivo()) { E.guarda = 0; event('O Guarda do Rei do Mal caiu! Agora o rei pode andar', '#c04dff'); }
+}
+// rei controlado pelo computador: com inimigos por perto, invoca criaturas e usa poderes
+function reiIA(E) {
+  if (G.t % 400) return; const k = villain(); if (!k) return;
+  const alvos = units.filter(u => u.k < 4 && !u.mal && u.hp > 0 && u.y < SH && dist(u.x, u.y, k.x, k.y) < 14); if (!alvos.length) return;
+  const t = pick(alvos), x = t.x | 0, y = t.y | 0, longe = dist(t.x, t.y, k.x, k.y);
+  if (units.filter(u => u.doRei && u.hp > 0).length < 8) {
+    const bicho = pick([K.SKEL, K.SKEL, K.SKEL, K.SPIDER, K.OGRE, K.DEMON]);
+    for (let n = bicho === K.SKEL ? 3 : 1; n > 0; n--) { const a = (k.x | 0) + (rnd() * 5 - 2 | 0), b = (k.y | 0) + (rnd() * 5 - 2 | 0); if (inside(a, b) && walk(at(a, b), bicho)) spawn(bicho, a, b, { mal: 1, doRei: 1 }); }
+  }
+  const poder = longe > 9 ? pick(['bolt', 'burn', 'meteor']) : longe > 4 ? pick(['bolt', 'burn']) : 'bolt';
+  POWERS[poder](x, y, 2); vfx('circle', k.x, k.y, '#c04dff', { t: 40 });
 }
 
 // ---- multiplayer: um jogador é o Rei do Mal (no lugar do Deus) ----
@@ -266,7 +290,7 @@ const callMax = () => { const n = domLevel() - 1; return 20 + 20 * n + 2 * n * n
 // por que o rei não pode usar o poder aqui ('' = pode)
 function evilBlock(id, x, y) {
   if (!G.dark || !(id in EVIL_COST)) return 'x'; if (!G.evil) return 'O Rei do Mal caiu e não volta';
-  if (id === 'andar' && (G.dark.pc || 0) < 50) return `O rei só anda depois de dominar 50% do mapa (agora ${G.dark.pc || 0}%)`;
+  if (id === 'andar' && guardaVivo()) return 'O rei só anda depois que o guarda dele cair';
   if (G.dark.pts < EVIL_COST[id]) return `Faltam ${Math.ceil(EVIL_COST[id] - G.dark.pts)} pontos`;
   if (id in SUMMONS && (ter[at(x, y)] !== TER.DARK || y >= SH)) return 'Só dá para criar monstros na sua terra sombria';
   if (SUMMONS[id] && callCount() + SUMMONS[id] > callMax()) return `Tropa cheia: ${callCount()} de ${callMax()}, e isso ocupa ${SUMMONS[id]}. Conquiste mais terra`;
@@ -279,7 +303,7 @@ function evilCast(id, x, y) {
   else if (id === 'horda') { for (let n = Math.min(5 * domLevel(), callMax() - callCount()); n > 0; n--) { const a = x + (rnd() * 5 - 2 | 0), b = y + (rnd() * 5 - 2 | 0), ok = inside(a, b) && walk(at(a, b), K.SKEL); const u = spawn(K.SKEL, ok ? a : x, ok ? b : y, { mal: 1, call: 1 }); u.pow = .6; u.hp = maxHp(u); } }
   else if (id === 'aranha') spawn(K.SPIDER, x, y, { mal: 1, call: 5 });
   else if (id === 'ogro' || id === 'demonio' || id === 'dragao') spawn(id === 'ogro' ? K.OGRE : id === 'demonio' ? K.DEMON : K.DRAGON, x, y, { mal: 1, call: SUMMONS[id] });
-  else POWERS[id](x, y);
+  else POWERS[id](x, y, 2);
   G.dark.pts -= EVIL_COST[id]; vfx('circle', x + .5, y + .5, '#c04dff', { t: 40 }); return true;
 }
 
