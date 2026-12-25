@@ -86,7 +86,7 @@ function panels() {
 const DO = { cortar: 'cortando lenha', colher: 'colhendo comida', plantar: 'abrindo uma lavoura', construir: 'construindo uma casa', melhorar: 'melhorando uma casa', minerar: 'tirando pedra', cultivar: 'cuidando da lavoura', dormir: 'dormindo', brincar: 'brincando', comer: 'almoçando', conversar: 'conversando', vigiar: 'de vigia', entregar: 'levando carga para a vila', passear: 'passeando', descansar: 'descansando', marchar: 'marchando para a guerra', incendiar: 'atacando casas', voltar: 'voltando para casa', 'procurar terra': 'procurando onde viver', nadar: 'tentando sair daqui', 'caçar': 'caçando', pastar: 'pastando', comerciar: 'viajando para trocar', negociar: 'negociando', fugir: 'fugindo', seguir: 'seguindo seu líder', curar: 'curando alguém', rondar: 'rondando uma vila', voar: 'voando' };
 function rowsOf(o) { return Object.entries(o).map(([a, b]) => { const d = document.createElement('div'), s = document.createElement('span'), e = document.createElement('b'); s.textContent = a; e.textContent = b; d.append(s, e); return d; }); }
 const raceName = u => u.k > 3 ? kind(u.k).sg : (u.mix >= 0 && RACES[u.mix] ? `${RACES[u.k].sg} e ${RACES[u.mix].meio.toLowerCase()}` : RACES[u.k].sg);
-const roleOf = u => u.k > 3 ? '' : (G.realms[u.k].king === u.id ? 'Líder, ' : '') + (u.av && !u.pl ? 'Aventureiro' : JOB_NAME[u.job] || RANK(u.lvl));
+const roleOf = u => u.k > 3 ? '' : (G.realms[u.k].king === u.id ? 'Líder, ' : reiMenor(u) ? 'Rei menor, ' : '') + (u.av && !u.pl ? 'Aventureiro' : JOB_NAME[u.job] || RANK(u.lvl));
 let cardKey = null;
 function card() {
   if (mode === 'aventura' && !$('shop').hidden) { sel = null; }
@@ -126,13 +126,13 @@ function onlyOne(keep) {
 const ACTS = [['agir', 'Agir', 'act', 'Espaço'], ['especial', 'Especial', 'power', 'Q'], ['heroica', 'Heroica', 'bless', 'R'], ['loja', 'Inventário', 'bag', 'L'], ['construir', 'Construir', 'build', 'C'], ['social', 'Social', 'recruit', 'G']];
 const SOCIAL = [['grupo', 'Grupo', 'ally', '8'], ['presentear', 'Presentear', 'gift', '4'], ['recrutar', 'Recrutar', 'recruit', '5'], ['casar', 'Casar', 'heart', '6'], ['aliar', 'Alianças', 'ally', '7'], ['rei', 'Rei', 'crown', '9']];
 $('skills').replaceChildren(...[0, 1, 2, 3].map(n => { const b = document.createElement('button'); b.id = 'sk' + n; b.append(document.createElement('i'), document.createElement('b'), document.createElement('small')); b.onclick = () => cmd('skill', n); return b; }));
-function skillBar(u) { [0, 1, 2, 3].forEach(n => { const b = $('sk' + n), id = u && u.skills && u.skills[n], S_ = id && SKILLS[id], left = id ? Math.ceil((((u.cds || {})[id] || 0) - G.t) / 20) : 0; b.disabled = !S_ || left > 0; b.hidden = !S_; b.className = S_ ? 't' + S_[1] : ''; if (S_) setIcon(b.firstChild, id, skillIcon(id)); b.children[1].textContent = S_ ? S_[0] : 'Vazio'; b.lastChild.textContent = !S_ ? 'suba de nível' : left > 0 ? left + ' s' : TIER[S_[1]]; b.title = S_ ? `${S_[3]} (${'ZXVB'[n]})` : ''; }); }
+function skillBar(u) { [0, 1, 2, 3].forEach(n => { const b = $('sk' + n), id = u && u.wp !== ESPADA && u.skills && u.skills[n], S_ = id && SKILLS[id], left = id ? Math.ceil((((u.cds || {})[id] || 0) - G.t) / 20) : 0; b.disabled = !S_ || left > 0; b.hidden = !S_; b.className = S_ ? 't' + S_[1] : ''; if (S_) setIcon(b.firstChild, id, skillIcon(id)); b.children[1].textContent = S_ ? S_[0] : 'Vazio'; b.lastChild.textContent = !S_ ? 'suba de nível' : left > 0 ? left + ' s' : TIER[S_[1]]; b.title = S_ ? `${S_[3]} (${'ZXVB'[n]})` : ''; }); }
 function cmd(c, x = 0, y = 0) { if (net.guest) { net.out.push([++net.seqOut, c, x, y]); if (net.out.length > 8) net.out.shift(); pushInput(true); } else { const p = PL.get('eu'); if (p && p.q.length < 8) p.q.push([c, x]); } }
 const actBtn = ([id, n, i, kk]) => { const b = toolBtn({ id: 'a-' + id, n, i: S.icon[i] || S[i] }); b.title = `${n} (${kk})`; b.className = 'act'; b.removeAttribute('aria-pressed'); if (id === 'agir') { b.onclick = e => { if (!e.detail) cmd('agir'); }; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); input.hold = 1; cmd('agir'); }; b.onpointerup = b.onpointercancel = () => input.hold = 0; } else b.onclick = () => id === 'aliar' || id === 'rei' ? diplomacyOpen() : id === 'loja' ? ($('shop').hidden ? openPane(meUnit() && shopNear(meUnit()) ? 'shop' : 'bag') : shop(false)) : id === 'social' ? social_() : cmd(id); return b; };
 $('acts').replaceChildren(...ACTS.map(actBtn)); $('social').replaceChildren(...SOCIAL.map(actBtn));
 function social_() { $('social').hidden = !$('social').hidden; if (!$('social').hidden) onlyOne('social'); }
 $('cls').replaceChildren(...[0, 1, 2].map(n => { const d = document.createElement('div'), b = document.createElement('button'), up = document.createElement('button'); b.id = 'cl' + n; b.append(document.createElement('i'), document.createElement('b'), document.createElement('small')); b.onclick = () => cmd('classe', n); up.id = 'up' + n; up.className = 'up'; up.textContent = '+'; up.setAttribute('aria-label', 'Subir habilidade ' + (n + 1)); up.onclick = () => cmd('subir', n); d.append(b, up); return d; }));
-function classBar(u) { const C = u && u.cls && CLASSES[u.cls]; $('cls').hidden = !C; if (!C) return; [0, 1, 2].forEach(n => { const b = $('cl' + n), r = u.rank[n], left = Math.ceil(((u.ccd[n] || 0) - G.t) / 20); b.disabled = !r || left > 0; setIcon(b.firstChild, u.cls + n, skillIcon(u.cls + n)); b.children[1].textContent = (n === (u.main || 0) ? '★ ' : '') + C.sk[n][0]; b.lastChild.textContent = !r ? `nível ${needLevel(n, 1, u.main)}` : left > 0 ? left + ' s' : 'grau ' + r; b.title = `${C.sk[n][1]} (${n + 1})`; $('up' + n).hidden = !(u.cp > 0 && r < MAXRANK && u.lvl >= needLevel(n, r + 1, u.main)); }); }
+function classBar(u) { const C = u && u.cls && CLASSES[u.cls]; $('cls').hidden = !C; if (!C) return; if (u.wp === ESPADA) return [0, 1, 2].forEach(n => { const b = $('cl' + n), left = Math.ceil(((u.ccd[n] || 0) - G.t) / 20); b.disabled = left > 0; setIcon(b.firstChild, 'esp' + n, skillIcon('necromante' + n)); b.children[1].textContent = INVOCA[n][0]; b.lastChild.textContent = left > 0 ? left + ' s' : 'invocar'; b.title = `Invocar: ${INVOCA[n][0]} (${n + 1})`; $('up' + n).hidden = true; }); [0, 1, 2].forEach(n => { const b = $('cl' + n), r = u.rank[n], left = Math.ceil(((u.ccd[n] || 0) - G.t) / 20); b.disabled = !r || left > 0; setIcon(b.firstChild, u.cls + n, skillIcon(u.cls + n)); b.children[1].textContent = (n === (u.main || 0) ? '★ ' : '') + C.sk[n][0]; b.lastChild.textContent = !r ? `nível ${needLevel(n, 1, u.main)}` : left > 0 ? left + ' s' : 'grau ' + r; b.title = `${C.sk[n][1]} (${n + 1})`; $('up' + n).hidden = !(u.cp > 0 && r < MAXRANK && u.lvl >= needLevel(n, r + 1, u.main)); }); }
 function shop(open = $('shop').hidden) { $('shop').hidden = !open; if (open) { onlyOne('shop'); hud(); } }
 // ---- painel de alianças ----
 let diploKey = '';
@@ -193,7 +193,7 @@ function itemDetail(item, extra, buttons) {
 function figure(u) {
   const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 24; c.height = 26; c.id = 'ivfig'; const f = (u.ar ? S.gear[u.k][u.ar] : u.mix >= 0 && S.mix[u.k][u.mix] || S.unit[u.k])[0], x = 12, y = 23, h = f.height, A = u.ar ? ARMORS[u.ar] : null;
   lookBack(g, u, x, y, false); g.drawImage(f, x - (f.width >> 1), y - h + 2); lookFront(g, u, x, y, false);
-  if (A && A.helm) g.drawImage(S.helm[A.helm], x - 4, y - h + 1 - (A.helm === 'hat' || A.helm === 'dragon' ? 3 : 1)); else if (G.realms[u.k].king === u.id || isRoyal(u)) g.drawImage(S.crown, x - 3, y - h - 1);
+  if (A && A.helm) g.drawImage(S.helm[A.helm], x - 4, y - h + 1 - (A.helm === 'hat' || A.helm === 'dragon' ? 3 : 1)); else if (G.realms[u.k].king === u.id || isRoyal(u) || reiMenor(u)) g.drawImage(S.crown, x - 3, y - h - 1);
   if (u.wp && S.wp[u.wp]) { const s = S.wp[u.wp]; g.drawImage(s, x + 3, y - 4 - (s.height >> 1) - 1); }
   return c;
 }
@@ -274,8 +274,9 @@ function hud() {
   if (p.n !== msgN) { if (p.msg) toast(p.msg); msgN = p.n; }
   const a = p.ask && p.ask.t > G.t ? p.ask : null; $('ask').hidden = !a; if (a) $('asktext').textContent = a.kind === 'item' ? `${a.name} oferece ${itemName(a.it)} ${a.price ? `por ${a.price} de ouro` : 'de graça'}` : a.kind === 'bebe' ? `${a.name} quer ter um bebê com você` : a.kind === 'troca' ? `${a.name} quer trocar ${itemName(a.it)}. Abra o Inventário, toque num item e use "Dar em troca"` : `${a.name} ${a.kind === 'casar' ? 'quer casar com você' : 'convidou você para o grupo'}`;
   $('askyes').hidden = !!a && a.kind === 'troca';
-  $('mename').textContent = u ? 'Personagem' : 'Renascendo…'; $('cleave').textContent = net.room ? 'Sair da sala' : 'Sair do corpo'; $('mepts').hidden = !(u && u.pts); if (u && u.pts) $('mepts').textContent = `+${u.pts}`;
-  const w = (i, v) => $(i).style.width = Math.max(0, Math.min(100, v)) + '%'; w('bhp', u ? u.hp / maxHp(u) * 100 : 0); w('bmp', u ? mpOf(u) / maxMp(u) * 100 : 0); $('vida').setAttribute('aria-label', u ? `Vida ${Math.round(u.hp)} de ${Math.round(maxHp(u))}` : 'Vida'); $('mana').setAttribute('aria-label', u && usesMana(u) ? 'Mana' : 'Energia'); $('bmp').className = u && usesMana(u) ? 'mana' : 'energia';
+  $('horsebtn').hidden = !u; if (u) $('horsebtn').textContent = u.horse ? 'Descer' : p.cavalo ? 'Montar' : `Cavalo ${CAVALO}`;
+  $('mename').textContent = u ? 'Personagem' : p.dead ? 'Caído' : 'Renascendo…'; $('cleave').textContent = net.room ? 'Sair da sala' : 'Sair do corpo'; $('mepts').hidden = !(u && u.pts); if (u && u.pts) $('mepts').textContent = `+${u.pts}`;
+  const w = (i, v) => $(i).style.width = Math.max(0, Math.min(100, v)) + '%'; w('bhp', u ? u.hp / maxHp(u) * 100 : 0); w('bmp', u ? mpOf(u) / maxMp(u) * 100 : 0); w('bxp', u ? u.xp / xpNeed(u.lvl) * 100 : 0); $('vida').setAttribute('aria-label', u ? `Vida ${Math.round(u.hp)} de ${Math.round(maxHp(u))}` : 'Vida'); $('mana').setAttribute('aria-label', u && usesMana(u) ? 'Mana' : 'Energia'); $('bmp').className = u && usesMana(u) ? 'mana' : 'energia';
   const pots = (p.bag || []).reduce((g, it) => g + (it.t === 'p' ? it.n : 0), 0); $('qpot').textContent = `Poção ×${pots}`; $('qpot').disabled = !pots;
   const hero = !!(u && u.hero); $('tool-a-heroica').hidden = !hero; const h = $('tool-a-heroica'); h.disabled = p.cd2 > 0; h.lastChild.textContent = p.cd2 > 0 ? Math.ceil(p.cd2 / 20) + ' s' : 'Heroica'; if (hero) h.title = `${HEROIC[u.k][0]}: ${HEROIC[u.k][1]} (R)`;
   { const wp = (u && u.wp) || 0, txt = `${Math.floor(p.gold || 0)} de ouro`, k = wp + txt; if ($('purse').dataset.k !== k) { $('purse').dataset.k = k; $('purse').replaceChildren(iconEl(itemIcon({ t: 'w', i: wp }), 20), txt); $('purse').title = `Arma: ${WEAPONS[wp].n}`; } } diploPanel(u); bag(p, u); classBar(u); $('team').replaceChildren(...(p.team || []).map(([n, c, hp]) => { const d = document.createElement('span'), i = document.createElement('i'); d.textContent = `${n}${CLASSES[c] ? ', ' + CLASSES[c].n.toLowerCase() : ''} `; i.style.width = hp * .4 + 'px'; d.append(i); return d; }));
@@ -325,7 +326,7 @@ function pickAt(e) {
 // na aventura, tocar num inimigo marca o alvo; tocar na barraca abre a loja
 function tapAdventure(x, y) {
   const u = meUnit(), p = meInfo(); if (!p) return false;
-  const g = under ? -1 : generalSpot(); if (g >= 0 && Math.abs(x - X(g) - .5) < 1 && y > Y(g) - 1.2 && y < Y(g) + 1.2) { if (pertoDoGeneral(u)) { abrirFixo('luiz'); return true; } }
+  const npc = under ? '' : npcPerto(x, y, u); if (npc) { abrirFixo(npc); return true; }
   const rei = units.find(w => papelReal(w) && Math.hypot(w.x - x, w.y - .5 - y) < .9 && Math.hypot(w.x - u.x, w.y - u.y) < GENERAL_R); if (rei) { abrirFixo(papelReal(rei)); return true; }
   for (const v of under ? [] : vils.values()) { const i = shopSpot(v); if (i >= 0 && Math.abs(x - X(i) - .5) < 1.3 && y > Y(i) - 1.3 && y < Y(i) + 1.2) { if (Math.hypot(X(i) + .5 - u.x, Y(i) + .5 - u.y) <= SHOP_R) openPane('shop'); else toast('Chegue perto da barraca para comprar e vender'); return true; } }
   let best = null, bd = Math.max(1.2, 20 * dpr / cam.s / T); for (const w of units) { if (w === u) continue; const d = Math.hypot(w.x - x, w.y - .5 - y); if (d < bd) { bd = d; best = w; } }
@@ -366,8 +367,26 @@ const jump = e => { const r = mini.getBoundingClientRect(), rows = under ? H - U
 function showLayer(n) { under = n; $('layer').textContent = n ? 'Ver superfície' : 'Ver subsolo'; miniDirty = true; }
 $('layer').onclick = () => { showLayer(under ? 0 : 1); if (under) { const d = G.dens[$('layer').n = (($('layer').n ?? -1) + 1) % Math.max(1, G.dens.length)]; if (d) { cam.x = d.ux * T; cam.y = (d.uy + 8) * T; } } else home(); };
 mini.addEventListener('pointerdown', e => { mini.setPointerCapture(e.pointerId); jump(e); }); mini.addEventListener('pointermove', e => e.buttons && jump(e));
+// atalhos do PC na Aventura (os de andar, agir, classe e habilidades estão logo abaixo)
+$('horsebtn').onclick = () => cmd('cavalo');
+function teclaPC(k) {
+  if (!$('morte').hidden) { if (k === 'y' || k === 'enter') { cmd('viver', 1); return true; } if (k === 'n') { cmd('viver', 0); return true; } }
+  if (k === 'e') { if (!$('talk').hidden) $('talk').click(); }
+  else if (k === 'i' || k === 'k') $('mecard').click();
+  else if (k === 'p') $('qpot').click();
+  else if (k === 'h') cmd('cavalo');
+  else if (k === 't') { // marca o inimigo mais próximo; de novo, passa para o seguinte
+    const u = meUnit(), p = meInfo(); if (!u || !p) return true;
+    const l = units.filter(w => w !== u && w.hp > 0 && (w.k > 3 ? !isPrey(w.k) && w.ally !== u.id : atWar(u.k, w.k) || w.raid) && Math.hypot(w.x - u.x, w.y - u.y) < 10).sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y));
+    if (l.length) cmd('alvo', l[(l.findIndex(w => w.id === p.target) + 1) % l.length].id);
+  }
+  else if (k === 'escape') { conversa = ''; onlyOne(); return false; }
+  else return false;
+  return true;
+}
 const keys = new Set(); addEventListener('keydown', e => {
   if ($('dlg').open || /INPUT|SELECT/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
+  if (mode === 'aventura' && !e.ctrlKey && !e.metaKey && teclaPC(k)) { e.preventDefault(); return; }
   if (mode === 'aventura' && !e.ctrlKey && !e.metaKey) { if (k === ' ' || k === 'j') { e.preventDefault(); if (!e.repeat) { input.hold = 1; cmd('agir'); } return; } const cs = ['1', '2', '3'].indexOf(k); if (cs >= 0) { if (!e.repeat) cmd('classe', cs); return; } if (k === 'g') { if (!e.repeat) social_(); return; } const slot = ['z', 'x', 'v', 'b'].indexOf(k); if (slot >= 0) { if (!e.repeat) cmd('skill', slot); return; } if (k === 'l') { if (!e.repeat) $('tool-a-loja').click(); return; } if (k === '7') { if (!e.repeat) diplomacyOpen(); return; } const a = { r: 'heroica', q: 'especial', c: 'construir', 4: 'presentear', 5: 'recrutar', 6: 'casar', 7: 'aliar', 8: 'grupo' }[k]; if (a) { if (!e.repeat) cmd(a); return; } }
   if (/^arrow|^[wasd]$/.test(k)) { keys.add(k); if (k[1]) e.preventDefault(); } else if (k === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setSpeed(speed ? 0 : 1); } else if (k === '+' || k === '=') zoomTo(cam.s + 1); else if (k === '-') zoomTo(cam.s - 1); else if (k === 'escape') { setTool(LOOK); sel = null; card(); }
 }); addEventListener('keyup', e => { const k = e.key.toLowerCase(); keys.delete(k); if (k === ' ' || k === 'j') input.hold = 0; }); addEventListener('blur', () => { keys.clear(); input.hold = 0; });
@@ -405,6 +424,16 @@ $('atualizar').onclick = async () => {
   try { const r = await Promise.all(files.map(f => fetch(f, { cache: 'reload' }))); if (r.some(x => !x.ok)) throw Error(); await Promise.all(r.map(x => x.blob())); location.reload(); }
   catch { $('atualizar').disabled = false; $('atualizar').style.opacity = ''; $('pinfo').textContent = 'Sem internet. Tente de novo.'; }
 };
+// o app salvo na tela de início fica na memória: ao abrir ou voltar, confere a versão do site e se atualiza
+async function confereVersao() {
+  const v = $('versao'); if (!v || document.hidden || net.room || $('atualizar').hidden || !location.protocol.startsWith('http')) return;
+  try {
+    const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text(), nova = (t.match(/id="versao"[^>]*>([^<]*)</) || [])[1];
+    if (!nova || nova === v.textContent || sessionStorage.getItem('sandbox-versao') === nova) return;
+    sessionStorage.setItem('sandbox-versao', nova); $('atualizar').onclick();
+  } catch { }
+}
+document.addEventListener('visibilitychange', confereVersao); addEventListener('pageshow', confereVersao);
 $('new').onclick = () => { $('seed').value = randSeed(); openMenu(); }; $('dice').onclick = () => $('seed').value = randSeed(); $('cancel').onclick = () => { if (net.guest && !net.ready) { leaveRoom(); } $('go').disabled = false; if (comecou || net.guest) $('dlg').close(); };
 $('form').onsubmit = async e => {
   e.preventDefault(); if ($('go').disabled) return; const fr = play === 'amigo', god = play !== 'criar' && role === 'deus', name = (fr && $('nick').value.trim()) || pick(NAMES[race]); try { localStorage.setItem('sandbox-nome', $('nick').value.trim()); } catch { }

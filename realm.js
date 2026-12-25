@@ -29,24 +29,62 @@ function newQuest(p) {
   p.quest = { k: q[0], m: q[1], c: 0, t: q[2], own: mine ? p.race : -1, pay: mine ? 60 : 25 };
 }
 const questText = q => `${q.own >= 0 ? `Dos ${RACES[q.own].n}: ` : ''}${q.t} (${Math.floor(q.c)} de ${q.m}), vale ${q.pay || 25} de ouro`;
-// ---- missões principais: quem dá é o General Luiz, personagem fixo de todos os mundos ----
-const MAIN = [['monstro', 2, 'Derrote 2 monstros'], ['madeira', 15, 'Junte 15 de madeira para as muralhas'], ['recruta', 2, 'Recrute 2 companheiros'], ['minerio', 4, 'Extraia 4 minérios para as armas'], ['monstro', 6, 'Derrote 6 monstros'], ['chefe', 1, 'Derrote o chefe de uma masmorra']];
+// ---- missões principais: quem dá é o general de cada reino (personagens fixos). A lista é a mesma nos quatro e o progresso é um só ----
+// [tipo, quantidade, texto]; a missão n pede nível n, e a última é contra o próprio Rei do Mal
+const MAIN = [['monstro', 2, 'Derrote 2 monstros'], ['madeira', 15, 'Junte 15 de madeira para as muralhas'], ['comida', 15, 'Junte 15 de comida para a tropa'], ['recruta', 2, 'Recrute 2 companheiros'], ['pedra', 12, 'Junte 12 de pedra'],
+  ['minerio', 4, 'Extraia 4 minérios para as armas'], ['monstro', 5, 'Derrote 5 monstros'], ['casa', 1, 'Erga ou melhore uma casa'], ['caca', 3, 'Cace 3 animais para os mantimentos'], ['chefe', 1, 'Derrote o chefe de uma masmorra'],
+  ['presente', 3, 'Presenteie 3 pessoas e anime o povo'], ['luta', 8, 'Vença 8 inimigos ou monstros'], ['madeira', 30, 'Junte 30 de madeira para as torres'], ['monstro', 10, 'Limpe as estradas: derrote 10 monstros'], ['ferro', 4, 'Extraia 4 minérios de ferro'],
+  ['chefe', 1, 'Derrote outro chefe de masmorra'], ['troca', 1, 'Faça uma troca em outra vila'], ['magia', 10, 'Treine: use habilidades 10 vezes'], ['monstro', 14, 'Derrote 14 monstros'], ['retoma', 1, 'Retome uma vila do domínio do Rei do Mal'],
+  ['pedra', 30, 'Junte 30 de pedra para a muralha'], ['minerio', 10, 'Extraia 10 minérios'], ['chefe', 2, 'Derrote 2 chefes de masmorra'], ['luta', 15, 'Vença 15 inimigos ou monstros'], ['monstro', 20, 'Derrote 20 monstros'],
+  ['retoma', 1, 'Retome mais uma vila do Rei do Mal'], ['recruta', 4, 'Recrute 4 companheiros'], ['chefe', 2, 'Derrote mais 2 chefes de masmorra'], ['monstro', 30, 'Quebre o exército sombrio: derrote 30 monstros'], ['reimal', 1, 'Ataque o castelo e derrote o Rei do Mal']].map((q, i) => [...q, i + 1]);
+// ---- missões secundárias: cada reino tem as suas, com moradores que só existem lá ----
+const NPCS = [
+  { id: 'luiz', r: 0, n: 'General Luiz' }, { id: 'vaelis', r: 1, n: 'General Vaelis' }, { id: 'brumbar', r: 2, n: 'General Brumbar' }, { id: 'kragar', r: 3, n: 'General Kragar' },
+  { id: 'tobias', r: 0, n: 'Ferreiro Tobias', q: [['minerio', 3, 'Traga minério para a forja: extraia 3'], ['pedra', 15, 'Junte 15 de pedra para o forno'], ['ferro', 3, 'Extraia 3 minérios de ferro'], ['venda', 60, 'Venda 60 de ouro na loja']] },
+  { id: 'marta', r: 0, n: 'Curandeira Marta', q: [['comida', 10, 'Junte 10 de comida para os doentes'], ['presente', 3, 'Presenteie 3 pessoas'], ['recruta', 2, 'Recrute 2 ajudantes'], ['casar', 1, 'Case com alguém e alegre a vila']] },
+  { id: 'lyra', r: 1, n: 'Jardineira Lyra', q: [['planta', 3, 'Plante 3 lavouras'], ['madeira', 10, 'Recolha 10 de madeira caída'], ['planta', 6, 'Plante 6 lavouras'], ['magia', 8, 'Encante a mata: use habilidades 8 vezes']] },
+  { id: 'teren', r: 1, n: 'Caçador Teren', q: [['caca', 3, 'Cace 3 animais'], ['luta', 3, 'Vença 3 inimigos ou monstros'], ['presente', 2, 'Leve presentes a 2 pessoas'], ['alianca', 1, 'Sele uma aliança']] },
+  { id: 'dorin', r: 2, n: 'Minerador Dorin', q: [['minerio', 5, 'Extraia 5 minérios'], ['pedra', 20, 'Junte 20 de pedra'], ['ferro', 5, 'Extraia 5 minérios de ferro'], ['chefe', 1, 'Derrote o chefe de uma masmorra']] },
+  { id: 'helga', r: 2, n: 'Cervejeira Helga', q: [['comida', 15, 'Junte 15 de comida para a cerveja'], ['troca', 1, 'Faça uma troca em outra vila'], ['venda', 100, 'Venda 100 de ouro na loja'], ['casa', 2, 'Erga ou melhore 2 casas']] },
+  { id: 'zuga', r: 3, n: 'Caçadora Zuga', q: [['caca', 4, 'Cace 4 animais'], ['luta', 5, 'Vença 5 inimigos ou monstros'], ['monstro', 8, 'Derrote 8 monstros'], ['chefe', 1, 'Traga a cabeça de um chefe de masmorra']] },
+  { id: 'grul', r: 3, n: 'Xamã Grul', q: [['magia', 5, 'Use habilidades 5 vezes'], ['monstro', 5, 'Derrote 5 monstros'], ['comida', 20, 'Junte 20 de comida para o ritual'], ['luta', 10, 'Vença 10 inimigos ou monstros']] }
+];
+const NPC = Object.fromEntries(NPCS.map(n => [n.id, n]));
 const GENERAL_R = 3;
 const mainOf = p => (G.main || (G.main = {}))[p.id] || (G.main[p.id] = { i: 0, c: 0, on: 0 });
-function generalSpot() {
-  const C = G.central, v = C && vils.get(C.v) || [...vils.values()].find(q => q.r === 0) || [...vils.values()][0]; if (!v) return -1;
-  if (v._gen !== undefined && free(v._gen)) return v._gen;
-  for (let r = 3; r < 10; r++) for (const [a, b] of [[0, 1], [1, 1], [-1, 1], [1, 0], [-1, 0], [1, -1], [-1, -1], [0, -1]]) { const x = (v.x | 0) + a * r, y = (v.y | 0) + b * r; if (inside(x, y) && free(at(x, y))) return v._gen = at(x, y); }
+const sideOf = p => (G.side || (G.side = {}))[p.id] || (G.side[p.id] = {});
+// cada um fica ao lado da capital do seu povo: o general ao sul, os outros dois a oeste e a leste
+function npcSpot(id) {
+  const n = NPC[id], C = G.central, papel = n.q ? NPCS.filter(w => w.r === n.r && w.q).indexOf(n) + 1 : 0;
+  let v = !n.r && C ? vils.get(C.v) : vils.get(G.realms[n.r] && G.realms[n.r].cap);
+  if (!v || v.r !== n.r && !(C && v.id === C.v && !n.r)) v = [...vils.values()].find(q => q.r === n.r && !(C && q.id === C.v)); if (!v) return -1;
+  const k = '_npc' + id; if (v[k] !== undefined && free(v[k])) return v[k];
+  const dirs = [[[0, 1], [1, 1], [-1, 1]], [[-1, 0], [-1, -1], [-1, 1]], [[1, 0], [1, -1], [1, 1]]][papel];
+  for (let r = 3; r < 10; r++) for (const [a, b] of [...dirs, [0, -1]]) { const x = (v.x | 0) + a * r, y = (v.y | 0) + b * r; if (inside(x, y) && free(at(x, y)) && !NPCS.some(w => w.id !== id && v['_npc' + w.id] === at(x, y))) return v[k] = at(x, y); }
   return -1;
 }
-function mainAdd(p, k, n) { const s = mainOf(p), q = MAIN[s.i]; if (!s.on || !q || q[0] !== k || s.c >= q[1]) return; s.c = Math.min(q[1], s.c + n); if (s.c >= q[1]) tell(p, 'Missão principal cumprida! Volte ao General Luiz'); }
+const npcDist = (id, u) => { const i = npcSpot(id); return i < 0 ? 1e9 : Math.hypot(X(i) + .5 - u.x, Y(i) + .8 - u.y); };
+function mainAdd(p, k, n) {
+  const s = mainOf(p), q = MAIN[s.i]; if (s.on && q && q[0] === k && s.c < q[1]) { s.c = Math.min(q[1], s.c + n); if (s.c >= q[1]) tell(p, 'Missão principal cumprida! Volte a um general'); }
+  for (const [id, m] of Object.entries(sideOf(p))) { const w = NPC[id] && NPC[id].q[m.i]; if (!m.on || !w || w[0] !== k || m.c >= w[1]) continue; m.c = Math.min(w[1], m.c + n); if (m.c >= w[1]) tell(p, `Missão cumprida! Volte: ${NPC[id].n}`); }
+}
 // x: 1 aceita, 2 recebe a recompensa
 function mainCmd(p, u, x) {
-  const i = generalSpot(), s = mainOf(p), q = MAIN[s.i]; if (!q) return;
-  if (i < 0 || Math.hypot(X(i) + .5 - u.x, Y(i) + .8 - u.y) > GENERAL_R + 1) return tell(p, 'Chegue perto do General Luiz');
+  const s = mainOf(p), q = MAIN[s.i]; if (!q) return;
+  const g = NPCS.find(n => !n.q && npcDist(n.id, u) <= GENERAL_R + 1); if (!g) return tell(p, 'Chegue perto de um general');
+  if (x === 1 && !s.on && u.lvl < q[3]) return tell(p, `Volte no nível ${q[3]}`);
   if (x === 1 && !s.on) { s.on = 1; s.c = 0; return tell(p, `Missão aceita: ${q[2]}`); }
   if (x !== 2 || !s.on || s.c < q[1]) return;
-  const ouro = 60 + s.i * 30; p.gold += ouro; p.done = (p.done || 0) + 1; s.i++; s.c = 0; s.on = 0; gain(u, 40 + u.lvl * 14); tell(p, `General Luiz: +${ouro} de ouro`);
+  const ouro = 60 + s.i * 30; p.gold += ouro; p.done = (p.done || 0) + 1; s.i++; s.c = 0; s.on = 0; gain(u, 40 + u.lvl * 14); tell(p, `${g.n}: +${ouro} de ouro`);
+}
+// x = número do morador em NPCS * 10 + ação (1 aceita, 2 recebe)
+function sideCmd(p, u, x) {
+  const n = NPCS[x / 10 | 0], a = x % 10; if (!n || !n.q) return;
+  if (npcDist(n.id, u) > GENERAL_R + 1) return tell(p, `Chegue perto: ${n.n}`);
+  const S = sideOf(p), s = S[n.id] || (S[n.id] = { i: 0, c: 0, on: 0 }), q = n.q[s.i]; if (!q) return;
+  if (a === 1 && !s.on) { s.on = 1; s.c = 0; return tell(p, `Missão aceita: ${q[2]}`); }
+  if (a !== 2 || !s.on || s.c < q[1]) return;
+  const ouro = 30 + s.i * 25; p.gold += ouro; p.done = (p.done || 0) + 1; s.i++; s.c = 0; s.on = 0; gain(u, 25 + u.lvl * 8); tell(p, `${n.n}: +${ouro} de ouro`);
 }
 // ---- matar muitos de um povo começa uma guerra ----
 const KILL_WAR = 5;
@@ -115,15 +153,119 @@ function tronos() {
     const q = G.realms[r], vid = !r && C ? C.v : q.cap;
     for (const id of [q.king, q.queen, !r && C && C.king, !r && C && C.queen]) { const u = id && byId.get(id); if (u && u.hp > 0) { monarcas.add(id); if (vils.has(vid)) protegidas.set(vid, r); } }
   }
+  for (const v of vils.values()) if (v.rei) monarcas.add(v.rei); // os menores também não abandonam a vila
 }
 function luto(u) {
   const C = G.central;
   for (let r = 0; r < 4; r++) for (const role of ['king', 'queen']) if (G.realms[r][role] === u.id || !r && C && C[role] === u.id) G.realms[r]['luto_' + role] = G.t + YEAR * LUTO_ANOS;
 }
 const abrigado = i => { for (const id of protegidas.keys()) { const v = vils.get(id); if (v && dist(X(i), Y(i), v.x, v.y) < 9) return true; } return false; };
-// reis e rainhas só saem do reino para a guerra
+// ---- marcha contra o Rei do Mal: de tempos em tempos um povo, com rei e rainha, vai até a fronteira dele e retoma terra ----
+const MARCHA_ANOS = 40, MARCHA_DURA = 1200, MARCHA_TROPA = 6;
+function fronteira(x, y) { let best = -1, bd = 1e9; for (let i = 0; i < W * SH; i++) if (ter[i] === TER.DARK && od[i] === TAINT && !(G.evil && dist(X(i), Y(i), G.evil.x, G.evil.y) < 16)) { const d = (X(i) - x) ** 2 + (Y(i) - y) ** 2; if (d < bd) { bd = d; best = i; } } return best; }
+function marchaTick() {
+  if (G.t % 40 || !G.events || !G.evil || G.dark || !villain()) return;
+  if (!G.nextMarcha) G.nextMarcha = year() + 10; if (year() < G.nextMarcha) return;
+  G.nextMarcha = year() + MARCHA_ANOS;
+  for (let n = 0; n < 4; n++) {
+    const r = G.vezMarcha = ((G.vezMarcha ?? -1) + 1) % 4;
+    for (const [id, pr] of protegidas) {
+      if (pr !== r) continue; const v = vils.get(id), alvo = v ? fronteira(v.x, v.y) : -1; if (alvo < 0) continue;
+      if (!find(at(v.x, v.y), r, j => dist(X(j), Y(j), X(alvo), Y(alvo)) < 4, N)) continue; // o mar barra o caminho
+      const gente = units.filter(u => u.v === v.id && u.k === r && !u.pl && !u.av && u.age >= ADULT);
+      const reis = gente.filter(u => monarcas.has(u.id)); if (!reis.length) continue;
+      const tropa = gente.filter(u => !monarcas.has(u.id)).sort((a, b) => (b.job === 'soldado') - (a.job === 'soldado')).slice(0, MARCHA_TROPA);
+      for (const u of [...reis, ...tropa]) { u.marcha = G.t + MARCHA_DURA; u.alvo = alvo; u.hp = maxHp(u); u.hun = 0; u.path = null; u.act = ''; u.raid = 0; u.trade = 0; }
+      event(`Marcha contra o Rei do Mal: ${reis.map(u => u.n).join(' e ')} lideram os ${RACES[r].n}`, RACES[r].col); return;
+    }
+  }
+}
+// ---- cerco: os quatro povos mandam, aos poucos e um de cada vez, soldados contra o Rei do Mal, cada povo por um lado ----
+const CERCO_CADA = 400, CERCO_TROPA = 4, CERCO_MAX = 10, CERCO_DURA = 9000, LADOS = [[0, 3], [3, 0], [0, -3], [-3, 0]];
+function cercoTick() {
+  const E = G.evil, k = E && villain(); if (!k) return;
+  if (G.t % 40 === 0) for (const u of units) if (u.cerco !== undefined && u.marcha) { const [a, b] = LADOS[u.cerco]; u.alvo = at(Math.max(1, Math.min(W - 2, (k.x | 0) + a)), Math.max(1, Math.min(SH - 2, (k.y | 0) + b))); }
+  if (G.t % CERCO_CADA || year() < 10) return;
+  const r = G.vezCerco = ((G.vezCerco ?? -1) + 1) % 4;
+  if (units.filter(u => u.k === r && u.marcha && u.cerco !== undefined).length >= CERCO_MAX) return;
+  const casa = vils.get(!r && G.central ? G.central.v : G.realms[r].cap), v = casa && casa.r === r ? casa : [...vils.values()].filter(w => w.r === r).sort((a, b) => b.pop - a.pop)[0]; if (!v) return;
+  const [a, b] = LADOS[r], alvo = at(Math.max(1, Math.min(W - 2, (k.x | 0) + a)), Math.max(1, Math.min(SH - 2, (k.y | 0) + b)));
+  if (!find(at(v.x | 0, v.y | 0), r, j => dist(X(j), Y(j), k.x, k.y) < 6, N)) return; // o mar barra o caminho
+  const gente = units.filter(u => u.v === v.id && u.k === r && !u.pl && !u.marcha && !u.party && !u.av && u.age >= ADULT && !monarcas.has(u.id));
+  if (gente.length < 6) return; // a vila não fica vazia
+  for (const u of gente.sort((a, b) => (b.job === 'soldado') - (a.job === 'soldado') || b.lvl - a.lvl).slice(0, Math.min(CERCO_TROPA, gente.length - 5))) { u.cerco = r; u.marcha = G.t + CERCO_DURA; u.alvo = alvo; u.hp = maxHp(u); u.hun = 0; u.path = null; u.act = ''; u.raid = 0; u.trade = 0; u.fol = 0; }
+  event(`${RACES[r].n} enviam tropas para cercar o Rei do Mal`, RACES[r].col);
+}
+// quem marcha vai até a fronteira, enfrenta os monstros que achar e devolve a terra à vida
+function marchar(u, i) {
+  if (!u.marcha) return false;
+  if (G.t > u.marcha || !G.evil || u.hp < maxHp(u) * .4) { /* ferido, bate em retirada */ u.marcha = 0; delete u.cerco; u.path = null; u.act = ''; return false; }
+  u.hun = 0; // a tropa leva mantimentos
+  if (u.foe) return false;
+  const x = X(u.alvo), y = Y(u.alvo);
+  if (u.cerco !== undefined) { if (dist(u.x, u.y, x, y) > 2.5) return (u.act === 'marchar' && u.path) || go(u, find(i, u.k, j => dist(X(j), Y(j), x, y) < 2, N), 'marchar') || (u.marcha = 0, delete u.cerco, false); u.act = 'cercar'; u.path = null; return true; }
+  if (dist(u.x, u.y, x, y) > 5) return u.act === 'marchar' && u.path ? false : go(u, find(i, u.k, j => dist(X(j), Y(j), x, y) < 4, N), 'marchar') || (u.marcha = 0, false);
+  if ((G.t + u.id) % 40) return false;
+  let limpos = 0; disc(u.x | 0, u.y | 0, 3, j => { if (limpos < 2 && ter[j] === TER.DARK && od[j] === TAINT) { limpos++; ter[j] = TER.GRASS; obj[j] = 0; od[j] = rnd() * 250; redraw(X(j), Y(j), 1); } });
+  if (limpos) { terrDirty = true; puff(u.x, u.y - .5, '#ffe98a', 6, 1); } else { const a = fronteira(u.x, u.y); if (a >= 0) u.alvo = a; }
+  return false;
+}
+// ---- reis menores: vilas longe da capital do seu povo têm um rei próprio, e o herói pode tomar o lugar dele ----
+const LONGE = 30;
+const PROVAS = [['madeira', 10, 'Junte 10 de madeira para a vila'], ['comida', 12, 'Junte 12 de comida para o povo'], ['monstro', 3, 'Derrote 3 monstros'], ['presente', 2, 'Presenteie 2 pessoas']];
+const distante = v => { if (!v || v.r > 3 || G.central && G.central.v === v.id) return false; const c = vils.get(!v.r && G.central ? G.central.v : G.realms[v.r].cap); return !!c && c.id !== v.id && dist(v.x, v.y, c.x, c.y) > LONGE; };
+const reiMenor = u => { if (u.k > 3) return false; for (const v of vils.values()) if (v.rei === u.id) return true; return false; };
+function reisMenores() {
+  if (G.t % 40) return;
+  for (const v of vils.values()) {
+    if (!distante(v)) { v.rei = 0; continue; }
+    const k = v.rei && byId.get(v.rei); if (k && k.hp > 0 && k.k === v.r && (k.pl || k.v === v.id)) continue;
+    const a = units.filter(u => u.v === v.id && u.k === v.r && !u.pl && !u.av && u.age >= ADULT && !monarcas.has(u.id)); v.rei = a.length ? a.reduce((x, y) => y.lvl * 2 + y.st[5] > x.lvl * 2 + x.st[5] ? y : x).id : 0;
+  }
+}
+// x = id da vila * 10 + ação (1 pedir para ser rei, 2 assumir o trono)
+function coroaCmd(p, u, x) {
+  const v = vils.get(x / 10 | 0), a = x % 10; if (!distante(v) || v.rei === u.id) return;
+  if (u.k !== v.r) return tell(p, 'Só alguém desse povo pode reinar aqui'); if (dist(u.x, u.y, v.x, v.y) > 10) return tell(p, `Vá até ${v.n}`);
+  const T = G.trono || (G.trono = {}), s = T[p.id];
+  if (a === 1) { T[p.id] = { v: v.id, i: 0, c: 0 }; return tell(p, `Prove seu valor: ${PROVAS[0][2]}`); }
+  if (a !== 2 || !s || s.v !== v.id || s.i < PROVAS.length) return;
+  delete T[p.id]; v.rei = u.id; say(`${u.n} é o novo rei de ${v.n}`, '#ffd23f'); gain(u, 60 + u.lvl * 14); tell(p, `Agora você reina em ${v.n}`);
+}
+function provaAdd(p, k, n) {
+  const s = G.trono && G.trono[p.id], q = s && PROVAS[s.i]; if (!q || q[0] !== k) return; s.c += n; if (s.c < q[1]) return;
+  s.i++; s.c = 0; tell(p, s.i < PROVAS.length ? `Prova cumprida. Próxima: ${PROVAS[s.i][2]}` : 'Todas as provas cumpridas! Volte à vila e assuma o trono');
+}
+// ---- vilas tomadas pelo Rei do Mal: ficam guardadas por monstros até um herói retomar ----
+const dominada = v => { let n = 0, t = 0; disc(v.x | 0, v.y | 0, 3, j => { t++; if (ter[j] === TER.DARK && od[j] === TAINT) n++; }); return n * 2 > t; };
+function tomaVila(v) {
+  const L = G.tomadas || (G.tomadas = []); if (v.r > 3 && v.r !== FREE) return;
+  const t = { id: v.id, x: v.x | 0, y: v.y | 0, n: v.n, r: v.r }; L.push(t);
+  for (const p of PL.values()) { const u = byId.get(p.uid); if ((u ? u.v : p.home) === v.id) { p.exilio = 1; tell(p, `${v.n}, a sua vila, foi dominada. Quando cair, você pode nascer em outro povo`); } }
+  for (let n = 0; n < 6; n++) { const x = t.x + (rnd() * 7 - 3 | 0), y = t.y + (rnd() * 5 - 2 | 0); spawn(pick([K.SKEL, K.SKEL, K.BLACKWOLF, K.DEMON]), x, y, { guarda: t.id, home: [t.x, t.y] }); }
+  event(`O Rei do Mal dominou ${t.n}! Mate os monstros de lá para retomar a vila`, '#c04dff');
+}
+function retomaVila(t) {
+  G.tomadas.splice(G.tomadas.indexOf(t), 1); const E = G.evil;
+  disc(t.x, t.y, 16, j => { if (ter[j] === TER.DARK && od[j] === TAINT && !(E && dist(X(j), Y(j), E.x, E.y) < 12)) { ter[j] = TER.GRASS; obj[j] = obj[j] === OB.RUIN ? OB.RUIN : 0; od[j] = rnd() * 250; } });
+  if (E) E.r = Math.max(CASTLE + 3, E.r - 8); if (G.dark) delete G.dark.taken[t.id];
+  const raca = t.r === FREE ? 0 : t.r, v = found(spawn(raca, t.x, t.y), t.r); v.n = t.n; v.food = 40; v.wood = 20;
+  disc(t.x, t.y, 9, j => { if (obj[j] === OB.RUIN) { obj[j] = OB.HOUSE; od[j] = raca; own[j] = v.id; } }); claim(v, at(t.x, t.y), 8);
+  for (let n = 0; n < 7; n++) spawn(raca, t.x, t.y, { v: v.id, age: ADULT + 4, st: rollStats(raca), trait: pick(Object.keys(TRAITS)) });
+  redraw(t.x, t.y, 17); terrDirty = true; event(`${t.n} foi retomada! O domínio do mal recuou`, '#8fd14f');
+}
+function dominioTick() {
+  if (G.t % 20) return;
+  for (const v of [...vils.values()]) if (!protegidas.has(v.id) && dominada(v)) { tomaVila(v); for (const u of units) if (u.v === v.id) u.v = 0; vils.delete(v.id); for (let i = 0; i < N; i++) if (own[i] === v.id) own[i] = 0; terrDirty = true; }
+  for (const t of [...(G.tomadas || [])]) {
+    const perto = heroes().filter(h => dist(h.u.x, h.u.y, t.x, t.y) < 10); if (!perto.length) continue;
+    if (units.some(u => u.hp > 0 && (u.guarda === t.id || u.mal && dist(u.x, u.y, t.x, t.y) < 10))) continue;
+    retomaVila(t); for (const { p, u } of perto) { p.gold += 120; quest(u, 'retoma'); gain(u, 80 + u.lvl * 14); tell(p, `Você retomou ${t.n}! +120 de ouro`); }
+  }
+}
+// reis e rainhas só saem do reino para a guerra ou para a marcha
 function ficaNoReino(u, i) {
-  if (u.pl || u.raid || !monarcas.has(u.id)) return false;
+  if (u.pl || u.raid || u.marcha || !monarcas.has(u.id)) return false;
   u.fol = 0; u.trade = 0; const v = vils.get(u.v); if (!v || dist(u.x, u.y, v.x, v.y) <= REINO_R) return false;
   u.foe = 0; return !(u.act === 'voltar' && u.path) && go(u, find(i, u.k, j => dist(X(j), Y(j), v.x, v.y) < 4, N), 'voltar');
 }

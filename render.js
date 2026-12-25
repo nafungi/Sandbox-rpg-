@@ -108,6 +108,7 @@ function draw() {
   if (here) for (const u of genteDe(here)) (rows[u.y | 0] || []).push(u);
   if (!under) for (const v of vils.values()) { const b = barcoDe(v); if (b >= 0) { const s = barcoSprite(v.r < 4 ? v.r : 0); cx.drawImage(s, X(b) * T - (s.width >> 1) + 4, Y(b) * T - 7 + ((frame >> 4) + v.id & 1)); } }
   const stalls = new Map(); for (const v of under ? [] : vils.values()) { for (const [i, s] of [[shopSpot(v), S.shop], [tavernSpot(v), S.tavern]]) if (i >= 0) { const y = Y(i); (stalls.get(y) || stalls.set(y, []).get(y)).push([X(i), i, s]); } }
+  if (under !== 2) for (const c of G.corpos || []) if (c.x >= x0 - 1 && c.x <= x1 + 2 && rows[c.y | 0]) rows[c.y | 0].push({ corpo: c, x: c.x, y: c.y });
   if (!under && typeof fixosNoMapa === 'function') for (const u of fixosNoMapa()) if (u.x >= x0 - 1 && u.x <= x1 + 2) (rows[u.y | 0] || []).push(u);
   for (let y = y0; y <= y1; y++) {
     if (under === 2) { if (rows[y]) { rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) drawUnit(u); } continue; }
@@ -184,7 +185,16 @@ const COROAS = [
   [['w.....w', 'ww.w.ww', '.w.w.w.', 'kkkrkkk'], { w: '#e8e2d0', k: '#3b2a22', r: '#b32f2f' }]
 ];
 const coroas = [], coroa = r => coroas[r] || (coroas[r] = spr(...COROAS[r < 4 ? r : 0]));
+const cavaloImgs = [];
+function cavalo(passo) {
+  if (cavaloImgs[passo]) return cavaloImgs[passo];
+  const c = document.createElement('canvas'); c.width = 16; c.height = 11; const g = c.getContext('2d'), q = (cor, x, y, w, h) => { g.fillStyle = cor; g.fillRect(x, y, w, h); };
+  q(OUT, 1, 2, 11, 6); q(OUT, 10, 0, 6, 6); q('#8a5a32', 2, 3, 9, 4); q('#8a5a32', 11, 1, 3, 5); q('#8a5a32', 13, 2, 2, 2); q('#3c2a1e', 10, 1, 1, 4); q('#3c2a1e', 0, 3, 2, 5); q(OUT, 14, 2, 1, 1);
+  for (const [x, f] of [[2, 0], [4, 1], [8, 1], [10, 0]]) q(OUT, x, 7, 1, 3 + (passo === f ? 1 : 0));
+  return cavaloImgs[passo] = c;
+}
 function drawUnit(u) {
+  if (u.corpo) return drawCorpo(u.corpo);
   if (u.fixo) return drawFixo(u);
   if (!under && !u.swim && !u.boat && typeof papelReal === 'function' && papelReal(u)) return drawReal(u);
   if (u.wb && u.k === K.GHOST) return drawKing(u);
@@ -195,6 +205,9 @@ function drawUnit(u) {
   if (u.shield > G.t) { cx.fillStyle = 'rgba(255,233,138,.45)'; cx.fillRect(Math.round(u.x * T) - 6, Math.round(u.y * T) - 12, 12, 14); }
   const wk = u.moving && !u.hitPose, f = (u.k < 4 && u.ar ? S.gear[u.k][u.ar] : u.k < 4 && u.mix >= 0 && S.mix[u.k][u.mix] || (u.k < 4 && JOB_COL[u.job] ? jobFrames(u.k, u.job) : S.unit[u.k]))[u.dir + (wk ? (G.t + u.id >> 1) % 2 : 0)], baby = u.age < (u.k < 4 ? 9 : 1.5);
   const x = Math.round(u.x * T), y = Math.round(u.y * T), w = baby && !(u.k > 3 && (kind(u.k).water || isMon(u.k))) ? Math.round(f.width * .7) : f.width, h = baby && !(u.k > 3 && (kind(u.k).water || isMon(u.k))) ? Math.round(f.height * .7) : f.height, wet = (u.act === 'nadar' || u.swim) && ter[at(u.x, u.y)] < 3;
+  if (u.k < 4 && !baby && !wet && !u.boat && !under && u.y < SH && (u.pl ? u.horse : u.job === 'soldado')) {
+    const c = cavalo(u.moving ? (G.t + u.id >> 1) % 2 : 0), top = f.height - 4; cx.save(); cx.translate(x, y); if (u.dir === 2) cx.scale(-1, 1); cx.drawImage(c, -8, -9); cx.restore(); cx.drawImage(f, 0, 0, f.width, top, x - (f.width >> 1), y - top - 6, f.width, top);
+    if (u.pl) { cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText(u.n, x + 1, y - f.height - 4); cx.fillStyle = '#fff5e4'; cx.fillText(u.n, x, y - f.height - 5); } return; }
   if (u.boat && u.k < 4 && !under && ter[at(u.x, u.y)] <= 2) { const bob = frame >> 4 & 1, c = barcoSprite(u.k), top = f.height - 4; cx.drawImage(c, 0, 0, c.width, 6, x - (c.width >> 1) + (u.dir === 2 ? 6 : -6), y + bob - 10, c.width, 6); cx.drawImage(f, 0, 0, f.width, top, x - (f.width >> 1), y + bob - top - 1, f.width, top); cx.drawImage(c, 0, 6, c.width, c.height - 6, x - (c.width >> 1), y + bob - 2, c.width, c.height - 6); return; }
   if (u.k > 3 && kind(u.k).water) { cx.globalAlpha = .85; cx.drawImage(f, x - (w >> 1), y - h + 3); cx.globalAlpha = 1; cx.fillStyle = '#d3f3f6'; cx.fillRect(x - (w >> 1) - 1, y + 2, w + 2, 1); return; }
   if (u.frozen > G.t) { cx.fillStyle = 'rgba(160,225,255,.6)'; cx.fillRect(x - 6, y - 11, 12, 13); }
@@ -210,7 +223,7 @@ function drawUnit(u) {
   const M = u.wp && WEAPONS[u.wp] && WEAPONS[u.wp].myth ? WEAPONS[u.wp].col : null;
   if (M) { cx.fillStyle = M; cx.globalAlpha = .22 + .1 * Math.sin(frame / 8); cx.fillRect(x - 6, y - h + 1, 12, h); cx.globalAlpha = 1; for (let n = 0; n < 5; n++) { const q = (frame / 40 + n / 5) % 1; cx.globalAlpha = 1 - q; cx.fillRect(Math.round(x + Math.sin(n * 2.4 + frame / 23) * 7), Math.round(y - q * (h + 6)), 1, 2); } cx.globalAlpha = 1; }
   if (u.party && u.pl !== meId()) { cx.fillStyle = '#8df0d0'; cx.fillRect(x - 2, y + 3, 4, 1); }
-  if (u.job && JOB_HAT(u.job) && !baby && !(A && A.helm)) cx.drawImage(S[JOB_HAT(u.job)], x - (S[JOB_HAT(u.job)].width >> 1), y - h - (u.job === 'mago' ? 1 : 0)); else if (u.k < 4 && (G.realms[u.k].king === u.id || G.realms[u.k].queen === u.id || isRoyal(u))) cx.drawImage(coroa(u.k), x - (coroa(u.k).width >> 1), y - h - (G.realms[u.k].queen === u.id ? 0 : 2));
+  if (u.job && JOB_HAT(u.job) && !baby && !(A && A.helm)) cx.drawImage(S[JOB_HAT(u.job)], x - (S[JOB_HAT(u.job)].width >> 1), y - h - (u.job === 'mago' ? 1 : 0)); else if (u.k < 4 && (G.realms[u.k].king === u.id || G.realms[u.k].queen === u.id || isRoyal(u) || reiMenor(u))) cx.drawImage(coroa(u.k), x - (coroa(u.k).width >> 1), y - h - (G.realms[u.k].queen === u.id ? 0 : 2));
   if (u.pl) { const m = Math.round(Math.sin(frame / 12)); cx.fillStyle = OUT; cx.fillRect(x - 4, y - h - 9 + m, 8, 3); cx.fillRect(x - 3, y - h - 6 + m, 6, 1); cx.fillRect(x - 2, y - h - 5 + m, 4, 1); cx.fillStyle = u.pl === meId() ? '#ffffff' : '#ff6f61'; cx.fillRect(x - 3, y - h - 8 + m, 6, 1); cx.fillRect(x - 2, y - h - 7 + m, 4, 1); cx.fillRect(x - 1, y - h - 6 + m, 2, 1); }
   if (u.w > 0 && u.pl) { cx.fillStyle = OUT; cx.fillRect(x - 5, y + 3, 10, 2); cx.fillStyle = '#ffe14a'; cx.fillRect(x - 5, y + 3, Math.max(1, 10 - u.w / 3 | 0), 1); }
   if (u.carry) { cx.fillStyle = OUT; cx.fillRect(x - 3, y - h - 1, 6, 4); cx.fillStyle = LOAD[u.carry]; cx.fillRect(x - 2, y - h, 4, 2); }

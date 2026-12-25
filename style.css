@@ -64,7 +64,7 @@ button:disabled{opacity:.55;cursor:default}
 #toast div{background:var(--ink);color:var(--deep);padding:6px 14px;box-shadow:0 0 0 3px var(--deep);opacity:.6}#toast .hot{background:var(--hot)}
 #hud{padding:8px;display:grid;grid-template-columns:1fr auto;gap:6px 8px;width:640px;max-width:100%}
 #mecard{text-align:left;display:flex;gap:10px;align-items:center}#mecard em{font-style:normal;background:#ffe14a;color:var(--deep);padding:0 7px}
-.vit{grid-column:1/3;display:flex;align-items:center;gap:8px;font-size:17px}.vit .bar{flex:1;height:10px}#bhp{background:#e8404f}#bfome{background:#f2c53d}#bxp{background:#6fc3ff}#bmp.mana{background:#4fb0ff}#bmp.energia{background:#f2c53d}
+.vit{grid-column:1/3;display:flex;align-items:center;gap:8px;font-size:17px}.vit .bar{flex:1;height:10px}#bhp{background:#e8404f}#bfome{background:#f2c53d}#bmp.mana{background:#4fb0ff}#bmp.energia{background:#f2c53d}
 #hud p{grid-column:1/3;margin:0;font-size:17px;display:flex;justify-content:space-between;gap:12px}#score{color:var(--soft);flex:none}
 #acts{grid-column:1/3;display:flex;gap:4px;touch-action:none}#rpick{display:flex;gap:4px;margin-top:6px}
 .act{flex:1;display:grid;justify-items:center;align-content:end;gap:2px;height:66px;padding:4px 1px 7px;font-size:17px;min-width:0}.act canvas{align-self:center}
@@ -360,3 +360,11 @@ html body:has(#social:not([hidden])) #enter,html body:has(#social:not([hidden]))
 #npc img{width:72px;height:72px;flex:none;image-rendering:pixelated;box-shadow:0 0 0 2px var(--deep)}#npc b{color:#ffe14a;font-weight:400}#npc p{margin:2px 0 6px;font-size:16px;line-height:1.15}
 #npc div div{display:flex;flex-wrap:wrap;gap:5px}#npc button{min-height:36px;padding:2px 9px;font-size:15px}
 #talk{position:fixed;right:8px;top:calc(40% + 34px);z-index:3;max-width:150px;padding:4px 8px;font-size:14px}html.deitado #talk{top:calc(34% + 34px)}
+#morte{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:5;width:min(300px,calc(100% - 24px));padding:12px;text-align:center;pointer-events:auto}#morte[hidden]{display:none}#morte p{margin:0 0 10px}#morte button{min-height:40px;margin:0 4px;padding:4px 14px}
+.pc{display:none}.pc p{font-size:14px;line-height:1.5;max-width:320px}@media (hover:hover) and (pointer:fine){.pc{display:block}}
+#morte button{margin-top:4px}
+#horsebtn{flex:none;min-height:32px;padding:2px 8px;font-size:15px;color:var(--ink)}
+html [data-mode=aventura] .w860 #side,html .w860 [data-mode=aventura] #side,.w860 [data-mode=aventura] #side{top:150px;z-index:30}
+.deitado #side,.deitado [data-mode=aventura] #side,.deitado[data-mode=aventura] #side{left:auto;right:8px;top:8px;max-height:calc(100% - 16px);z-index:30}
+#acts button,#social button,#powers button,#tools button,#zoom button,#enter,#talk{zoom:var(--bz,1)}
+#bxp{background:#ff8c1a}

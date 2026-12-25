@@ -34,7 +34,7 @@ function village(v) {
   if (G.t > v.trade) { v.trade = G.t + (450 + rnd() * 700); sendTrader(v); }
   if (G.t < v.next || v.r === FREE) return;
   v.next = G.t + 350 + rnd() * 450; const R = RACES[v.r];
-  const mine = units.filter(u => u.v === v.id && u.age >= ADULT && !u.raid && !u.pl && !u.av && !u.trade && !u.fol).sort((a, b) => (b.job === 'soldado') - (a.job === 'soldado'));
+  const mine = units.filter(u => u.v === v.id && u.age >= ADULT && !u.raid && !u.pl && !u.trade && !u.fol && !u.marcha && !u.av).sort((a, b) => (b.job === 'soldado') - (a.job === 'soldado'));
   if (mine.length > 18 && vils.size < 26) { // vila cheia: um grupo parte para fundar outra
     const p = find(at(v.x, v.y), v.r, j => buildable(j) && !own[j] && R.home.includes(ter[j]) && !vilNear(X(j), Y(j), 15) && !lairNear(X(j), Y(j), 16), N);
     if (p) { for (const u of mine.filter(u => !monarcas.has(u.id)).slice(0, 7)) { u.v = 0; go(u, find(at(u.x, u.y), u.k, j => j === p[p.length - 1], N), 'procurar terra', 5); } return; }
@@ -163,7 +163,7 @@ function noturnos() {
   for (let t = 0, novos = 0; t < 400 && novos < 4 && n < 36; t++) {
     const h = hs.length && t % 2 ? pick(hs).u : null; // metade aparece na mata perto dos jogadores
     const x = h ? (h.x + rnd() * 36 - 18) | 0 : rnd() * W | 0, y = h ? (h.y + rnd() * 36 - 18) | 0 : rnd() * SH | 0;
-    if (x < 0 || y < 0 || x >= W || y >= SH || !mata(x, y) || vilNear(x, y, 9) || hs.some(q => dist(q.u.x, q.u.y, x, y) < 7)) continue;
+    if (x < 0 || y < 0 || x >= W || y >= SH || !mata(x, y) || vilNear(x, y, VILA_R + 3) || hs.some(q => dist(q.u.x, q.u.y, x, y) < 7)) continue;
     const k = pick(NOTURNOS); if (!walk(at(x, y), k)) continue;
     spawn(k, x, y, { noite: 1 }); n++; novos++;
   }
@@ -181,12 +181,13 @@ function monster(u, i) {
   if (u.wave) { const h = heroes().sort((a, b) => dist(u.x, u.y, a.u.x, a.u.y) - dist(u.x, u.y, b.u.x, b.u.y))[0]; if (h) { const t = at(h.u.x, h.u.y); if (go(u, find(i, u.k, j => j === t, 3000), 'rondar', 5)) return; } return wander(u, 5); }
   if (u.wb) { const v = vilNear(u.x, u.y, 400); if (v && dist(u.x, u.y, v.x, v.y) > 4 && go(u, find(i, u.k, j => dist(X(j), Y(j), v.x, v.y) < 3, N), 'rondar', 10)) return; return wander(u, 5); }
   const home = u.home || u.lair && G.lairs[u.lair - 1] && [G.lairs[u.lair - 1].x, G.lairs[u.lair - 1].y];
+  if (!u.home && !u.lair && solto(u) && (isMon(u.k) || isPred(u.k))) { const v = vilNear(u.x, u.y, VILA_R); if (v) { const x = u.x + (u.x - v.x || 1) * 3, y = u.y + (u.y - v.y) * 3; u.moving = true; u.path = null; if (stepTo(u, Math.max(1, Math.min(W - 2, x)), Math.max(1, Math.min(SH - 2, y)), speedOf(u)) !== null) return; } }
   if (home) { if (dist(u.x, u.y, home[0], home[1]) > (u.den ? 7 : 9)) return go(u, find(i, u.k, j => dist(X(j), Y(j), home[0], home[1]) < 3, 2000), 'voltar', 5) || wander(u, 4); return wander(u, u.den ? 3 : 5); }
   if (u.noite) return wander(u, 5); // ficam na floresta
   if (kind(u.k).water) return wander(u, 7);
   if (u.k === K.DRAGON) { const v = nightness() > 0 && rnd() < .6 && someVil(); if (v) { const t = at(v.x, v.y); return go(u, find(i, 15, j => j === t, N), 'voar', 25); } return wander(u, 12); }
   if (nightness() === 0 && u.k !== K.DRAGON && !isTree(obj[i]) && rnd() < .5 && go(u, find(i, u.k, j => isTree(obj[j]) && !fire[j], 2500), 'voltar', 20)) return; // de dia, volta para a mata
-  if (nightness() > 0 && rnd() < (u.k === K.SLIME ? .2 : .5)) { const v = vilNear(u.x, u.y, 40); if (v && go(u, find(i, u.k, j => dist(X(j), Y(j), v.x, v.y) < 4, 5000), 'rondar', 20)) return; }
+  if (nightness() > 0 && rnd() < (u.k === K.SLIME ? .2 : .5)) { const v = vilNear(u.x, u.y, 40); if (v && go(u, find(i, u.k, j => Math.abs(dist(X(j), Y(j), v.x, v.y) - VILA_R - 2) < 2, 5000), 'rondar', 20)) return; }
   wander(u, 6);
 }
 function hazards() {
@@ -222,7 +223,7 @@ function populate() {
   RACES.forEach((R, r) => { for (let g = 0; g < 2; g++) { const i = goodSpot(R, true); if (i >= 0) band(r, i); } }); freeCity();
   G.home = { 0: 1, 1: 1, 2: 1, 3: 1, wild: 1 }; for (let k = 4; k < 11; k++) for (let g = 0; g < (k === 4 ? 5 : 2); g++) herd(k, isPred(k) ? 2 : 4);
 }
-const society = () => ({ rel: { '0-3': -24, '1-3': -24, '2-3': -24 }, ally: {}, realms: [0, 1, 2, 3].map(() => ({ lvl: 0, king: 0, cap: 0 })), popN: [18, 18, 18, 18], gone: {}, home: {}, trades: 0, mixed: 0, dens: [], lairs: [], cool: {}, mis: null, evil: null, purge: null, modo: 'coop', round: null, saga: null, central: null, dark: null, champs: null, events: true, nextEv: 9, ev: null, diff: 1, nextMyth: 0, myHouses: {}, rooms: {}, folds: {}, main: {} });
+const society = () => ({ rel: { '0-3': -24, '1-3': -24, '2-3': -24 }, ally: {}, realms: [0, 1, 2, 3].map(() => ({ lvl: 0, king: 0, cap: 0 })), popN: [18, 18, 18, 18], gone: {}, home: {}, trades: 0, mixed: 0, dens: [], lairs: [], cool: {}, mis: null, evil: null, purge: null, modo: 'coop', round: null, saga: null, central: null, dark: null, champs: null, events: true, nextEv: 9, ev: null, diff: 1, nextMyth: 0, myHouses: {}, rooms: {}, folds: {}, corpos: [], main: {}, side: {}, trono: {}, tomadas: [] });
 function newWorld(seed, shape, peopled = true, events = true) {
   generate(seed, shape); Object.assign(G, society(), { events }); units = []; vils = new Map(); fx = []; bigFx = []; haz = []; PL.clear(); burning.clear(); terrDirty = true;
   if (shape === 'saga') { G.saga = { ch: 0 }; paintSaga(); peopled = true; }

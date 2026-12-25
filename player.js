@@ -1,7 +1,7 @@
 // Personagem encarnado: movimento, ações, missões, morte e renascimento.
 const PL = new Map();
 function tell(p, text) { if (!p) return; p.n = (p.n || 0) + 1; p.msg = text; }
-function quest(u, k, n = 1) { if (u.pl) misAdd(k, n); const p = u.pl && PL.get(u.pl); if (p) mainAdd(p, k, n); if (!p || !p.quest || p.quest.k !== k) return; p.quest.c += n; if (p.quest.c >= p.quest.m) { p.done = (p.done || 0) + 1; const prize = p.quest.pay || 25; p.gold += prize; newQuest(p); tell(p, `Missão cumprida! +${prize} de ouro. Nova: ${p.quest.t}`); gain(u, 16 + u.lvl * 14); } }
+function quest(u, k, n = 1) { if (u.pl) misAdd(k, n); const p = u.pl && PL.get(u.pl); if (p) mainAdd(p, k, n), provaAdd(p, k, n); if (!p || !p.quest || p.quest.k !== k) return; p.quest.c += n; if (p.quest.c >= p.quest.m) { p.done = (p.done || 0) + 1; const prize = p.quest.pay || 25; p.gold += prize; newQuest(p); tell(p, `Missão cumprida! +${prize} de ouro. Nova: ${p.quest.t}`); gain(u, 16 + u.lvl * 14); } }
 function addPlayer(id, name, race, peer = '', style = 'linhagem', cls = 'guerreiro', special = null) { const p = { style, cls: CLASSES[cls] ? cls : 'guerreiro', party: '', inv: null, gold: 20, cd2: 0, special: null, hero: null, id, name: String(name || 'Jogador').slice(0, 16), race, uid: 0, x: 0, y: 0, hold: 0, q: [], score: 0, lives: 0, legacy: 0, wait: 0, cd: 0, last: 0, home: 0, peer }; p.special = SKILLS[special] ? special : null; newQuest(p); PL.set(id, p); embody(p); return p; }
 function dropPlayer(id) { const p = PL.get(id); if (!p) return; const u = byId.get(p.uid); if (u) { u.pl = 0; u.party = ''; } PL.delete(id); for (const w of units) if (w.party === id && !w.pl) leaveParty(w); }
 // dá ao corpo a classe, o equipamento e o grupo que são do jogador
@@ -32,10 +32,53 @@ function buried(u) {
   if (u.wb) bossDown(u);
   if (u.k < 4 && G.realms[u.k].king === u.id && G.realms[u.k].lvl) say(`Morre ${u.n}, líder dos ${RACES[u.k].n}`, '#c9bfd6');
   const p = u.pl && PL.get(u.pl); if (!p) return; outOfRound(p); p.uid = 0; p.last = u.id; p.prog = p.style === 'heroi' ? { cls: u.cls, main: u.main, rank: u.rank, cp: u.cp } : null;
-  if (u.hero) { p.hero = { classed: 1, n: u.n, st: u.st, skills: u.skills, known: u.known, trait: u.trait, lvl: u.lvl, xp: u.xp, pts: u.pts }; p.wait = 100; p.home = u.v; p.gold = Math.floor(p.gold * .8); return tell(p, `${u.n} caiu. Você renasce em 5 segundos e perde um quinto do ouro`); } p.wait = 60; p.home = u.v; p.legacy = u.lvl - 1 + u.pts;
-  tell(p, `${u.n} morreu ${u.old ? 'de velhice' : 'em ação'} aos ${Math.floor(u.age)} anos. Você deixa ${p.legacy} pontos de herança`);
+  if (u.hero) { p.hero = { classed: 1, n: u.n, st: u.st, skills: u.skills, known: u.known, trait: u.trait, lvl: u.lvl, xp: u.xp, pts: u.pts }; p.home = u.v; }
+  else { p.home = u.v; p.legacy = u.lvl - 1 + u.pts; }
+  // o corpo fica no lugar até o jogador escolher viver de novo, ou alguém o reviver
+  p.dead = 1; G.corpos = (G.corpos || []).filter(c => c.pid !== p.id); G.corpos.push({ pid: p.id, x: u.x, y: u.y, k: u.k, mix: u.mix, n: u.n, u });
+  tell(p, `${u.n} ${u.old ? 'morreu de velhice' : 'caiu'}. Você quer viver?`);
 }
-function players() { for (const p of PL.values()) { if (p.cd > 0) p.cd--; if (p.cd2 > 0) p.cd2--; if (!p.uid && !p.out && --p.wait <= 0) embody(p); } }
+const CAVALO = 15;
+function ride(p, u) {
+  if (u.horse) { u.horse = 0; return; }
+  if (!p.cavalo) { if (!vilNear(u.x, u.y, 14)) return tell(p, 'Cavalos são vendidos nas vilas'); if (p.gold < CAVALO) return tell(p, `O cavalo custa ${CAVALO} de ouro`); p.gold -= CAVALO; p.cavalo = 1; tell(p, 'Você comprou um cavalo'); }
+  u.horse = 1;
+}
+// vila do herói dominada, ou o povo dele extinto: ele pode nascer em outro povo
+const semPovo = r => ![...vils.values()].some(v => v.r === r) && !units.some(u => u.k === r && !u.pl && u.hp > 0);
+const racasPara = p => p.exilio || semPovo(p.race) ? [0, 1, 2, 3].filter(r => r !== p.race && [...vils.values()].some(v => v.r === r)) : [];
+// x: 1 viver de novo (como antes: renasce ou assume outro), 0 ficar morto ali, 2 + povo nasce nesse povo
+function viver(p, x) {
+  if (!p.dead) return; if (!x) { p.dead = 2; return; }
+  if (p.out) return tell(p, 'Você está fora até a rodada acabar');
+  if (x > 1) { const r = x - 2; if (!racasPara(p).includes(r)) return; p.race = r; p.home = 0; p.last = 0; }
+  p.exilio = 0;
+  p.dead = 0; p.wait = 1; G.corpos = (G.corpos || []).filter(c => c.pid !== p.id); if (p.prog || p.style === 'heroi') { p.gold = Math.floor(p.gold * .8); tell(p, 'Um quinto do ouro ficou para trás'); }
+}
+// magias de cura e reviver: quem estava caído levanta no mesmo lugar, com o que tinha. Devolve quantos levantaram
+function reviver(by, r, max) {
+  let n = 0;
+  for (const c of [...(G.corpos || [])]) {
+    const p = PL.get(c.pid), u = c.u; if (n >= max || !p || p.uid || dist(by.x, by.y, c.x, c.y) > r || hostile(by, u)) continue;
+    Object.assign(u, { x: c.x, y: c.y, pl: p.id, foe: 0, flee: 0, path: null, act: '', w: 0, sick: 0, hun: 0, shield: G.t + 60 }); if (u.old) { u.old = 0; u.age = Math.min(u.age, 30); } u.hp = maxHp(u) * .4;
+    units.push(u); byId.set(u.id, u); p.uid = u.id; p.dead = 0; p.out = 0; p.legacy = 0; n++; G.corpos = G.corpos.filter(w => w !== c);
+    puff(u.x, u.y - .5, '#fff5c0', 20, 1.2); tell(p, `${by.n || 'Alguém'} trouxe você de volta`);
+  }
+  return n;
+}
+function players() {
+  if (G.corpos) G.corpos = G.corpos.filter(c => PL.has(c.pid));
+  for (const p of PL.values()) {
+    if (p.cd > 0) p.cd--; if (p.cd2 > 0) p.cd2--;
+    if (!p.uid && p.dead) {
+      while (p.q.length) { const [c, x] = p.q.shift(); if (c === 'viver') viver(p, x); }
+      const c = p.dead === 2 && G.t % 40 === 0 && (G.corpos || []).find(c => c.pid === p.id);
+      if (c) { const h = units.find(w => !w.pl && w.cls === 'clerigo' && w.hp > 0 && dist(w.x, w.y, c.x, c.y) < 5 && !hostile(w, c.u)); if (h) reviver(h, 5, 1); }
+      continue;
+    }
+    if (!p.uid && !p.out && --p.wait <= 0) embody(p);
+  }
+}
 const envoy = (u, race) => near(u, 6, w => w.k === race && !w.pl && !w.ally && w.hp > 0 && w.age >= ADULT);
 const person = (u, r = 2.4) => near(u, r, w => w.k < 4 && !isMon(w.k) && w.fol !== u.id && !hostile(u, w)) || near(u, r, w => w.k < 4 && !hostile(u, w));
 
@@ -93,7 +136,7 @@ function playerLive(u, i, sp) {
   if (!u.cls) outfit(p, u);
   gate(p, u); i = at(u.x, u.y);
   if (u.frozen > G.t) return;
-  const v = vils.get(u.v), dry = walk(i, u.k), swim = !dry && i < W * SH && ter[i] <= 2; let s = sp * 1.7 * (u.carry ? .9 : 1); if (!swim) u.boat = 0; else if (!u.boat && pertoDoBarco(u)) { u.boat = 1; tell(p, 'Você pegou um barco'); } if (!dry) { s *= u.boat ? 1.3 : swim ? .55 : .4; if (!u.boat && (!swim || ter[i] === 0)) u.hp -= .04; } u.swim = swim;
+  const v = vils.get(u.v), dry = walk(i, u.k), swim = !dry && i < W * SH && ter[i] <= 2; let s = sp * 1.7 * (u.carry ? .9 : 1); if (!swim) u.boat = 0; else if (!u.boat && pertoDoBarco(u)) { u.boat = 1; tell(p, 'Você pegou um barco'); } if (!dry) { s *= u.boat ? 1.3 : swim ? .55 : .4; if (!u.boat && (!swim || ter[i] === 0)) u.hp -= .04; } u.swim = swim; if (u.horse && dry && !u.boat && u.y < SH) s *= 1.7;
   let a = +p.x || 0, b = +p.y || 0; if (Math.hypot(a, b) > .15 || p.hold) p.walk = null;
   else if (p.walk) { // caminha até o ponto tocado
     const t = p.walk[0], dx = X(t) + .5 - u.x, dy = Y(t) + .5 - u.y, d = Math.hypot(dx, dy);
@@ -126,8 +169,19 @@ function use1(p, u, v, i) {
   if (work('cortar', 18, j => isTree(obj[j]) || obj[j] === OB.DARKTREE)) return; if (work('minerar', 24, j => obj[j] === OB.ROCK || obj[j] === OB.CRYSTAL || ter[j] >= 8 && ter[j] <= 10)) return;
   u.cd = 6; u.hit = G.t;
 }
+// códigos secretos (caixa nas Opções); só valem para o dono do mapa
+const CODIGOS = {
+  ARSENAL: (p, u) => { WEAPONS.forEach((w, i) => { if (w.myth && i !== ESPADA && !bagOf(p).some(it => it.t === 'w' && it.i === i)) bagOf(p).push({ t: 'w', i, n: 1 }); }); return 'Armas épicas na mochila, sem nível'; },
+  LENDA: (p, u) => { const l = Object.keys(SKILLS).filter(k => SKILLS[k][1] === 4 && !k.includes(':')), k = knownOf(u); for (const id of l) if (!k.includes(id)) k.push(id); u.skills = l.slice().sort(() => rnd() - .5).slice(0, 4); u.cds = {}; if (u.rank) u.rank = [MAXRANK, MAXRANK, MAXRANK]; return 'Poderes lendários liberados'; },
+  MALAKAR: (p, u) => { bagOf(p).push({ t: 'w', i: ESPADA, n: 1 }); return 'Espada de Malakar na mochila'; },
+  OURO: p => { p.gold += 100000; return '+100000 de ouro'; },
+  NIVEL: (p, u) => { const alvo = u.lvl + 10; u.sharing = 1; for (let n = 0; n < 200 && u.lvl < alvo; n++) gain(u, xpNeed(u.lvl) / 3); u.sharing = 0; u.hp = maxHp(u); return `Nível ${u.lvl}`; },
+  IMORTAL: (p, u) => { u.deus = u.deus ? 0 : 1; u.hp = maxHp(u); return u.deus ? 'Imortal ligado' : 'Imortal desligado'; }
+};
+function codigo(p, u, x) { if (p !== PL.get('eu')) return; const f = CODIGOS[String(x).trim().toUpperCase()]; if (f) tell(p, f(p, u)); }
 function command(p, u, v, i, c, x) {
   if (c === 'nome') return rename(p, x);
+  if (c === 'codigo') return codigo(p, u, x);
   if (c === 'ir') return goTo(p, u, x);
   if (c === 'aprender') return learnNode(p, u, x);
   if (c === 'vestir') return wearSkill(p, u, x);
@@ -140,6 +194,7 @@ function command(p, u, v, i, c, x) {
   if (c === 'vender') return sell(p, u, x);
   if (c === 'vendertudo') return sellLoot(p, u);
   if (c === 'usar') return drink(p, u, x);
+  if (c === 'cavalo') return ride(p, u);
   if (c === 'pocao') return buy(p, u, 'p', 0);
   if (c === 'classe') return useClass(p, u, x);
   if (c === 'subir') return upgrade(p, u, x);
@@ -150,6 +205,8 @@ function command(p, u, v, i, c, x) {
   if (c === 'aceitar') return answer(p, u, x);
   if (c === 'sala') return roomAct(p, u, x);
   if (c === 'geral') return mainCmd(p, u, x);
+  if (c === 'lado') return sideCmd(p, u, x);
+  if (c === 'coroa') return coroaCmd(p, u, x);
   if (c === 'oferta') return offer(p, u, x);
   if (c === 'trocar') return deal(p, u, x);
   if (c === 'heroica') return heroic(p, u);

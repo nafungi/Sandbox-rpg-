@@ -69,9 +69,9 @@ function castClass(u, s) {
     else if (s === 1) { ok = all(6, w => { w.frozen = G.t + 40 + rank * 10; hit(w, power * 1.2); }); if (ok) for (let n = 0; n < 40; n++) puff(u.x + rnd() * 12 - 6, u.y + rnd() * 10 - 5, '#ffffff', 1, .5); }
     else ok = all(10, w => { puff(w.x, w.y - .5, '#ff8a2b', 14, 2); if (w.y < SH) ignite(at(w.x, w.y), 20); hit(w, power * 3); G.shake = 10; });
   } else if (c === 'clerigo') {
-    if (s === 0) { const w = friends(6).filter(w => w.hp < maxHp(w) * .95).sort((a, b) => a.hp / maxHp(a) - b.hp / maxHp(b))[0]; if (!w) return false; tg.push(w); w.hp = Math.min(maxHp(w), w.hp + power * 2); w.sick = 0; puff(w.x, w.y - .5, '#8fe36a', 12, 1); gain(u, 2); }
+    if (s === 0) { if (reviver(u, 6, 1)) return true; const w = friends(6).filter(w => w.hp < maxHp(w) * .95).sort((a, b) => a.hp / maxHp(a) - b.hp / maxHp(b))[0]; if (!w) return false; tg.push(w); w.hp = Math.min(maxHp(w), w.hp + power * 2); w.sick = 0; puff(w.x, w.y - .5, '#8fe36a', 12, 1); gain(u, 2); }
     else if (s === 1) { mark(friends(6)).forEach(w => { w.shield = G.t + 40 + rank * 20; puff(w.x, w.y - .5, '#ffe98a', 6, .8); }); }
-    else { const l = friends(8).filter(w => w.hp < maxHp(w) * .9); ok = l.length > 0; mark(l).forEach(w => { w.hp = Math.min(maxHp(w), w.hp + maxHp(w) * (.5 + .1 * rank)); w.sick = 0; w.hun = 0; puff(w.x, w.y - .5, '#ffffff', 10, 1); }); }
+    else { const n = reviver(u, 8, 9), l = friends(8).filter(w => w.hp < maxHp(w) * .9); ok = n > 0 || l.length > 0; mark(l).forEach(w => { w.hp = Math.min(maxHp(w), w.hp + maxHp(w) * (.5 + .1 * rank)); w.sick = 0; w.hun = 0; puff(w.x, w.y - .5, '#ffffff', 10, 1); }); }
   } else if (c === 'necromante') {
     if (s === 0) ok = one(5.5, w => { u.hp = Math.min(maxHp(u), u.hp + power * .8); hit(w, power * 1.2); });
     else if (s === 1) ok = call(K.SKEL, 1 + rank, 25 + rank * 3);
@@ -88,7 +88,11 @@ function castClass(u, s) {
   if (ok) { u.hit = G.t; if (!(c === 'assassino' && s === 1)) u.hidden = 0; } return ok;
 }
 function useClass(p, u, s) {
-  if (!u.cls || s < 0 || s > 2) return; if (!u.rank[s]) return tell(p, `Libere no nível ${needLevel(s, 1, u.main)} usando um ponto`); if ((u.ccd[s] || 0) > G.t) return;
+  if (!u.cls || s < 0 || s > 2) return;
+  if (u.wp === ESPADA) { // a Espada de Malakar troca as habilidades por entidades
+    const [n, bicho, quantos, cd] = INVOCA[s], k = K[bicho]; if ((u.ccd[s] || 0) > G.t || !enough(p, u, CLASS_COST[s])) return;
+    const mp = mpOf(u); units.forEach(w => { if (w.ally === u.id && w.k === k) w.hp = 0; }); summon(u, k, quantos, 30); u.mp = mp - CLASS_COST[s]; u.ccd[s] = G.t + cd * 20; quest(u, 'magia'); vfx('circle', u.x, u.y, '#c04dff', { t: 40 }); return tell(p, n);
+  } if (!u.rank[s]) return tell(p, `Libere no nível ${needLevel(s, 1, u.main)} usando um ponto`); if ((u.ccd[s] || 0) > G.t) return;
   const A = CLASSES[u.cls].sk[s];
   if (!enough(p, u, CLASS_COST[s])) return;
   const mp = mpOf(u); if (castClass(u, s)) u.mp = mp - CLASS_COST[s], quest(u, 'magia'), u.ccd[s] = G.t + A[2] * 20 * (1 - .07 * (u.rank[s] - 1)); else { u.ccd[s] = G.t + 10; tell(p, `${A[0]}: ninguém ao alcance`); }

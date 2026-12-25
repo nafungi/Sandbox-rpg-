@@ -1,5 +1,5 @@
 // A vida das pessoas: épocas, ofícios, rotina do dia, história, humor e falas. Números aqui.
-const DAY = 1200;
+const DAY = 4800;
 // ---- história de cada um ----
 function chronicle(u, text) { if (!u || u.k > 3) return; const s = u.story || (u.story = []); s.push([year(), text]); if (s.length > 6) s.shift(); }
 // os filhos ficam numa linha só, para não encher a história
@@ -12,7 +12,7 @@ function professions(v) {
   const adults = units.filter(u => u.v === v.id && u.k < 4 && u.age >= ADULT && !u.pl && !u.hero && !u.av); if (!adults.length) return;
   const share = { campones: .3, lenhador: .12, mineiro: v.r === 2 ? .2 : .08, soldado: v.r === 3 ? .22 : .13, artesao: .08 };
   for (const [job, part] of Object.entries(share)) {
-    let need = Math.ceil(adults.length * part) - adults.filter(u => u.job === job).length;
+    let need = Math.max(job === 'soldado' ? 3 : 0, Math.ceil(adults.length * part)) - adults.filter(u => u.job === job).length;
     for (const u of adults) { if (need <= 0) break; if (!u.job) { u.job = job; need--; chronicle(u, `Virou ${JOB_NAME[job].toLowerCase()} em ${v.n}`); } }
   }
 }
@@ -34,8 +34,8 @@ function routine(u, v, i) {
   // quem é pacato foge do perigo em vez de lutar
   if (peaceful(u)) { const m = near(u, 4, w => isMon(w.k) && hostile(u, w) || w.raid && atWar(u.k, w.k)); if (m) { u.flee = 40; u.fx = u.x + (u.x - m.x) * 5; u.fy = u.y + (u.y - m.y) * 5; emote(u, '😨', .3); return true; } }
   if (u.job === 'soldado') {
-    const m = near(u, 9, w => isMon(w.k) && !w.den && hostile(u, w)); if (m) { u.foe = m.id; u.hunt = 80; u.act = ''; u.path = null; return true; }
-    if (rnd() < .5 || clock() > .86) { const c = find(at(v.x, v.y), u.k, t => { const d = dist(X(t), Y(t), v.x, v.y); return d >= 4 && d <= 7 && rnd() < .08; }, 500); if (c) return goNear(u, i, c[c.length - 1], 1, 'vigiar', 30); }
+    const m = near(u, VILA_R + 6, w => (isMon(w.k) || isPred(w.k)) && !w.den && hostile(u, w)); if (m) { u.foe = m.id; u.hunt = 80; u.act = ''; u.path = null; return true; }
+    if (rnd() < .5 || clock() > .86) { const c = find(at(v.x, v.y), u.k, t => { const d = dist(X(t), Y(t), v.x, v.y); return d >= VILA_R - 1 && d <= VILA_R + 2 && rnd() < .05; }, 1200); if (c) return goNear(u, i, c[c.length - 1], 1, 'vigiar', 30); }
     return false;
   }
   const c = (clock() + (u.id % 17) / 600) % 1;

@@ -19,9 +19,13 @@ const WEAPONS = [ // nome, ataque, alcance, preço em ouro (0 = só em masmorra)
   { n: 'Cajado do arquimago', atk: 14, range: 5.5, price: 1400, magic: 1, myth: 'vazio', col: '#d06bff', d: 'Lendária: abre um vazio que puxa os inimigos' },
   { n: 'Machado do titã', atk: 18, price: 1600, myth: 'trovao', col: '#ffb02e', d: 'Lendária: raios saltam para inimigos próximos' },
   { n: 'Adagas do crepúsculo', atk: 13, price: 1200, myth: 'almas', col: '#ff5a9a', d: 'Lendária: devolve parte do dano como vida' },
-  { n: 'Lança do inverno eterno', atk: 14, range: 1.9, price: 1300, myth: 'inverno', col: '#bfeaff', d: 'Lendária: congela quem é atingido' }
+  { n: 'Lança do inverno eterno', atk: 14, range: 1.9, price: 1300, myth: 'inverno', col: '#bfeaff', d: 'Lendária: congela quem é atingido' },
+  // só cai do Rei do Mal (10%); equipada, troca as habilidades por invocações
+  { n: 'Espada de Malakar', atk: 26, range: 4, price: 0, myth: 'malakar', col: '#c04dff', d: 'Lança ondas de raio roxo e invoca entidades no lugar das habilidades' }
 ];
-const MYTHS = WEAPONS.map((w, i) => w.myth ? i : 0).filter(Boolean);
+const ESPADA = WEAPONS.length - 1;
+const INVOCA = [['Legião de ossos', 'SKEL', 4, 8], ['Demônios do vazio', 'DEMON', 2, 20], ['Dragão sombrio', 'DRAGON', 1, 60]]; // nome, bicho, quantos, recarga
+const MYTHS = WEAPONS.map((w, i) => w.myth && w.myth !== 'malakar' ? i : 0).filter(Boolean);
 // o poder de cada arma mítica, a cada golpe
 function mythStrike(a, b) {
   const W_ = WEAPONS[a.wp], m = W_.myth, atk = atkOf(a), col = W_.col;
@@ -30,6 +34,7 @@ function mythStrike(a, b) {
   const extra = (w, d) => { hurt(w, d); if (w.hp <= 0) kill(a, w); };
   if (m === 'almas') { a.hp = Math.min(maxHp(a), a.hp + atk * .25); vfx('heal', a.x, a.y, col, { t: 30 }); return; }
   if (m === 'inverno') { b.frozen = G.t + 30; vfx('bubble', b.x, b.y - .5, col, { t: 30 }); return; }
+  if (m === 'malakar') { if (rnd() < .5) { const l = others(5); ring(b, col, 3.5, 30); if (l.length) bolts(b, l, col); boom([b, ...l], col, '#ffffff'); for (const w of l) extra(w, atk * .7); } return; }
   if (rnd() > .35) return;
   if (m === 'trovao') { const l = others(4); bolts(b, l, col); boom([b, ...l], col, '#ffffff'); for (const w of l) extra(w, atk * .6); G.shake = 5; }
   else if (m === 'aurora') { const l = others(6).slice(0, 2); proj('arrow', a, [b, ...l], col); for (const w of l) extra(w, atk * .7); }

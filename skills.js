@@ -51,7 +51,7 @@ function cast(u, id) {
     const [dx, dy] = f ? [f.x - u.x, f.y - u.y] : [[1, 0], [0, 1], [-1, 0], [0, -1]][u.dir || 0], d = Math.hypot(dx, dy) || 1;
     haz.push({ k: 't', own: u.id, dmg: power * .45, x: u.x + dx / d * 1.2, y: u.y + dy / d * 1.2, vx: dx / d * .1, vy: dy / d * .1, t: 200 });
   }
-  else if (id === 'chuva') { const l = friends(7).filter(w => w.hp < maxHp(w) * .95); ok = l.length > 0; for (let b = -6; b <= 6; b++) for (let a = -6; a <= 6; a++) { const x = (u.x | 0) + a, y = (u.y | 0) + b; if (inside(x, y) && fire[at(x, y)]) { fire[at(x, y)] = 1; ok = true; } } mark(l).forEach(w => { w.hp = Math.min(maxHp(w), w.hp + maxHp(w) * .4); w.sick = 0; }); }
+  else if (id === 'chuva') { const n = reviver(u, 7, 1), l = friends(7).filter(w => w.hp < maxHp(w) * .95); ok = n > 0 || l.length > 0; for (let b = -6; b <= 6; b++) for (let a = -6; a <= 6; a++) { const x = (u.x | 0) + a, y = (u.y | 0) + b; if (inside(x, y) && fire[at(x, y)]) { fire[at(x, y)] = 1; ok = true; } } mark(l).forEach(w => { w.hp = Math.min(maxHp(w), w.hp + maxHp(w) * .4); w.sick = 0; }); }
   else if (id === 'guardiao') { if (units.some(w => w.ally === u.id)) return false; summon(u, K.GOLEM, 1, 30); }
   else if (id === 'tremor') { ok = all(5.5, w => { w.frozen = G.t + 40; hit(w, power * 1.5); }); if (ok) G.shake = 14; }
   else if (id === 'tempestade') ok = all(10, w => { puff(w.x, w.y - .6, '#ffe14a', 12, 2); hit(w, power * 2.8); G.shake = 8; });
@@ -65,7 +65,7 @@ function cast(u, id) {
   else if (id === 'fogo') ok = one(7.5, w => { ignite(at(w.x, w.y), 20); hit(w, power * 1.5); });
   else if (id === 'gelo') ok = one(6.5, w => { w.frozen = G.t + 60; hit(w, power); });
   else if (id === 'dreno') ok = one(4.5, w => { u.hp = Math.min(maxHp(u), u.hp + power); hit(w, power); });
-  else if (id === 'teia') ok = all(4.5, w => { w.frozen = G.t + 80; puff(w.x, w.y - .3, '#ffffff', 8, .3); });
+  else if (id === 'teia') ok = all(4.5, w => { w.frozen = G.t + (u.k === K.SPIDER ? 30 : 80); puff(w.x, w.y - .3, '#ffffff', 8, .3); });
   else if (id === 'bencao') { const l = friends(4.5).filter(w => w.hp < maxHp(w) * .9); ok = l.length > 0; mark(l).forEach(w => { w.hp = Math.min(maxHp(w), w.hp + maxHp(w) * .35); w.sick = 0; puff(w.x, w.y - .5, '#8fe36a', 5, .8); }); }
   else if (id === 'corrente') { const l = foes(7).slice(0, 4); ok = l.length > 0; l.forEach(w => { hit(w, power * 1.3); }); }
   else if (id === 'lobos') { if (units.some(w => w.ally === u.id)) return false; summon(u, K.BLACKWOLF, 2, 20); }
@@ -80,7 +80,7 @@ function cast(u, id) {
   if (ok) { u.hit = G.t; spellFx(id, u, start, tg); } return ok;
 }
 function useSkill(p, u, slot) {
-  const id = (u.skills || [])[slot]; if (!id) return; u.cds = u.cds || {}; if ((u.cds[id] || 0) > G.t) return;
+  const id = (u.skills || [])[slot]; if (!id || u.wp === ESPADA) return; u.cds = u.cds || {}; if ((u.cds[id] || 0) > G.t) return;
   const cost = SKILL_COST[SKILLS[id][1]]; if (!enough(p, u, cost)) return;
   const mp = mpOf(u); if (cast(u, id)) u.mp = mp - cost, quest(u, 'magia'), u.cds[id] = G.t + SKILLS[id][2] * 20; else { u.cds[id] = G.t + 10; tell(p, `${SKILLS[id][0]}: ninguém ao alcance`); }
 }
