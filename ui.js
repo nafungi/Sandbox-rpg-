@@ -25,7 +25,7 @@ const TABS = {
     { id: 'plague', n: 'Praga', i: S.icon.plague, gap: 4, tip: 'Doença que passa de pessoa para pessoa. Magos curam.' }, { id: 'portal', n: 'Portal', i: pic1(S.portal[0]), one: 1, gap: 8, tip: 'Traz demônios por alguns anos.' }, { id: 'chefe', n: 'Chefe', i: U(23), one: 1, gap: 10, tip: 'Desperta um chefe poderoso. Derrotem juntos.' }, { id: 'cata', n: 'Catástrofe', i: S.icon.volcano, one: 1, gap: 10, tip: 'Uma catástrofe ao acaso cai aqui.' }, { id: 'mal', n: 'Reino do Mal', i: U(16), one: 1, gap: 20, tip: 'Desperta Malakar, que corrompe o mapa até cair.' }, { id: 'erase', n: 'Apagar', i: S.icon.erase, gap: 1, tip: 'Remove tudo o que estiver sobre o chão.' }
   ].map(t => ({ ...t, gap: t.gap || 1, f: (x, y) => { divine(t.id, x, y, brush); if (t.id === 'erase') miniDirty = true; } }))]
 };
-TABS.mal = ['Rei do Mal', [['andar', 'Andar', K.GHOST, 'Depois que seu guarda cair, você, o rei, anda até o ponto tocado. Fora da terra sombria perde vida'], ['marchar', 'Marchar', 'peace', 'Sua horda marcha até o ponto tocado'], ['horda', 'Esqueletos', K.SKEL, 'Esqueletos fracos, 5 por nível de domínio (cada um ocupa 1 da tropa)'], ['aranha', 'Aranha', K.SPIDER, 'Uma aranha (ocupa 5 da tropa)'], ['ogro', 'Ogro', K.OGRE, 'Forte e resistente'], ['demonio', 'Demônio', K.DEMON, 'Rápido e feroz'], ['dragao', 'Dragão', K.DRAGON, 'O mais forte'],
+TABS.mal = ['Rei do Mal', [['andar', 'Andar', K.GHOST, 'Depois que seu guarda cair, você, o rei, anda até o ponto tocado. Fora da terra sombria perde vida'], ['marchar', 'Marchar', 'peace', 'Sua horda marcha até o ponto tocado'], ['horda', 'Esqueletos', K.SKEL, 'Esqueletos fracos, 5 por nível de domínio (cada um ocupa 1 da tropa)'], ['aranha', 'Aranha', K.SPIDER, 'Uma aranha (ocupa 5 da tropa)'], ['totem', 'Totem', K.SKEL, 'Fica parado gerando monstros que não ocupam a tropa (até 3 totens; podem ser destruídos)'], ['feiticeiro', 'Feiticeiro', K.SKEL, 'Ataca de longe com magia sombria e levanta esqueletos (ocupa 6 da tropa)'], ['voador', 'Voador', K.DEMON, 'Demônio que voa sobre água e montanhas (ocupa 10 da tropa)'], ['ogro', 'Ogro', K.OGRE, 'Forte e resistente'], ['demonio', 'Demônio', K.DEMON, 'Rápido e feroz'], ['dragao', 'Dragão', K.DRAGON, 'O mais forte'],
   ['bolt', 'Raio', 'bolt', 'Magia sombria'], ['burn', 'Fogo', 'burn', 'Incendeia'], ['plague', 'Praga', 'plague', 'Espalha doença'], ['meteor', 'Meteoro', 'meteor', 'Grande explosão']]
   .map(([id, n, ic, tip]) => ({ id, n: `${n} ${EVIL_COST[id] || ''}`.trim(), i: typeof ic === 'number' ? pic1(S.unit[ic][0]) : S.icon[ic], one: 1, gap: 4, tip: `${tip}. Custa ${EVIL_COST[id]} pontos.`, f: () => {} }))];
 const LOOK = { id: 'look', n: 'Observar', i: S.icon.look, tip: 'Arraste para mover o mapa. Toque em alguém para conhecer.' };
@@ -67,7 +67,10 @@ for (const [id, txt, box, cls, ic] of [['habbtn', ' Habilidades', 'dock', 'hab',
   if (box === 'dock') $('kingbtn').before(b); else $(box).append(b);
   b.onclick = () => { const on = !document.body.classList.contains(cls); onlyOne(cls); document.body.classList.toggle(cls, on); };
 }
-$('kingbtn').replaceChildren(pixIcon('crown'), ' Status'); $('top').append($('godleave'));
+$('kingbtn').replaceChildren(pixIcon('crown'), ' Status');
+const reihud = document.createElement('div'); reihud.id = 'reihud'; $('habbtn').before(reihud);
+// vida, tropa, pontos e mapa sempre à vista de quem joga como Rei do Mal
+setInterval(() => { if (mode !== 'deus' || !G.dark) return; const k = villain(), v = k ? Math.max(1, Math.round(k.hp / maxHp(k) * 100)) : 0; reihud.textContent = `Vida ${G.dark.vida ?? v}% · Invocações ${net.guest ? G.dark.tropa || 0 : callCount()}/${callMax()} · Pontos ${Math.floor(G.dark.pts)} · Mapa ${G.dark.pc || 0}%`; }, 250); $('top').append($('godleave'));
 for (const [id, n] of [['popt', 'gear'], ['pguia', 'book'], ['papp', 'phone'], ['atualizar', 'refresh'], ['cancel', 'close']]) $(id) && $(id).replaceChildren(pixIcon(n));
 $('kclose').onclick = () => { $('kingcard').hidden = true; };
 function panels() {
@@ -392,8 +395,14 @@ const keys = new Set(); addEventListener('keydown', e => {
 const randSeed = () => pick(['ipê', 'jacaré', 'névoa', 'trovão', 'caju', 'brasa', 'maré', 'coruja', 'granito', 'aurora']) + '-' + (rnd() * 9000 + 1000 | 0);
 // habilidade especial: sorteada ao criar, e dá para girar mais 3 vezes
 let spSkill = npcSkill(), spins = 3;
-const showSpecial = () => { const [n, t, , d] = SKILLS[spSkill]; $('spname').textContent = `${n} (${TIER[t].toLowerCase()})`; $('spdesc').textContent = d; setIcon($('spico'), spSkill, skillIcon(spSkill), 34); $('reroll').textContent = `Girar (${spins})`; $('reroll').disabled = !spins; };
-$('reroll').onclick = () => { if (!spins) return; spins--; let next; do next = npcSkill(); while (next === spSkill); spSkill = next; showSpecial(); };
+const showSpecial = () => { const [n, t, , d] = SKILLS[spSkill]; $('spname').textContent = `${n} (${TIER[t].toLowerCase()})`; $('spdesc').textContent = d; setIcon($('spico'), spSkill, skillIcon(spSkill), 34); $('reroll').textContent = `Girar (${spins})`; $('reroll').disabled = !spins; showRolls(); };
+let rolls = [], rollBox = null;
+function showRolls() {
+  if (spins === 3 || !rolls.includes(spSkill)) rolls = [spSkill];
+  if (!rollBox) { rollBox = document.createElement('div'); rollBox.id = 'rolls'; $('reroll').parentElement.after(rollBox); }
+  rollBox.replaceChildren(...(rolls.length < 2 ? [] : rolls.map(id => { const b = document.createElement('button'); b.type = 'button'; b.textContent = `${SKILLS[id][0]} (${TIER[SKILLS[id][1]].toLowerCase()})`; b.setAttribute('aria-pressed', id === spSkill); b.onclick = () => { spSkill = id; showSpecial(); }; return b; })));
+}
+$('reroll').onclick = () => { if (!spins) return; spins--; let next, n = 0; do next = npcSkill(); while (rolls.includes(next) && n++ < 50); if (!rolls.includes(next)) rolls.push(next); spSkill = next; showSpecial(); };
 let play = 'aventura', cls = 'guerreiro', race = 0, joining = false, role = 'heroi', style = 'heroi';
 const DESC = { criar: 'Você é o criador: molda a terra, solta povos e monstros e muda os atributos de qualquer um.', aventura: 'Você vive na pele de um personagem do seu povo: evolui, junta ouro, explora masmorras e pode morrer.', amigo: 'RPG no mesmo mundo: até 4 heróis contra 1 Rei do Mal, que ganha pontos, cria monstros e tenta atrasar os heróis. Quem cria a sala precisa ficar com o jogo aberto.' };
 function menu() {

@@ -182,10 +182,10 @@ function monster(u, i) {
     if (dist(u.x, u.y, x, y) > 3) go(u, find(i, u.k, j => ter[j] === TER.DARK && dist(X(j), Y(j), x, y) < 3, 4000), 'andar', 1); return;
   }
   if (u.mal) { // marcham até a fronteira e conquistam a terra aos poucos
-    if (!G.evil || !nightness()) return wander(u, 4); // de dia o mal não avança
+    if (!G.evil || darkness() < .4) return wander(u, 4); // de dia o mal não avança
     const R = G.evil.rally; if (R && G.t < R.t && dist(u.x, u.y, R.x, R.y) > 5 && go(u, find(i, u.k, j => dist(X(j), Y(j), R.x, R.y) < 4, 9000), 'marchar', 2)) return; // ordem do rei
     const free = j => j < W * SH && ter[j] !== TER.DARK && ter[j] >= 3 && ter[j] !== TER.PEAK && !fixture(obj[j]) && !abrigado(j);
-    if (free(i)) { if (u.cw) { u.cw = 0; conquer(u.x | 0, u.y | 0); return; } u.cw = 1; u.act = 'conquistar'; u.w = diff()[2] / 2; u.path = null; return; }
+    if (free(i)) { if (u.cw) { u.cw = 0; conquer(u.x | 0, u.y | 0); return; } u.cw = 1; u.act = 'conquistar'; u.w = diff()[2] / 4; u.path = null; return; }
     u.cw = 0; return go(u, find(i, u.k, free, 8000), 'marchar', 5) || wander(u, 7);
   }
   if (u.wave) { const h = heroes().sort((a, b) => dist(u.x, u.y, a.u.x, a.u.y) - dist(u.x, u.y, b.u.x, b.u.y))[0]; if (h) { const t = at(h.u.x, h.u.y); if (go(u, find(i, u.k, j => j === t, 3000), 'rondar', 5)) return; } return wander(u, 5); }

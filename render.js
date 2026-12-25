@@ -190,6 +190,8 @@ function drawUnit(u) {
   if (u.fixo) return drawFixo(u);
   if (!under && !u.swim && !u.boat && typeof papelReal === 'function' && papelReal(u)) return drawReal(u);
   if (G.evil && u.id === G.evil.guarda) return drawGuarda(u);
+  if (u.totem) return drawTotem(u);
+  if (u.feit || u.voa) return drawServo(u);
   if (u.wb && u.k === K.GHOST) return drawKing(u);
   if (u.wb && WBOSS[u.k]) { const B = WBOSS[u.k], ev = u.k === K.GHOST, f = S.unit[ev ? K.DEMON : u.k][u.dir + (u.moving ? (G.t >> 2) % 2 : 0)], x = Math.round(u.x * T), y = Math.round(u.y * T), m = ev ? 5 : 3, w = f.width * m, h = f.height * m, r = Math.max(0, Math.min(1, u.hp / B.hp));
     cx.fillStyle = B.col; cx.globalAlpha = .2 + .1 * Math.sin(frame / 8); cx.fillRect(x - (w >> 1) - 3, y - h, w + 6, h + 5); cx.globalAlpha = 1; cx.drawImage(f, x - (w >> 1), y - h + 4, w, h);
@@ -350,6 +352,35 @@ function drawHouse(r) {
   const keeper = { taverna: [4, 3], hospital: [8.5, 3], ferraria: [10.5, 4], loja: [8.5, 4] }[r.k];
   if (r.k === 'taverna' && typeof drawTaberneiro === 'function') drawTaberneiro(ox, oy);
   else if (keeper) { const s = S.unit[r.r < 4 ? r.r : 0][0]; cx.drawImage(s, ox + keeper[0] * T, oy + (keeper[1] + 1) * T - s.height - 2); }
+}
+
+// totem de nascimento: coluna de pedra com caveira de olhos acesos
+let totemF = null;
+function drawTotem(u) {
+  const f = totemF || (totemF = spr(['.h......h.', '.hh.hh.hh.', '..hhhhhh..', '..hrhhrh..', '..hhhhhh..', '...hkkh...', '..gggggg..', '...gppg...', '...gggg...', '...gppg...', '...gggg...', '..gggggg..', '.GGGGGGGG.'], { h: '#e8e2d0', r: '#c04dff', k: '#2a1d3b', g: '#6f6a85', p: '#c04dff', G: '#4a3a64' }));
+  const x = Math.round(u.x * T), y = Math.round(u.y * T) + 2, h = f.height + 4, r = Math.max(0, u.hp / maxHp(u));
+  cx.fillStyle = '#c04dff'; cx.globalAlpha = .18 + .12 * Math.sin(frame / 8); cx.fillRect(x - 9, y - 4, 18, 6); cx.globalAlpha = 1;
+  cx.drawImage(f, x - (f.width >> 1), y - f.height);
+  cx.fillStyle = OUT; cx.fillRect(x - 9, y - h, 18, 3); cx.fillStyle = '#e8404f'; cx.fillRect(x - 8, y - h + 1, Math.round(16 * r), 1);
+}
+
+// feiticeiro de manto e capuz com cajado; demônio voador de asas abertas, acima da própria sombra
+let servoF = null;
+function servoSprites() {
+  const feit = ['....pp....', '...pppp...', '..pppppp..', '..pkkkkp..', '..kvkkvk..', '..pkkkkp..', '.pPPyyPPp.', '.pPPPPPPp.', 'ppPPyyPPpp', '.pPPPPPPp.', 'pPPPPPPPPp'];
+  const asa = [['r....................r', 'rr..................rr', 'rrr....h......h....rrr', 'rrrr...hh....hh...rrrr', 'rrrrrr.dddddddd.rrrrrr', '.rrrrrrdyddddydrrrrrr.', '..rr.rrddddddddrr.rr..', '.......ddDDDDdd.......', '........dDDDDd........', '........dd..dd........', '.......dd....dd.......'],
+    ['......................', '.......h......h.......', '.......hh....hh.......', '.......dddddddd.......', '....rrrdyddddydrrr....', '..rrrrrddddddddrrrrr..', '.rrrrr.ddDDDDdd.rrrrr.', 'rrrr....dDDDDd....rrrr', 'rrr.....dd..dd.....rrr', 'rr.....dd....dd.....rr', 'r....................r']];
+  const pal = { p: '#4a2a6b', P: '#2a1d3b', k: '#120c1c', v: '#7dff9a', y: '#ffd23f', r: '#8b1e3f', h: '#e8e2d0', d: '#c23b3b', D: '#7a1f2b' };
+  return { feit: spr(feit, pal), voa: asa.map(l => spr(l, pal)) };
+}
+function drawServo(u) {
+  const S2 = servoF || (servoF = servoSprites()), x = Math.round(u.x * T), y = Math.round(u.y * T) + 2, r = Math.max(0, u.hp / maxHp(u));
+  const f = u.voa ? S2.voa[(G.t + u.id >> 2) % 2] : S2.feit, alto = u.voa ? 9 + Math.round(Math.sin((frame + u.id * 7) / 9) * 2) : 0;
+  cx.fillStyle = 'rgba(30,20,60,.35)'; cx.fillRect(x - 5, y - 2, 10, 3);
+  cx.save(); cx.translate(x, 0); if (u.dir === 2) cx.scale(-1, 1); cx.imageSmoothingEnabled = false; cx.drawImage(f, -(f.width >> 1), y - f.height - alto);
+  if (u.feit) { cx.fillStyle = OUT; cx.fillRect(5, y - 15, 3, 15); cx.fillStyle = '#8a5a32'; cx.fillRect(6, y - 13, 1, 13); cx.fillStyle = frame >> 4 & 1 ? '#7dff9a' : '#c04dff'; cx.fillRect(5, y - 17, 3, 3); }
+  cx.restore();
+  if (r < 1) { cx.fillStyle = OUT; cx.fillRect(x - 7, y - f.height - alto - 4, 14, 3); cx.fillStyle = '#e8404f'; cx.fillRect(x - 6, y - f.height - alto - 3, Math.round(12 * r), 1); }
 }
 
 // o Guarda do Rei do Mal: cavaleiro negro com elmo de chifres, capa roxa, escudo e alabarda

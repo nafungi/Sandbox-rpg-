@@ -33,16 +33,16 @@ function find(start, k, test, max = 900) {
   return null;
 }
 // ---- atributos ----
-const maxHp = u => u.escolta ? GUARDA_VIDA : u.wb ? u.hpm || WBOSS[u.k].hp : u.k < 4 ? 8 + stat(u, 0) * 1.6 + (u.eterno ? 600 : 0) + (u.hero || u.av ? 25 : 0) + (u.champ ? u.lvl * 12 : 0) : kind(u.k).hp * (u.pow || 1);
+const maxHp = u => u.totem ? TOTEM_VIDA : u.escolta ? GUARDA_VIDA : u.wb ? u.hpm || WBOSS[u.k].hp : u.k < 4 ? 8 + stat(u, 0) * 1.6 + (u.eterno ? 600 : 0) + (u.hero || u.av ? 25 : 0) + (u.champ ? u.lvl * 12 : 0) : kind(u.k).hp * (u.pow || 1);
 // monstros e predadores são mais fortes nas regiões perigosas
 const zonePow = i => i >= W * UY ? 1.4 : ter[i] === TER.DARK ? 1.5 : ter[i] === TER.GRAVE ? 1.35 : ter[i] === TER.SWAMP ? 1.25 : ter[i] === TER.SNOW || ter[i] === TER.HILL || ter[i] === TER.PEAK ? 1.2 : 1;
-const GUARDA_VIDA = 3000;
+const GUARDA_VIDA = 3000, TOTEM_VIDA = 900;
 const speedOf = u => (u.k < 4 ? .065 + Math.min(stat(u, 4), 26) * .006 : kind(u.k).sp) * (u.sick ? .7 : 1) * (u.haste > G.t ? 1.6 : 1) * (obj[at(u.x, u.y)] === OB.ROAD ? 1.3 : 1) * .6;
 const realmOf = r => G.realms[r] || { lvl: 0 };
 const arcane = u => u.job === 'mago';
-const rangeOf = u => u.evil ? 4 : u.wp && WEAPONS[u.wp].range ? WEAPONS[u.wp].range : u.cls && CLASSES[u.cls].range ? CLASSES[u.cls].range : arcane(u) ? 5 : u.k === 1 && u.st ? 3.4 : kind(u.k).range || 1.15;
+const rangeOf = u => u.evil ? 4 : u.feit ? 6 : u.wp && WEAPONS[u.wp].range ? WEAPONS[u.wp].range : u.cls && CLASSES[u.cls].range ? CLASSES[u.cls].range : arcane(u) ? 5 : u.k === 1 && u.st ? 3.4 : kind(u.k).range || 1.15;
 function atkOf(u) {
-  if (u.k > 3) return (u.wb ? WBOSS[u.k].atk : kind(u.k).atk * (1 + ((u.pow || 1) - 1) * .5)) * (scales(u) ? 1 + (threat(u) - 1) * (u.wb ? .25 : .6) : 1);
+  if (u.k > 3) return (bravo(u) ? 1.5 : 1) * (u.wb ? WBOSS[u.k].atk : kind(u.k).atk * (1 + ((u.pow || 1) - 1) * .5)) * (scales(u) ? 1 + (threat(u) - 1) * (u.wb ? .25 : .6) : 1);
   const v = vils.get(u.v), w = WEAPONS[u.wp || 0]; let a = (arcane(u) || w.magic || u.cls && CLASSES[u.cls].magic ? stat(u, 3) * .5 : stat(u, 1) * .42) + w.atk;
   if (u.trait === 'corajoso' || u.trait === 'agressivo') a *= 1.15; if (u.rage > G.t) a *= 2;
   return a * (1 + (v ? v.arms * .08 : 0) + realmOf(u.k).lvl * .08) * (u.pl ? 1.35 : 1);
@@ -138,12 +138,14 @@ function threat(u) {
 // dificuldade escolhida por quem criou o mapa
 const DIFFS = [['Fácil', .7, 320], ['Normal', 1, 200], ['Difícil', 1.4, 130], ['Pesadelo', 1.9, 90]]; // nome, força dos inimigos, ritmo da corrupção
 const diff = () => DIFFS[G.diff ?? 1];
+// criaturas do Rei do Mal na terra sombria ou perto do castelo: batem e resistem 50% a mais
+const bravo = u => !!(u.mal && !u.wb && !u.escolta && G.evil && u.y < SH && (ter[at(u.x, u.y)] === TER.DARK || dist(u.x, u.y, G.evil.x, G.evil.y) < G.evil.r + 10));
 const scales = u => u.k > 3 && !u.ally && (u.wb || kind(u.k).g === 'monstro' || kind(u.k).g === 'pred');
 // monstros do mato: nunca entram nas vilas (os de eventos e do Rei do Mal entram)
 const VILA_R = 9;
 const solto = u => u.k > 3 && !u.ally && !u.wb && !u.mal && !u.war && !u.wave && !u.den && !u.lair && !u.boss && !u.myth && u.y < SH;
 const barrado = (u, x, y) => { if (!isMon(u.k) && !isPred(u.k) || u.k === K.DRAGON || !solto(u)) return false; const v = vilNear(x, y, VILA_R); return !!v && dist(x, y, v.x, v.y) < dist(u.x, u.y, v.x, v.y); };
-function hurt(u, d) { if (u.shield > G.t || u.deus) return; if (scales(u)) d /= threat(u); if (u.myth) d /= 8; if (u.marcha) d /= u.cerco === undefined ? 4 : 14; u.hp -= d; puff(u.x, u.y - .4, '#e8404f', 2); }
+function hurt(u, d) { if (u.shield > G.t || u.deus) return; if (scales(u)) d /= threat(u); if (u.myth) d /= 8; if (bravo(u)) d /= 1.5; if (u.marcha) d /= u.cerco === undefined ? 3 : 7; u.hp -= d; puff(u.x, u.y - .4, '#e8404f', 2); }
 // onde está acontecendo alguma coisa: o território da vila (ou o ponto, no mato) fica vermelho por uns segundos
 const HOT = 200;
 function flare(i) {
@@ -156,9 +158,9 @@ function strike(a, b, mul = 1) {
   if (b.evil && a.cerco !== undefined && b.hp < maxHp(b) * .3) { a.hit = G.t; a.cd = 9; return; }
   conflict(a, b); if (b.wb && a.pl) (b.hit_ = b.hit_ || {})[a.pl] = 1;
   const R = rangeOf(a), far = dist(a.x, a.y, b.x, b.y) > 1.3;
-  if (far) big({ k: 'z', x: a.x, y: a.y - .4, x2: b.x, y2: b.y - .4, t: 6, m: 6, c: arcane(a) ? 1 : a.k === 15 ? 2 : 0 });
+  if (far) big({ k: 'z', x: a.x, y: a.y - .4, x2: b.x, y2: b.y - .4, t: 6, m: 6, c: arcane(a) || a.feit ? 1 : a.k === 15 ? 2 : 0 });
   if (a.pl && b.k < 4 && !b.pl) { b.anger = G.t + YEAR * 3; emote(b, '😠'); }
-  a.hit = G.t; a.cd = arcane(a) ? 15 : 9; a.dir = b.x < a.x ? 2 : 0;
+  a.hit = G.t; a.cd = arcane(a) || a.feit ? 15 : 9; a.dir = b.x < a.x ? 2 : 0;
   if (b.k < 4 && rnd() < Math.min(.4, stat(b, 4) * .012)) { puff(b.x, b.y - .6, '#ffffff', 1); return; } // esquiva
   const def = b.k < 4 ? 10 / (10 + stat(b, 2) * .5 + ARMORS[b.ar || 0].def + (b.pl ? 4 : 0)) : 1; a.hidden = 0; hurt(b, atkOf(a) * (.6 + rnd() * .8) * def * mul); if (a.wp && WEAPONS[a.wp].myth) mythStrike(a, b);
   const br = kind(a.k).burn; if (br && rnd() < br) ignite(at(b.x, b.y), 22);
@@ -273,15 +275,29 @@ function stepTo(u, tx, ty, sp) {
   u.x = nx; u.y = ny; return false;
 }
 let byId = new Map();
+// demônio voador: passa por cima de água e montanha, mergulha em quem chega perto e volta a rondar o castelo
+function voar(u, sp) {
+  const E = G.evil; u.sick = u.hun = 0;
+  if ((G.t + u.id) % 10 === 0) { const w = near(u, 12, w => w.k < 4 && !w.mal && w.hp > 0); u.foe = w ? w.id : 0; }
+  const f = u.foe && byId.get(u.foe); let x, y; u.moving = true;
+  if (f && f.hp > 0) { if (dist(u.x, u.y, f.x, f.y) < 1.4) { if (!u.cd) strike(u, f); return; } x = f.x; y = f.y; }
+  else { u.foe = 0; if (!E) return; const a = G.t / 220 + u.id; x = E.x + Math.cos(a) * 8; y = E.y + Math.sin(a) * 8; }
+  const dx = x - u.x, dy = y - u.y, n = Math.hypot(dx, dy); if (n < .1) return; const v = Math.min(n, sp * 1.6);
+  u.x = Math.max(1, Math.min(W - 2, u.x + dx / n * v)); u.y = Math.max(1, Math.min(SH - 2, u.y + dy / n * v)); u.dir = dx < 0 ? 2 : 0;
+}
 function live(u) {
   const Q = kind(u.k), sp = speedOf(u), i = at(u.x, u.y);
   u.age += 1 / YEAR; u.hun += .22; if (u.cd > 0) u.cd--; if (u.deus || u.marcha || u.escolta) u.sick = u.hun = 0;
-  if (!u.hero && !u.den && !u.lair && !u.wb && !u.escolta && !Q.water && u.age > Q.life * (.85 + (u.id % 10) * .04)) { u.hp = 0; u.old = 1; return; }
+  if (!u.hero && !u.den && !u.lair && !u.wb && !u.escolta && !u.totem && !Q.water && u.age > Q.life * (.85 + (u.id % 10) * .04)) { u.hp = 0; u.old = 1; return; }
   if (fire[i] && !Q.burn) hurt(u, .5);
   if (u.sick) { u.hp -= .022; if (--u.sick % 25 === 0) { const w = near(u, 1.6, w => w.k < 4 && !w.sick && !w.imm); if (w && rnd() < .22) { w.sick = 420; w.imm = 1; } puff(u.x, u.y - .7, '#a5d84f', 1); } }
   if (u.den || u.lair || Q.water) u.hun = 0;
   if (u.ttl && G.t > u.ttl) { u.hp = 0; return; }
   if (u.frozen > G.t) { u.moving = false; return; }
+  if (u.voa) return voar(u, sp);
+  if (u.totem) return totemLive(u);
+  // o feiticeiro, lutando, levanta um esqueleto de vez em quando
+  if (u.feit && u.foe && (G.t + u.id) % 300 === 0 && units.filter(w => w.mal && w.ttl).length < 8) { spawn(K.SKEL, u.x | 0, u.y | 0, { mal: 1, ttl: G.t + 1200 }); puff(u.x, u.y - .6, '#c04dff', 10, 1); }
   if (u.foe && !u.pl && (G.t + u.id) % 25 === 0 && !(u.cdT > G.t)) { const s = u.sk || Q.sk; if (s && cast(u, s)) u.cdT = G.t + SKILLS[s][2] * 40; }
   if (u.party && !u.pl && (G.t + u.id) % 20 === 0) companionCast(u);
   if (u.champ && u.foe && (G.t + u.id) % 20 === 0) champCast(u);

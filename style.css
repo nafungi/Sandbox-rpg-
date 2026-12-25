@@ -367,3 +367,8 @@ html [data-mode=aventura] .w860 #side,html .w860 [data-mode=aventura] #side,.w86
 .deitado #side,.deitado [data-mode=aventura] #side,.deitado[data-mode=aventura] #side{left:auto;right:8px;top:8px;max-height:calc(100% - 16px);z-index:30}
 #acts button,#social button,#powers button,#tools button,#zoom button,#enter,#talk{zoom:var(--bz,1)}
 #bxp{background:#ff8c1a}
+#reihud{display:none}
+body[data-mode=deus] #reihud{display:block;width:fit-content;max-width:100%;margin:0 6px;padding:4px 8px;border-radius:8px;background:rgba(30,20,50,.85);color:#fff;font-size:13px;line-height:1.3}
+#rolls{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+#rolls button{font-size:12px;padding:6px 8px}
+#rolls button[aria-pressed=true]{outline:2px solid #ffd23f;outline-offset:-2px}
