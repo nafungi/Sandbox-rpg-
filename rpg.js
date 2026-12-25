@@ -1,8 +1,8 @@
 // RPG: heróis, armas, ouro, masmorras e os poderes do jogador Deus. Mude os números aqui.
 const WEAPONS = [ // nome, ataque, alcance, preço em ouro (0 = só em masmorra)
   { n: 'Punhos', atk: 0, price: null }, { n: 'Adaga', atk: 2, price: 25 }, { n: 'Espada', atk: 4, price: 70 }, { n: 'Arco', atk: 3, range: 4.5, price: 110 },
-  { n: 'Machado de guerra', atk: 7, price: 150 }, { n: 'Cajado arcano', atk: 6, range: 5, price: 220, magic: 1 }, { n: 'Lâmina rúnica', atk: 11, price: 0 }, { n: 'Presa do dragão', atk: 16, range: 2, price: 0 },
-  { n: 'Adagas gêmeas', atk: 6, price: 130 }, { n: 'Varinha', atk: 3, range: 4, price: 60, magic: 1 }, { n: 'Cetro sagrado', atk: 5, price: 140, magic: 1 }, { n: 'Grimório', atk: 8, range: 4.5, price: 200, magic: 1 },
+  { n: 'Machado de guerra', atk: 7, price: 300 }, { n: 'Cajado arcano', atk: 6, range: 5, price: 440, magic: 1 }, { n: 'Lâmina rúnica', atk: 11, price: 0 }, { n: 'Presa do dragão', atk: 16, range: 2, price: 0 },
+  { n: 'Adagas gêmeas', atk: 6, price: 130 }, { n: 'Varinha', atk: 3, range: 4, price: 60, magic: 1 }, { n: 'Cetro sagrado', atk: 5, price: 140, magic: 1 }, { n: 'Grimório', atk: 8, range: 4.5, price: 400, magic: 1 },
   // míticas: não se vendem na loja; caem de chefes, dragões, demônios e baús
   { n: 'Martelo do trovão', atk: 18, price: 0, myth: 'trovao', col: '#ffe14a', d: 'Raios saltam para inimigos próximos' },
   { n: 'Arco da aurora', atk: 14, range: 6, price: 0, myth: 'aurora', col: '#8df0d0', d: 'Às vezes dispara em três alvos' },
@@ -11,15 +11,15 @@ const WEAPONS = [ // nome, ataque, alcance, preço em ouro (0 = só em masmorra)
   { n: 'Espada do sol', atk: 19, price: 0, myth: 'sol', col: '#ff8a2b', d: 'Explode em fogo em volta do alvo' },
   { n: 'Cajado do vazio', atk: 15, range: 5.5, price: 0, magic: 1, myth: 'vazio', col: '#c04dff', d: 'Abre um vazio que puxa e fere os inimigos' },
   // mais variedade (no fim da lista para não mudar os itens já salvos)
-  { n: 'Lança', atk: 5, range: 1.9, price: 90 }, { n: 'Maça', atk: 6, price: 100 }, { n: 'Katana', atk: 9, price: 190 }, { n: 'Alabarda', atk: 8, range: 2, price: 170 }, { n: 'Besta', atk: 7, range: 5, price: 180 },
-  { n: 'Martelo de guerra', atk: 10, price: 260 }, { n: 'Foice', atk: 8, range: 1.7, price: 160 }, { n: 'Orbe astral', atk: 9, range: 4.8, price: 240, magic: 1 }, { n: 'Rapieira', atk: 7, price: 120 }, { n: 'Arco longo', atk: 6, range: 6, price: 200 },
+  { n: 'Lança', atk: 5, range: 1.9, price: 90 }, { n: 'Maça', atk: 6, price: 100 }, { n: 'Katana', atk: 9, price: 380 }, { n: 'Alabarda', atk: 8, range: 2, price: 340 }, { n: 'Besta', atk: 7, range: 5, price: 360 },
+  { n: 'Martelo de guerra', atk: 10, price: 520 }, { n: 'Foice', atk: 8, range: 1.7, price: 320 }, { n: 'Orbe astral', atk: 9, range: 4.8, price: 480, magic: 1 }, { n: 'Rapieira', atk: 7, price: 120 }, { n: 'Arco longo', atk: 6, range: 6, price: 400 },
   // lendárias vendidas na loja (caras, com efeito)
-  { n: 'Lâmina do Rei', atk: 17, price: 1500, myth: 'sol', col: '#ffd23f', d: 'Lendária: explode em fogo em volta do alvo' },
-  { n: 'Arco celestial', atk: 13, range: 6.2, price: 1300, myth: 'aurora', col: '#9fe8ff', d: 'Lendária: às vezes dispara em três alvos' },
-  { n: 'Cajado do arquimago', atk: 14, range: 5.5, price: 1400, magic: 1, myth: 'vazio', col: '#d06bff', d: 'Lendária: abre um vazio que puxa os inimigos' },
-  { n: 'Machado do titã', atk: 18, price: 1600, myth: 'trovao', col: '#ffb02e', d: 'Lendária: raios saltam para inimigos próximos' },
-  { n: 'Adagas do crepúsculo', atk: 13, price: 1200, myth: 'almas', col: '#ff5a9a', d: 'Lendária: devolve parte do dano como vida' },
-  { n: 'Lança do inverno eterno', atk: 14, range: 1.9, price: 1300, myth: 'inverno', col: '#bfeaff', d: 'Lendária: congela quem é atingido' },
+  { n: 'Lâmina do Rei', atk: 17, price: 7500, myth: 'sol', col: '#ffd23f', d: 'Lendária: explode em fogo em volta do alvo' },
+  { n: 'Arco celestial', atk: 13, range: 6.2, price: 6500, myth: 'aurora', col: '#9fe8ff', d: 'Lendária: às vezes dispara em três alvos' },
+  { n: 'Cajado do arquimago', atk: 14, range: 5.5, price: 7000, magic: 1, myth: 'vazio', col: '#d06bff', d: 'Lendária: abre um vazio que puxa os inimigos' },
+  { n: 'Machado do titã', atk: 18, price: 8000, myth: 'trovao', col: '#ffb02e', d: 'Lendária: raios saltam para inimigos próximos' },
+  { n: 'Adagas do crepúsculo', atk: 13, price: 6000, myth: 'almas', col: '#ff5a9a', d: 'Lendária: devolve parte do dano como vida' },
+  { n: 'Lança do inverno eterno', atk: 14, range: 1.9, price: 6500, myth: 'inverno', col: '#bfeaff', d: 'Lendária: congela quem é atingido' },
   // só cai do Rei do Mal (10%); equipada, troca as habilidades por invocações
   { n: 'Espada de Malakar', atk: 26, range: 4, price: 0, myth: 'malakar', col: '#c04dff', d: 'Lança ondas de raio roxo e invoca entidades no lugar das habilidades' }
 ];

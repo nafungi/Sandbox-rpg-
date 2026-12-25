@@ -13,13 +13,13 @@ const MAXRANK = 5, SLOT_LVL = [1, 5, 10];
 const needLevel = (slot, rank, main = 0) => SLOT_LVL[slot === main ? 0 : slot < main ? slot + 1 : slot] + (rank - 1) * 3; // nível do personagem pedido para cada nível da habilidade
 const ARMORS = [ // defesa, mod de atributos, preço (0 = só em masmorra), cor
   { n: 'Roupa comum', def: 0, price: null }, { n: 'Couro', def: 3, mod: [1, 0, 0, 0, 1, 0], price: 40, col: '#a5764a' }, { n: 'Cota de malha', def: 6, mod: [2, 0, 0, 0, -1, 0], price: 110, col: '#9aa3b5', helm: 'mail' },
-  { n: 'Armadura de placas', def: 11, mod: [4, 1, 0, 0, -2, 0], price: 240, col: '#dfe6f0', helm: 'plate' }, { n: 'Manto arcano', def: 2, mod: [0, 0, 0, 6, 0, 1], price: 130, col: '#6a48c8', helm: 'hat' }, { n: 'Capa das sombras', def: 3, mod: [0, 1, 0, 0, 5, 0], price: 130, col: '#2e2844', helm: 'hood' },
+  { n: 'Armadura de placas', def: 11, mod: [4, 1, 0, 0, -2, 0], price: 480, col: '#dfe6f0', helm: 'plate' }, { n: 'Manto arcano', def: 2, mod: [0, 0, 0, 6, 0, 1], price: 130, col: '#6a48c8', helm: 'hat' }, { n: 'Capa das sombras', def: 3, mod: [0, 1, 0, 0, 5, 0], price: 130, col: '#2e2844', helm: 'hood' },
   { n: 'Armadura de dragão', def: 17, mod: [8, 3, 0, 2, 0, 2], price: 0, col: '#c23b4e', helm: 'dragon' },
-  { n: 'Gibão de ladino', def: 4, mod: [0, 0, 0, 0, 3, 0], price: 70, col: '#2f6b4f', helm: 'hood' }, { n: 'Brigantina', def: 8, mod: [3, 0, 1, 0, 0, 0], price: 170, col: '#8a3b2e', helm: 'mail' },
-  { n: 'Escamas de aço', def: 13, mod: [4, 2, 0, 0, -1, 0], price: 300, col: '#4f7d9c', helm: 'plate' }, { n: 'Manto das sombras', def: 5, mod: [0, 0, 0, 3, 3, 0], price: 200, col: '#2b2440', helm: 'hood' },
-  { n: 'Armadura élfica', def: 10, mod: [1, 0, 0, 3, 3, 2], price: 320, col: '#7fc9a0', helm: 'mail' },
-  { n: 'Armadura do Rei', def: 16, mod: [5, 2, 2, 1, -1, 4], price: 1400, col: '#e8b92e', helm: 'plate' }, { n: 'Manto celestial', def: 8, mod: [0, 0, 1, 8, 2, 3], price: 1200, col: '#4fa8ff', helm: 'hat' },
-  { n: 'Armadura da fênix', def: 15, mod: [6, 4, 1, 0, 1, 0], price: 1500, col: '#ff6a2b', helm: 'dragon' }
+  { n: 'Gibão de ladino', def: 4, mod: [0, 0, 0, 0, 3, 0], price: 70, col: '#2f6b4f', helm: 'hood' }, { n: 'Brigantina', def: 8, mod: [3, 0, 1, 0, 0, 0], price: 340, col: '#8a3b2e', helm: 'mail' },
+  { n: 'Escamas de aço', def: 13, mod: [4, 2, 0, 0, -1, 0], price: 600, col: '#4f7d9c', helm: 'plate' }, { n: 'Manto das sombras', def: 5, mod: [0, 0, 0, 3, 3, 0], price: 400, col: '#2b2440', helm: 'hood' },
+  { n: 'Armadura élfica', def: 10, mod: [1, 0, 0, 3, 3, 2], price: 640, col: '#7fc9a0', helm: 'mail' },
+  { n: 'Armadura do Rei', def: 16, mod: [5, 2, 2, 1, -1, 4], price: 7000, col: '#e8b92e', helm: 'plate' }, { n: 'Manto celestial', def: 8, mod: [0, 0, 1, 8, 2, 3], price: 6000, col: '#4fa8ff', helm: 'hat' },
+  { n: 'Armadura da fênix', def: 15, mod: [6, 4, 1, 0, 1, 0], price: 7500, col: '#ff6a2b', helm: 'dragon' }
 ];
 // colares (nk) e anéis (rg): guardam o índice + 1 no personagem, 0 = nenhum
 const JEWELRY = [
