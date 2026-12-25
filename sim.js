@@ -136,7 +136,7 @@ function threat(u) {
 const DIFFS = [['Fácil', .7, 320], ['Normal', 1, 200], ['Difícil', 1.4, 130], ['Pesadelo', 1.9, 90]]; // nome, força dos inimigos, ritmo da corrupção
 const diff = () => DIFFS[G.diff ?? 1];
 const scales = u => u.k > 3 && !u.ally && (u.wb || kind(u.k).g === 'monstro' || kind(u.k).g === 'pred');
-function hurt(u, d) { if (u.shield > G.t) return; if (scales(u)) d /= threat(u); if (u.myth) d /= 8; u.hp -= d; puff(u.x, u.y - .4, '#e8404f', 2); }
+function hurt(u, d) { if (u.shield > G.t) return; if (scales(u)) d /= threat(u); if (u.myth) d /= 8; if (u.marcha) d /= 4; u.hp -= d; puff(u.x, u.y - .4, '#e8404f', 2); }
 // onde está acontecendo alguma coisa: o território da vila (ou o ponto, no mato) fica vermelho por uns segundos
 const HOT = 200;
 function flare(i) {
@@ -180,7 +180,7 @@ function think(u) {
   if (u.geared !== u.job && u.age >= ADULT && u.k < 4) equipNpc(u);
   if (u.party && !u.pl && companion(u, i)) return;
   if (u.champ && champThink(u, i)) return;
-  if (u.k < 4 && ficaNoReino(u, i)) return;
+  if (u.k < 4 && (marchar(u, i) || ficaNoReino(u, i))) return;
   if (u.ally) { const o = byId.get(u.ally); if (o && dist(u.x, u.y, o.x, o.y) > 2.5 && go(u, find(i, u.k, j => dist(X(j) + .5, Y(j) + .5, o.x, o.y) < 2, 500), 'seguir', 2)) return; u.act = 'seguir'; u.w = 6; u.path = null; return; }
   if (u.k < 4 && i >= W * UY && !u.fol) { const v = vils.get(u.v) || vils.values().next().value; if (v) { u.x = v.x + .5; u.y = v.y + .5; u.path = null; } return; }
   if (u.mal && u.k < 4) { u.hun = 0; return raider(u, i); }
@@ -363,7 +363,7 @@ function tick() {
   for (const u of units) { const v = vils.get(u.v); if (v) { v.pop++; if (u.age >= ADULT) v.a++; } }
   for (const v of vils.values()) { repovoa(v); if (!v.pop && !protegidas.has(v.id)) endVillage(v); else { develop(v); village(v); } }
   if (G.t % YEAR === 0) { newYear(); evYear(); }
-  bossTick(); modeTick(); evilTick(); sagaTick(); centralTick(); mythTick(); noturnos();
+  bossTick(); modeTick(); evilTick(); marchaTick(); reisMenores(); sagaTick(); centralTick(); mythTick(); noturnos();
   nature(); fires(); hazards(); players(); chatter(); affects();
   for (const f of fx) if (f.k === 'm' && --f.t === 0) impact(f.x, f.y, f.god);
 }

@@ -15,6 +15,18 @@ const FIXOS = {
   pedro: { n: 'Rei Pedro', retrato: () => 'pedro', fala: () => ['Bem-vindo ao Reino Central. O General Luiz tem missões para quem quer defender o nosso povo.', []] },
   gabriele: { n: 'Rainha Gabriele', retrato: () => 'gabriele', fala: () => ['Que os caminhos sejam gentis com você, viajante. Descanse na taberna antes de partir.', []] },
   mal: { n: 'Malakar', retrato: () => 'mal', fala: () => ['Você ousa chegar até mim? Este mundo ainda será meu.', []] },
+  menor: {
+    get n() { const u = menorU(); return u ? `Rei ${u.n}` : 'Rei'; }, retrato: () => 'menor',
+    fala() {
+      const v = menorVila, u = meUnit(), s = (net.guest ? net.p && net.p.trono : G.trono && G.trono.eu) || null;
+      if (!v || !u) return ['...', []];
+      if (v.rei === u.id) return [`Vida longa! Você reina em ${v.n}.`, []];
+      if (u.k !== v.r) return [`Bem-vindo a ${v.n}. Só alguém do meu povo pode pedir este trono.`, []];
+      if (!s || s.v !== v.id) return [`Eu cuido de ${v.n}. Quer o meu lugar?`, [['Pedir para ser rei', () => cmd('coroa', v.id * 10 + 1)]]];
+      if (s.i < PROVAS.length) return [`Prova ${s.i + 1} de ${PROVAS.length}: ${PROVAS[s.i][2]} (${Math.floor(s.c)} de ${PROVAS[s.i][1]}).`, []];
+      return ['Você provou seu valor. O trono é seu.', [['Assumir o trono', () => cmd('coroa', v.id * 10 + 2)]]];
+    }
+  },
   tab: {
     n: 'Taberneiro', retrato: () => virado() ? 'gorila' : 'tab',
     fala() {
@@ -23,7 +35,14 @@ const FIXOS = {
     }
   }
 };
-let gorilaAte = 0, conversa = '', chave = '';
+let menorVila = null, gorilaAte = 0, conversa = '', chave = '';
+// rei menor da vila em que o herói está; o retrato sai do próprio boneco dele
+const menorU = () => menorVila && byId.get(menorVila.rei);
+function vilaDoRei(u) { for (const v of vils.values()) if (v.rei && Math.hypot(v.x - u.x, v.y - u.y) < 8) return v; return null; }
+function retratoDe(u) {
+  const c = document.createElement('canvas'); c.width = c.height = 14; const g = c.getContext('2d'), f = (u.mix >= 0 && S.mix[u.k][u.mix] || S.unit[u.k])[0];
+  g.fillStyle = '#4d3159'; g.fillRect(0, 0, 14, 14); g.drawImage(f, 2, 14 - f.height - 1); g.drawImage(S.crown, 4, 14 - f.height - 4); return c.toDataURL();
+}
 const virado = () => performance.now() < gorilaAte;
 const mainInfo = () => { const s = (net.guest ? net.p && net.p.main : G.main && G.main.eu) || { i: 0, c: 0, on: 0 }; return { ...s, q: MAIN[s.i] }; };
 const chamaAtencao = () => { const s = mainInfo(); return !!s.q && (!s.on || s.c >= s.q[1]); };
@@ -67,7 +86,7 @@ function alcance(u) {
   const l = [], g = generalSpot(), C = G.central, add = (id, x, y, r) => { const d = Math.hypot(x - u.x, y - u.y); if (d < r) l.push([d, id]); };
   if (g >= 0) add('luiz', X(g) + .5, Y(g) + .8, GENERAL_R);
   for (const [id, q] of [['pedro', C && byId.get(C.king)], ['gabriele', C && byId.get(C.queen)]]) if (q && q.hp > 0) add(id, q.x, q.y, GENERAL_R);
-  return l.sort((a, b) => a[0] - b[0]).map(a => a[1]);
+  const r = l.sort((a, b) => a[0] - b[0]).map(a => a[1]); menorVila = vilaDoRei(u); const k = menorU(); if (k) { RETRATOS.menor = retratoDe(k); r.push('menor'); } return r;
 }
 function fixoTick() {
   const u = mode === 'aventura' && meUnit(), perto = u ? alcance(u) : [];
