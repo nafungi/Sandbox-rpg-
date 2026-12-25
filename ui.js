@@ -266,7 +266,10 @@ function skillTree(u) {
   return rows;
 }
 function store(p, u, near) {
-  if (!near) return [note('Você está longe de uma loja. Procure a barraca listrada perto do centro de uma vila amiga.')];
+  // a compra da mochila fica sempre visível (o clique só funciona perto da barraca, em buyPack)
+  const next = PACKS[p.up || 0], pack = [];
+  if (next) { const b = el('button', '', `${next[0]}: +6 espaços por ${next[1]} de ouro`); b.type = 'button'; b.id = 'pack'; b.disabled = p.gold < next[1]; b.onclick = () => { cmd('mochila'); bagKey = ''; }; pack.push(head('Mochila maior'), b); }
+  if (!near) return [note('Você está longe de uma loja. Procure a barraca listrada perto do centro de uma vila amiga.'), ...pack];
   const goods = [['p', 0], ...WEAPONS.map((w, i) => w.price ? ['w', i] : null), ...ARMORS.map((a, i) => a.price ? ['a', i] : null), ...JEWELRY.map((j, i) => ['j', i])].filter(q => q && sells(shopNear(u), ...q)), rows = [];
   const price = ([t, i]) => t === 'p' ? POTION : t === 'j' ? JEWELRY[i].price : (t === 'w' ? WEAPONS : ARMORS)[i].price;
   for (const [type, title] of [['p', 'Poções'], ['w', 'Armas'], ['a', 'Armaduras'], ['j', 'Colares e anéis']]) rows.push(head(title), el('div', 'grid', ...goods.filter(q => q[0] === type).map(([t, i]) => slot({ t, i, n: 1 }, `shop-${t}${i}`, `s:${t}:${i}`))));
@@ -275,8 +278,7 @@ function store(p, u, near) {
   if (g) { const [t, i] = g, item = { t, i }; rows.unshift(itemDetail(item, [compare(u, item), `${price(g)} de ouro`], [['Comprar', () => t === 'p' ? cmd('pocao') : t === 'j' ? cmd('joia', i) : cmd(t === 'w' ? 'comprar' : 'armadura', i), p.gold < price(g), t === 'p' ? 'pot' : t === 'j' ? 'jw' + i : (t === 'w' ? 'buy' : 'arm') + i]])); }
   else rows.unshift(note('Toque num item para ver o preço e comprar.'));
   rows.unshift(note(`${own_ ? own_.n : 'Loja da cidade'}. Cada povo vende itens diferentes.`));
-  const next = PACKS[p.up || 0];
-  if (next) { const b = el('button', '', `${next[0]}: +6 espaços por ${next[1]} de ouro`); b.type = 'button'; b.id = 'pack'; b.disabled = p.gold < next[1]; b.onclick = () => { cmd('mochila'); bagKey = ''; }; rows.unshift(head('Mochila maior'), b); }
+  rows.unshift(...pack);
   return rows;
 }
 function bag(p, u) {
