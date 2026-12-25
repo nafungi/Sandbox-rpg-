@@ -65,7 +65,13 @@ function paintBorders() {
   terrDirty = false;
 }
 const clouds = Array.from({ length: 7 }, (_, i) => ({ x: i * 210, y: h2(i, 1, 2) * SH * T, w: 60 + h2(i, 2, 2) * 50 }));
-function clampCam() { const w = cv.width / cam.s / 2, h = cv.height / cam.s / 2; cam.x = w * 2 >= PW ? PW / 2 : Math.max(w - 30, Math.min(PW - w + Math.max(30, cam.padx || 0), cam.x)); const L = layer(); cam.y = h * 2 >= L.h ? L.y + L.h / 2 : Math.max(L.y + h - 60, Math.min(L.y + L.h - h + Math.max(90, cam.pad || 0), cam.y)); }
+function clampCam() {
+  const room = under === 2 && roomOf(meUnit());
+  if (room) { // a sala fica no meio da tela; só acompanha o herói se não couber
+    const meio = (v, ini, tam, tela) => tela >= tam ? ini + tam / 2 : Math.max(ini + tela / 2, Math.min(ini + tam - tela / 2, v));
+    cam.x = meio(cam.x, roomX(room.slot) * T, ROOM_W * T, cv.width / cam.s); cam.y = meio(cam.y, ROOM_Y * T, ROOM_H * T, cv.height / cam.s); return;
+  }
+  const w = cv.width / cam.s / 2, h = cv.height / cam.s / 2; cam.x = w * 2 >= PW ? PW / 2 : Math.max(w - 30, Math.min(PW - w + Math.max(30, cam.padx || 0), cam.x)); const L = layer(); cam.y = h * 2 >= L.h ? L.y + L.h / 2 : Math.max(L.y + h - 60, Math.min(L.y + L.h - h + Math.max(90, cam.pad || 0), cam.y)); }
 const view = () => { const s = cam.s; return { ox: Math.round(cv.width / 2 - cam.x * s), oy: Math.round(cv.height / 2 - cam.y * s), s }; };
 function toWorld(px, py) { const v = view(); return [(px * dpr - v.ox) / v.s / T, (py * dpr - v.oy) / v.s / T]; } // px, py já no referencial da tela do jogo
 // estrada de terra: cada pedaço se liga aos vizinhos
@@ -97,7 +103,7 @@ function draw() {
   if (under !== 2 && !under && G.evil) evilCastle(G.evil.x * T + T / 2, G.evil.y * T + T / 2);
   // brilho da água
   cx.fillStyle = '#c9eef5'; const wt = calm ? 0 : frame >> 4;
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (ter[y * W + x] <= 2 && h2(x, y, wt + (x * 7 + y * 3 >> 3)) > .985) cx.fillRect(x * T + 2, y * T + 4, 4, 1);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (under !== 2 && ter[y * W + x] <= 2 && h2(x, y, wt + (x * 7 + y * 3 >> 3)) > .985) cx.fillRect(x * T + 2, y * T + 4, 4, 1);
   const rows = Array.from({ length: H }, () => []); for (const u of units) if ((under !== 2 || here && roomOf(u) === here) && u.x >= x0 - 1 && u.x <= x1 + 2 && u.y >= y0 - 1 && u.y <= y1 + 1) rows[u.y | 0].push(u);
   if (here) for (const u of genteDe(here)) (rows[u.y | 0] || []).push(u);
   if (!under) for (const v of vils.values()) { const b = barcoDe(v); if (b >= 0) { const s = barcoSprite(v.r < 4 ? v.r : 0); cx.drawImage(s, X(b) * T - (s.width >> 1) + 4, Y(b) * T - 7 + ((frame >> 4) + v.id & 1)); } }
