@@ -268,7 +268,7 @@ function skillTree(u) {
 function store(p, u, near) {
   // a compra da mochila fica sempre visível (o clique só funciona perto da barraca, em buyPack)
   const next = PACKS[p.up || 0], pack = [];
-  if (next) { const b = el('button', '', `${next[0]}: +6 espaços por ${next[1]} de ouro`); b.type = 'button'; b.id = 'pack'; b.disabled = p.gold < next[1]; b.onclick = () => { cmd('mochila'); bagKey = ''; }; pack.push(head('Mochila maior'), b); }
+  if (next) { const b = el('button', '', `${next[0]}: +6 espaços por ${next[1]} de ouro`); b.type = 'button'; b.id = 'pack'; b.disabled = p.gold < next[1]; b.onclick = () => { cmd('mochila'); bagKey = ''; }; b.prepend(iconEl(iconOf('bag', '#a5703c'), 22)); pack.push(head('Mochila maior'), b); }
   if (!near) return [note('Você está longe de uma loja. Procure a barraca listrada perto do centro de uma vila amiga.'), ...pack];
   const goods = [['p', 0], ...WEAPONS.map((w, i) => w.price ? ['w', i] : null), ...ARMORS.map((a, i) => a.price ? ['a', i] : null), ...JEWELRY.map((j, i) => ['j', i])].filter(q => q && sells(shopNear(u), ...q)), rows = [];
   const price = ([t, i]) => t === 'p' ? POTION : t === 'j' ? JEWELRY[i].price : (t === 'w' ? WEAPONS : ARMORS)[i].price;
