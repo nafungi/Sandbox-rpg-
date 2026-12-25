@@ -86,7 +86,7 @@ function panels() {
 const DO = { cortar: 'cortando lenha', colher: 'colhendo comida', plantar: 'abrindo uma lavoura', construir: 'construindo uma casa', melhorar: 'melhorando uma casa', minerar: 'tirando pedra', cultivar: 'cuidando da lavoura', dormir: 'dormindo', brincar: 'brincando', comer: 'almoçando', conversar: 'conversando', vigiar: 'de vigia', entregar: 'levando carga para a vila', passear: 'passeando', descansar: 'descansando', marchar: 'marchando para a guerra', incendiar: 'atacando casas', voltar: 'voltando para casa', 'procurar terra': 'procurando onde viver', nadar: 'tentando sair daqui', 'caçar': 'caçando', pastar: 'pastando', comerciar: 'viajando para trocar', negociar: 'negociando', fugir: 'fugindo', seguir: 'seguindo seu líder', curar: 'curando alguém', rondar: 'rondando uma vila', voar: 'voando' };
 function rowsOf(o) { return Object.entries(o).map(([a, b]) => { const d = document.createElement('div'), s = document.createElement('span'), e = document.createElement('b'); s.textContent = a; e.textContent = b; d.append(s, e); return d; }); }
 const raceName = u => u.k > 3 ? kind(u.k).sg : (u.mix >= 0 && RACES[u.mix] ? `${RACES[u.k].sg} e ${RACES[u.mix].meio.toLowerCase()}` : RACES[u.k].sg);
-const roleOf = u => u.k > 3 ? '' : (G.realms[u.k].king === u.id ? 'Líder, ' : '') + (JOB_NAME[u.job] || RANK(u.lvl));
+const roleOf = u => u.k > 3 ? '' : (G.realms[u.k].king === u.id ? 'Líder, ' : reiMenor(u) ? 'Rei menor, ' : '') + (JOB_NAME[u.job] || RANK(u.lvl));
 let cardKey = null;
 function card() {
   if (mode === 'aventura' && !$('shop').hidden) { sel = null; }
@@ -193,7 +193,7 @@ function itemDetail(item, extra, buttons) {
 function figure(u) {
   const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 24; c.height = 26; c.id = 'ivfig'; const f = (u.ar ? S.gear[u.k][u.ar] : u.mix >= 0 && S.mix[u.k][u.mix] || S.unit[u.k])[0], x = 12, y = 23, h = f.height, A = u.ar ? ARMORS[u.ar] : null;
   lookBack(g, u, x, y, false); g.drawImage(f, x - (f.width >> 1), y - h + 2); lookFront(g, u, x, y, false);
-  if (A && A.helm) g.drawImage(S.helm[A.helm], x - 4, y - h + 1 - (A.helm === 'hat' || A.helm === 'dragon' ? 3 : 1)); else if (G.realms[u.k].king === u.id || isRoyal(u)) g.drawImage(S.crown, x - 3, y - h - 1);
+  if (A && A.helm) g.drawImage(S.helm[A.helm], x - 4, y - h + 1 - (A.helm === 'hat' || A.helm === 'dragon' ? 3 : 1)); else if (G.realms[u.k].king === u.id || isRoyal(u) || reiMenor(u)) g.drawImage(S.crown, x - 3, y - h - 1);
   if (u.wp && S.wp[u.wp]) { const s = S.wp[u.wp]; g.drawImage(s, x + 3, y - 4 - (s.height >> 1) - 1); }
   return c;
 }

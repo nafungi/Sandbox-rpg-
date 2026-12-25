@@ -115,15 +115,75 @@ function tronos() {
     const q = G.realms[r], vid = !r && C ? C.v : q.cap;
     for (const id of [q.king, q.queen, !r && C && C.king, !r && C && C.queen]) { const u = id && byId.get(id); if (u && u.hp > 0) { monarcas.add(id); if (vils.has(vid)) protegidas.set(vid, r); } }
   }
+  for (const v of vils.values()) if (v.rei) monarcas.add(v.rei); // os menores também não abandonam a vila
 }
 function luto(u) {
   const C = G.central;
   for (let r = 0; r < 4; r++) for (const role of ['king', 'queen']) if (G.realms[r][role] === u.id || !r && C && C[role] === u.id) G.realms[r]['luto_' + role] = G.t + YEAR * LUTO_ANOS;
 }
 const abrigado = i => { for (const id of protegidas.keys()) { const v = vils.get(id); if (v && dist(X(i), Y(i), v.x, v.y) < 9) return true; } return false; };
-// reis e rainhas só saem do reino para a guerra
+// ---- marcha contra o Rei do Mal: de tempos em tempos um povo, com rei e rainha, vai até a fronteira dele e retoma terra ----
+const MARCHA_ANOS = 40, MARCHA_DURA = 1200, MARCHA_TROPA = 6;
+function fronteira(x, y) { let best = -1, bd = 1e9; for (let i = 0; i < W * SH; i++) if (ter[i] === TER.DARK && od[i] === TAINT && !(G.evil && dist(X(i), Y(i), G.evil.x, G.evil.y) < 16)) { const d = (X(i) - x) ** 2 + (Y(i) - y) ** 2; if (d < bd) { bd = d; best = i; } } return best; }
+function marchaTick() {
+  if (G.t % 40 || !G.events || !G.evil || G.dark || !villain()) return;
+  if (!G.nextMarcha) G.nextMarcha = year() + 10; if (year() < G.nextMarcha) return;
+  G.nextMarcha = year() + MARCHA_ANOS;
+  for (let n = 0; n < 4; n++) {
+    const r = G.vezMarcha = ((G.vezMarcha ?? -1) + 1) % 4;
+    for (const [id, pr] of protegidas) {
+      if (pr !== r) continue; const v = vils.get(id), alvo = v ? fronteira(v.x, v.y) : -1; if (alvo < 0) continue;
+      if (!find(at(v.x, v.y), r, j => dist(X(j), Y(j), X(alvo), Y(alvo)) < 4, N)) continue; // o mar barra o caminho
+      const gente = units.filter(u => u.v === v.id && u.k === r && !u.pl && u.age >= ADULT);
+      const reis = gente.filter(u => monarcas.has(u.id)); if (!reis.length) continue;
+      const tropa = gente.filter(u => !monarcas.has(u.id)).sort((a, b) => (b.job === 'soldado') - (a.job === 'soldado')).slice(0, MARCHA_TROPA);
+      for (const u of [...reis, ...tropa]) { u.marcha = G.t + MARCHA_DURA; u.alvo = alvo; u.hp = maxHp(u); u.hun = 0; u.path = null; u.act = ''; u.raid = 0; u.trade = 0; }
+      event(`Marcha contra o Rei do Mal: ${reis.map(u => u.n).join(' e ')} lideram os ${RACES[r].n}`, RACES[r].col); return;
+    }
+  }
+}
+// quem marcha vai até a fronteira, enfrenta os monstros que achar e devolve a terra à vida
+function marchar(u, i) {
+  if (!u.marcha) return false;
+  if (G.t > u.marcha || !G.evil || u.hp < maxHp(u) * .4) { /* ferido, bate em retirada */ u.marcha = 0; u.path = null; u.act = ''; return false; }
+  u.hun = 0; // a tropa leva mantimentos
+  if (u.foe) return false;
+  const x = X(u.alvo), y = Y(u.alvo);
+  if (dist(u.x, u.y, x, y) > 5) return u.act === 'marchar' && u.path ? false : go(u, find(i, u.k, j => dist(X(j), Y(j), x, y) < 4, N), 'marchar') || (u.marcha = 0, false);
+  if ((G.t + u.id) % 40) return false;
+  let limpos = 0; disc(u.x | 0, u.y | 0, 3, j => { if (limpos < 2 && ter[j] === TER.DARK && od[j] === TAINT) { limpos++; ter[j] = TER.GRASS; obj[j] = 0; od[j] = rnd() * 250; redraw(X(j), Y(j), 1); } });
+  if (limpos) { terrDirty = true; puff(u.x, u.y - .5, '#ffe98a', 6, 1); } else { const a = fronteira(u.x, u.y); if (a >= 0) u.alvo = a; }
+  return false;
+}
+// ---- reis menores: vilas longe da capital do seu povo têm um rei próprio, e o herói pode tomar o lugar dele ----
+const LONGE = 30;
+const PROVAS = [['madeira', 10, 'Junte 10 de madeira para a vila'], ['comida', 12, 'Junte 12 de comida para o povo'], ['monstro', 3, 'Derrote 3 monstros'], ['presente', 2, 'Presenteie 2 pessoas']];
+const distante = v => { if (!v || v.r > 3 || G.central && G.central.v === v.id) return false; const c = vils.get(!v.r && G.central ? G.central.v : G.realms[v.r].cap); return !!c && c.id !== v.id && dist(v.x, v.y, c.x, c.y) > LONGE; };
+const reiMenor = u => { if (u.k > 3) return false; for (const v of vils.values()) if (v.rei === u.id) return true; return false; };
+function reisMenores() {
+  if (G.t % 40) return;
+  for (const v of vils.values()) {
+    if (!distante(v)) { v.rei = 0; continue; }
+    const k = v.rei && byId.get(v.rei); if (k && k.hp > 0 && k.k === v.r && (k.pl || k.v === v.id)) continue;
+    const a = units.filter(u => u.v === v.id && u.k === v.r && !u.pl && u.age >= ADULT && !monarcas.has(u.id)); v.rei = a.length ? a.reduce((x, y) => y.lvl * 2 + y.st[5] > x.lvl * 2 + x.st[5] ? y : x).id : 0;
+  }
+}
+// x = id da vila * 10 + ação (1 pedir para ser rei, 2 assumir o trono)
+function coroaCmd(p, u, x) {
+  const v = vils.get(x / 10 | 0), a = x % 10; if (!distante(v) || v.rei === u.id) return;
+  if (u.k !== v.r) return tell(p, 'Só alguém desse povo pode reinar aqui'); if (dist(u.x, u.y, v.x, v.y) > 10) return tell(p, `Vá até ${v.n}`);
+  const T = G.trono || (G.trono = {}), s = T[p.id];
+  if (a === 1) { T[p.id] = { v: v.id, i: 0, c: 0 }; return tell(p, `Prove seu valor: ${PROVAS[0][2]}`); }
+  if (a !== 2 || !s || s.v !== v.id || s.i < PROVAS.length) return;
+  delete T[p.id]; v.rei = u.id; say(`${u.n} é o novo rei de ${v.n}`, '#ffd23f'); gain(u, 60 + u.lvl * 14); tell(p, `Agora você reina em ${v.n}`);
+}
+function provaAdd(p, k, n) {
+  const s = G.trono && G.trono[p.id], q = s && PROVAS[s.i]; if (!q || q[0] !== k) return; s.c += n; if (s.c < q[1]) return;
+  s.i++; s.c = 0; tell(p, s.i < PROVAS.length ? `Prova cumprida. Próxima: ${PROVAS[s.i][2]}` : 'Todas as provas cumpridas! Volte à vila e assuma o trono');
+}
+// reis e rainhas só saem do reino para a guerra ou para a marcha
 function ficaNoReino(u, i) {
-  if (u.pl || u.raid || !monarcas.has(u.id)) return false;
+  if (u.pl || u.raid || u.marcha || !monarcas.has(u.id)) return false;
   u.fol = 0; u.trade = 0; const v = vils.get(u.v); if (!v || dist(u.x, u.y, v.x, v.y) <= REINO_R) return false;
   u.foe = 0; return !(u.act === 'voltar' && u.path) && go(u, find(i, u.k, j => dist(X(j), Y(j), v.x, v.y) < 4, N), 'voltar');
 }
