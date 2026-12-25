@@ -1,7 +1,7 @@
 // Versão de teste na Cloudflare (Workers, plano grátis): serve o jogo e repassa as mensagens das salas.
 // Fica só neste branch; o jogo do GitHub Pages (main) não muda.
 {
-  "name": "sandbox-sala",
+  "name": "sandbox-rpg",
   "main": "servidor/sala.js",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "." },
