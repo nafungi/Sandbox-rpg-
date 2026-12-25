@@ -20,12 +20,13 @@ function avTick() {
 
 // ---- itens ----
 const avScore = (u, t, i) => t === 'w' ? WEAPONS[i].atk + (!!WEAPONS[i].magic === !!CLASSES[u.cls].magic ? 4 : 0) : t === 'a' ? ARMORS[i].def : JEWELRY[i].mod.reduce((s, x) => s + x, 0);
-const avCur = (u, t) => t === 'w' ? u.wp : t === 'a' ? u.ar : u.nk ? u.nk - 1 : -1;
-const avBetter = (u, t, i) => { const c = avCur(u, t); return c < 0 || avScore(u, t, i) > avScore(u, t, c); };
+const avSlot = i => JEWELRY[i].slot === 'n' ? 'nk' : 'rg'; // colar ou anel
+const avCur = (u, t, i) => t === 'w' ? u.wp : t === 'a' ? u.ar : (u[avSlot(i)] || 0) - 1;
+const avBetter = (u, t, i) => { const c = avCur(u, t, i); return c < 0 || avScore(u, t, i) > avScore(u, t, c); };
 // recebe um item: veste se for melhor, senão guarda para trocar
 function avGet(u, t, i, req = 1) {
   const l = u.loot || (u.loot = []);
-  if (avBetter(u, t, i)) { const c = avCur(u, t); if (c > 0) l.push({ t, i: c, req: 1 }); if (t === 'w') u.wp = i; else if (t === 'a') u.ar = i; else u.nk = i + 1; }
+  if (avBetter(u, t, i)) { const c = avCur(u, t, i); if (c > 0 || t === 'j' && c === 0) l.push({ t, i: c, req: 1 }); if (t === 'w') u.wp = i; else if (t === 'a') u.ar = i; else u[avSlot(i)] = i + 1; }
   else l.push({ t, i, req });
   if (l.length > 6) { const it = l.shift(); u.gold += sellPrice(it); }
 }
