@@ -368,9 +368,10 @@ function evilBlock(id, x, y) {
 }
 // bênção do Rei do Mal: um monstro escolhido bate 50% mais forte por 30 s; recarga de 60 s
 const BENCAO_CUSTO = 25;
+const monstroDoRei = w => !!(w.mal || w.k > 3 && !w.ally && !w.den && !w.lair && w.y < SH && G.evil && (kind(w.k).g === 'monstro' || kind(w.k).g === 'pred') && (ter[at(w.x, w.y)] === TER.DARK || dist(w.x, w.y, G.evil.x, G.evil.y) < 16));
 function reiBencao(id) {
-  const u = units.find(w => w.id === id); if (!G.dark || !G.evil || !u || !u.mal || u.hp <= 0 || G.dark.pts < BENCAO_CUSTO || (G.cool.bencao || 0) > G.t) return false;
-  G.dark.pts -= BENCAO_CUSTO; u.bencao = G.t + 600; G.cool.bencao = G.t + 1200; vfx('circle', u.x, u.y, '#ff4a5e', { t: 40 }); return true;
+  const u = units.find(w => w.id === id); if (!G.dark || !G.evil || !u || !monstroDoRei(u) || u.hp <= 0 || G.dark.pts < BENCAO_CUSTO || (G.cool.bencao || 0) > G.t) return false;
+  G.dark.pts -= BENCAO_CUSTO; u.mal = 1; u.bencao = G.t + 600; G.cool.bencao = G.t + 1200; vfx('circle', u.x, u.y, '#ff4a5e', { t: 40 }); return true;
 }
 function evilCast(id, x, y, area) {
   if (evilBlock(id, x, y)) return false;

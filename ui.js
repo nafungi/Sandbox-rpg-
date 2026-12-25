@@ -354,7 +354,7 @@ setInterval(() => { if (!mbar.hidden) marchaBar(); }, 500);
 function marchaToque(x, y) {
   const P = pincelMarcha;
   if (P.um) { godUse(`marchar:${P.um.id}`, x, y); P.um = sel = null; card(); return marchaBar(); } // o segundo toque leva só ele
-  const um = !P.de && units.find(w => w.mal && !w.wb && !w.escolta && !w.totem && w.hp > 0 && Math.hypot(w.x - x - .5, w.y - y - 1) < 1.1);
+  const um = !P.de && units.find(w => monstroDoRei(w) && !w.wb && !w.escolta && !w.totem && w.hp > 0 && Math.hypot(w.x - x - .5, w.y - y - 1) < 1.1);
   if (um) { P.um = um; sel = { u: um }; onlyOne('card'); card(); return marchaBar(); }
   if (P.r > 99) godUse('marchar', x, y); else if (!P.de) P.de = [x, y]; else { godUse(`marchar:${P.de[0]}:${P.de[1]}:${P.r}`, x, y); P.de = null; } marchaBar();
 }
