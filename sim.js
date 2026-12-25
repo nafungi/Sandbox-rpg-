@@ -146,7 +146,7 @@ const scales = u => u.k > 3 && !u.ally && (u.wb || kind(u.k).g === 'monstro' || 
 const VILA_R = 9;
 const solto = u => u.k > 3 && !u.ally && !u.wb && !u.mal && !u.war && !u.wave && !u.den && !u.lair && !u.boss && !u.myth && u.y < SH;
 const barrado = (u, x, y) => { if (!isMon(u.k) && !isPred(u.k) || u.k === K.DRAGON || !solto(u)) return false; const v = vilNear(x, y, VILA_R); return !!v && dist(x, y, v.x, v.y) < dist(u.x, u.y, v.x, v.y); };
-function hurt(u, d) { if (u.shield > G.t || u.deus) return; if (scales(u)) d /= threat(u); if (u.myth) d /= 8; if (bravo(u)) d /= 1.5; if (u.marcha) d /= u.cerco === undefined ? 3 : 7; u.hp -= d; puff(u.x, u.y - .4, '#e8404f', 2); }
+function hurt(u, d) { if (u.shield > G.t || u.deus) return; if (scales(u)) d /= threat(u); if (u.myth) d /= 8; if (bravo(u)) d /= 1.5; if (u.marcha) d /= u.cerco === undefined ? 3 : 7; u.hp -= d; u.apanhou = G.t + 100; puff(u.x, u.y - .4, '#e8404f', 2); }
 // onde está acontecendo alguma coisa: o território da vila (ou o ponto, no mato) fica vermelho por uns segundos
 const HOT = 200;
 function flare(i) {
@@ -294,6 +294,8 @@ function live(u) {
   if (u.sick) { u.hp -= .022; if (--u.sick % 25 === 0) { const w = near(u, 1.6, w => w.k < 4 && !w.sick && !w.imm); if (w && rnd() < .22) { w.sick = 420; w.imm = 1; } puff(u.x, u.y - .7, '#a5d84f', 1); } }
   if (u.den || u.lair || Q.water) u.hun = 0;
   if (u.ttl && G.t > u.ttl) { u.hp = 0; return; }
+  // monstro dentro do domínio do Rei do Mal se cura devagar (0,5% por segundo) se não apanha há 5 s
+  if (u.k >= 4 && !u.totem && G.evil && ter[i] === TER.DARK && !(u.apanhou > G.t) && u.hp > 0 && u.hp < maxHp(u)) u.hp = Math.min(maxHp(u), u.hp + maxHp(u) / 4000);
   if (u.frozen > G.t) { u.moving = false; return; }
   if (u.voa) return voar(u, sp);
   if (u.totem) return totemLive(u);
