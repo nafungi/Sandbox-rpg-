@@ -337,19 +337,39 @@ function screenShape() {
 }
 $('spin').onclick = () => { girar = !turned; try { localStorage.setItem('sandbox-girar', girar ? '1' : '0'); } catch { } joy = null; ptr.clear(); resize(); };
 
-// ---- marcha por área: o círculo escolhe quais monstros vão ----
-let pincelMarcha = { r: 10, de: null };
+// ---- marcha por área e painel do monstro: o círculo escolhe quais vão; tocar num só abre as ordens dele ----
+let pincelMarcha = { r: 10, de: null, um: null, vai: false, mata: false };
 const mbar = Object.assign(document.createElement('div'), { id: 'mbar', hidden: true });
-mbar.innerHTML = '<span></span><div><button data-r="5">Pequena</button><button data-r="10">Média</button><button data-r="20">Grande</button><button data-r="999">Todos</button><button data-r="0">Cancelar</button></div>';
+mbar.innerHTML = '<span></span><div><button data-r="5">Pequena</button><button data-r="10">Média</button><button data-r="20">Grande</button><button data-r="999">Todos</button><button data-r="m" hidden>Marchar</button><button data-r="b" hidden></button><button data-r="k" hidden></button><button data-r="0">Cancelar</button></div>';
 document.body.append(mbar);
+const podeMandar = w => w && w.hp > 0 && !w.wb && !w.escolta && !w.totem && monstroDoRei(w);
 function marchaBar() {
-  const on = mode === 'deus' && tool.id === 'marchar'; if (!on) pincelMarcha.de = null; mbar.hidden = !on; if (!on) return;
-  if (pincelMarcha.r > 99) pincelMarcha.de = null; mbar.firstChild.textContent = pincelMarcha.r > 99 ? 'Todos vão: toque no destino' : pincelMarcha.de ? 'Agora toque no destino' : 'Toque nos monstros que vão marchar';
-  for (const b of mbar.querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.r === pincelMarcha.r);
+  const P = pincelMarcha; if (P.um) { const u = sel && sel.u; if (mode !== 'deus' || !u || u.id !== P.um.id || !podeMandar(u)) { P.um = null; P.vai = P.mata = false; } else P.um = u; }
+  const um = P.um, area = mode === 'deus' && tool.id === 'marchar'; if (!area || um) P.de = null; mbar.hidden = !(area || um); if (mbar.hidden) return;
+  if (P.r > 99) P.de = null;
+  for (const b of mbar.querySelectorAll('button')) { const r = b.dataset.r; b.hidden = r === '0' ? false : um ? !'mbk'.includes(r) : 'mbk'.includes(r); b.setAttribute('aria-pressed', r === 'm' ? P.vai : +r === P.r); }
+  const bb = mbar.querySelector('[data-r=b]'), falta = Math.ceil(((G.cool.bencao || 0) - G.t) / 20); bb.disabled = falta > 0; bb.textContent = falta > 0 ? `Bênção em ${falta} s` : 'Bênção (25)';
+  mbar.querySelector('[data-r=k]').textContent = P.mata ? 'Confirmar matar' : 'Matar';
+  const nome = um && (um.n || kind(um.k).n);
+  mbar.firstChild.textContent = um ? P.vai ? `${nome}: toque no destino` : nome : P.r > 99 ? 'Todos vão: toque no destino' : P.de ? 'Agora toque no destino' : 'Toque nos monstros que vão marchar';
 }
-mbar.onclick = e => { const r = e.target.dataset.r; if (r === undefined) return; if (+r) pincelMarcha.r = +r; else setTool(LOOK); marchaBar(); };
+function fechaUm() { const P = pincelMarcha; P.um = sel = null; P.vai = P.mata = false; card(); marchaBar(); }
+function escolheUm(u) { const P = pincelMarcha; P.um = u; P.vai = P.mata = false; sel = { u }; onlyOne('card'); card(); marchaBar(); }
+function ordem(id) { if (net.guest) cmd(id); else godCast(id); }
+mbar.onclick = e => { const r = e.target.dataset.r; if (r === undefined) return; const P = pincelMarcha;
+  if (r === 'm') { P.vai = true; P.mata = false; return marchaBar(); }
+  if (r === 'b') { if (!P.um) return; if (G.dark.pts < BENCAO_CUSTO) return toast(`Faltam ${Math.ceil(BENCAO_CUSTO - G.dark.pts)} pontos`); ordem(`bencao:${P.um.id}`); if (net.guest) G.cool.bencao = G.t + 1200; toast('Bênção dada: 50% mais força por 30 s'); return marchaBar(); }
+  if (r === 'k') { if (!P.um) return; if (!P.mata) { P.mata = true; return marchaBar(); } ordem(`matar:${P.um.id}`); return fechaUm(); }
+  if (+r) { P.r = +r; return marchaBar(); }
+  if (P.um) return fechaUm(); setTool(LOOK); marchaBar(); };
+setInterval(() => { if (!mbar.hidden || pincelMarcha.um) marchaBar(); }, 500);
 function marchaToque(x, y) {
-  const P = pincelMarcha; if (P.r > 99) godUse('marchar', x, y); else if (!P.de) P.de = [x, y]; else { godUse(`marchar:${P.de[0]}:${P.de[1]}:${P.r}`, x, y); P.de = null; } marchaBar();
+  const P = pincelMarcha;
+  if (P.um && P.vai) { godUse(`marchar:${P.um.id}`, x, y); return fechaUm(); } // o toque seguinte leva só ele
+  const um = !P.de && units.find(w => podeMandar(w) && Math.hypot(w.x - x - .5, w.y - y - 1) < 1.1);
+  if (um) return escolheUm(um);
+  if (P.um) return fechaUm();
+  if (P.r > 99) godUse('marchar', x, y); else if (!P.de) P.de = [x, y]; else { godUse(`marchar:${P.de[0]}:${P.de[1]}:${P.r}`, x, y); P.de = null; } marchaBar();
 }
 
 // ---- toque e mouse ----
@@ -361,8 +381,8 @@ function use(e) { const [a, b] = toWorld(...pos(e)), x = Math.floor(a), y = Math
   const d = Math.max(Math.abs(x - last[0]), Math.abs(y - last[1])); if (d < tool.gap) return; const n = Math.floor(d / tool.gap), l = last; for (let k = 1; k <= n; k++) tool.f(Math.round(l[0] + (x - l[0]) * k / n), Math.round(l[1] + (y - l[1]) * k / n)); last = [x, y]; }
 function pickAt(e) {
   const [px, py] = pos(e), b = boxes.find(o => px >= o.x && px <= o.x + o.w && py >= o.y && py <= o.y + 20); if (b) { sel = { v: b.v }; onlyOne('card'); return card(); }
-  const [x, y] = toWorld(px, py); if (mode === 'aventura' && meUnit() && !e.shiftKey) { if (tapAdventure(x, y)) return; if (inside(x, y) && !units.some(w => w !== meUnit() && Math.hypot(w.x - x, w.y - .5 - y) < .9)) { sel = null; card(); cmd('ir', at(x, y)); puff(x, y, '#ffffff', 8, 1); return; } } let best = null, bd = Math.max(1.1, 14 * dpr / cam.s / T); for (const u of units) { const d = Math.hypot(u.x - x, u.y - .5 - y); if (d < bd) { bd = d; best = u; } }
-  if (best) sel = { u: best }; else { const v = inside(x, y) && vils.get(own[at(x, y)]); sel = v ? { v } : null; } if (sel) onlyOne('card'); card();
+  const [x, y] = toWorld(px, py); if (mode === 'deus' && pincelMarcha.vai) return marchaToque(Math.floor(x), Math.floor(y)); if (mode === 'aventura' && meUnit() && !e.shiftKey) { if (tapAdventure(x, y)) return; if (inside(x, y) && !units.some(w => w !== meUnit() && Math.hypot(w.x - x, w.y - .5 - y) < .9)) { sel = null; card(); cmd('ir', at(x, y)); puff(x, y, '#ffffff', 8, 1); return; } } let best = null, bd = Math.max(1.1, 14 * dpr / cam.s / T); for (const u of units) { const d = Math.hypot(u.x - x, u.y - .5 - y); if (d < bd) { bd = d; best = u; } }
+  if (best) sel = { u: best }; else { const v = inside(x, y) && vils.get(own[at(x, y)]); sel = v ? { v } : null; } if (mode === 'deus' && best && podeMandar(best)) return escolheUm(best); if (sel) onlyOne('card'); card(); marchaBar();
 }
 // na aventura, tocar num inimigo marca o alvo; tocar na barraca abre a loja
 function tapAdventure(x, y) {

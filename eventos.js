@@ -366,10 +366,22 @@ function evilBlock(id, x, y) {
   if (SUMMONS[id] && callCount() + SUMMONS[id] > callMax()) return `Tropa cheia: ${callCount()} de ${callMax()}, e isso ocupa ${SUMMONS[id]}. Conquiste mais terra`;
   return '';
 }
+// bênção do Rei do Mal: um monstro escolhido bate 50% mais forte por 30 s; recarga de 60 s
+const BENCAO_CUSTO = 25;
+const monstroDoRei = w => !!(w.mal || w.k > 3 && !w.ally && !w.den && !w.lair && w.y < SH && G.evil && (kind(w.k).g === 'monstro' || kind(w.k).g === 'pred') && (ter[at(w.x, w.y)] === TER.DARK || dist(w.x, w.y, G.evil.x, G.evil.y) < 16));
+function reiBencao(id) {
+  const u = units.find(w => w.id === id); if (!G.dark || !G.evil || !u || !monstroDoRei(u) || u.hp <= 0 || G.dark.pts < BENCAO_CUSTO || (G.cool.bencao || 0) > G.t) return false;
+  G.dark.pts -= BENCAO_CUSTO; u.mal = 1; u.bencao = G.t + 600; G.cool.bencao = G.t + 1200; vfx('circle', u.x, u.y, '#ff4a5e', { t: 40 }); return true;
+}
+// o rei pode desfazer um monstro (sem custo): libera espaço na tropa
+function reiMatar(id) {
+  const u = units.find(w => w.id === id); if (!G.dark || !G.evil || !u || u.wb || u.escolta || u.totem || !monstroDoRei(u)) return false;
+  u.hp = 0; puff(u.x, u.y - .4, '#c04dff', 12, 1); return true;
+}
 function evilCast(id, x, y, area) {
   if (evilBlock(id, x, y)) return false;
   if (id === 'andar') { const k = villain(); if (k) { const t = at(x, y), tx = X(t), ty = Y(t); let best = 1e9; const far = j => (X(j) - tx) ** 2 + (Y(j) - ty) ** 2, from = at(k.x, k.y); find(from, k.k, j => { const d = far(j); if (d < best) best = d; return !d; }, 12000); k.foe = 0; go(k, find(from, k.k, j => far(j) <= best, 12000), 'andar', 1); } }
-  else if (id === 'marchar') { const R = { x, y, t: G.t + 3600 }, dentro = u => !area || dist(u.x, u.y, area[0] + .5, area[1] + .5) <= area[2]; G.evil.rally = R; for (const u of units) if (dentro(u) && u.k > 3 && !u.mal && !u.wb && !u.ally && !u.den && !u.lair && u.y < SH && (kind(u.k).g === 'monstro' || kind(u.k).g === 'pred') && (ter[at(u.x, u.y)] === TER.DARK || dist(u.x, u.y, G.evil.x, G.evil.y) < 16)) u.mal = 1; for (const u of units) if (u.mal && !u.wb && !u.escolta && !u.totem && dentro(u)) { u.rally = R; u.path = null; u.act = ''; u.w = 0; u.cw = 0; u.foe = 0; } }
+  else if (id === 'marchar') { const R = { x, y, t: G.t + 3600 }, dentro = u => !area || (area.length === 1 ? u.id === area[0] : dist(u.x, u.y, area[0] + .5, area[1] + .5) <= area[2]); if (!area || area.length > 1) G.evil.rally = R; for (const u of units) if (dentro(u) && u.k > 3 && !u.mal && !u.wb && !u.ally && !u.den && !u.lair && u.y < SH && (kind(u.k).g === 'monstro' || kind(u.k).g === 'pred') && (ter[at(u.x, u.y)] === TER.DARK || dist(u.x, u.y, G.evil.x, G.evil.y) < 16)) u.mal = 1; for (const u of units) if (u.mal && !u.wb && !u.escolta && !u.totem && dentro(u)) { u.rally = R; u.path = null; u.act = ''; u.w = 0; u.cw = 0; u.foe = 0; } }
   else if (id === 'horda') { for (let n = Math.min(5 * domLevel(), callMax() - callCount()); n > 0; n--) { const a = x + (rnd() * 5 - 2 | 0), b = y + (rnd() * 5 - 2 | 0), ok = inside(a, b) && walk(at(a, b), K.SKEL); const u = spawn(K.SKEL, ok ? a : x, ok ? b : y, { mal: 1, call: 1 }); u.pow = .6; u.hp = maxHp(u); } }
   else if (id === 'totem') totem(x, y);
   else if (id === 'feiticeiro') servo('feit', x, y, { call: 6 });
