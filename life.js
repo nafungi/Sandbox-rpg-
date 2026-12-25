@@ -1,5 +1,5 @@
 // A vida das pessoas: épocas, ofícios, rotina do dia, história, humor e falas. Números aqui.
-const DAY = 1200;
+const DAY = 4800;
 // ---- história de cada um ----
 function chronicle(u, text) { if (!u || u.k > 3) return; const s = u.story || (u.story = []); s.push([year(), text]); if (s.length > 6) s.shift(); }
 // os filhos ficam numa linha só, para não encher a história
@@ -22,7 +22,7 @@ const nightness = () => { const c = clock(); return c > .86 ? Math.min(1, (c - .
 // escuridão na tela: o anoitecer começa antes da hora em que os monstros saem
 const darkness = () => { const c = clock(); return c > .64 ? Math.min(1, (c - .64) * 7) : c < .1 ? 1 - c * 10 : 0; };
 // estações: cada uma dura dois dias
-const SEASONS = ['Primavera', 'Verão', 'Outono', 'Inverno'], SEASON_LEN = DAY * 2;
+const SEASONS = ['Primavera', 'Verão', 'Outono', 'Inverno'], SEASON_LEN = 2400;
 const season = () => (G.t / SEASON_LEN | 0) % 4;
 function homeOf(u, v) {
   if (u.home && obj[u.home] === OB.HOUSE && own[u.home] === v.id) return u.home;

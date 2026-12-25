@@ -34,7 +34,7 @@ function village(v) {
   if (G.t > v.trade) { v.trade = G.t + (450 + rnd() * 700); sendTrader(v); }
   if (G.t < v.next || v.r === FREE) return;
   v.next = G.t + 350 + rnd() * 450; const R = RACES[v.r];
-  const mine = units.filter(u => u.v === v.id && u.age >= ADULT && !u.raid && !u.pl && !u.trade && !u.fol).sort((a, b) => (b.job === 'soldado') - (a.job === 'soldado'));
+  const mine = units.filter(u => u.v === v.id && u.age >= ADULT && !u.raid && !u.pl && !u.trade && !u.fol && !u.marcha).sort((a, b) => (b.job === 'soldado') - (a.job === 'soldado'));
   if (mine.length > 18 && vils.size < 26) { // vila cheia: um grupo parte para fundar outra
     const p = find(at(v.x, v.y), v.r, j => buildable(j) && !own[j] && R.home.includes(ter[j]) && !vilNear(X(j), Y(j), 15) && !lairNear(X(j), Y(j), 16), N);
     if (p) { for (const u of mine.filter(u => !monarcas.has(u.id)).slice(0, 7)) { u.v = 0; go(u, find(at(u.x, u.y), u.k, j => j === p[p.length - 1], N), 'procurar terra', 5); } return; }

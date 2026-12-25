@@ -137,7 +137,7 @@ function modeTick() {
 }
 const roundText = () => { const M = MODES[G.modo], R = G.round; if (!M || G.modo === 'coop') return ''; if (!R) return M[0]; if (G.modo === 'ondas') return `Ondas: ${R.wave || 0} de ${WAVES}`; if (G.modo === 'mal') return M[0]; const left = `${Math.max(0, R.end - year())} anos`; return G.modo === 'civ' ? `${civScore().map((s, r) => `${RACES[r].n} ${s}`).join(' · ')} (${left})` : `${M[0]}: faltam ${left}`; };
 // ---- Reino do Mal: o vilão supremo corrompe o mapa e destrói tudo até cair ----
-WBOSS[K.GHOST] = { n: 'Malakar, o Senhor do Mal', hp: 10000, atk: 36, col: '#c04dff', evil: 1 };
+WBOSS[K.GHOST] = { n: 'Malakar, o Senhor do Mal', hp: 7000, atk: 28, col: '#c04dff', evil: 1 };
 const EVIL_MINIONS = 16, TAINT = 254, CASTLE = 6;
 const villain = () => units.find(u => u.evil && u.hp > 0);
 function corrupt(cx_, cy_, rad) {
@@ -232,7 +232,7 @@ function evilTick() {
 }
 
 // ---- multiplayer: um jogador é o Rei do Mal (no lugar do Deus) ----
-const EVIL_COST = { andar: 0, marchar: 0, horda: 10, aranha: 10, ogro: 35, demonio: 60, dragao: 160, bolt: 15, burn: 20, plague: 50, meteor: 80 };
+const EVIL_COST = { andar: 0, marchar: 0, horda: 10, aranha: 10, ogro: 35, demonio: 120, dragao: 160, bolt: 15, burn: 60, plague: 50, meteor: 150 };
 const newDark = () => ({ pts: 40, taken: {} });
 const takenCount = () => G.dark ? Object.keys(G.dark.taken).length : 0;
 // nível de domínio: sobe a cada 10% do mapa e aumenta quantas invocações cabem

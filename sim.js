@@ -136,7 +136,7 @@ function threat(u) {
 const DIFFS = [['Fácil', .7, 320], ['Normal', 1, 200], ['Difícil', 1.4, 130], ['Pesadelo', 1.9, 90]]; // nome, força dos inimigos, ritmo da corrupção
 const diff = () => DIFFS[G.diff ?? 1];
 const scales = u => u.k > 3 && !u.ally && (u.wb || kind(u.k).g === 'monstro' || kind(u.k).g === 'pred');
-function hurt(u, d) { if (u.shield > G.t || u.deus) return; if (scales(u)) d /= threat(u); if (u.myth) d /= 8; if (u.marcha) d /= 4; u.hp -= d; puff(u.x, u.y - .4, '#e8404f', 2); }
+function hurt(u, d) { if (u.shield > G.t || u.deus) return; if (scales(u)) d /= threat(u); if (u.myth) d /= 8; if (u.marcha) d /= u.cerco === undefined ? 4 : 14; u.hp -= d; puff(u.x, u.y - .4, '#e8404f', 2); }
 // onde está acontecendo alguma coisa: o território da vila (ou o ponto, no mato) fica vermelho por uns segundos
 const HOT = 200;
 function flare(i) {
@@ -146,6 +146,7 @@ function flare(i) {
 // só conta luta que envolve gente: entre povos, ou contra monstros (caça e bichos não contam)
 function conflict(a, b) { if (b.k < 4 && (a.k < 4 || isMon(a.k)) || a.k < 4 && isMon(b.k)) flare(at(b.x, b.y)); }
 function strike(a, b, mul = 1) {
+  if (b.evil && a.cerco !== undefined && b.hp < maxHp(b) * .3) { a.hit = G.t; a.cd = 9; return; }
   conflict(a, b); if (b.wb && a.pl) (b.hit_ = b.hit_ || {})[a.pl] = 1;
   const R = rangeOf(a), far = dist(a.x, a.y, b.x, b.y) > 1.3;
   if (far) big({ k: 'z', x: a.x, y: a.y - .4, x2: b.x, y2: b.y - .4, t: 6, m: 6, c: arcane(a) ? 1 : a.k === 15 ? 2 : 0 });
@@ -266,7 +267,7 @@ function stepTo(u, tx, ty, sp) {
 let byId = new Map();
 function live(u) {
   const Q = kind(u.k), sp = speedOf(u), i = at(u.x, u.y);
-  u.age += 1 / YEAR; u.hun += .22; if (u.cd > 0) u.cd--; if (u.deus) u.sick = u.hun = 0;
+  u.age += 1 / YEAR; u.hun += .22; if (u.cd > 0) u.cd--; if (u.deus || u.marcha) u.sick = u.hun = 0;
   if (!u.hero && !u.den && !u.lair && !u.wb && !Q.water && u.age > Q.life * (.85 + (u.id % 10) * .04)) { u.hp = 0; u.old = 1; return; }
   if (fire[i] && !Q.burn) hurt(u, .5);
   if (u.sick) { u.hp -= .022; if (--u.sick % 25 === 0) { const w = near(u, 1.6, w => w.k < 4 && !w.sick && !w.imm); if (w && rnd() < .22) { w.sick = 420; w.imm = 1; } puff(u.x, u.y - .7, '#a5d84f', 1); } }
@@ -294,7 +295,7 @@ function live(u) {
   if ((G.t + u.id) % 6 === 0 && !isPrey(u.k) && (u.age >= ADULT || u.k > 3)) {
     const f = near(u, u.raid || u.fol ? 6 : u.k > 3 ? 7 : arcane(u) ? 6 : 4, w => hostile(u, w));
     if (f) { u.foe = f.id; u.hunt = 40; } else if (u.act !== 'caçar') u.foe = 0;
-    if (f && u.k < 4 && u.trait !== 'corajoso' && !u.raid && u.hp < maxHp(u) * (u.trait === 'medroso' ? .6 : .25)) { u.foe = 0; const v = vils.get(u.v); u.flee = 30; if (!walk(at(u.x * 2 - f.x, u.y * 2 - f.y) , u.k)) u.flee = 0; u.fx = u.x + (u.x - f.x) * 6; u.fy = u.y + (u.y - f.y) * 6; }
+    if (f && u.k < 4 && u.trait !== 'corajoso' && !u.raid && !u.marcha && u.hp < maxHp(u) * (u.trait === 'medroso' ? .6 : .25)) { u.foe = 0; const v = vils.get(u.v); u.flee = 30; if (!walk(at(u.x * 2 - f.x, u.y * 2 - f.y) , u.k)) u.flee = 0; u.fx = u.x + (u.x - f.x) * 6; u.fy = u.y + (u.y - f.y) * 6; }
   }
   if (u.flee > 0) { u.flee--; u.moving = true; u.act = 'fugir'; if (stepTo(u, u.fx, u.fy, sp * 1.2) === null) u.flee = 0; if (!u.flee) u.act = ''; return; }
   u.moving = false;
@@ -363,7 +364,7 @@ function tick() {
   for (const u of units) { const v = vils.get(u.v); if (v) { v.pop++; if (u.age >= ADULT) v.a++; } }
   for (const v of vils.values()) { repovoa(v); if (!v.pop && !protegidas.has(v.id)) endVillage(v); else { develop(v); village(v); } }
   if (G.t % YEAR === 0) { newYear(); evYear(); }
-  bossTick(); modeTick(); evilTick(); marchaTick(); reisMenores(); dominioTick(); sagaTick(); centralTick(); mythTick(); noturnos();
+  bossTick(); modeTick(); evilTick(); marchaTick(); cercoTick(); reisMenores(); dominioTick(); sagaTick(); centralTick(); mythTick(); noturnos();
   nature(); fires(); hazards(); players(); chatter(); affects();
   for (const f of fx) if (f.k === 'm' && --f.t === 0) impact(f.x, f.y, f.god);
 }
