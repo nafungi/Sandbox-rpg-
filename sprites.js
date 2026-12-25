@@ -224,3 +224,18 @@ function buildSprites() {
   S.icon.grass = tile('#7cc653', '#a4e06d', '#5fae45'); S.icon.wood = S.oak[0]; S.icon.snow = tile('#eef6fb', '#ffffff', '#c7dcea');
   S.icon.hill = ic(['....w.....', '...www....', '...wgwd...', '..lggdd.d.', '..lgggddd.', '.lgggggddd', 'lgggggdddd'], { w: '#fff', l: '#b9bfd0', g: '#8a90a6', d: '#5f647c' });
 }
+
+// ícones dos menus, no mesmo traço do resto do jogo
+const PIX = {
+  gear: ['....gg....', '.gg.gg.gg.', '.gggggggg.', '..ggGGgg..', 'ggGG..GGgg', 'ggGG..GGgg', '..ggGGgg..', '.gggggggg.', '.gg.gg.gg.', '....gg....'],
+  book: ['.rrrrrrrr.', 'rRwwwwwwr.', 'rRwkkkkwr.', 'rRwwwwwwr.', 'rRwkkkwwr.', 'rRwwwwwwr.', 'rRwkkkkwr.', 'rRwwwwwwr.', 'rrrrrrrrr.', '.RRRRRRRR.'],
+  phone: ['..kkkkkk..', '..kbbbbk..', '..kbbybk..', '..kbyyyk..', '..kyyyyyk.', '..kbyyybk.', '..kbbybbk.', '..kbbbbbk.', '..kkkwkkk.', '..kkkkkkk.'],
+  refresh: ['...bbbb...', '.bbbbbbb..', '.bb...bbbb', 'bb.....bb.', 'bb......b.', 'bb........', 'bb......bb', '.bb....bb.', '.bbbbbbbb.', '...bbbb...'],
+  close: ['rr......rr', 'rrr....rrr', '.rrr..rrr.', '..rrrrrr..', '...rrrr...', '...rrrr...', '..rrrrrr..', '.rrr..rrr.', 'rrr....rrr', 'rr......rr'],
+  signal: ['........gg', '........gg', '......yygg', '......yygg', '....yyyygg', '....yyyygg', '..rryyyygg', '..rryyyygg', 'rrrryyyygg', 'rrrryyyygg'],
+  lupa: ['..wwww....', '.wbbbbw...', 'wbwbbbbw..', 'wbbbbbbw..', 'wbbbbbbw..', '.wbbbbw...', '..wwwwnn..', '......nnn.', '.......nnn', '........nn'],
+  crown: ['..........', 'y...yy...y', 'yy..yy..yy', 'yyy.yy.yyy', 'yyyyyyyyyy', 'yyryyyyryy', 'yyyyybyyyy', 'yyyyyyyyyy', 'nnnnnnnnnn', '..........'],
+  swords: ['ww......ww', 'www....www', '.www..www.', '..wwwwww..', '...wwww...', '...wwww...', '.ywwwwwwy.', '.yyw..wyy.', 'nnyy..yynn', 'nn......nn']
+};
+const PIX_COR = { g: '#c9c2da', G: '#8f86a8', r: '#e8404f', R: '#a82a3a', w: '#fff5e4', k: '#6b5a70', b: '#4fb0ff', y: '#ffd23f', n: '#8a5a3a' };
+const pixIcon = n => { const c = spr(PIX[n], n === 'signal' ? { ...PIX_COR, g: '#8fe36a' } : PIX_COR); c.className = 'pix'; c.setAttribute('aria-hidden', 'true'); return c; };
