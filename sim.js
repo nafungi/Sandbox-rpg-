@@ -275,6 +275,7 @@ function live(u) {
   if (u.party && !u.pl && (G.t + u.id) % 20 === 0) companionCast(u);
   if (u.champ && u.foe && (G.t + u.id) % 20 === 0) champCast(u);
   if (u.pl) return playerLive(u, i, sp);
+  if (u.k < 4 && navega(u, sp)) return;
   if (!walk(i, u.k)) { // caiu na água ou ficou preso na rocha
     u.hp -= .12; u.moving = true; let best = -1, bd = 99;
     for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) if (inside(u.x + a, u.y + b)) { const j = at(u.x + a, u.y + b), d = a * a + b * b; if (walk(j, u.k) && d < bd) { bd = d; best = j; } }

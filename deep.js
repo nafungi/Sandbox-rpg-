@@ -118,8 +118,34 @@ function gate(p, u) {
 // ---- barcos: vila perto da água tem um; quem entra na água ao lado dele embarca ----
 const barcos = new Map();
 function barcoDe(v) {
-  let b = barcos.get(v.id); if (b !== undefined && (b < 0 ? Math.random() > .002 : ter[b] <= 2)) return b;
+  let b = barcos.get(v.id); if (b !== undefined && (b < 0 ? Math.random() > .002 : ter[b] <= 2 && dist(v.x, v.y, X(b), Y(b)) <= 13)) return b;
   b = -1; let perto = 1e9; for (let y = v.y - 9; y <= v.y + 9; y++) for (let x = v.x - 9; x <= v.x + 9; x++) { if (x < 0 || y < 0 || x >= W || y >= SH || ter[at(x, y)] > 2) continue; const e = dist(x, y, v.x, v.y); if (e < perto) { perto = e; b = at(x, y); } }
   barcos.set(v.id, b); return b;
 }
 const pertoDoBarco = u => [...vils.values()].some(v => { const b = barcoDe(v); return b >= 0 && dist(u.x, u.y, X(b) + .5, Y(b) + .5) < 3; });
+
+// ---- moradores de barco: saem para pescar e voltam com comida ----
+const soAgua = (x0, y0, x1, y1) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2); for (let k = 0; k <= n; k++) { const x = x0 + (x1 - x0) * k / (n || 1), y = y0 + (y1 - y0) * k / (n || 1); if (!inside(x, y) || y >= SH || ter[at(x, y)] > 2) return false; } return true; };
+function zarpa(u) {
+  if (u.hero || u.ally || u.raid || u.fol || u.party || u.champ || u.mal || u.den || u.foe || u.hun > 60 || u.age < ADULT) return;
+  const v = vils.get(u.v); if (!v || Math.random() > .25) return; const b = barcoDe(v); if (b < 0 || dist(u.x, u.y, v.x, v.y) > 14 || units.filter(w => w.sail && w.v === u.v).length >= 2) return;
+  const bx = X(b) + .5, by = Y(b) + .5; let praia = null, perto = 1e9;
+  for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (inside(bx + x, by + y) && walk(at(bx + x, by + y), u.k) && x * x + y * y < perto) { perto = x * x + y * y; praia = [(bx + x | 0) + .5, (by + y | 0) + .5]; }
+  if (!praia) return;
+  for (let a = 0; a < 24; a++) { const x = bx + (Math.random() - .5) * 22, y = by + (Math.random() - .5) * 22; if (dist(x, y, bx, by) > 3 && soAgua(bx, by, x, y)) { u.sail = { st: 0, px: praia[0], py: praia[1], bx, by, x, y, t: G.t + 400 }; u.path = null; u.w = 0; return; } }
+}
+function navega(u, sp) {
+  const s = u.sail;
+  if (!s) { u.boat = 0; if ((G.t + u.id) % 100 === 0) zarpa(u); return false; }
+  if (s.st === 0) { // vai a pé até a praia do barco
+    const r = stepTo(u, s.px, s.py, sp); u.moving = true;
+    if (r === null || G.t > s.t) { u.sail = null; return false; } if (r) { u.x = s.bx; u.y = s.by; u.boat = 1; s.st = 1; s.t = G.t + 900; }
+    return true;
+  }
+  u.boat = 1; u.act = 'pescar'; u.path = null;
+  if (s.st === 2) { u.moving = false; if (G.t > s.t) { s.st = 3; s.t = G.t + 900; } return true; }
+  const tx = s.st === 1 ? s.x : s.bx, ty = s.st === 1 ? s.y : s.by, dx = tx - u.x, dy = ty - u.y, m = Math.hypot(dx, dy), v = Math.max(.04, sp);
+  if (m > v && G.t <= s.t) { const nx = u.x + dx / m * v, ny = u.y + dy / m * v; if (ter[at(nx, ny)] <= 2) { u.x = nx; u.y = ny; u.moving = true; if (Math.abs(dx) > .1) u.dir = dx < 0 ? 2 : 0; return true; } }
+  if (s.st === 1) { s.st = 2; s.t = G.t + 150; return true; }
+  u.x = s.px; u.y = s.py; u.boat = 0; u.sail = null; u.act = ''; const vl = vils.get(u.v); if (vl) vl.food += 3; return true; // desce com os peixes
+}

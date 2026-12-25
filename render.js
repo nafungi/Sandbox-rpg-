@@ -99,7 +99,7 @@ function draw() {
   cx.fillStyle = '#c9eef5'; const wt = calm ? 0 : frame >> 4;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (ter[y * W + x] <= 2 && h2(x, y, wt + (x * 7 + y * 3 >> 3)) > .985) cx.fillRect(x * T + 2, y * T + 4, 4, 1);
   const rows = Array.from({ length: H }, () => []); for (const u of units) if ((under !== 2 || here && roomOf(u) === here) && u.x >= x0 - 1 && u.x <= x1 + 2 && u.y >= y0 - 1 && u.y <= y1 + 1) rows[u.y | 0].push(u);
-  if (!under) for (const v of vils.values()) { const b = barcoDe(v); if (b >= 0) { const s = barcoSprite(); cx.drawImage(s, X(b) * T - 4, Y(b) * T - 7 + ((frame >> 4) + v.id & 1)); } }
+  if (!under) for (const v of vils.values()) { const b = barcoDe(v); if (b >= 0) { const s = barcoSprite(v.r < 4 ? v.r : 0); cx.drawImage(s, X(b) * T - (s.width >> 1) + 4, Y(b) * T - 7 + ((frame >> 4) + v.id & 1)); } }
   const stalls = new Map(); for (const v of under ? [] : vils.values()) { for (const [i, s] of [[shopSpot(v), S.shop], [tavernSpot(v), S.tavern]]) if (i >= 0) { const y = Y(i); (stalls.get(y) || stalls.set(y, []).get(y)).push([X(i), i, s]); } }
   for (let y = y0; y <= y1; y++) {
     if (under === 2) { if (rows[y]) { rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) drawUnit(u); } continue; }
@@ -160,10 +160,15 @@ function evilCastle(x, y) { // castelo atrás do rei do mal
   cx.drawImage(casteloImg || (casteloImg = casteloSprite()), x0, y0);
   for (const a of [45, 80]) { const f = (frame >> 3) + a & 1; cx.fillStyle = '#4a2f22'; cx.fillRect(x0 + a, y0 + 92, 3, 7); cx.fillStyle = '#c04dff'; cx.fillRect(x0 + a, y0 + 86 + f, 3, 6 - f); cx.fillStyle = '#f0c4ff'; cx.fillRect(x0 + a + 1, y0 + 89, 1, 3); } // tochas
 }
-let barcoImg = null;
-const barcoSprite = () => barcoImg || (barcoImg = [spr(['.....n.......', '.....nwww....', '.....nwwww...', '.....nwwwww..', '.....nwwww...', '.....n.......', 'bbbbbbbbbbbbb', '.bBBBBBBBBBb.', '..bbbbbbbbb..'], { n: '#6b4a2f', w: '#f3ead7', b: '#8a5a3a', B: '#5e3b26' })][0]);
+// um barco para cada povo: humanos (vela branca), elfos (longo, vela de folha), anões (curto e reforçado), orcs (grande, espinhos e vela rasgada)
+const BARCOS = [
+  [['......n......', '......nww....', '......nwwww..', '......nwwwww.', '......nwwww..', '......n......', 'bbbbbbbbbbbbb', '.bBBBBBBBBBb.', '..bbbbbbbbb..'], { n: '#6b4a2f', w: '#f3ead7', b: '#8a5a3a', B: '#5e3b26' }],
+  [['.......n.......', '......gnG......', '.....ggnGG.....', '....gggnGGG....', '.....ggnGG.....', 'y......n......y', 'yy............y', '.yyyyyyyyyyyyy.', '...YYYYYYYYY...'], { n: '#8a6b3f', g: '#8fd14f', G: '#4f9a3c', y: '#e3c27a', Y: '#a8844a' }],
+  [['....n......', '....noooo..', '....noooo..', '....n......', 'kk..n....kk', 'kbbbbbbbbbk', 'kBkBBkBBkBk', 'kbbbbbbbbbk', '.kkkkkkkkk.'], { n: '#4a3a30', o: '#e08a35', k: '#8b93a0', b: '#7a4f33', B: '#56341f' }],
+  [['.......n.......', '.....rrnrrrr...', '.....rrnrkrrr..', '.....rrnrrrr...', '.....r.n.r.r...', 'w......n......w', 'wdddddddddddddw', '.dDwDDwDDwDDDd.', '..ddddddddddd..'], { n: '#3b2a22', r: '#b32f2f', k: '#2a1414', w: '#e8e2d0', d: '#4a3328', D: '#2e1f19' }]
+];
+const barcoImgs = [], barcoSprite = k => barcoImgs[k] || (barcoImgs[k] = spr(...BARCOS[k]));
 function drawUnit(u) {
-  if (u.boat && !under && ter[at(u.x, u.y)] <= 2) { const x = Math.round(u.x * T), y = Math.round(u.y * T) + (frame >> 4 & 1), f = S.unit[u.k][u.dir], s = barcoSprite(); cx.drawImage(f, 0, 0, f.width, 7, x - (f.width >> 1), y - 9, f.width, 7); cx.drawImage(s, 0, 7, s.width, s.height - 7, x - (s.width >> 1), y - 3, s.width, s.height - 7); return; }
   if (u.wb && u.k === K.GHOST) return drawKing(u);
   if (u.wb && WBOSS[u.k]) { const B = WBOSS[u.k], ev = u.k === K.GHOST, f = S.unit[ev ? K.DEMON : u.k][u.dir + (u.moving ? (G.t >> 2) % 2 : 0)], x = Math.round(u.x * T), y = Math.round(u.y * T), m = ev ? 5 : 3, w = f.width * m, h = f.height * m, r = Math.max(0, Math.min(1, u.hp / B.hp));
     cx.fillStyle = B.col; cx.globalAlpha = .2 + .1 * Math.sin(frame / 8); cx.fillRect(x - (w >> 1) - 3, y - h, w + 6, h + 5); cx.globalAlpha = 1; cx.drawImage(f, x - (w >> 1), y - h + 4, w, h);
@@ -172,6 +177,7 @@ function drawUnit(u) {
   if (u.shield > G.t) { cx.fillStyle = 'rgba(255,233,138,.45)'; cx.fillRect(Math.round(u.x * T) - 6, Math.round(u.y * T) - 12, 12, 14); }
   const wk = u.moving && !u.hitPose, f = (u.k < 4 && u.ar ? S.gear[u.k][u.ar] : u.k < 4 && u.mix >= 0 && S.mix[u.k][u.mix] || (u.k < 4 && JOB_COL[u.job] ? jobFrames(u.k, u.job) : S.unit[u.k]))[u.dir + (wk ? (G.t + u.id >> 1) % 2 : 0)], baby = u.age < (u.k < 4 ? 9 : 1.5);
   const x = Math.round(u.x * T), y = Math.round(u.y * T), w = baby && !(u.k > 3 && (kind(u.k).water || isMon(u.k))) ? Math.round(f.width * .7) : f.width, h = baby && !(u.k > 3 && (kind(u.k).water || isMon(u.k))) ? Math.round(f.height * .7) : f.height, wet = (u.act === 'nadar' || u.swim) && ter[at(u.x, u.y)] < 3;
+  if (u.boat && u.k < 4 && !under && ter[at(u.x, u.y)] <= 2) { const bob = frame >> 4 & 1, c = barcoSprite(u.k), top = f.height - 4; cx.drawImage(c, 0, 0, c.width, 6, x - (c.width >> 1) + (u.dir === 2 ? 6 : -6), y + bob - 10, c.width, 6); cx.drawImage(f, 0, 0, f.width, top, x - (f.width >> 1), y + bob - top - 1, f.width, top); cx.drawImage(c, 0, 6, c.width, c.height - 6, x - (c.width >> 1), y + bob - 2, c.width, c.height - 6); return; }
   if (u.k > 3 && kind(u.k).water) { cx.globalAlpha = .85; cx.drawImage(f, x - (w >> 1), y - h + 3); cx.globalAlpha = 1; cx.fillStyle = '#d3f3f6'; cx.fillRect(x - (w >> 1) - 1, y + 2, w + 2, 1); return; }
   if (u.frozen > G.t) { cx.fillStyle = 'rgba(160,225,255,.6)'; cx.fillRect(x - 6, y - 11, 12, 13); }
   if (wet) { cx.drawImage(f, 0, 0, f.width, 6, x - (w >> 1), y - 5, w, 6); return; }
