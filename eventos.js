@@ -142,7 +142,7 @@ const EVIL_MINIONS = 16, TAINT = 254, CASTLE = 6;
 const villain = () => units.find(u => u.evil && u.hp > 0);
 function corrupt(cx_, cy_, rad) {
   disc(cx_, cy_, rad, i => {
-    const t = ter[i], o = obj[i]; if (i >= W * SH || t < 3 || t === TER.PEAK || t === TER.DARK || fixture(o)) return;
+    const t = ter[i], o = obj[i]; if (i >= W * SH || t < 3 || t === TER.PEAK || t === TER.DARK || fixture(o) || abrigado(i)) return;
     ter[i] = TER.DARK; own[i] = 0; fire[i] = 0; od[i] = TAINT;
     obj[i] = isTree(o) ? OB.DARKTREE : o === OB.HOUSE || isBuilding(o) || o === OB.RUIN ? OB.RUIN : rnd() < .04 ? OB.BONES : rnd() < .015 ? OB.TOMB : 0;
   });
@@ -181,12 +181,12 @@ function spread(E) {
     for (let r = 2; r < 320; r++) {
       const x = Math.round(E.x + dx * r), y = Math.round(E.y + dy * r); if (!inside(x, y) || y >= SH) break;
       const i = at(x, y); if (ter[i] === TER.DARK) continue;
-      if (ter[i] < 3 || ter[i] === TER.PEAK || fixture(obj[i])) break;
+      if (ter[i] < 3 || ter[i] === TER.PEAK || fixture(obj[i]) || abrigado(i)) break;
       corrupt(x, y, 2); E.r = Math.min(220, Math.max(E.r, dist(x, y, E.x, E.y) + 2)); return;
     }
   }
   // se o mar barrar, atravessa para a terra livre mais próxima do castelo
-  let near_ = -1, nd = 1e9; for (let n = 0; n < 1500; n++) { const i = rnd() * W * SH | 0; if (ter[i] >= 3 && ter[i] !== TER.PEAK && ter[i] !== TER.DARK && !fixture(obj[i])) { const q = dist(X(i), Y(i), E.x, E.y); if (q < nd) nd = q, near_ = i; } }
+  let near_ = -1, nd = 1e9; for (let n = 0; n < 1500; n++) { const i = rnd() * W * SH | 0; if (ter[i] >= 3 && ter[i] !== TER.PEAK && ter[i] !== TER.DARK && !fixture(obj[i]) && !abrigado(i)) { const q = dist(X(i), Y(i), E.x, E.y); if (q < nd) nd = q, near_ = i; } }
   if (near_ >= 0) corrupt(X(near_), Y(near_), 2);
 }
 // ---- a cada 1000 anos surge uma criatura mítica que guarda itens ----
@@ -221,10 +221,11 @@ function evilTick() {
   if (G.dark && G.t % 200 === 0) { let land = 0, dark = 0; for (let i = 0; i < W * SH; i++) if (ter[i] === TER.DARK) { if (od[i] === TAINT) dark++, land++; } else if (ter[i] >= 3 && ter[i] !== TER.PEAK && !fixture(obj[i])) land++; G.dark.pc = land ? Math.floor(dark / land * 100) : 0; }
   // o reino do vilão começa pequeno e cresce mais depressa a cada nível de domínio
   if (G.dark && G.t % 20 === 0) G.dark.call = callCount();
-  if (G.dark && G.t % (10 * Math.max(3, 16 - domLevel())) === 0) spread(E);
+  const noite = nightness() > 0, ritmo = diff()[2]; // o domínio só avança à noite; a pressa vem da dificuldade
+  if (noite && G.dark && G.t % Math.max(10, Math.round(Math.max(3, 16 - domLevel()) * ritmo / 20)) === 0) spread(E);
   if (G.t % 10) return;
   if (!E.castle) buildCastle(E);
-  if (!G.dark && G.t % diff()[2] === 0) spread(E);
+  if (noite && !G.dark && G.t % (Math.round(ritmo / 40) * 10) === 0) spread(E);
   if (G.t % 40 === 0) for (const u of units) if (u.k < 4 && u.y < SH && ter[at(u.x, u.y)] === TER.DARK && dist(u.x, u.y, E.x, E.y) < E.r) { hurt(u, u.pl ? .5 : .8); }
   if (G.t % 200 === 0 && units.filter(u => u.mal).length < EVIL_MINIONS + 6 * takenCount()) for (let n = 0; n < 2; n++) { const k = pick([K.SKEL, K.SKEL, K.BLACKWOLF, K.GHOST, K.DEMON]); spawn(k, E.x + (rnd() * 7 - 3 | 0), E.y + (rnd() * 5 - 2 | 0), { mal: 1 }); }
 }
