@@ -149,6 +149,7 @@ function command(p, u, v, i, c, x) {
   if (c === 'aceitar') return answer(p, u, x);
   if (c === 'sala') return roomAct(p, u, x);
   if (c === 'geral') return mainCmd(p, u, x);
+  if (c === 'lado') return sideCmd(p, u, x);
   if (c === 'coroa') return coroaCmd(p, u, x);
   if (c === 'oferta') return offer(p, u, x);
   if (c === 'trocar') return deal(p, u, x);

@@ -29,26 +29,62 @@ function newQuest(p) {
   p.quest = { k: q[0], m: q[1], c: 0, t: q[2], own: mine ? p.race : -1, pay: mine ? 60 : 25 };
 }
 const questText = q => `${q.own >= 0 ? `Dos ${RACES[q.own].n}: ` : ''}${q.t} (${Math.floor(q.c)} de ${q.m}), vale ${q.pay || 25} de ouro`;
-// ---- missões principais: quem dá é o General Luiz, personagem fixo de todos os mundos ----
-// [tipo, quantidade, texto, nível pedido]; a última é contra o próprio Rei do Mal
-const MAIN = [['monstro', 2, 'Derrote 2 monstros', 1], ['madeira', 15, 'Junte 15 de madeira para as muralhas', 2], ['recruta', 2, 'Recrute 2 companheiros', 4], ['minerio', 4, 'Extraia 4 minérios para as armas', 6], ['monstro', 6, 'Derrote 6 monstros', 9], ['chefe', 1, 'Derrote o chefe de uma masmorra', 12], ['monstro', 12, 'Limpe as estradas: derrote 12 monstros', 15], ['chefe', 2, 'Derrote 2 chefes de masmorra', 18], ['retoma', 1, 'Retome uma vila do domínio do Rei do Mal', 22], ['monstro', 25, 'Quebre o exército sombrio: derrote 25 monstros', 26], ['reimal', 1, 'Ataque o castelo e derrote o Rei do Mal', 30]];
+// ---- missões principais: quem dá é o general de cada reino (personagens fixos). A lista é a mesma nos quatro e o progresso é um só ----
+// [tipo, quantidade, texto]; a missão n pede nível n, e a última é contra o próprio Rei do Mal
+const MAIN = [['monstro', 2, 'Derrote 2 monstros'], ['madeira', 15, 'Junte 15 de madeira para as muralhas'], ['comida', 15, 'Junte 15 de comida para a tropa'], ['recruta', 2, 'Recrute 2 companheiros'], ['pedra', 12, 'Junte 12 de pedra'],
+  ['minerio', 4, 'Extraia 4 minérios para as armas'], ['monstro', 5, 'Derrote 5 monstros'], ['casa', 1, 'Erga ou melhore uma casa'], ['caca', 3, 'Cace 3 animais para os mantimentos'], ['chefe', 1, 'Derrote o chefe de uma masmorra'],
+  ['presente', 3, 'Presenteie 3 pessoas e anime o povo'], ['luta', 8, 'Vença 8 inimigos ou monstros'], ['madeira', 30, 'Junte 30 de madeira para as torres'], ['monstro', 10, 'Limpe as estradas: derrote 10 monstros'], ['ferro', 4, 'Extraia 4 minérios de ferro'],
+  ['chefe', 1, 'Derrote outro chefe de masmorra'], ['troca', 1, 'Faça uma troca em outra vila'], ['magia', 10, 'Treine: use habilidades 10 vezes'], ['monstro', 14, 'Derrote 14 monstros'], ['retoma', 1, 'Retome uma vila do domínio do Rei do Mal'],
+  ['pedra', 30, 'Junte 30 de pedra para a muralha'], ['minerio', 10, 'Extraia 10 minérios'], ['chefe', 2, 'Derrote 2 chefes de masmorra'], ['luta', 15, 'Vença 15 inimigos ou monstros'], ['monstro', 20, 'Derrote 20 monstros'],
+  ['retoma', 1, 'Retome mais uma vila do Rei do Mal'], ['recruta', 4, 'Recrute 4 companheiros'], ['chefe', 2, 'Derrote mais 2 chefes de masmorra'], ['monstro', 30, 'Quebre o exército sombrio: derrote 30 monstros'], ['reimal', 1, 'Ataque o castelo e derrote o Rei do Mal']].map((q, i) => [...q, i + 1]);
+// ---- missões secundárias: cada reino tem as suas, com moradores que só existem lá ----
+const NPCS = [
+  { id: 'luiz', r: 0, n: 'General Luiz' }, { id: 'vaelis', r: 1, n: 'General Vaelis' }, { id: 'brumbar', r: 2, n: 'General Brumbar' }, { id: 'kragar', r: 3, n: 'General Kragar' },
+  { id: 'tobias', r: 0, n: 'Ferreiro Tobias', q: [['minerio', 3, 'Traga minério para a forja: extraia 3'], ['pedra', 15, 'Junte 15 de pedra para o forno'], ['ferro', 3, 'Extraia 3 minérios de ferro'], ['venda', 60, 'Venda 60 de ouro na loja']] },
+  { id: 'marta', r: 0, n: 'Curandeira Marta', q: [['comida', 10, 'Junte 10 de comida para os doentes'], ['presente', 3, 'Presenteie 3 pessoas'], ['recruta', 2, 'Recrute 2 ajudantes'], ['casar', 1, 'Case com alguém e alegre a vila']] },
+  { id: 'lyra', r: 1, n: 'Jardineira Lyra', q: [['planta', 3, 'Plante 3 lavouras'], ['madeira', 10, 'Recolha 10 de madeira caída'], ['planta', 6, 'Plante 6 lavouras'], ['magia', 8, 'Encante a mata: use habilidades 8 vezes']] },
+  { id: 'teren', r: 1, n: 'Caçador Teren', q: [['caca', 3, 'Cace 3 animais'], ['luta', 3, 'Vença 3 inimigos ou monstros'], ['presente', 2, 'Leve presentes a 2 pessoas'], ['alianca', 1, 'Sele uma aliança']] },
+  { id: 'dorin', r: 2, n: 'Minerador Dorin', q: [['minerio', 5, 'Extraia 5 minérios'], ['pedra', 20, 'Junte 20 de pedra'], ['ferro', 5, 'Extraia 5 minérios de ferro'], ['chefe', 1, 'Derrote o chefe de uma masmorra']] },
+  { id: 'helga', r: 2, n: 'Cervejeira Helga', q: [['comida', 15, 'Junte 15 de comida para a cerveja'], ['troca', 1, 'Faça uma troca em outra vila'], ['venda', 100, 'Venda 100 de ouro na loja'], ['casa', 2, 'Erga ou melhore 2 casas']] },
+  { id: 'zuga', r: 3, n: 'Caçadora Zuga', q: [['caca', 4, 'Cace 4 animais'], ['luta', 5, 'Vença 5 inimigos ou monstros'], ['monstro', 8, 'Derrote 8 monstros'], ['chefe', 1, 'Traga a cabeça de um chefe de masmorra']] },
+  { id: 'grul', r: 3, n: 'Xamã Grul', q: [['magia', 5, 'Use habilidades 5 vezes'], ['monstro', 5, 'Derrote 5 monstros'], ['comida', 20, 'Junte 20 de comida para o ritual'], ['luta', 10, 'Vença 10 inimigos ou monstros']] }
+];
+const NPC = Object.fromEntries(NPCS.map(n => [n.id, n]));
 const GENERAL_R = 3;
 const mainOf = p => (G.main || (G.main = {}))[p.id] || (G.main[p.id] = { i: 0, c: 0, on: 0 });
-function generalSpot() {
-  const C = G.central, v = C && vils.get(C.v) || [...vils.values()].find(q => q.r === 0) || [...vils.values()][0]; if (!v) return -1;
-  if (v._gen !== undefined && free(v._gen)) return v._gen;
-  for (let r = 3; r < 10; r++) for (const [a, b] of [[0, 1], [1, 1], [-1, 1], [1, 0], [-1, 0], [1, -1], [-1, -1], [0, -1]]) { const x = (v.x | 0) + a * r, y = (v.y | 0) + b * r; if (inside(x, y) && free(at(x, y))) return v._gen = at(x, y); }
+const sideOf = p => (G.side || (G.side = {}))[p.id] || (G.side[p.id] = {});
+// cada um fica ao lado da capital do seu povo: o general ao sul, os outros dois a oeste e a leste
+function npcSpot(id) {
+  const n = NPC[id], C = G.central, papel = n.q ? NPCS.filter(w => w.r === n.r && w.q).indexOf(n) + 1 : 0;
+  let v = !n.r && C ? vils.get(C.v) : vils.get(G.realms[n.r] && G.realms[n.r].cap);
+  if (!v || v.r !== n.r && !(C && v.id === C.v && !n.r)) v = [...vils.values()].find(q => q.r === n.r && !(C && q.id === C.v)); if (!v) return -1;
+  const k = '_npc' + id; if (v[k] !== undefined && free(v[k])) return v[k];
+  const dirs = [[[0, 1], [1, 1], [-1, 1]], [[-1, 0], [-1, -1], [-1, 1]], [[1, 0], [1, -1], [1, 1]]][papel];
+  for (let r = 3; r < 10; r++) for (const [a, b] of [...dirs, [0, -1]]) { const x = (v.x | 0) + a * r, y = (v.y | 0) + b * r; if (inside(x, y) && free(at(x, y)) && !NPCS.some(w => w.id !== id && v['_npc' + w.id] === at(x, y))) return v[k] = at(x, y); }
   return -1;
 }
-function mainAdd(p, k, n) { const s = mainOf(p), q = MAIN[s.i]; if (!s.on || !q || q[0] !== k || s.c >= q[1]) return; s.c = Math.min(q[1], s.c + n); if (s.c >= q[1]) tell(p, 'Missão principal cumprida! Volte ao General Luiz'); }
+const npcDist = (id, u) => { const i = npcSpot(id); return i < 0 ? 1e9 : Math.hypot(X(i) + .5 - u.x, Y(i) + .8 - u.y); };
+function mainAdd(p, k, n) {
+  const s = mainOf(p), q = MAIN[s.i]; if (s.on && q && q[0] === k && s.c < q[1]) { s.c = Math.min(q[1], s.c + n); if (s.c >= q[1]) tell(p, 'Missão principal cumprida! Volte a um general'); }
+  for (const [id, m] of Object.entries(sideOf(p))) { const w = NPC[id] && NPC[id].q[m.i]; if (!m.on || !w || w[0] !== k || m.c >= w[1]) continue; m.c = Math.min(w[1], m.c + n); if (m.c >= w[1]) tell(p, `Missão cumprida! Volte: ${NPC[id].n}`); }
+}
 // x: 1 aceita, 2 recebe a recompensa
 function mainCmd(p, u, x) {
-  const i = generalSpot(), s = mainOf(p), q = MAIN[s.i]; if (!q) return;
-  if (i < 0 || Math.hypot(X(i) + .5 - u.x, Y(i) + .8 - u.y) > GENERAL_R + 1) return tell(p, 'Chegue perto do General Luiz');
+  const s = mainOf(p), q = MAIN[s.i]; if (!q) return;
+  const g = NPCS.find(n => !n.q && npcDist(n.id, u) <= GENERAL_R + 1); if (!g) return tell(p, 'Chegue perto de um general');
   if (x === 1 && !s.on && u.lvl < q[3]) return tell(p, `Volte no nível ${q[3]}`);
   if (x === 1 && !s.on) { s.on = 1; s.c = 0; return tell(p, `Missão aceita: ${q[2]}`); }
   if (x !== 2 || !s.on || s.c < q[1]) return;
-  const ouro = 60 + s.i * 30; p.gold += ouro; p.done = (p.done || 0) + 1; s.i++; s.c = 0; s.on = 0; gain(u, 40 + u.lvl * 14); tell(p, `General Luiz: +${ouro} de ouro`);
+  const ouro = 60 + s.i * 30; p.gold += ouro; p.done = (p.done || 0) + 1; s.i++; s.c = 0; s.on = 0; gain(u, 40 + u.lvl * 14); tell(p, `${g.n}: +${ouro} de ouro`);
+}
+// x = número do morador em NPCS * 10 + ação (1 aceita, 2 recebe)
+function sideCmd(p, u, x) {
+  const n = NPCS[x / 10 | 0], a = x % 10; if (!n || !n.q) return;
+  if (npcDist(n.id, u) > GENERAL_R + 1) return tell(p, `Chegue perto: ${n.n}`);
+  const S = sideOf(p), s = S[n.id] || (S[n.id] = { i: 0, c: 0, on: 0 }), q = n.q[s.i]; if (!q) return;
+  if (a === 1 && !s.on) { s.on = 1; s.c = 0; return tell(p, `Missão aceita: ${q[2]}`); }
+  if (a !== 2 || !s.on || s.c < q[1]) return;
+  const ouro = 30 + s.i * 25; p.gold += ouro; p.done = (p.done || 0) + 1; s.i++; s.c = 0; s.on = 0; gain(u, 25 + u.lvl * 8); tell(p, `${n.n}: +${ouro} de ouro`);
 }
 // ---- matar muitos de um povo começa uma guerra ----
 const KILL_WAR = 5;
