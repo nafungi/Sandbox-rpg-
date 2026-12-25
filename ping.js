@@ -4,8 +4,9 @@ const lobby = { peer: null, on: false, want: false, rows: [], scan: null, show: 
 const LOBBY = i => 'sandboxrpg-lista-' + i, VAGAS = 8, temLista = () => typeof webRoom !== 'undefined' && !!webRoom;
 const netEl = (tag, o) => Object.assign(document.createElement(tag), o);
 function anunciar(i = 0) {
-  lobby.on = false; if (!lobby.want || i >= VAGAS) return;
-  const p = lobby.peer = new window.Peer(LOBBY(i), window.PEER_OPTS || {});
+  lobby.on = false; if (!lobby.want) return;
+  if (i >= VAGAS) { setTimeout(() => { lobby.want = false; }, 10000); return; } // lista cheia: tenta de novo depois
+  const p = lobby.peer = new PeerSala(LOBBY(i), window.PEER_OPTS || {});
   p.on('open', () => { if (lobby.peer === p) lobby.on = true; });
   p.on('connection', c => c.on('data', () => c.send({ code: net.code, n: PL.size + (net.godPeer || mode === 'deus' ? 1 : 0), modo: $('modo').querySelector(`[value="${G.modo}"]`)?.textContent || '' })));
   p.on('error', e => {
@@ -22,17 +23,26 @@ function vigiaLista() {
 function procurar() {
   lobby.scan?.destroy(); const achadas = []; lobby.at = Date.now();
   if (!temLista()) return desenhaRede('A lista de salas só existe no site do jogo.');
-  const p = lobby.scan = new window.Peer(window.PEER_OPTS || {}), fim = txt => { if (lobby.scan === p) desenhaRede(lobby.rows.length ? '' : txt); };
+  // uma ligação por vaga (o repasse da Cloudflare só atende uma por vez); cada sala aparece assim que responde
+  const peers = [], scan = lobby.scan = { destroy: () => peers.forEach(p => p.destroy()) };
+  let falhas = 0;
   desenhaRede(lobby.rows.length ? '' : 'Procurando salas…');
-  p.on('open', () => {
-    for (let i = 0; i < VAGAS; i++) {
-      const c = p.connect(LOBBY(i), { reliable: true, serialization: 'json' }); let t0 = 0;
+  for (let i = 0; i < VAGAS; i++) {
+    const p = new PeerSala(undefined, window.PEER_OPTS || {}); peers.push(p); let t0 = 0;
+    p.on('open', () => {
+      if (lobby.scan !== scan) return;
+      const c = p.connect(LOBBY(i), { reliable: true, serialization: 'json' });
       c.on('open', () => { t0 = performance.now(); c.send({ q: 1 }); });
-      c.on('data', d => { if (lobby.scan !== p || !d || !/^[a-z0-9]{4}$/i.test(d.code) || d.code === net.code) return; achadas.push({ code: String(d.code).toUpperCase(), n: d.n | 0, modo: String(d.modo).slice(0, 40), ms: Math.round(performance.now() - t0) }); lobby.rows = [...achadas, ...lobby.rows.filter(r => !achadas.some(a => a.code === r.code))]; desenhaRede(''); });
-    }
-    setTimeout(() => { if (lobby.scan !== p) return; lobby.rows = achadas; fim('Nenhuma sala aberta agora.'); p.destroy(); }, 12000);
-  });
-  p.on('error', e => { if (e.type !== 'peer-unavailable') fim('Não consegui falar com o servidor.'); });
+      c.on('data', d => {
+        if (lobby.scan !== scan || !d || !/^[a-z0-9]{4}$/i.test(d.code) || d.code === net.code) return;
+        const code = String(d.code).toUpperCase(); if (achadas.some(r => r.code === code)) return;
+        achadas.push({ code, n: d.n | 0, modo: String(d.modo).slice(0, 40), ms: Math.round(performance.now() - t0) });
+        lobby.rows = achadas; desenhaRede('');
+      });
+    });
+    p.on('error', e => { if (e.type !== 'peer-unavailable' && ++falhas === VAGAS && lobby.scan === scan) desenhaRede('Não consegui falar com o servidor.'); });
+  }
+  setTimeout(() => { if (lobby.scan !== scan) return; lobby.rows = achadas; if (falhas < VAGAS) desenhaRede(achadas.length ? '' : 'Nenhuma sala aberta agora.'); scan.destroy(); }, 12000);
 }
 function textoPing() { return !net.room ? 'Você não está em uma sala.' : net.ping == null ? (net.host ? 'Sala aberta, sem convidados ainda.' : 'Medindo…') : `${net.host ? 'Ping do convidado mais lento' : 'Seu ping'}: ${net.ping} ms`; }
 function desenhaRede(aviso) {

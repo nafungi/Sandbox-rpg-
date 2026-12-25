@@ -98,20 +98,22 @@ function useClass(p, u, s) {
   const mp = mpOf(u); if (castClass(u, s)) u.mp = mp - CLASS_COST[s], quest(u, 'magia'), u.ccd[s] = G.t + A[2] * 20 * (1 - .07 * (u.rank[s] - 1)); else { u.ccd[s] = G.t + 10; tell(p, `${A[0]}: ninguém ao alcance`); }
 }
 // ---- grupos ----
-const PARTY_MAX = 5;
+const PARTY_MAX = 10; // jogadores e NPCs somados
 const members = key => units.filter(w => w.party === key && w.hp > 0);
 function leaveParty(u) { u.party = ''; u.fol = 0; }
 function groupAction(p, u) {
   const w = playerNear(u) || near(u, 2.6, w => w.k < 4 && !w.ally && !w.den && w.hp > 0); if (!w) return tell(p, 'Chegue perto de alguém para chamar para o grupo');
   if (u.party && w.party === u.party) { if (u.party !== p.id) { p.party = ''; u.party = ''; return tell(p, 'Você saiu do grupo'); } if (w.pl) { const q = PL.get(w.pl); if (q) { q.party = ''; tell(q, 'Você foi removido do grupo'); } } leaveParty(w); return tell(p, `${w.n} saiu do grupo`); }
   if (w.pl) return askPlayer(p, u, w, 'grupo');
-  const key = u.party || p.id; if (members(key).length >= PARTY_MAX) return tell(p, 'O grupo está cheio'); if (w.age < ADULT) return tell(p, `${w.n} ainda é criança`); if (w.party) return tell(p, `${w.n} já está em outro grupo`);
-  if (rnd() > .35 + stat(u, 5) * .03 + (w.like || 0) + (w.k === u.k ? .15 : 0)) return tell(p, `${w.n} recusou. Um presente ajuda`);
-  p.party = u.party = key; w.party = key; w.raid = 0; w.trade = 0; w.path = null; w.act = ''; if (!w.cls) setClass(w, pick(Object.keys(CLASSES))); w.rank = [0, 1, 2].map(n => +(n === w.main || n === (w.main + 1) % 3)); w.hp = maxHp(w);
+  const key = u.party || p.id; if (members(key).length >= PARTY_MAX) return tell(p, 'O grupo está cheio'); if (w.age < ADULT) return tell(p, `${w.n} ainda é criança`); if (w.party && !(w.av && w.party.startsWith('av:'))) return tell(p, `${w.n} já está em outro grupo`);
+  if (rnd() > .35 + stat(u, 5) * .03 + (w.like || 0) + (w.av ? .3 : 0) + (w.k === u.k ? .15 : 0)) return tell(p, `${w.n} recusou. Um presente ajuda`);
+  const duo = w.av && w.party ? members(w.party).filter(q => q !== w) : [];
+  p.party = u.party = key; w.party = key; for (const q of duo) q.party = members(key).length < PARTY_MAX ? key : ''; w.raid = 0; w.trade = 0; w.path = null; w.act = ''; if (!w.cls) setClass(w, pick(Object.keys(CLASSES))); if (!w.av) w.rank = [0, 1, 2].map(n => +(n === w.main || n === (w.main + 1) % 3)); w.hp = maxHp(w);
   if (w.k !== u.k) shift(u.k, w.k, 4); quest(u, 'recruta'); tell(p, `${w.n} entrou no grupo: ${CLASSES[w.cls].n.toLowerCase()}`);
 }
 // companheiro do grupo: segue o jogador e usa as habilidades da classe
 function companion(u, i) {
+  if (u.party.startsWith('av:')) return false; // grupo de aventureiros: ver aventureiros.js
   const p = PL.get(u.party), lead = p && byId.get(p.uid) || [...PL.values()].filter(q => q.party === u.party).map(q => byId.get(q.uid)).find(Boolean);
   if (!lead) { if (!p) leaveParty(u); return false; }
   if (dist(u.x, u.y, lead.x, lead.y) > 26 || (u.y >= UY) !== (lead.y >= UY)) { u.x = lead.x; u.y = lead.y; u.path = null; return true; }

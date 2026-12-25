@@ -172,7 +172,7 @@ function marchaTick() {
     for (const [id, pr] of protegidas) {
       if (pr !== r) continue; const v = vils.get(id), alvo = v ? fronteira(v.x, v.y) : -1; if (alvo < 0) continue;
       if (!find(at(v.x, v.y), r, j => dist(X(j), Y(j), X(alvo), Y(alvo)) < 4, N)) continue; // o mar barra o caminho
-      const gente = units.filter(u => u.v === v.id && u.k === r && !u.pl && u.age >= ADULT);
+      const gente = units.filter(u => u.v === v.id && u.k === r && !u.pl && !u.av && u.age >= ADULT);
       const reis = gente.filter(u => monarcas.has(u.id)); if (!reis.length) continue;
       const tropa = gente.filter(u => !monarcas.has(u.id)).sort((a, b) => (b.job === 'soldado') - (a.job === 'soldado')).slice(0, MARCHA_TROPA);
       for (const u of [...reis, ...tropa]) { u.marcha = G.t + MARCHA_DURA; u.alvo = alvo; u.hp = maxHp(u); u.hun = 0; u.path = null; u.act = ''; u.raid = 0; u.trade = 0; }
@@ -220,7 +220,7 @@ function reisMenores() {
   for (const v of vils.values()) {
     if (!distante(v)) { v.rei = 0; continue; }
     const k = v.rei && byId.get(v.rei); if (k && k.hp > 0 && k.k === v.r && (k.pl || k.v === v.id)) continue;
-    const a = units.filter(u => u.v === v.id && u.k === v.r && !u.pl && u.age >= ADULT && !monarcas.has(u.id)); v.rei = a.length ? a.reduce((x, y) => y.lvl * 2 + y.st[5] > x.lvl * 2 + x.st[5] ? y : x).id : 0;
+    const a = units.filter(u => u.v === v.id && u.k === v.r && !u.pl && !u.av && u.age >= ADULT && !monarcas.has(u.id)); v.rei = a.length ? a.reduce((x, y) => y.lvl * 2 + y.st[5] > x.lvl * 2 + x.st[5] ? y : x).id : 0;
   }
 }
 // x = id da vila * 10 + ação (1 pedir para ser rei, 2 assumir o trono)

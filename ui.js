@@ -86,7 +86,7 @@ function panels() {
 const DO = { cortar: 'cortando lenha', colher: 'colhendo comida', plantar: 'abrindo uma lavoura', construir: 'construindo uma casa', melhorar: 'melhorando uma casa', minerar: 'tirando pedra', cultivar: 'cuidando da lavoura', dormir: 'dormindo', brincar: 'brincando', comer: 'almoçando', conversar: 'conversando', vigiar: 'de vigia', entregar: 'levando carga para a vila', passear: 'passeando', descansar: 'descansando', marchar: 'marchando para a guerra', incendiar: 'atacando casas', voltar: 'voltando para casa', 'procurar terra': 'procurando onde viver', nadar: 'tentando sair daqui', 'caçar': 'caçando', pastar: 'pastando', comerciar: 'viajando para trocar', negociar: 'negociando', fugir: 'fugindo', seguir: 'seguindo seu líder', curar: 'curando alguém', rondar: 'rondando uma vila', voar: 'voando' };
 function rowsOf(o) { return Object.entries(o).map(([a, b]) => { const d = document.createElement('div'), s = document.createElement('span'), e = document.createElement('b'); s.textContent = a; e.textContent = b; d.append(s, e); return d; }); }
 const raceName = u => u.k > 3 ? kind(u.k).sg : (u.mix >= 0 && RACES[u.mix] ? `${RACES[u.k].sg} e ${RACES[u.mix].meio.toLowerCase()}` : RACES[u.k].sg);
-const roleOf = u => u.k > 3 ? '' : (G.realms[u.k].king === u.id ? 'Líder, ' : reiMenor(u) ? 'Rei menor, ' : '') + (JOB_NAME[u.job] || RANK(u.lvl));
+const roleOf = u => u.k > 3 ? '' : (G.realms[u.k].king === u.id ? 'Líder, ' : reiMenor(u) ? 'Rei menor, ' : '') + (u.av && !u.pl ? 'Aventureiro' : JOB_NAME[u.job] || RANK(u.lvl));
 let cardKey = null;
 function card() {
   if (mode === 'aventura' && !$('shop').hidden) { sel = null; }
@@ -178,7 +178,7 @@ const note = text => { const p = document.createElement('p'); p.textContent = te
 function row_(box, o) { for (const [a, b] of Object.entries(o)) { const d = document.createElement('div'), s = document.createElement('span'), e = document.createElement('b'); s.textContent = a; e.textContent = b; d.append(s, e); box.append(d); } }
 let chosen = null;
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
-const otherNear = u => units.some(w => w.pl && w.id !== u.id && w.k < 4 && dist(u.x, u.y, w.x, w.y) < 5);
+const otherNear = u => units.some(w => (w.pl || w.av) && w.id !== u.id && w.k < 4 && dist(u.x, u.y, w.x, w.y) < 5);
 const itemPrice = it => ((it.t === 'w' ? WEAPONS : it.t === 'a' ? ARMORS : it.t === 'j' ? JEWELRY : [])[it.i] || {}).price || 0;
 function slot(item, id, key, label) {
   const b = el('button', 'slot' + (chosen === key ? ' on' : '') + (item && itemPrice(item) >= 900 ? ' legend' : '')); b.type = 'button'; b.id = id; b.setAttribute('aria-label', item ? `${label ? label + ': ' : ''}${itemName(item)}` : label || 'Espaço vazio'); b.disabled = !item;
@@ -274,7 +274,6 @@ function hud() {
   if (p.n !== msgN) { if (p.msg) toast(p.msg); msgN = p.n; }
   const a = p.ask && p.ask.t > G.t ? p.ask : null; $('ask').hidden = !a; if (a) $('asktext').textContent = a.kind === 'item' ? `${a.name} oferece ${itemName(a.it)} ${a.price ? `por ${a.price} de ouro` : 'de graça'}` : a.kind === 'bebe' ? `${a.name} quer ter um bebê com você` : a.kind === 'troca' ? `${a.name} quer trocar ${itemName(a.it)}. Abra o Inventário, toque num item e use "Dar em troca"` : `${a.name} ${a.kind === 'casar' ? 'quer casar com você' : 'convidou você para o grupo'}`;
   $('askyes').hidden = !!a && a.kind === 'troca';
-  $('horsebtn').hidden = !u; if (u) $('horsebtn').textContent = u.horse ? 'Descer' : p.cavalo ? 'Montar' : `Cavalo ${CAVALO}`;
   $('mename').textContent = u ? 'Personagem' : p.dead ? 'Caído' : 'Renascendo…'; $('cleave').textContent = net.room ? 'Sair da sala' : 'Sair do corpo'; $('mepts').hidden = !(u && u.pts); if (u && u.pts) $('mepts').textContent = `+${u.pts}`;
   const w = (i, v) => $(i).style.width = Math.max(0, Math.min(100, v)) + '%'; w('bhp', u ? u.hp / maxHp(u) * 100 : 0); w('bmp', u ? mpOf(u) / maxMp(u) * 100 : 0); w('bxp', u ? u.xp / xpNeed(u.lvl) * 100 : 0); $('vida').setAttribute('aria-label', u ? `Vida ${Math.round(u.hp)} de ${Math.round(maxHp(u))}` : 'Vida'); $('mana').setAttribute('aria-label', u && usesMana(u) ? 'Mana' : 'Energia'); $('bmp').className = u && usesMana(u) ? 'mana' : 'energia';
   const pots = (p.bag || []).reduce((g, it) => g + (it.t === 'p' ? it.n : 0), 0); $('qpot').textContent = `Poção ×${pots}`; $('qpot').disabled = !pots;
@@ -292,7 +291,7 @@ function enter(o) { PL.delete('eu'); units = units.filter(u => !(u.hero && u.pl 
 $('godleave').onclick = () => $('leave').onclick();
 $('leave').onclick = () => { const g = net.guest; leaveRoom(); dropPlayer('eu'); if (g) reopen(); if (G.champs) { G.dark = null; dropChamps(); } setMode('criar'); cardKey = null; panels(); };
 function reopen() { let ok = false; try { ok = restore(JSON.parse(localStorage.getItem(KEY))); } catch { } if (!ok) newWorld('ipê-2026', 'continente'); dropPlayer('eu'); home(); }
-function netLost(why) { const g = net.guest; leaveRoom(); if (g) { dropPlayer('eu'); reopen(); } setMode(g || !PL.has('eu') ? 'criar' : 'aventura'); if (!comecou) openMenu(); toast(why === 'cheia' ? 'A sala já tem quatro heróis' : why === 'deus' ? 'Essa sala já tem um Rei do Mal. Entre como herói' : why === 'vazia' ? 'Ninguém respondeu nessa sala. Confira o código com seu amigo' : why === 'not_permitted' ? 'Você não tem permissão para abrir salas aqui. Peça ao dono do jogo para criar a sala' : 'A conexão com a sala caiu', true); openMenu(); }
+function netLost(why) { const g = net.guest; leaveRoom(); if (g) { dropPlayer('eu'); reopen(); } setMode(g || !PL.has('eu') ? 'criar' : 'aventura'); if (!comecou) openMenu(); toast(why === 'cheia' ? 'A sala já tem oito heróis' : why === 'deus' ? 'Essa sala já tem um Rei do Mal. Entre como herói' : why === 'vazia' ? 'Ninguém respondeu nessa sala. Confira o código com seu amigo' : why === 'not_permitted' ? 'Você não tem permissão para abrir salas aqui. Peça ao dono do jogo para criar a sala' : 'A conexão com a sala caiu', true); openMenu(); }
 function guestReady() { if (!net.opts.god) { spSkill = npcSkill(); spins = 3; } paintLand(); paintBorders(); miniDirty = true; sel = null; evN = G.ev ? G.ev.n : 0; setMode(net.opts.god ? 'deus' : 'aventura'); if (net.opts.god) toEvil(); $('dlg').close(); }
 
 // ---- tela: girar e tamanhos ----
@@ -368,13 +367,11 @@ function showLayer(n) { under = n; $('layer').textContent = n ? 'Ver superfície
 $('layer').onclick = () => { showLayer(under ? 0 : 1); if (under) { const d = G.dens[$('layer').n = (($('layer').n ?? -1) + 1) % Math.max(1, G.dens.length)]; if (d) { cam.x = d.ux * T; cam.y = (d.uy + 8) * T; } } else home(); };
 mini.addEventListener('pointerdown', e => { mini.setPointerCapture(e.pointerId); jump(e); }); mini.addEventListener('pointermove', e => e.buttons && jump(e));
 // atalhos do PC na Aventura (os de andar, agir, classe e habilidades estão logo abaixo)
-$('horsebtn').onclick = () => cmd('cavalo');
 function teclaPC(k) {
   if (!$('morte').hidden) { if (k === 'y' || k === 'enter') { cmd('viver', 1); return true; } if (k === 'n') { cmd('viver', 0); return true; } }
   if (k === 'e') { if (!$('talk').hidden) $('talk').click(); }
   else if (k === 'i' || k === 'k') $('mecard').click();
   else if (k === 'p') $('qpot').click();
-  else if (k === 'h') cmd('cavalo');
   else if (k === 't') { // marca o inimigo mais próximo; de novo, passa para o seguinte
     const u = meUnit(), p = meInfo(); if (!u || !p) return true;
     const l = units.filter(w => w !== u && w.hp > 0 && (w.k > 3 ? !isPrey(w.k) && w.ally !== u.id : atWar(u.k, w.k) || w.raid) && Math.hypot(w.x - u.x, w.y - u.y) < 10).sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y));
@@ -402,7 +399,7 @@ const DESC = { criar: 'Você é o criador: molda a terra, solta povos e monstros
 function menu() {
   $('shape').options[0].disabled = !temSalvo; if (!temSalvo && $('shape').value === 'atual') $('shape').value = 'continente';
   for (const k of ['criar', 'aventura', 'amigo']) $('p-' + k).setAttribute('aria-pressed', k === play); $('pdesc').textContent = play === 'aventura' && role === 'deus' ? 'Você é o vilão: espalhe a corrupção e crie monstros contra as civilizações. Cada povo tem um campeão com poderes que vem atrás de você.' : DESC[play]; const fr = play === 'amigo', jn = fr && joining;
-  $('prace').hidden = play === 'criar' || role === 'deus'; $('prole').hidden = play === 'criar'; $('r-hero').textContent = fr ? 'Herói (até 4)' : 'Herói'; $('r-god').textContent = fr ? 'Rei do Mal (1)' : 'Rei do Mal'; $('r-hero').setAttribute('aria-pressed', role === 'heroi'); $('r-god').setAttribute('aria-pressed', role === 'deus'); 
+  $('prace').hidden = play === 'criar' || role === 'deus'; $('prole').hidden = play === 'criar'; $('r-hero').textContent = fr ? 'Herói (até 8)' : 'Herói'; $('r-god').textContent = fr ? 'Rei do Mal (1)' : 'Rei do Mal'; $('r-hero').setAttribute('aria-pressed', role === 'heroi'); $('r-god').setAttribute('aria-pressed', role === 'deus'); 
   $('sdesc').textContent = `Um personagem só, mais forte, que renasce. Habilidade extra: ${HEROIC[race][0].toLowerCase()}.`;
   $('pfriend').hidden = !fr; $('pmodo').hidden = !fr || jn; $('j-new').setAttribute('aria-pressed', !joining); $('j-in').setAttribute('aria-pressed', joining); $('pcode').hidden = !jn; $('pworld').hidden = jn; $('pseed').hidden = $('shape').value === 'atual'; $('pinfo').textContent = '';
   $('go').textContent = jn ? 'Entrar na sala' : fr ? 'Criar sala' : 'Jogar'; $('rpick').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', k === race)); $('cpick').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.id === 'pick-' + cls)); showSpecial(); $('cdesc').textContent = `${CLASSES[cls].d}. Uma das três habilidades é sorteada como principal.`; $('cskills').replaceChildren(...CLASSES[cls].sk.map(([n, d], k) => { const li = document.createElement('li'), t = document.createElement('span'); t.textContent = `${n}: ${d.toLowerCase()}`; li.append(iconEl(skillIcon(cls + k), 24), t); return li; })); const R = RACES[race]; $('rdesc').textContent = `${R.trait}. ${R.sk}: ${R.skd.toLowerCase()}.`; $('rstats').innerHTML = STATS.map(([, n], i) => `<div><span>${n}</span><div class="bar"><div style="width:${(R.st[i] + CLASSES[cls].mod[i]) * 6}%;background:${R.col}"></div></div><b>${R.st[i] + CLASSES[cls].mod[i]}</b></div>`).join('');

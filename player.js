@@ -38,12 +38,6 @@ function buried(u) {
   p.dead = 1; G.corpos = (G.corpos || []).filter(c => c.pid !== p.id); G.corpos.push({ pid: p.id, x: u.x, y: u.y, k: u.k, mix: u.mix, n: u.n, u });
   tell(p, `${u.n} ${u.old ? 'morreu de velhice' : 'caiu'}. Você quer viver?`);
 }
-const CAVALO = 15;
-function ride(p, u) {
-  if (u.horse) { u.horse = 0; return; }
-  if (!p.cavalo) { if (!vilNear(u.x, u.y, 14)) return tell(p, 'Cavalos são vendidos nas vilas'); if (p.gold < CAVALO) return tell(p, `O cavalo custa ${CAVALO} de ouro`); p.gold -= CAVALO; p.cavalo = 1; tell(p, 'Você comprou um cavalo'); }
-  u.horse = 1;
-}
 // vila do herói dominada, ou o povo dele extinto: ele pode nascer em outro povo
 const semPovo = r => ![...vils.values()].some(v => v.r === r) && !units.some(u => u.k === r && !u.pl && u.hp > 0);
 const racasPara = p => p.exilio || semPovo(p.race) ? [0, 1, 2, 3].filter(r => r !== p.race && [...vils.values()].some(v => v.r === r)) : [];
@@ -98,7 +92,8 @@ function askPlayer(p, u, w, kind) {
 }
 // x = posição na mochila + 100 * jeito (0 dar, 1 vender barato, 2 vender pelo preço cheio, 3 trocar)
 function offer(p, u, x) {
-  const k = x % 100, mode = x / 100 | 0, it = bagOf(p)[k], w = playerNear(u); if (!it) return;
+  const k = x % 100, mode = x / 100 | 0, it = bagOf(p)[k], w = playerNear(u) || near(u, 5, w => w.av && w.hp > 0 && !hostile(u, w)); if (!it) return;
+  if (w && w.av && !w.pl) return avDeal(p, u, w, k, mode);
   if (!w) return tell(p, 'Chegue perto do outro jogador'); const q = PL.get(w.pl); if (!q) return;
   const price = mode === 1 ? sellPrice(it) : mode === 2 ? sellPrice(it) * 2 : 0;
   q.ask = { from: p.id, name: u.n, kind: mode === 3 ? 'troca' : 'item', it: { t: it.t, i: it.i }, req: it.req, price, t: G.t + 1200 };
@@ -135,7 +130,7 @@ function playerLive(u, i, sp) {
   if (!u.cls) outfit(p, u);
   gate(p, u); i = at(u.x, u.y);
   if (u.frozen > G.t) return;
-  const v = vils.get(u.v), dry = walk(i, u.k), swim = !dry && i < W * SH && ter[i] <= 2; let s = sp * 1.7 * (u.carry ? .9 : 1); if (!swim) u.boat = 0; else if (!u.boat && pertoDoBarco(u)) { u.boat = 1; tell(p, 'Você pegou um barco'); } if (!dry) { s *= u.boat ? 1.3 : swim ? .55 : .4; if (!u.boat && (!swim || ter[i] === 0)) u.hp -= .04; } u.swim = swim; if (u.horse && dry && !u.boat && u.y < SH) s *= 1.7;
+  const v = vils.get(u.v), dry = walk(i, u.k), swim = !dry && i < W * SH && ter[i] <= 2; let s = sp * 1.7 * (u.carry ? .9 : 1); if (!swim) u.boat = 0; else if (!u.boat && pertoDoBarco(u)) { u.boat = 1; tell(p, 'Você pegou um barco'); } if (!dry) { s *= u.boat ? 1.3 : swim ? .55 : .4; if (!u.boat && (!swim || ter[i] === 0)) u.hp -= .04; } u.swim = swim;
   let a = +p.x || 0, b = +p.y || 0; if (Math.hypot(a, b) > .15 || p.hold) p.walk = null;
   else if (p.walk) { // caminha até o ponto tocado
     const t = p.walk[0], dx = X(t) + .5 - u.x, dy = Y(t) + .5 - u.y, d = Math.hypot(dx, dy);
@@ -193,7 +188,6 @@ function command(p, u, v, i, c, x) {
   if (c === 'vender') return sell(p, u, x);
   if (c === 'vendertudo') return sellLoot(p, u);
   if (c === 'usar') return drink(p, u, x);
-  if (c === 'cavalo') return ride(p, u);
   if (c === 'pocao') return buy(p, u, 'p', 0);
   if (c === 'classe') return useClass(p, u, x);
   if (c === 'subir') return upgrade(p, u, x);
