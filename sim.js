@@ -33,16 +33,17 @@ function find(start, k, test, max = 900) {
   return null;
 }
 // ---- atributos ----
-const maxHp = u => u.totem ? TOTEM_VIDA : u.escolta ? GUARDA_VIDA : u.wb ? u.hpm || WBOSS[u.k].hp : u.k < 4 ? 8 + stat(u, 0) * 1.6 + (u.eterno ? 600 : 0) + (u.hero || u.av ? 25 : 0) + (u.champ ? u.lvl * 12 : 0) : kind(u.k).hp * (u.pow || 1);
+const maxHp = u => u.totem ? TOTEM_VIDA : u.escolta ? GUARDA_VIDA * forcaRei(u) : u.wb ? u.hpm || WBOSS[u.k].hp : u.k < 4 ? 8 + stat(u, 0) * 1.6 + (u.eterno ? 600 : 0) + (u.hero || u.av ? 25 : 0) + (u.champ ? u.lvl * 12 : 0) : kind(u.k).hp * (u.pow || 1) * forcaRei(u);
 // monstros e predadores são mais fortes nas regiões perigosas
 const zonePow = i => i >= W * UY ? 1.4 : ter[i] === TER.DARK ? 1.5 : ter[i] === TER.GRAVE ? 1.35 : ter[i] === TER.SWAMP ? 1.25 : ter[i] === TER.SNOW || ter[i] === TER.HILL || ter[i] === TER.PEAK ? 1.2 : 1;
 const GUARDA_VIDA = 3000, TOTEM_VIDA = 3000;
-const speedOf = u => (u.k < 4 ? .065 + Math.min(stat(u, 4), 26) * .006 : kind(u.k).sp) * (u.sick ? .7 : 1) * (u.haste > G.t ? 1.6 : 1) * (obj[at(u.x, u.y)] === OB.ROAD ? 1.3 : 1) * .6;
+const forcaRei = u => u.mal && typeof reiForca === 'function' ? reiForca(u) : 1; // melhorias da árvore do Rei do Mal
+const speedOf = u => (u.k < 4 ? .065 + Math.min(stat(u, 4), 26) * .006 : kind(u.k).sp) * (u.sick ? .7 : 1) * (u.haste > G.t ? 1.6 : 1) * (obj[at(u.x, u.y)] === OB.ROAD ? 1.3 : 1) * (u.mal && typeof reiPassoMal === 'function' ? reiPassoMal(u) : 1) * .6;
 const realmOf = r => G.realms[r] || { lvl: 0 };
 const arcane = u => u.job === 'mago';
 const rangeOf = u => u.evil ? 4 : u.feit ? 6 : u.wp && WEAPONS[u.wp].range ? WEAPONS[u.wp].range : u.cls && CLASSES[u.cls].range ? CLASSES[u.cls].range : arcane(u) ? 5 : u.k === 1 && u.st ? 3.4 : kind(u.k).range || 1.15;
 function atkOf(u) {
-  if (u.k > 3) return (bravo(u) ? 1.5 : 1) * (u.wb ? WBOSS[u.k].atk : kind(u.k).atk * (1 + ((u.pow || 1) - 1) * .5)) * (scales(u) ? 1 + (threat(u) - 1) * (u.wb ? .25 : .6) : 1);
+  if (u.k > 3) return forcaRei(u) * (bravo(u) ? 1.5 : 1) * (u.wb ? WBOSS[u.k].atk : kind(u.k).atk * (1 + ((u.pow || 1) - 1) * .5)) * (scales(u) ? 1 + (threat(u) - 1) * (u.wb ? .25 : .6) : 1);
   const v = vils.get(u.v), w = WEAPONS[u.wp || 0]; let a = (arcane(u) || w.magic || u.cls && CLASSES[u.cls].magic ? stat(u, 3) * .5 : stat(u, 1) * .42) + w.atk;
   if (u.trait === 'corajoso' || u.trait === 'agressivo') a *= 1.15; if (u.rage > G.t) a *= 2;
   return a * (1 + (v ? v.arms * .08 : 0) + realmOf(u.k).lvl * .08) * (u.pl ? 1.35 : 1);

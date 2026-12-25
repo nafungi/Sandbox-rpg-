@@ -239,7 +239,7 @@ function evilTick() {
     const c = G.purge; let done = 0; for (let n = 0; n < 4000 && done < 40; n++) { const i = rnd() * W * SH | 0; if (ter[i] === TER.DARK && od[i] === TAINT) { ter[i] = TER.GRASS; obj[i] = rnd() < .06 ? OB.FLOWER : 0; od[i] = rnd() * 250; done++; redraw(X(i), Y(i), 1); } }
     terrDirty = true; if (!done || --c.n <= 0) G.purge = null;
   }
-  if (G.dark && G.evil && G.t % 20 === 0) { for (const v of vils.values()) if (inside(v.x + 1, v.y) && ter[at(v.x + 1, v.y)] === TER.DARK) G.dark.taken[v.id] = 1; G.dark.pts = Math.min(400, G.dark.pts + 1 + takenCount()); }
+  if (G.dark && G.evil && G.t % 20 === 0) { for (const v of vils.values()) if (inside(v.x + 1, v.y) && ter[at(v.x + 1, v.y)] === TER.DARK) G.dark.taken[v.id] = 1; G.dark.pts = Math.min(ptsMax(), G.dark.pts + ganho()); reiEarned(); }
   const E = G.evil; if (!E) { if (G.t % 40 === 0 && !G.purge && year() >= (G.nextEvil || 0)) awaken(); return; } // todo mapa tem o rei do mal
   if (G.t % 20 === 0) { const k = villain(); if (k) { const out = k.y >= SH || ter[at(k.x, k.y)] !== TER.DARK; k.hp = out ? k.hp - maxHp(k) * .01 : Math.min(maxHp(k), k.hp + maxHp(k) * .003); if (out && G.t % 200 === 0) event('O Rei do Mal perde vida fora do seu domínio', '#c04dff'); } }
   if (G.t % 20 === 0) { guardaTick(E); const k = G.dark && villain(); if (k) { G.dark.vida = Math.max(1, Math.round(k.hp / maxHp(k) * 100)); G.dark.tropa = callCount(); } } servosTick(E); totemIA(E);
@@ -248,7 +248,7 @@ function evilTick() {
   // o reino do vilão começa pequeno e cresce mais depressa a cada nível de domínio
   if (G.dark && G.t % 20 === 0) G.dark.call = callCount();
   const noite = nightness() > 0, ritmo = diff()[2]; // o domínio só avança à noite; a pressa vem da dificuldade
-  if (noite && G.dark && G.t % Math.max(10, Math.round(Math.max(3, 16 - domLevel()) * ritmo / 8)) === 0) spread(E);
+  if (noite && G.dark && G.t % Math.max(10, Math.round(Math.max(3, 16 - domLevel()) * ritmo / 8 * (1 - .15 * reiLv('corrupcao')))) === 0) spread(E);
   if (G.t % 10) return;
   if (!E.castle) buildCastle(E);
   if (noite && !G.dark && G.t % (Math.round(ritmo / 10) * 10) === 0) spread(E);
@@ -320,19 +320,48 @@ function reiIA(E) {
 
 // ---- multiplayer: um jogador é o Rei do Mal (no lugar do Deus) ----
 const EVIL_COST = { andar: 0, marchar: 0, horda: 10, aranha: 10, feiticeiro: 40, voador: 70, totem: 100, ogro: 35, demonio: 120, dragao: 160, bolt: 15, burn: 60, plague: 50, meteor: 150 };
-const newDark = () => ({ pts: 40, taken: {} });
+const newDark = () => ({ pts: 40, taken: {}, tree: {} });
+// árvore do Rei do Mal: pontos de árvore vêm do domínio, das vilas devastadas e dos campeões derrotados
+// [id, grupo, nome, o que cada nível dá, níveis]
+const REI_TREE = [
+  ...[['horda', 'Esqueletos'], ['aranha', 'Aranha'], ['feiticeiro', 'Feiticeiro'], ['voador', 'Voador'], ['ogro', 'Ogro'], ['demonio', 'Demônio'], ['dragao', 'Dragão'], ['guarda', 'Guarda do rei']].map(([id, n]) => [id, 'Tropas', n, '+25% de vida e ataque', 3]),
+  ...[['bolt', 'Raio'], ['burn', 'Fogo'], ['plague', 'Praga'], ['meteor', 'Meteoro']].map(([id, n]) => [id, 'Habilidades', n, '+1 golpe extra; custo e espera 15% menores', 2]),
+  ['exercito', 'Exército', 'Exército maior', '+20 de tropa', 5], ['marcha', 'Exército', 'Marcha veloz', 'suas tropas andam 12% mais rápido', 3],
+  ['colheita', 'Exército', 'Colheita sombria', '+1 ponto por segundo', 5], ['cofre', 'Exército', 'Cofre das almas', '+150 no máximo de pontos', 3], ['corrupcao', 'Exército', 'Corrupção', 'o domínio avança 15% mais rápido', 4]
+];
+const reiLv = id => G.dark && G.dark.tree && G.dark.tree[id] || 0;
+function reiEarned() {
+  const D = G.dark, n = 3 + 2 * (domLevel() - 1) + takenCount() + (G.champs ? G.champs.falls.reduce((a, b) => a + b, 0) : 0);
+  return net.guest ? Math.max(D.top || 0, n) : (D.top = Math.max(D.top || 0, n)); // o que já ganhou não se perde
+}
+// o nível n custa n pontos
+const reiFree = () => reiEarned() - Object.values(G.dark.tree || {}).reduce((s, l) => s + l * (l + 1) / 2, 0);
+function reiBlock(id) {
+  const n = REI_TREE.find(t => t[0] === id); if (!G.dark || !n) return 'x'; const l = reiLv(id);
+  if (l >= n[4]) return 'Já está no máximo'; return reiFree() >= l + 1 ? '' : `Custa ${l + 1} pontos de árvore. Conquiste mais`;
+}
+function reiUp(id) {
+  if (reiBlock(id)) return false; const D = G.dark, old = new Map(units.filter(u => u.mal).map(u => [u, maxHp(u)]));
+  (D.tree || (D.tree = {}))[id] = reiLv(id) + 1; for (const [u, m] of old) u.hp *= maxHp(u) / m; return true;
+}
+const reiTropa = u => u.escolta ? 'guarda' : u.feit ? 'feiticeiro' : u.voa ? 'voador' : u.k === K.SKEL ? 'horda' : u.k === K.SPIDER ? 'aranha' : u.k === K.OGRE ? 'ogro' : u.k === K.DEMON ? 'demonio' : u.k === K.DRAGON ? 'dragao' : '';
+const reiForca = u => G.dark && u.mal && !u.wb && !u.totem ? 1 + .25 * reiLv(reiTropa(u)) : 1;
+const reiPassoMal = u => G.dark && u.mal ? 1 + .12 * reiLv('marcha') : 1;
+const reiMenos = id => 1 - .15 * (id in POWERS ? reiLv(id) : 0);
+const evilCost = id => Math.round(EVIL_COST[id] * reiMenos(id));
 const takenCount = () => G.dark ? Object.keys(G.dark.taken).length : 0;
 // nível de domínio: sobe a cada 10% do mapa e aumenta quantas invocações cabem
+const ganho = () => 1 + takenCount() + reiLv('colheita'), ptsMax = () => 400 + 150 * reiLv('cofre');
 const domLevel = () => 1 + Math.floor((G.dark && G.dark.pc || 0) / 10);
 // cada invocação ocupa espaço da tropa: 5 esqueletos = 5, aranha = 5, ogro = 8, demônio = 12, dragão = 40
 const SUMMONS = { totem: 0, horda: 5, aranha: 5, feiticeiro: 6, voador: 10, ogro: 8, demonio: 12, dragao: 40 };
-const callMax = () => { const n = domLevel() - 1; return Math.round((20 + 20 * n + 2 * n * n) * bonusTropa()); }, bonusTropa = () => 1 + .015 * (G.dark && G.dark.pc || G.evil && G.evil.pc || 0), callCount = () => units.reduce((n, u) => n + (u.call && u.hp > 0 ? u.call : 0), 0);
+const callMax = () => { const n = domLevel() - 1; return Math.round((20 + 20 * n + 2 * n * n + 20 * reiLv('exercito')) * bonusTropa()); }, bonusTropa = () => 1 + .015 * (G.dark && G.dark.pc || G.evil && G.evil.pc || 0), callCount = () => units.reduce((n, u) => n + (u.call && u.hp > 0 ? u.call : 0), 0);
 // por que o rei não pode usar o poder aqui ('' = pode)
 function evilBlock(id, x, y) {
   if (!G.dark || !(id in EVIL_COST)) return 'x'; if (!G.evil) return 'O Rei do Mal caiu e não volta';
   if (id === 'andar' && guardaVivo()) return 'O rei só anda depois que o guarda dele cair';
   if (id === 'totem' && totens() >= TOTEM_MAX) return `Já há ${TOTEM_MAX} totens de pé`;
-  if (G.dark.pts < EVIL_COST[id]) return `Faltam ${Math.ceil(EVIL_COST[id] - G.dark.pts)} pontos`;
+  if (G.dark.pts < evilCost(id)) return `Faltam ${Math.ceil(evilCost(id) - G.dark.pts)} pontos`;
   if (id in SUMMONS && (ter[at(x, y)] !== TER.DARK || y >= SH)) return 'Só dá para criar monstros na sua terra sombria';
   if (SUMMONS[id] && callCount() + SUMMONS[id] > callMax()) return `Tropa cheia: ${callCount()} de ${callMax()}, e isso ocupa ${SUMMONS[id]}. Conquiste mais terra`;
   return '';
@@ -347,8 +376,8 @@ function evilCast(id, x, y) {
   else if (id === 'voador') servo('voa', x, y, { call: 10 });
   else if (id === 'aranha') spawn(K.SPIDER, x, y, { mal: 1, call: 5 });
   else if (id === 'ogro' || id === 'demonio' || id === 'dragao') spawn(id === 'ogro' ? K.OGRE : id === 'demonio' ? K.DEMON : K.DRAGON, x, y, { mal: 1, call: SUMMONS[id] });
-  else POWERS[id](x, y, 2);
-  G.dark.pts -= EVIL_COST[id]; vfx('circle', x + .5, y + .5, '#c04dff', { t: 40 }); return true;
+  else for (let n = 0; n <= reiLv(id); n++) POWERS[id](n ? Math.max(0, Math.min(W - 1, x + (rnd() * 7 - 3 | 0))) : x, n ? Math.max(0, Math.min(SH - 1, y + (rnd() * 7 - 3 | 0))) : y, 2);
+  G.dark.pts -= evilCost(id); vfx('circle', x + .5, y + .5, '#c04dff', { t: 40 }); return true;
 }
 
 // ---- sozinho como Rei do Mal: cada povo tem um campeão, com classe e poderes de personagem principal ----
@@ -382,7 +411,7 @@ function champTick(now) {
   for (let r = 0; r < 4; r++) {
     const u = C.id[r] && byId.get(C.id[r]);
     if (u && u.hp > 0) { u.trade = 0; continue; }
-    if (C.id[r]) { C.id[r] = 0; C.falls[r]++; C.next[r] = G.t + 900; G.dark.pts = Math.min(400, G.dark.pts + 40); event(`Um campeão dos ${RACES[r].n} caiu (+40 pontos)`, '#c04dff'); }
+    if (C.id[r]) { C.id[r] = 0; C.falls[r]++; C.next[r] = G.t + 900; G.dark.pts = Math.min(ptsMax(), G.dark.pts + 40); event(`Um campeão dos ${RACES[r].n} caiu (+40 pontos)`, '#c04dff'); }
     else if (G.t >= C.next[r]) spawnChamp(C, r);
   }
 }
