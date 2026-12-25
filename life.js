@@ -9,7 +9,7 @@ const JOBS = ['', 'campones', 'lenhador', 'mineiro', 'soldado', 'artesao', 'mago
 const JOB_NAME = { campones: 'Camponês', lenhador: 'Lenhador', mineiro: 'Mineiro', soldado: 'Guerreiro', artesao: 'Construtor', mago: 'Mago' };
 const peaceful = u => u.job === 'campones' || u.job === 'lenhador' || u.job === 'artesao';
 function professions(v) {
-  const adults = units.filter(u => u.v === v.id && u.k < 4 && u.age >= ADULT && !u.pl && !u.hero); if (!adults.length) return;
+  const adults = units.filter(u => u.v === v.id && u.k < 4 && u.age >= ADULT && !u.pl && !u.hero && !u.av); if (!adults.length) return;
   const share = { campones: .3, lenhador: .12, mineiro: v.r === 2 ? .2 : .08, soldado: v.r === 3 ? .22 : .13, artesao: .08 };
   for (const [job, part] of Object.entries(share)) {
     let need = Math.ceil(adults.length * part) - adults.filter(u => u.job === job).length;
@@ -87,7 +87,7 @@ const JOB_COL = { campones: '#c9a15a', lenhador: '#6b4a2b', mineiro: '#5a5068', 
 const TOOL_OF = { campones: 1, lenhador: 2, mineiro: 3, artesao: 4 }, TOOL_NAME = { campones: 'Enxada', lenhador: 'Machado', mineiro: 'Picareta', artesao: 'Martelo' };
 const NPC_WEAPONS = [[2, 4], [3, 8], [4, 2], [4, 2]]; // humanos, elfos, anões, orcs
 function equipNpc(u) {
-  if (u.k > 3 || u.pl || u.hero) return;
+  if (u.k > 3 || u.pl || u.hero || u.av) return;
   // só soldados e magos andam armados; camponeses, lenhadores e artesãos vão com as mãos vazias
   const tier = [1, 2, 2, 3][Math.min(3, eraOf())], soldier = u.job === 'soldado';
   u.geared = u.job || '';

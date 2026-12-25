@@ -55,7 +55,8 @@ function askPlayer(p, u, w, kind) {
 }
 // x = posição na mochila + 100 * jeito (0 dar, 1 vender barato, 2 vender pelo preço cheio, 3 trocar)
 function offer(p, u, x) {
-  const k = x % 100, mode = x / 100 | 0, it = bagOf(p)[k], w = playerNear(u); if (!it) return;
+  const k = x % 100, mode = x / 100 | 0, it = bagOf(p)[k], w = playerNear(u) || near(u, 5, w => w.av && w.hp > 0 && !hostile(u, w)); if (!it) return;
+  if (w && w.av && !w.pl) return avDeal(p, u, w, k, mode);
   if (!w) return tell(p, 'Chegue perto do outro jogador'); const q = PL.get(w.pl); if (!q) return;
   const price = mode === 1 ? sellPrice(it) : mode === 2 ? sellPrice(it) * 2 : 0;
   q.ask = { from: p.id, name: u.n, kind: mode === 3 ? 'troca' : 'item', it: { t: it.t, i: it.i }, req: it.req, price, t: G.t + 1200 };

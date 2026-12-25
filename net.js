@@ -35,7 +35,7 @@ function hostPeers(peers) {
       if (g.need && !(net.godSnap > performance.now() - 6000)) { net.godSnap = performance.now(); snapshot(q.peer); }
       continue;
     }
-    let p = PL.get(id); if (!p) { if (PL.size >= 4) { send({ k: 'X', to: q.peer, why: 'cheia' }); continue; } p = addPlayer(id, g.nm, [0, 1, 2, 3].includes(g.r) ? g.r : 0, q.peer, 'heroi', String(g.cl), String(g.sp)); say(`${p.name} entra no mundo como ${RACES[p.race].sg.toLowerCase()}`, RACES[p.race].col); p.seqIn = 0; }
+    let p = PL.get(id); if (!p) { if (PL.size >= 8) { send({ k: 'X', to: q.peer, why: 'cheia' }); continue; } p = addPlayer(id, g.nm, [0, 1, 2, 3].includes(g.r) ? g.r : 0, q.peer, 'heroi', String(g.cl), String(g.sp)); say(`${p.name} entra no mundo como ${RACES[p.race].sg.toLowerCase()}`, RACES[p.race].col); p.seqIn = 0; }
     const num = v => Math.max(-1, Math.min(1, Number(v) || 0)); p.x = num(g.x); p.y = num(g.y); p.hold = g.h ? 1 : 0; p.sel = Number(g.s) || 0;
     for (const e of Array.isArray(g.q) ? g.q.slice(-8) : []) if (Array.isArray(e) && e[0] > p.seqIn) { p.seqIn = e[0]; if (p.q.length < 8) p.q.push([String(e[1]), e[1] === 'nome' ? String(e[2]).slice(0, 40) : Number(e[2]) | 0]); }
     if (g.need && !(p.snapAt > performance.now() - 6000)) { p.snapAt = performance.now(); snapshot(q.peer); }
@@ -49,7 +49,7 @@ const VK = ['id', 'r', 'n', 'x', 'y', 'pop', 'food', 'wood', 'stone', 'gold', 'h
 const social = () => ({ v: [...vils.values()].map(v => VK.map(k => typeof v[k] === 'number' ? Math.floor(v[k]) : v[k])), g: { t: G.t, rel: G.rel, ally: G.ally, war: G.war, realms: G.realms, trades: G.trades, mixed: G.mixed, ev: G.ev, dens: G.dens, lairs: G.lairs, cool: G.cool, mis: G.mis, evil: G.evil, modo: G.modo, round: G.round, saga: G.saga, dark: G.dark, central: G.central, hot: G.hot, log: G.log.slice(0, 6) } });
 function detail(u) { const v = vils.get(u.v); return { id: u.id, k: u.k, n: u.n, age: u.age, st: u.st, trait: u.trait, lvl: u.lvl, xp: u.xp, pts: u.pts, hp: u.hp, hun: u.hun, v: u.v, mix: u.mix, job: u.job, story: u.story, like: u.like, anger: u.anger, act: u.act, foe: u.foe ? 1 : 0, kills: u.kills, mate: u.mate, sick: u.sick, mp: u.mp, ar: u.ar, cls: u.cls, main: u.main, rank: u.rank, cp: u.cp, ccd: u.ccd, party: u.party, hero: u.hero, skills: u.skills, known: u.known, cds: u.cds, sk: u.sk, wp: u.wp, carry: u.carry, cn: u.cn, x: u.x, y: u.y }; }
 function packUnits(list) { const b = new Uint8Array(list.length * 15); list.forEach((u, n) => { const o = n * 15, x = u.x * 128 | 0, y = u.y * 256 | 0; b.set([u.id & 255, u.id >> 8 & 255, u.id >> 16 & 255, u.k, x & 255, x >> 8, y & 255, y >> 8, u.dir | (u.moving ? 1 : 0) | (u.carry || 0) << 2 | (u.raid ? 16 : 0) | (u.boat ? 32 : 0) | (u.age < (u.k < 4 ? 9 : 1.5) ? 64 : 0) | (u.hit && G.t - u.hit < 5 ? 128 : 0), Math.max(0, Math.min(255, u.hp / maxHp(u) * 255)), u.pl ? 1 : 0, u.mix >= 0 ? u.mix + 1 : 0, (u.sick ? 1 : 0) | (u.frozen > G.t ? 2 : 0) | (u.swim ? 4 : 0) | (u.hidden > G.t ? 8 : 0) | Math.max(0, JOBS.indexOf(u.job || '')) << 4 | (u.wb ? 128 : 0), u.ar || 0, u.wp || 0], o); }); return b64(b); }
-const team = p => !p.party ? [] : members(p.party).filter(w => w.id !== p.uid).slice(0, 5).map(w => [w.n, w.cls || '', Math.round(w.hp / maxHp(w) * 100)]);
+const team = p => !p.party ? [] : members(p.party).filter(w => w.id !== p.uid).slice(0, 9).map(w => [w.n, w.cls || '', Math.round(w.hp / maxHp(w) * 100)]);
 const leve = () => typeof webRoom !== 'undefined' && !!webRoom;
 const spare = () => 3 - Math.min(3, net.queue.length / 4 | 0);
 function hostPump() {
