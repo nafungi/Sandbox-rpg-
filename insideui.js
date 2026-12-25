@@ -14,6 +14,7 @@ function roomButtons(u, st, r) {
     if (a === 4) add('rbed', st.bed === r.i ? 'Levantar' : 'Deitar na cama', go(4));
     if (a === 5 && st.bed === r.i && st.mate) add('rlove', 'Ter um bebê', go(5));
   }
+  if (r.k === 'taverna') add('rkeeper', 'Falar com o taberneiro', () => abrirFixo('tab'));
   add('rout', 'Sair', go(8)); return acts;
 }
 $('enter').onclick = () => { const u = meUnit(), here = u && placeNear(u, myRoom().homes); if (here) cmd('sala', 7000000 + here.i); };
