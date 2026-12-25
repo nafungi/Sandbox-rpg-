@@ -150,6 +150,23 @@ const EVENTS = [ // [peso, ano mínimo, função]
 ];
 function randomEvent() { if (!vils.size) return; const y = year(), mon = monsters(), c = EVENTS.filter((e, i) => e[1] <= y && !(mon > 14 && [5, 6, 7, 10, 11].includes(i))); let r = rnd() * c.reduce((a, e) => a + e[0], 0); for (const e of c) if ((r -= e[0]) <= 0) return e[2](); }
 function plague(x, y, r) { for (const u of units) if (u.k < 4 && !u.imm && dist(u.x, u.y, x, y) <= r && rnd() < .6) { u.sick = 420; u.imm = 1; } }
+// à noite as florestas ganham lobos, aranhas e fantasmas; ao amanhecer eles somem
+const NOTURNOS = [K.BLACKWOLF, K.BLACKWOLF, K.SPIDER, K.GHOST];
+const mata = (x, y) => { let c = 0; for (let d = 0; d < 8; d++) if (inside(x + DX[d], y + DY[d]) && isTree(obj[at(x + DX[d], y + DY[d])])) c++; return c >= 3; };
+function noturnos() {
+  if (G.t % 30) return;
+  if (darkness() === 0) { for (const u of units) if (u.noite) u.hp = 0; return; }
+  if (darkness() < .5) return;
+  let n = 0; for (const u of units) if (u.noite && u.hp > 0) n++;
+  const hs = heroes().filter(h => h.u.y < SH);
+  for (let t = 0, novos = 0; t < 400 && novos < 4 && n < 36; t++) {
+    const h = hs.length && t % 2 ? pick(hs).u : null; // metade aparece na mata perto dos jogadores
+    const x = h ? (h.x + rnd() * 36 - 18) | 0 : rnd() * W | 0, y = h ? (h.y + rnd() * 36 - 18) | 0 : rnd() * SH | 0;
+    if (x < 0 || y < 0 || x >= W || y >= SH || !mata(x, y) || vilNear(x, y, 9) || hs.some(q => dist(q.u.x, q.u.y, x, y) < 7)) continue;
+    const k = pick(NOTURNOS); if (!walk(at(x, y), k)) continue;
+    spawn(k, x, y, { noite: 1 }); n++; novos++;
+  }
+}
 function monster(u, i) {
   if (u.war) return raider(u, i);
   if (u.evil) { u.path = null; u.act = ''; return; } // o rei só anda quando o jogador manda
@@ -164,6 +181,7 @@ function monster(u, i) {
   if (u.wb) { const v = vilNear(u.x, u.y, 400); if (v && dist(u.x, u.y, v.x, v.y) > 4 && go(u, find(i, u.k, j => dist(X(j), Y(j), v.x, v.y) < 3, N), 'rondar', 10)) return; return wander(u, 5); }
   const home = u.home || u.lair && G.lairs[u.lair - 1] && [G.lairs[u.lair - 1].x, G.lairs[u.lair - 1].y];
   if (home) { if (dist(u.x, u.y, home[0], home[1]) > (u.den ? 7 : 9)) return go(u, find(i, u.k, j => dist(X(j), Y(j), home[0], home[1]) < 3, 2000), 'voltar', 5) || wander(u, 4); return wander(u, u.den ? 3 : 5); }
+  if (u.noite) return wander(u, 5); // ficam na floresta
   if (kind(u.k).water) return wander(u, 7);
   if (u.k === K.DRAGON) { const v = nightness() > 0 && rnd() < .6 && someVil(); if (v) { const t = at(v.x, v.y); return go(u, find(i, 15, j => j === t, N), 'voar', 25); } return wander(u, 12); }
   if (nightness() === 0 && u.k !== K.DRAGON && !isTree(obj[i]) && rnd() < .5 && go(u, find(i, u.k, j => isTree(obj[j]) && !fire[j], 2500), 'voltar', 20)) return; // de dia, volta para a mata
