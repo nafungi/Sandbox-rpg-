@@ -228,7 +228,7 @@ function populate() {
   RACES.forEach((R, r) => { for (let g = 0; g < 2; g++) { const i = goodSpot(R, true); if (i >= 0) band(r, i); } }); freeCity();
   G.home = { 0: 1, 1: 1, 2: 1, 3: 1, wild: 1 }; for (let k = 4; k < 11; k++) for (let g = 0; g < (k === 4 ? 5 : 2); g++) herd(k, isPred(k) ? 2 : 4);
 }
-const society = () => ({ rel: { '0-3': -24, '1-3': -24, '2-3': -24 }, ally: {}, realms: [0, 1, 2, 3].map(() => ({ lvl: 0, king: 0, cap: 0 })), popN: [18, 18, 18, 18], gone: {}, home: {}, trades: 0, mixed: 0, dens: [], lairs: [], cool: {}, mis: null, evil: null, purge: null, modo: 'coop', round: null, saga: null, central: null, dark: null, champs: null, events: true, nextEv: 9, ev: null, diff: 1, nextMyth: 0, myHouses: {}, rooms: {}, folds: {}, corpos: [], main: {}, side: {}, trono: {}, tomadas: [] });
+const society = () => ({ rel: { '0-3': -24, '1-3': -24, '2-3': -24 }, ally: {}, realms: [0, 1, 2, 3].map(() => ({ lvl: 0, king: 0, cap: 0 })), popN: [18, 18, 18, 18], gone: {}, home: {}, trades: 0, mixed: 0, dens: [], lairs: [], cool: {}, mis: null, evil: null, purge: null, modo: 'coop', round: null, saga: null, central: null, dark: null, champs: null, events: true, nextEv: 9, ev: null, diff: 1, nextMyth: 0, myHouses: {}, rooms: {}, folds: {}, corpos: [], main: {}, side: {}, trono: {}, fichas: {}, tomadas: [] });
 function newWorld(seed, shape, peopled = true, events = true) {
   generate(seed, shape); Object.assign(G, society(), { events }); units = []; vils = new Map(); fx = []; bigFx = []; haz = []; PL.clear(); burning.clear(); terrDirty = true;
   if (shape === 'saga') { G.saga = { ch: 0 }; paintSaga(); peopled = true; }
@@ -241,7 +241,9 @@ function newWorld(seed, shape, peopled = true, events = true) {
 // ---- salvar ----
 const pack = a => { let s = '', c = 1; for (let i = 1; i <= a.length; i++) if (a[i] === a[i - 1] && i < a.length) c++; else { s += a[i - 1].toString(36) + (c > 1 ? ':' + c.toString(36) : '') + ','; c = 1; } return s; };
 const unpack = (s, a) => { let i = 0; for (const p of s.split(',')) if (p) { const [v, c] = p.split(':'), n = c ? parseInt(c, 36) : 1; a.fill(parseInt(v, 36), i, i + n); i += n; } if (i !== a.length) throw Error('save'); };
-function dump() { return { v: 4, W, G: { ...G, repaint: null, shake: 0 }, ter: pack(ter), obj: pack(obj), od: pack(od), own: pack(own), haz, pl: [...PL.values()].filter(p => !p.peer).map(p => ({ ...p, q: [], x: 0, y: 0, hold: 0 })), vils: [...vils.values()], units: units.map(u => ({ ...u, x: +u.x.toFixed(2), y: +u.y.toFixed(2), age: +u.age.toFixed(2), hp: +u.hp.toFixed(1), hun: Math.round(u.hun), path: null, act: '', foe: 0, flee: 0 })) }; }
+function dump() {
+  const fora = [...PL.values()].filter(p => p.peer && p.key), fichas = { ...G.fichas }, corpos = new Set(fora.map(p => p.uid)), ids = new Set(fora.map(p => p.id)); for (const p of fora) fichas[p.key] = fichaDe(p);
+  return { v: 4, W, G: { ...G, repaint: null, shake: 0, fichas, corpos: (G.corpos || []).filter(c => !ids.has(c.pid)) }, ter: pack(ter), obj: pack(obj), od: pack(od), own: pack(own), haz, pl: [...PL.values()].filter(p => !p.peer).map(p => ({ ...p, q: [], x: 0, y: 0, hold: 0 })), vils: [...vils.values()], units: units.filter(u => !corpos.has(u.id)).map(u => ({ ...u, x: +u.x.toFixed(2), y: +u.y.toFixed(2), age: +u.age.toFixed(2), hp: +u.hp.toFixed(1), hun: Math.round(u.hun), path: null, act: '', foe: 0, flee: 0 })) }; }
 // salvos antigos têm 160 colunas: copiam para a grade nova (as colunas a mais ficam como abismo)
 const load = (s, a, OW, rows) => { const old = new a.constructor(OW * rows); unpack(s, old); a.fill(0); for (let y = 0; y < rows; y++) for (let x = 0; x < OW && x < W; x++) a[y * W + x] = old[y * OW + x]; };
 function restore(d) {

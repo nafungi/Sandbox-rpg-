@@ -7,12 +7,19 @@ const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 4096) s += S
 const un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const gz = async t => new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
 const ungz = async u => new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+// código deste aparelho: o anfitrião o usa para devolver o mesmo personagem
+let meuK = '';
+function meuCodigo() {
+  if (!meuK) { try { meuK = localStorage.getItem('sandbox-eu') || ''; } catch { } }
+  if (!meuK) { meuK = 'k' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); try { localStorage.setItem('sandbox-eu', meuK); } catch { } }
+  return meuK;
+}
 const timeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms, null))]);
 
 async function openRoom(code, host, opts) {
   leaveRoom(); const api = await timeout(roomReady(), 15000); if (!api) throw Error('sem-sala');
   let room; try { room = api.join ? await api.join('mundo-' + code, host) : api; } catch (e) { if (api.strict) throw e; room = api; }
-  Object.assign(net, { room, code, host, guest: !host, ready: false, opts, off: [], sent: new Map(), godPeer: '', seq: 0, seqOut: 0, hostPeer: '', p: null, me: null, out: [], parts: {}, shadow: null, t: 0, since: performance.now(), heard: performance.now(), queue: [] });
+  Object.assign(net, { room, code, host, guest: !host, ready: false, opts, off: [], sent: new Map(), godPeer: '', seq: 0, seqOut: 0, hostPeer: '', p: null, me: null, velhos: new Set(), out: [], parts: {}, shadow: null, t: 0, since: performance.now(), heard: performance.now(), queue: [] });
   const dead = e => netLost(e && e.code);
   if (host) net.off.push(room.onPeers(c => hostPeers(c.peers), dead)); else { net.off.push(room.on(TOPIC, m => hear(m), dead)); pushInput(true); }
   net.timer = setInterval(host ? hostPump : guestPump, 100); return room;
@@ -35,7 +42,16 @@ function hostPeers(peers) {
       if (g.need && !(net.godSnap > performance.now() - 6000)) { net.godSnap = performance.now(); snapshot(q.peer); }
       continue;
     }
-    let p = PL.get(id); if (!p) { if (PL.size >= 8) { send({ k: 'X', to: q.peer, why: 'cheia' }); continue; } p = addPlayer(id, g.nm, [0, 1, 2, 3].includes(g.r) ? g.r : 0, q.peer, 'heroi', String(g.cl), String(g.sp)); say(`${p.name} entra no mundo como ${RACES[p.race].sg.toLowerCase()}`, RACES[p.race].col); p.seqIn = 0; }
+    let p = PL.get(id); if (!p) {
+      if (net.velhos.has(q.peer)) continue;
+      const key = typeof g.k === 'string' && /^k[a-z0-9]{8,30}$/.test(g.k) ? g.k : '';
+      for (const o of [...PL.values()]) if (key && o.peer && o.key === key) { net.velhos.add(o.peer); send({ k: 'X', to: o.peer, why: 'outro' }); dropPlayer(o.id); }
+      if (PL.size >= 8) { send({ k: 'X', to: q.peer, why: 'cheia' }); continue; }
+      p = key && voltaFicha(id, key, q.peer);
+      if (p) say(`${p.name} volta ao mundo`, RACES[p.race].col);
+      else { p = addPlayer(id, g.nm, [0, 1, 2, 3].includes(g.r) ? g.r : 0, q.peer, 'heroi', String(g.cl), String(g.sp)); p.key = key; say(`${p.name} entra no mundo como ${RACES[p.race].sg.toLowerCase()}`, RACES[p.race].col); }
+      p.seqIn = 0;
+    }
     const num = v => Math.max(-1, Math.min(1, Number(v) || 0)); p.x = num(g.x); p.y = num(g.y); p.hold = g.h ? 1 : 0; p.sel = Number(g.s) || 0;
     for (const e of Array.isArray(g.q) ? g.q.slice(-8) : []) if (Array.isArray(e) && e[0] > p.seqIn) { p.seqIn = e[0]; if (p.q.length < 8) p.q.push([String(e[1]), e[1] === 'nome' ? String(e[2]).slice(0, 40) : Number(e[2]) | 0]); }
     if (g.need && !(p.snapAt > performance.now() - 6000)) { p.snapAt = performance.now(); snapshot(q.peer); }
@@ -71,7 +87,7 @@ function hostPump() {
 }
 // ---- convidado ----
 // enquanto espera o mundo, 'need' muda a cada 7 s: o anfitrião só relê a presença quando ela muda, e um pedaço pode se perder
-function pushInput(force) { if (!net.guest || !net.room) return; const g = { nm: net.opts.name, r: net.opts.race, st: net.opts.style, cl: net.opts.cls, sp: net.opts.special, god: net.opts.god ? 1 : 0, cx: net.opts.god ? Math.round(cam.x / T) : 0, cy: net.opts.god ? Math.round(cam.y / T) : 0, x: +input.x.toFixed(2), y: +input.y.toFixed(2), h: input.hold ? 1 : 0, q: net.out.slice(-8), s: sel && sel.u ? sel.u.id : 0, need: net.ready ? 0 : 1 + ((performance.now() - net.since) / 7000 | 0), pg: (performance.now() - (net.pgAt || 0) > 2000 ? net.pgAt = Math.round(performance.now()) : net.pgAt), ms: net.ping || 0 }, j = JSON.stringify(g); if (force || j !== net.lastG) { net.lastG = j; net.room.presence({ g }).catch(() => {}); } }
+function pushInput(force) { if (!net.guest || !net.room) return; const g = { k: meuCodigo(), nm: net.opts.name, r: net.opts.race, st: net.opts.style, cl: net.opts.cls, sp: net.opts.special, god: net.opts.god ? 1 : 0, cx: net.opts.god ? Math.round(cam.x / T) : 0, cy: net.opts.god ? Math.round(cam.y / T) : 0, x: +input.x.toFixed(2), y: +input.y.toFixed(2), h: input.hold ? 1 : 0, q: net.out.slice(-8), s: sel && sel.u ? sel.u.id : 0, need: net.ready ? 0 : 1 + ((performance.now() - net.since) / 7000 | 0), pg: (performance.now() - (net.pgAt || 0) > 2000 ? net.pgAt = Math.round(performance.now()) : net.pgAt), ms: net.ping || 0 }, j = JSON.stringify(g); if (force || j !== net.lastG) { net.lastG = j; net.room.presence({ g }).catch(() => {}); } }
 function guestPump() { pushInput(); if (net.ready && performance.now() - net.heard > 9000) netLost('silencio'); else if (!net.ready && performance.now() - net.heard > 25000) netLost('vazia'); }
 async function hear(m) {
   const d = m.data; if (!d || !net.guest || net.hostPeer && m.peer !== net.hostPeer) return; const mine = !d.to || d.to === myPeer(); if (!mine) return;

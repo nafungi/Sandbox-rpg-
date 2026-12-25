@@ -3,7 +3,28 @@ const PL = new Map();
 function tell(p, text) { if (!p) return; p.n = (p.n || 0) + 1; p.msg = text; }
 function quest(u, k, n = 1) { if (u.pl) misAdd(k, n); const p = u.pl && PL.get(u.pl); if (p) mainAdd(p, k, n), provaAdd(p, k, n); if (!p || !p.quest || p.quest.k !== k) return; p.quest.c += n; if (p.quest.c >= p.quest.m) { p.done = (p.done || 0) + 1; const prize = p.quest.pay || 25; p.gold += prize; newQuest(p); tell(p, `Missão cumprida! +${prize} de ouro. Nova: ${p.quest.t}`); gain(u, 16 + u.lvl * 14); } }
 function addPlayer(id, name, race, peer = '', style = 'linhagem', cls = 'guerreiro', special = null) { const p = { style, cls: CLASSES[cls] ? cls : 'guerreiro', party: '', inv: null, gold: 20, cd2: 0, special: null, hero: null, id, name: String(name || 'Jogador').slice(0, 16), race, uid: 0, x: 0, y: 0, hold: 0, q: [], score: 0, lives: 0, legacy: 0, wait: 0, cd: 0, last: 0, home: 0, peer }; p.special = SKILLS[special] ? special : null; newQuest(p); PL.set(id, p); embody(p); return p; }
-function dropPlayer(id) { const p = PL.get(id); if (!p) return; const u = byId.get(p.uid); if (u) { u.pl = 0; u.party = ''; } PL.delete(id); for (const w of units) if (w.party === id && !w.pl) leaveParty(w); }
+// ficha do convidado: fica salva no mundo do anfitrião e volta quando o mesmo aparelho entra de novo
+function fichaDe(p) {
+  const u = !p.dead && byId.get(p.uid), c = (G.corpos || []).find(c => c.pid === p.id);
+  return { p: { ...p, q: [], x: 0, y: 0, hold: 0, peer: '', party: '' }, u: u && u.hp > 0 ? { ...u, pl: 0, party: '', path: null, act: '', foe: 0, flee: 0 } : null, c: c || null, main: G.main[p.id], side: G.side[p.id], trono: G.trono[p.id] };
+}
+function voltaFicha(id, key, peer) {
+  const f = G.fichas[key]; if (!f) return null; delete G.fichas[key];
+  const p = { ...f.p, id, peer, key, q: [], seqIn: 0, snapAt: 0 }; PL.set(id, p);
+  for (const k of ['main', 'side', 'trono']) if (f[k]) G[k][id] = f[k];
+  if (f.u) { const u = { ...f.u, pl: id, shield: G.t + 80 }; units.push(u); byId.set(u.id, u); p.uid = u.id; }
+  else { p.uid = 0; if (p.dead && f.c) (G.corpos || (G.corpos = [])).push({ ...f.c, pid: id }); else { p.dead = 0; embody(p); } }
+  return p;
+}
+function dropPlayer(id) {
+  const p = PL.get(id); if (!p) return; const u = byId.get(p.uid);
+  if (p.key) { // o corpo sai do mundo junto com o convidado
+    G.fichas[p.key] = fichaDe(p); if (u) { units = units.filter(w => w !== u); byId.delete(u.id); }
+    G.corpos = (G.corpos || []).filter(c => c.pid !== id); for (const k of ['main', 'side', 'trono']) delete G[k][id];
+    const l = Object.keys(G.fichas); if (l.length > 40) delete G.fichas[l[0]];
+  } else if (u) { u.pl = 0; u.party = ''; }
+  PL.delete(id); for (const w of units) if (w.party === id && !w.pl) leaveParty(w);
+}
 // dá ao corpo a classe, o equipamento e o grupo que são do jogador
 function outfit(p, u) {
   const C = CLASSES[p.cls]; if (!p.inv) { p.wp = C.wp; p.ar = 0; p.inv = { w: [0, C.wp], a: [0] }; p.bag = []; }
