@@ -51,16 +51,36 @@ function toast(text, hot) { const d = document.createElement('div'); d.textConte
 // catástrofes e eventos: letra pequena no canto
 function avisoSutil(text) { let box = $('evmsg'); if (!box) { box = document.createElement('div'); box.id = 'evmsg'; box.setAttribute('role', 'status'); $('app').append(box); } const d = document.createElement('div'); d.textContent = text; box.prepend(d); while (box.children.length > 2) box.lastChild.remove(); setTimeout(() => d.remove(), 6000); }
 // a ficha do vilão: vida, força e o quanto já dominou
+// a árvore do Rei do Mal abre dentro da ficha
+let kingTree = false, treeKey = '';
+const treeBtn = Object.assign(document.createElement('button'), { type: 'button', className: 'wide', id: 'reitree' });
+treeBtn.onclick = () => { kingTree = !kingTree; treeKey = ''; $('kingcard').scrollTop = 0; kingCard(); };
+function reiTree() {
+  const free = reiFree(), key = free + JSON.stringify(G.dark.tree || {}); if (key === treeKey) return; treeKey = key;
+  treeBtn.textContent = 'Voltar para a ficha';
+  const nodes = [treeBtn, Object.assign(document.createElement('p'), { textContent: `Pontos de árvore: ${free}. Ganhe dominando o mapa, devastando vilas e derrotando campeões.` })];
+  let grupo = '';
+  for (const [id, g, n, faz, max] of REI_TREE) {
+    if (g !== grupo) nodes.push(Object.assign(document.createElement('h4'), { textContent: grupo = g }));
+    const l = reiLv(id), b = Object.assign(document.createElement('button'), { type: 'button', className: 'wide', id: 'rei-' + id, textContent: `${n} ${l}/${max} · ${faz}${l < max ? ` · custa ${l + 1}` : ''}` });
+    b.disabled = l >= max; b.style.opacity = reiBlock(id) && l < max ? .55 : 1;
+    b.onclick = () => { const no = reiBlock(id); if (no) return toast(no); if (net.guest) cmd('up:' + id); else reiUp(id); treeKey = ''; kingCard(); };
+    nodes.push(b);
+  }
+  $('krow').replaceChildren(...nodes);
+}
 function kingCard() {
   if ($('kingcard').hidden || !G.dark) return;
+  if (kingTree) return reiTree();
   const k = units.find(w => w.wb && w.k === K.GHOST), D = G.dark, lv = domLevel(), C = G.champs;
   const rows = k ? { 'Nome': k.n, 'Vida': `${Math.max(1, Math.round(k.hp))} de ${Math.round(maxHp(k))}`, 'Ataque': Math.round(atkOf(k)), 'Onde está': k.y < SH && ter[at(k.x, k.y)] === TER.DARK ? 'no seu domínio' : 'fora, perdendo vida' } : { 'Rei': 'caiu' };
-  Object.assign(rows, { 'Nível de domínio': lv, 'Mapa dominado': `${D.pc || 0}% (meta: 95%)`, 'Próximo nível': lv > 10 ? 'máximo' : `${lv * 10}% do mapa`, 'Tropa': `${net.guest ? D.call || 0 : callCount()} de ${callMax()}`, 'Pontos': `${Math.floor(D.pts)} (+${1 + takenCount()} por segundo)`, 'Vilas conquistadas': `${takenCount()} de ${vils.size}` });
+  Object.assign(rows, { 'Nível de domínio': lv, 'Mapa dominado': `${D.pc || 0}% (meta: 95%)`, 'Próximo nível': lv > 10 ? 'máximo' : `${lv * 10}% do mapa`, 'Tropa': `${net.guest ? D.call || 0 : callCount()} de ${callMax()}`, 'Pontos': `${Math.floor(D.pts)} de ${ptsMax()} (+${ganho()} por segundo)`, 'Vilas conquistadas': `${takenCount()} de ${vils.size}` });
   if (C) rows['Campeões derrotados'] = C.falls.reduce((a, b) => a + b, 0);
   if (net.room && misText()) rows['Objetivo'] = misText();
-  $('krow').replaceChildren(...Object.entries(rows).map(([a, b]) => { const d = document.createElement('div'), s = document.createElement('span'), v = document.createElement('b'); s.textContent = a; v.textContent = b; d.append(s, v); return d; }));
+  const free = reiFree(); treeBtn.textContent = free > 0 ? `Árvore de habilidades (${free} pontos)` : 'Árvore de habilidades';
+  $('krow').replaceChildren(treeBtn, ...Object.entries(rows).map(([a, b]) => { const d = document.createElement('div'), s = document.createElement('span'), v = document.createElement('b'); s.textContent = a; v.textContent = b; d.append(s, v); return d; }));
 }
-$('kingbtn').onclick = () => { $('kingcard').hidden = !$('kingcard').hidden; if (!$('kingcard').hidden) { onlyOne('king'); kingCard(); } };
+$('kingbtn').onclick = () => { $('kingcard').hidden = !$('kingcard').hidden; if (!$('kingcard').hidden) { onlyOne('king'); kingTree = false; kingCard(); } };
 // Rei do Mal com a tela limpa: Habilidades e Status embaixo, ⚙️ em cima guarda o resto
 for (const [id, txt, box, cls, ic] of [['habbtn', ' Habilidades', 'dock', 'hab', 'swords'], ['cfgbtn', '', 'top', 'cfg', 'gear']]) {
   const b = Object.assign(document.createElement('button'), { id, type: 'button', textContent: txt, className: cls === 'cfg' ? 'box' : '' }); b.setAttribute('aria-label', cls === 'cfg' ? 'Configurações' : 'Habilidades'); b.prepend(pixIcon(ic));
@@ -70,7 +90,10 @@ for (const [id, txt, box, cls, ic] of [['habbtn', ' Habilidades', 'dock', 'hab',
 $('kingbtn').replaceChildren(pixIcon('crown'), ' Status');
 const reihud = document.createElement('div'); reihud.id = 'reihud'; $('habbtn').before(reihud);
 // vida, tropa, pontos e mapa sempre à vista de quem joga como Rei do Mal
-setInterval(() => { if (mode !== 'deus' || !G.dark) return; const k = villain(), v = k ? Math.max(1, Math.round(k.hp / maxHp(k) * 100)) : 0; reihud.textContent = `Vida ${G.dark.vida ?? v}% · Invocações ${net.guest ? G.dark.tropa || 0 : callCount()}/${callMax()} · Pontos ${Math.floor(G.dark.pts)} · Mapa ${G.dark.pc || 0}%`; }, 250); $('top').append($('godleave'));
+let reiSig = '';
+setInterval(() => { if (mode !== 'deus' || !G.dark) return;
+  const sig = JSON.stringify(G.dark.tree || {}); if (sig !== reiSig) { reiSig = sig; for (const t of TABS.mal[1]) { t.n = `${t.n.replace(/ \d+$/, '')} ${evilCost(t.id) || ''}`.trim(); t.tip = t.tip.replace(/Custa \d+/, `Custa ${evilCost(t.id)}`); TOOL_NAMES[t.id] = t.n; const s = document.querySelector(`#tool-${t.id} span`); if (s) s.textContent = t.n; } cooldowns(); }
+  const st = $('kingbtn').lastChild, f = reiFree(), rot = f > 0 ? ` Status (${f})` : ' Status'; if (st.textContent !== rot) st.textContent = rot; const k = villain(), v = k ? Math.max(1, Math.round(k.hp / maxHp(k) * 100)) : 0; reihud.textContent = `Vida ${G.dark.vida ?? v}% · Invocações ${net.guest ? G.dark.tropa || 0 : callCount()}/${callMax()} · Pontos ${Math.floor(G.dark.pts)} · Mapa ${G.dark.pc || 0}%`; }, 250); $('top').append($('godleave'));
 for (const [id, n] of [['popt', 'gear'], ['pguia', 'book'], ['papp', 'phone'], ['atualizar', 'refresh'], ['cancel', 'close']]) $(id) && $(id).replaceChildren(pixIcon(n));
 $('kclose').onclick = () => { $('kingcard').hidden = true; };
 function panels() {
