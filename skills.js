@@ -51,7 +51,7 @@ function cast(u, id) {
     const [dx, dy] = f ? [f.x - u.x, f.y - u.y] : [[1, 0], [0, 1], [-1, 0], [0, -1]][u.dir || 0], d = Math.hypot(dx, dy) || 1;
     haz.push({ k: 't', own: u.id, dmg: power * .45, x: u.x + dx / d * 1.2, y: u.y + dy / d * 1.2, vx: dx / d * .1, vy: dy / d * .1, t: 200 });
   }
-  else if (id === 'chuva') { const l = friends(7).filter(w => w.hp < maxHp(w) * .95); ok = l.length > 0; for (let b = -6; b <= 6; b++) for (let a = -6; a <= 6; a++) { const x = (u.x | 0) + a, y = (u.y | 0) + b; if (inside(x, y) && fire[at(x, y)]) { fire[at(x, y)] = 1; ok = true; } } mark(l).forEach(w => { w.hp = Math.min(maxHp(w), w.hp + maxHp(w) * .4); w.sick = 0; }); }
+  else if (id === 'chuva') { const n = reviver(u, 7, 1), l = friends(7).filter(w => w.hp < maxHp(w) * .95); ok = n > 0 || l.length > 0; for (let b = -6; b <= 6; b++) for (let a = -6; a <= 6; a++) { const x = (u.x | 0) + a, y = (u.y | 0) + b; if (inside(x, y) && fire[at(x, y)]) { fire[at(x, y)] = 1; ok = true; } } mark(l).forEach(w => { w.hp = Math.min(maxHp(w), w.hp + maxHp(w) * .4); w.sick = 0; }); }
   else if (id === 'guardiao') { if (units.some(w => w.ally === u.id)) return false; summon(u, K.GOLEM, 1, 30); }
   else if (id === 'tremor') { ok = all(5.5, w => { w.frozen = G.t + 40; hit(w, power * 1.5); }); if (ok) G.shake = 14; }
   else if (id === 'tempestade') ok = all(10, w => { puff(w.x, w.y - .6, '#ffe14a', 12, 2); hit(w, power * 2.8); G.shake = 8; });

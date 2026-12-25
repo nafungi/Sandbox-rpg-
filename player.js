@@ -32,10 +32,42 @@ function buried(u) {
   if (u.wb) bossDown(u);
   if (u.k < 4 && G.realms[u.k].king === u.id && G.realms[u.k].lvl) say(`Morre ${u.n}, líder dos ${RACES[u.k].n}`, '#c9bfd6');
   const p = u.pl && PL.get(u.pl); if (!p) return; outOfRound(p); p.uid = 0; p.last = u.id; p.prog = p.style === 'heroi' ? { cls: u.cls, main: u.main, rank: u.rank, cp: u.cp } : null;
-  if (u.hero) { p.hero = { classed: 1, n: u.n, st: u.st, skills: u.skills, known: u.known, trait: u.trait, lvl: u.lvl, xp: u.xp, pts: u.pts }; p.wait = 100; p.home = u.v; p.gold = Math.floor(p.gold * .8); return tell(p, `${u.n} caiu. Você renasce em 5 segundos e perde um quinto do ouro`); } p.wait = 60; p.home = u.v; p.legacy = u.lvl - 1 + u.pts;
-  tell(p, `${u.n} morreu ${u.old ? 'de velhice' : 'em ação'} aos ${Math.floor(u.age)} anos. Você deixa ${p.legacy} pontos de herança`);
+  if (u.hero) { p.hero = { classed: 1, n: u.n, st: u.st, skills: u.skills, known: u.known, trait: u.trait, lvl: u.lvl, xp: u.xp, pts: u.pts }; p.home = u.v; }
+  else { p.home = u.v; p.legacy = u.lvl - 1 + u.pts; }
+  // o corpo fica no lugar até o jogador escolher viver de novo, ou alguém o reviver
+  p.dead = 1; G.corpos = (G.corpos || []).filter(c => c.pid !== p.id); G.corpos.push({ pid: p.id, x: u.x, y: u.y, k: u.k, mix: u.mix, n: u.n, u });
+  tell(p, `${u.n} ${u.old ? 'morreu de velhice' : 'caiu'}. Você quer viver?`);
 }
-function players() { for (const p of PL.values()) { if (p.cd > 0) p.cd--; if (p.cd2 > 0) p.cd2--; if (!p.uid && !p.out && --p.wait <= 0) embody(p); } }
+// x: 1 viver de novo (como antes: renasce ou assume outro), 0 ficar morto ali
+function viver(p, x) {
+  if (!p.dead) return; if (!x) { p.dead = 2; return; }
+  if (p.out) return tell(p, 'Você está fora até a rodada acabar');
+  p.dead = 0; p.wait = 1; G.corpos = (G.corpos || []).filter(c => c.pid !== p.id); if (p.prog || p.style === 'heroi') { p.gold = Math.floor(p.gold * .8); tell(p, 'Um quinto do ouro ficou para trás'); }
+}
+// magias de cura e reviver: quem estava caído levanta no mesmo lugar, com o que tinha. Devolve quantos levantaram
+function reviver(by, r, max) {
+  let n = 0;
+  for (const c of [...(G.corpos || [])]) {
+    const p = PL.get(c.pid), u = c.u; if (n >= max || !p || p.uid || dist(by.x, by.y, c.x, c.y) > r || hostile(by, u)) continue;
+    Object.assign(u, { x: c.x, y: c.y, pl: p.id, foe: 0, flee: 0, path: null, act: '', w: 0, sick: 0, hun: 0, shield: G.t + 60 }); if (u.old) { u.old = 0; u.age = Math.min(u.age, 30); } u.hp = maxHp(u) * .4;
+    units.push(u); byId.set(u.id, u); p.uid = u.id; p.dead = 0; p.out = 0; p.legacy = 0; n++; G.corpos = G.corpos.filter(w => w !== c);
+    puff(u.x, u.y - .5, '#fff5c0', 20, 1.2); tell(p, `${by.n || 'Alguém'} trouxe você de volta`);
+  }
+  return n;
+}
+function players() {
+  if (G.corpos) G.corpos = G.corpos.filter(c => PL.has(c.pid));
+  for (const p of PL.values()) {
+    if (p.cd > 0) p.cd--; if (p.cd2 > 0) p.cd2--;
+    if (!p.uid && p.dead) {
+      while (p.q.length) { const [c, x] = p.q.shift(); if (c === 'viver') viver(p, x); }
+      const c = p.dead === 2 && G.t % 40 === 0 && (G.corpos || []).find(c => c.pid === p.id);
+      if (c) { const h = units.find(w => !w.pl && w.cls === 'clerigo' && w.hp > 0 && dist(w.x, w.y, c.x, c.y) < 5 && !hostile(w, c.u)); if (h) reviver(h, 5, 1); }
+      continue;
+    }
+    if (!p.uid && !p.out && --p.wait <= 0) embody(p);
+  }
+}
 const envoy = (u, race) => near(u, 6, w => w.k === race && !w.pl && !w.ally && w.hp > 0 && w.age >= ADULT);
 const person = (u, r = 2.4) => near(u, r, w => w.k < 4 && !isMon(w.k) && w.fol !== u.id && !hostile(u, w)) || near(u, r, w => w.k < 4 && !hostile(u, w));
 
