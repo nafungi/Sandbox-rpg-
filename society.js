@@ -170,7 +170,12 @@ function noturnos() {
 }
 function monster(u, i) {
   if (u.war) return raider(u, i);
-  if (u.escolta) { const k = villain(); if (k && dist(u.x, u.y, k.x, k.y) > 2.5) go(u, find(i, u.k, j => dist(X(j), Y(j), k.x, k.y) < 2, 6000), 'marchar', 1) || stepTo(u, k.x, k.y, speedOf(u)); return; }
+  if (u.escolta) { // fica um pouco à frente do rei, entre ele e quem vem atacar
+    const k = villain(); if (!k) return; const [x, y] = postoGuarda(k), longe = dist(u.x, u.y, x, y), sp = speedOf(u) * 1.6;
+    if (longe < .6) return;
+    if (longe < 4 && stepTo(u, x, y, sp) !== null) return;
+    go(u, find(i, u.k, j => dist(X(j), Y(j), x, y) < 1.5, 6000), 'marchar', 1) || stepTo(u, x, y, sp); return;
+  }
   if (u.evil) { // o rei do jogador só anda quando mandado; o da IA, só depois que o guarda cai
     u.path = null; u.act = ''; if (G.dark || guardaVivo() || !u.home) return;
     const f = near(u, 20, w => w.k < 4 && !w.mal), x = f ? f.x : u.home[0], y = f ? f.y : u.home[1];
