@@ -168,6 +168,14 @@ function strike(a, b, mul = 1) {
   if (b.k < 4 && !b.pl && !b.foe && b.age >= ADULT) { b.foe = a.id; b.hunt = 40; } if (isPrey(b.k)) b.path = null, b.act = '';
   if (b.hp <= 0) kill(a, b);
 }
+// monstro mais forte (dungeon, Rei do Mal) dá mais XP: a força é a vida máxima em relação à base da espécie
+const forcaMon = b => Math.min(4, maxHp(b) / kind(b.k).hp);
+// jogador ou cavaleiro que mata um monstro dentro da terra corrompida a purifica (até 2 casas por morte)
+function purificar(a) {
+  if (a.y >= SH || ter[at(a.x | 0, a.y | 0)] !== TER.DARK || od[at(a.x | 0, a.y | 0)] !== TAINT) return;
+  let n = 0; disc(a.x | 0, a.y | 0, 2, j => { if (n < 2 && ter[j] === TER.DARK && od[j] === TAINT) { n++; ter[j] = TER.GRASS; obj[j] = 0; od[j] = rnd() * 250; redraw(X(j), Y(j), 1); } });
+  if (n) { terrDirty = true; puff(a.x, a.y - .5, '#ffe98a', 6, 1); if (a.pl && PL.get(a.pl)) tell(PL.get(a.pl), 'Você purificou a terra corrompida'); }
+}
 function kill(a, b) {
   if (a.ally) { a.foe = 0; a = byId.get(a.ally) || a; }
   a.kills = (a.kills || 0) + 1; a.foe = 0;
@@ -177,8 +185,9 @@ function kill(a, b) {
   if (a.pl) { dropLoot(a, b); lootGear(a, b); blood(a, b); if (b.boss) quest(a, 'chefe'); if (isPrey(b.k) || isPred(b.k)) quest(a, 'caca'); }
   if (b.k < 4 || isMon(b.k)) { if (a.k < 4) { chronicle(a, b.k < 4 ? `Venceu ${b.n} em combate` : `Matou um ${kind(b.k).sg.toLowerCase()}`); } for (const w of units) if (w !== a && w.k < 4 && !w.pl && dist(w.x, w.y, b.x, b.y) < 4) emote(w, b.k < 4 ? '😨' : '😄', .4); }
   if (a.pl) pay(a, isMon(b.k) ? Math.ceil(kind(b.k).xp / 2) * (b.boss ? 2 : 1) : b.k < 4 ? 6 : 2);
+  if (isMon(b.k) && (a.pl || a.av || a.hero)) purificar(a);
   if (a.k < 4) {
-    gain(a, isMon(b.k) ? kind(b.k).xp : b.k < 4 ? 14 + b.lvl * 3 : isPred(b.k) ? 10 : 3);
+    gain(a, isMon(b.k) ? kind(b.k).xp * forcaMon(b) : b.k < 4 ? 14 + b.lvl * 3 : isPred(b.k) ? 10 : 3);
     if (b.k < 4 || isMon(b.k)) quest(a, 'luta'); if (isMon(b.k)) quest(a, 'monstro');
     if (isPrey(b.k) || isPred(b.k)) { a.carry = 2; a.cn = kind(b.k).meat; a.act = ''; a.path = null; quest(a, 'comida', a.cn); }
     if (b.k === 15) { say(`${a.n} matou o dragão!`, '#ffe98a'); const v = vils.get(a.v); if (v) v.gold += 60; }
