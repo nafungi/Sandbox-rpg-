@@ -85,7 +85,7 @@ const SKILL_ICON = {
 const skillIcon = k => iconOf(...(SKILL_ICON[k] || ['star', '#ffffff']));
 const WEAPON_ICON = [['fist', '#e8b48c'], ['dagger', '#c9d0e0'], ['sword', '#c9d0e0'], ['bow', '#b98a52'], ['axe', '#b9c0cf'], ['staff', '#7fe8ff'], ['sword', '#7fe8ff'], ['sword', '#ff5a5a'], ['dagger', '#a9b2c9'], ['staff', '#c07bff'], ['staff', '#ffd23f'], ['book', '#8a5ad0'], ['axe', '#ffe14a'], ['bow', '#8df0d0'], ['axe', '#b7a0ff'], ['sword', '#bfeaff'], ['sword', '#ff8a2b'], ['staff', '#c04dff'],
   ['spear', '#c9d0e0'], ['mace', '#9aa3b5'], ['katana', '#e8f0ff'], ['halberd', '#b9c0cf'], ['crossbow', '#b98a52'], ['hammer', '#8a93a8'], ['scythe', '#c9d0e0'], ['orb', '#7f9cff'], ['katana', '#ffd86b'], ['bow', '#e0b070'],
-  ['sword', '#ffd23f'], ['bow', '#9fe8ff'], ['staff', '#d06bff'], ['axe', '#ffb02e'], ['dagger', '#ff5a9a'], ['spear', '#bfeaff']];
+  ['sword', '#ffd23f'], ['bow', '#9fe8ff'], ['staff', '#d06bff'], ['axe', '#ffb02e'], ['dagger', '#ff5a9a'], ['spear', '#bfeaff'], ['sword', '#c04dff']];
 const MAT_ICON = [['pelt', '#b5825a'], ['bone', '#e8e0cc'], ['drop', '#8fd14f'], ['web', '#f0f0f0'], ['ghost', '#bfeaff'], ['bone', '#fff5d6'], ['rock', '#9aa3b5'], ['bone', '#c23b4e'], ['gem', '#e8404f'], ['gem', '#3fc0a8'], ['rock', '#c98a6a'], ['gem', '#dbe6ff'], ['gem', '#ffd23f'], ['gem', '#6fe8d8'], ['axe', '#c9a15a']];
 const itemIcon = it => it.t === 'w' ? iconOf(...WEAPON_ICON[it.i]) : it.t === 'a' ? iconOf(ARMORS[it.i].helm === 'hat' || ARMORS[it.i].helm === 'hood' ? 'robe' : ARMORS[it.i].def >= 10 ? 'plate' : 'tunic', ARMORS[it.i].col || '#a08a7a') : it.t === 'm' ? iconOf(...MAT_ICON[it.i]) : it.t === 'j' ? iconOf(JEWELRY[it.i].ico || 'ring', JEWELRY[it.i].col) : iconOf('potion', '#ff4f6d');
 // canvas novo na tela, ampliado sem borrar
