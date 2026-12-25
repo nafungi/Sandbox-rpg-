@@ -92,7 +92,7 @@ function playerLive(u, i, sp) {
   if (!u.cls) outfit(p, u);
   gate(p, u); i = at(u.x, u.y);
   if (u.frozen > G.t) return;
-  const v = vils.get(u.v), dry = walk(i, u.k), swim = !dry && i < W * SH && ter[i] <= 2; let s = sp * 1.7 * (u.carry ? .9 : 1); if (!dry) { s *= swim ? .55 : .4; if (!swim || ter[i] === 0) u.hp -= .04; } u.swim = swim;
+  const v = vils.get(u.v), dry = walk(i, u.k), swim = !dry && i < W * SH && ter[i] <= 2; let s = sp * 1.7 * (u.carry ? .9 : 1); if (!swim) u.boat = 0; else if (!u.boat && pertoDoBarco(u)) { u.boat = 1; tell(p, 'Você pegou um barco'); } if (!dry) { s *= u.boat ? 1.3 : swim ? .55 : .4; if (!u.boat && (!swim || ter[i] === 0)) u.hp -= .04; } u.swim = swim;
   let a = +p.x || 0, b = +p.y || 0; if (Math.hypot(a, b) > .15 || p.hold) p.walk = null;
   else if (p.walk) { // caminha até o ponto tocado
     const t = p.walk[0], dx = X(t) + .5 - u.x, dy = Y(t) + .5 - u.y, d = Math.hypot(dx, dy);
