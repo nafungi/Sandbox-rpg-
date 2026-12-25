@@ -4,11 +4,11 @@ const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 const CONVIDADOS = 8;
 
 export default {
-  fetch(req, env) {
+  fetch(req, env, ctx) {
     const url = new URL(req.url), m = /^\/sala\/([\w-]{4,60})$/.exec(url.pathname), origem = req.headers.get('Origin') || '';
     if (!m || req.headers.get('Upgrade') !== 'websocket') return new Response('não encontrado', { status: 404 });
     if (origem !== url.origin && !LOCAL.test(origem)) return new Response('origem não permitida', { status: 403 });
-    return env.SALAS.get(env.SALAS.idFromName(m[1])).fetch(req);
+    return ctx.exports.Sala.get(ctx.exports.Sala.idFromName(m[1])).fetch(req);
   }
 };
 
