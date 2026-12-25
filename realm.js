@@ -180,13 +180,30 @@ function marchaTick() {
     }
   }
 }
+// ---- cerco: os quatro povos mandam, aos poucos e um de cada vez, soldados contra o Rei do Mal, cada povo por um lado ----
+const CERCO_CADA = 400, CERCO_TROPA = 4, CERCO_MAX = 10, CERCO_DURA = 9000, LADOS = [[0, 3], [3, 0], [0, -3], [-3, 0]];
+function cercoTick() {
+  const E = G.evil, k = E && villain(); if (!k) return;
+  if (G.t % 40 === 0) for (const u of units) if (u.cerco !== undefined && u.marcha) { const [a, b] = LADOS[u.cerco]; u.alvo = at(Math.max(1, Math.min(W - 2, (k.x | 0) + a)), Math.max(1, Math.min(SH - 2, (k.y | 0) + b))); }
+  if (G.t % CERCO_CADA || year() < 10) return;
+  const r = G.vezCerco = ((G.vezCerco ?? -1) + 1) % 4;
+  if (units.filter(u => u.k === r && u.marcha && u.cerco !== undefined).length >= CERCO_MAX) return;
+  const casa = vils.get(!r && G.central ? G.central.v : G.realms[r].cap), v = casa && casa.r === r ? casa : [...vils.values()].filter(w => w.r === r).sort((a, b) => b.pop - a.pop)[0]; if (!v) return;
+  const [a, b] = LADOS[r], alvo = at(Math.max(1, Math.min(W - 2, (k.x | 0) + a)), Math.max(1, Math.min(SH - 2, (k.y | 0) + b)));
+  if (!find(at(v.x | 0, v.y | 0), r, j => dist(X(j), Y(j), k.x, k.y) < 6, N)) return; // o mar barra o caminho
+  const gente = units.filter(u => u.v === v.id && u.k === r && !u.pl && !u.marcha && !u.party && !u.av && u.age >= ADULT && !monarcas.has(u.id));
+  if (gente.length < 6) return; // a vila não fica vazia
+  for (const u of gente.sort((a, b) => (b.job === 'soldado') - (a.job === 'soldado') || b.lvl - a.lvl).slice(0, Math.min(CERCO_TROPA, gente.length - 5))) { u.cerco = r; u.marcha = G.t + CERCO_DURA; u.alvo = alvo; u.hp = maxHp(u); u.hun = 0; u.path = null; u.act = ''; u.raid = 0; u.trade = 0; u.fol = 0; }
+  event(`${RACES[r].n} enviam tropas para cercar o Rei do Mal`, RACES[r].col);
+}
 // quem marcha vai até a fronteira, enfrenta os monstros que achar e devolve a terra à vida
 function marchar(u, i) {
   if (!u.marcha) return false;
-  if (G.t > u.marcha || !G.evil || u.hp < maxHp(u) * .4) { /* ferido, bate em retirada */ u.marcha = 0; u.path = null; u.act = ''; return false; }
+  if (G.t > u.marcha || !G.evil || u.hp < maxHp(u) * .4) { /* ferido, bate em retirada */ u.marcha = 0; delete u.cerco; u.path = null; u.act = ''; return false; }
   u.hun = 0; // a tropa leva mantimentos
   if (u.foe) return false;
   const x = X(u.alvo), y = Y(u.alvo);
+  if (u.cerco !== undefined) { if (dist(u.x, u.y, x, y) > 2.5) return (u.act === 'marchar' && u.path) || go(u, find(i, u.k, j => dist(X(j), Y(j), x, y) < 2, N), 'marchar') || (u.marcha = 0, delete u.cerco, false); u.act = 'cercar'; u.path = null; return true; }
   if (dist(u.x, u.y, x, y) > 5) return u.act === 'marchar' && u.path ? false : go(u, find(i, u.k, j => dist(X(j), Y(j), x, y) < 4, N), 'marchar') || (u.marcha = 0, false);
   if ((G.t + u.id) % 40) return false;
   let limpos = 0; disc(u.x | 0, u.y | 0, 3, j => { if (limpos < 2 && ter[j] === TER.DARK && od[j] === TAINT) { limpos++; ter[j] = TER.GRASS; obj[j] = 0; od[j] = rnd() * 250; redraw(X(j), Y(j), 1); } });
@@ -224,6 +241,7 @@ const dominada = v => { let n = 0, t = 0; disc(v.x | 0, v.y | 0, 3, j => { t++; 
 function tomaVila(v) {
   const L = G.tomadas || (G.tomadas = []); if (v.r > 3 && v.r !== FREE) return;
   const t = { id: v.id, x: v.x | 0, y: v.y | 0, n: v.n, r: v.r }; L.push(t);
+  for (const p of PL.values()) { const u = byId.get(p.uid); if ((u ? u.v : p.home) === v.id) { p.exilio = 1; tell(p, `${v.n}, a sua vila, foi dominada. Quando cair, você pode nascer em outro povo`); } }
   for (let n = 0; n < 6; n++) { const x = t.x + (rnd() * 7 - 3 | 0), y = t.y + (rnd() * 5 - 2 | 0); spawn(pick([K.SKEL, K.SKEL, K.BLACKWOLF, K.DEMON]), x, y, { guarda: t.id, home: [t.x, t.y] }); }
   event(`O Rei do Mal dominou ${t.n}! Mate os monstros de lá para retomar a vila`, '#c04dff');
 }

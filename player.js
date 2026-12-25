@@ -38,10 +38,15 @@ function buried(u) {
   p.dead = 1; G.corpos = (G.corpos || []).filter(c => c.pid !== p.id); G.corpos.push({ pid: p.id, x: u.x, y: u.y, k: u.k, mix: u.mix, n: u.n, u });
   tell(p, `${u.n} ${u.old ? 'morreu de velhice' : 'caiu'}. Você quer viver?`);
 }
-// x: 1 viver de novo (como antes: renasce ou assume outro), 0 ficar morto ali
+// vila do herói dominada, ou o povo dele extinto: ele pode nascer em outro povo
+const semPovo = r => ![...vils.values()].some(v => v.r === r) && !units.some(u => u.k === r && !u.pl && u.hp > 0);
+const racasPara = p => p.exilio || semPovo(p.race) ? [0, 1, 2, 3].filter(r => r !== p.race && [...vils.values()].some(v => v.r === r)) : [];
+// x: 1 viver de novo (como antes: renasce ou assume outro), 0 ficar morto ali, 2 + povo nasce nesse povo
 function viver(p, x) {
   if (!p.dead) return; if (!x) { p.dead = 2; return; }
   if (p.out) return tell(p, 'Você está fora até a rodada acabar');
+  if (x > 1) { const r = x - 2; if (!racasPara(p).includes(r)) return; p.race = r; p.home = 0; p.last = 0; }
+  p.exilio = 0;
   p.dead = 0; p.wait = 1; G.corpos = (G.corpos || []).filter(c => c.pid !== p.id); if (p.prog || p.style === 'heroi') { p.gold = Math.floor(p.gold * .8); tell(p, 'Um quinto do ouro ficou para trás'); }
 }
 // magias de cura e reviver: quem estava caído levanta no mesmo lugar, com o que tinha. Devolve quantos levantaram

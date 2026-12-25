@@ -65,7 +65,7 @@ function cast(u, id) {
   else if (id === 'fogo') ok = one(7.5, w => { ignite(at(w.x, w.y), 20); hit(w, power * 1.5); });
   else if (id === 'gelo') ok = one(6.5, w => { w.frozen = G.t + 60; hit(w, power); });
   else if (id === 'dreno') ok = one(4.5, w => { u.hp = Math.min(maxHp(u), u.hp + power); hit(w, power); });
-  else if (id === 'teia') ok = all(4.5, w => { w.frozen = G.t + 80; puff(w.x, w.y - .3, '#ffffff', 8, .3); });
+  else if (id === 'teia') ok = all(4.5, w => { w.frozen = G.t + (u.k === K.SPIDER ? 30 : 80); puff(w.x, w.y - .3, '#ffffff', 8, .3); });
   else if (id === 'bencao') { const l = friends(4.5).filter(w => w.hp < maxHp(w) * .9); ok = l.length > 0; mark(l).forEach(w => { w.hp = Math.min(maxHp(w), w.hp + maxHp(w) * .35); w.sick = 0; puff(w.x, w.y - .5, '#8fe36a', 5, .8); }); }
   else if (id === 'corrente') { const l = foes(7).slice(0, 4); ok = l.length > 0; l.forEach(w => { hit(w, power * 1.3); }); }
   else if (id === 'lobos') { if (units.some(w => w.ally === u.id)) return false; summon(u, K.BLACKWOLF, 2, 20); }

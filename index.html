@@ -13,6 +13,7 @@
   <div id="speed" class="box" role="group" aria-label="Velocidade"><button id="s0" data-s="0" aria-label="Pausar">II</button><button id="s1" data-s="1">1×</button><button id="s3" data-s="3">3×</button><button id="s8" data-s="8">8×</button></div>
   <div id="zoom" class="box"><button id="zout" aria-label="Afastar">−</button><button id="zin" aria-label="Aproximar">+</button></div>
   <button id="layer" class="box">Ver subsolo</button>
+  <button type="button" id="gopt" class="box" onclick="document.getElementById('popt').click()">Opções</button>
   <button id="freecam" class="box" aria-pressed="false" hidden>Câmera livre</button>
   <button id="new" class="box">Jogar</button>
   <button id="spin" class="box" aria-pressed="false">Girar</button>
@@ -26,7 +27,7 @@
 </aside>
 <section id="kingcard" class="box" hidden><header><b>Ficha do Rei do Mal</b><button id="kclose" type="button" aria-label="Fechar">×</button></header><div id="krow"></div></section>
 <section id="card" class="box" hidden><header><span id="cpic"></span><div><h2 id="cname"></h2><div id="csub"></div></div><button id="cclose" aria-label="Fechar">×</button></header><div id="crow"></div><p id="cpts"></p><div id="cstats" class="stats"></div><label id="ctrait">Personalidade<select id="trait"></select></label><button id="cpower">Dar poder aleatório</button><button id="cbody">Encarnar</button><button id="ctalk" hidden>Conversar</button><button id="cattack" hidden>Atacar</button></section>
-<section id="shop" class="box" hidden><header><div class="seg" role="group" aria-label="Painel"><button type="button" id="tab-bag">Inventário</button><button type="button" id="tab-shop">Loja</button><button type="button" id="tab-tree">Árvore</button></div><button id="shopx" aria-label="Fechar">×</button></header><p id="money"></p><div id="wares"></div><div id="cme" hidden><button id="cleave">Sair do corpo</button><button id="cmenu">Menu do jogo</button></div></section>
+<section id="shop" class="box" hidden><header><div class="seg" role="group" aria-label="Painel"><button type="button" id="tab-bag">Inventário</button><button type="button" id="tab-shop">Loja</button><button type="button" id="tab-tree">Árvore</button></div><button type="button" id="copt" onclick="document.getElementById('popt').click()">Opções</button><button id="shopx" aria-label="Fechar">×</button></header><p id="money"></p><div id="wares"></div><div id="cme" hidden><button id="cleave">Sair do corpo</button><button id="cmenu">Menu do jogo</button></div></section>
 <section id="diplo" class="box" hidden><header><h2>Alianças e guerra</h2><button id="diplox" aria-label="Fechar">×</button></header><div id="drows"></div></section>
 <div id="missao" role="status" hidden></div>
 <button type="button" id="enter" class="box" hidden></button>
@@ -39,7 +40,7 @@
 <div id="hud" hidden><button id="leave" hidden>Sair do corpo</button><div id="quick"><button id="mecard" title="Dados do personagem (nome, atributos, sair)"><b id="mename"></b><em id="mepts" hidden></em></button><span id="purse"></span><button id="qpot">Poção</button></div>
     <div class="vit"><div class="bar" id="vida" role="img"><div id="bhp"></div></div><div class="bar" id="mana" role="img"><div id="bmp"></div></div></div>
     <div id="team"></div><div id="powers"><div id="cls"></div><div id="skills"></div></div><div id="social" hidden></div><div id="acts"></div></div>
-<dialog id="dlg" class="box"><form id="form"><h2>Como você quer jogar?</h2><p id="versao" style="margin:-4px 0 8px;font-size:12px;opacity:.6">Versão 25/12 · 11:20</p>
+<dialog id="dlg" class="box"><form id="form"><h2>Como você quer jogar?</h2><p id="versao" style="margin:-4px 0 8px;font-size:12px;opacity:.6">Versão 25/12 · 11:38</p>
   <div class="seg" role="group" aria-label="Modo"><button type="button" id="p-aventura">Aventura</button><button type="button" id="p-amigo">Multiplayer</button><button type="button" id="p-criar">Criador</button></div>
   <p id="pdesc"></p>
   <div id="pfriend"><div class="seg"><button type="button" id="j-new">Criar sala</button><button type="button" id="j-in">Entrar em uma</button></div><label>Seu nome<input id="nick" maxlength="16" autocomplete="off"></label><label id="pcode">Código da sala<input id="code" maxlength="4" autocomplete="off" autocapitalize="characters"></label></div>
