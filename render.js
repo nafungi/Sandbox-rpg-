@@ -189,6 +189,7 @@ function drawUnit(u) {
   if (u.corpo) return drawCorpo(u.corpo);
   if (u.fixo) return drawFixo(u);
   if (!under && !u.swim && !u.boat && typeof papelReal === 'function' && papelReal(u)) return drawReal(u);
+  if (G.evil && u.id === G.evil.guarda) return drawGuarda(u);
   if (u.wb && u.k === K.GHOST) return drawKing(u);
   if (u.wb && WBOSS[u.k]) { const B = WBOSS[u.k], ev = u.k === K.GHOST, f = S.unit[ev ? K.DEMON : u.k][u.dir + (u.moving ? (G.t >> 2) % 2 : 0)], x = Math.round(u.x * T), y = Math.round(u.y * T), m = ev ? 5 : 3, w = f.width * m, h = f.height * m, r = Math.max(0, Math.min(1, u.hp / B.hp));
     cx.fillStyle = B.col; cx.globalAlpha = .2 + .1 * Math.sin(frame / 8); cx.fillRect(x - (w >> 1) - 3, y - h, w + 6, h + 5); cx.globalAlpha = 1; cx.drawImage(f, x - (w >> 1), y - h + 4, w, h);
@@ -349,6 +350,24 @@ function drawHouse(r) {
   const keeper = { taverna: [4, 3], hospital: [8.5, 3], ferraria: [10.5, 4], loja: [8.5, 4] }[r.k];
   if (r.k === 'taverna' && typeof drawTaberneiro === 'function') drawTaberneiro(ox, oy);
   else if (keeper) { const s = S.unit[r.r < 4 ? r.r : 0][0]; cx.drawImage(s, ox + keeper[0] * T, oy + (keeper[1] + 1) * T - s.height - 2); }
+}
+
+// o Guarda do Rei do Mal: cavaleiro negro com elmo de chifres, capa roxa, escudo e alabarda
+let guardaFrames = null;
+function guardaSprites() {
+  const top = ['.h........h.', '.hh......hh.', '..hhkkkkhh..', '...kAAAAk...', '...krkkrk...', '...kAkkAk...', '.ppAAAAAApp.', 'pAAkaaaakAAp', 'pakkayyakkap', 'ppkAayyaAkpp', 'pp.kaaaak.pp', 'pp.yyyyyy.pp'];
+  const legs = [['pp.kk..kk.pp', 'p..kk..kk..p', '..kkk..kkk..'], ['pp..kkkk..pp', 'p..kk..kk..p', '.kkk....kkk.']];
+  const pal = { h: '#e8e2d0', k: '#2a1d3b', A: '#8d87a6', a: '#4a3a64', r: '#ff4a5e', p: '#7a2fb0', y: '#ffd23f' };
+  return legs.map(l => spr([...top, ...l], pal));
+}
+function drawGuarda(u) {
+  const f = (guardaFrames || (guardaFrames = guardaSprites()))[u.moving ? (G.t >> 2) % 2 : 0], x = Math.round(u.x * T), y = Math.round(u.y * T) + 2, w = Math.round(f.width * 1.5), h = Math.round(f.height * 1.5), r = Math.max(0, u.hp / maxHp(u));
+  cx.fillStyle = 'rgba(30,20,60,.35)'; cx.fillRect(x - 9, y - 2, 18, 4);
+  cx.save(); cx.translate(x, 0); if (u.dir === 2) cx.scale(-1, 1); cx.imageSmoothingEnabled = false; cx.drawImage(f, -(w >> 1), y - h, w, h);
+  cx.fillStyle = OUT; cx.fillRect(8, y - 31, 4, 31); cx.fillStyle = '#8a5a32'; cx.fillRect(9, y - 26, 2, 25); cx.fillStyle = '#dfe6f0'; cx.fillRect(9, y - 32, 2, 7); cx.fillRect(11, y - 28, 4, 6); // alabarda
+  cx.fillStyle = OUT; cx.fillRect(-14, y - 17, 9, 13); cx.fillStyle = '#4a3a64'; cx.fillRect(-13, y - 16, 7, 9); cx.fillRect(-12, y - 7, 5, 2); cx.fillStyle = '#c04dff'; cx.fillRect(-11, y - 15, 3, 8); cx.restore(); // escudo
+  if (!pertoDoRei(u) && r > .999) return;
+  cx.fillStyle = OUT; cx.fillRect(x - 15, y - h - 6, 30, 4); cx.fillStyle = '#e8404f'; cx.fillRect(x - 14, y - h - 5, Math.round(28 * r), 2); cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = '#fff'; cx.fillText('Guarda do Rei', x, y - h - 8);
 }
 
 // o Rei do Mal: um personagem como o herói, maior e cheio de detalhes

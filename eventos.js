@@ -262,8 +262,19 @@ function guardaTick(E) {
   const k = villain(); if (!k) return; E.rx = k.x; E.ry = k.y;
   if (E.guarda === undefined) {
     const i = find(at(k.x | 0, k.y | 0), K.OGRE, j => dist(X(j), Y(j), k.x, k.y) >= 2, 200), j = i ? i[i.length - 1] : at(k.x | 0, k.y | 0);
-    const u = spawn(K.OGRE, X(j), Y(j), { mal: 1, escolta: 1, n: 'Guarda do Rei' }); u.pow = 4; u.hp = maxHp(u); E.guarda = u.id;
-  } else if (E.guarda && !guardaVivo()) { E.guarda = 0; event('O Guarda do Rei do Mal caiu! Agora o rei pode andar', '#c04dff'); }
+    const u = spawn(K.OGRE, X(j), Y(j), { mal: 1, escolta: 1, n: 'Guarda do Rei' }); u.pow = 6; u.hp = maxHp(u); u.capitao = 1; E.guarda = u.id;
+  } else if (E.guarda && guardaVivo()) { // guarda de um mundo salvo antes: ganha a vida e a força novas
+    const g = units.find(u => u.id === E.guarda); if (!g.capitao) { g.capitao = 1; g.pow = 6; g.hp = maxHp(g); }
+  } else if (E.guarda) { E.guarda = 0; event('O Guarda do Rei do Mal caiu! Agora o rei pode andar', '#c04dff'); }
+}
+// o posto do guarda: alguns passos à frente do rei, do lado de onde vem o perigo
+function postoGuarda(k) {
+  const f = near(k, 20, w => w.k < 4 && !w.mal && w.hp > 0);
+  let dx = 0, dy = 1; // sem ninguém por perto, fica diante dele
+  if (f) { dx = f.x - k.x; dy = f.y - k.y; } else if (k.moving) { dx = k.dir === 2 ? -1 : 1; dy = 0; }
+  const a = Math.atan2(dy, dx); // o rei é grande: o posto fica a 5 passos, ou o mais perto disso onde der para pisar
+  for (const r of [5, 4, 3, 2]) for (const t of [0, .6, -.6, 1.3, -1.3]) { const x = k.x + Math.cos(a + t) * r, y = k.y + Math.sin(a + t) * r; if (inside(x, y) && walk(at(x | 0, y | 0), K.OGRE)) return [x, y]; }
+  return [k.x, k.y];
 }
 // rei controlado pelo computador: com inimigos por perto, invoca criaturas e usa poderes
 function reiIA(E) {
