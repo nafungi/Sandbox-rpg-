@@ -98,6 +98,22 @@ function drawTaberneiro(ox, oy) {
   cx.drawImage(f, x - (f.width >> 1), y - f.height); nomeFixo(FIXOS.tab.n, x, y - f.height - 1);
 }
 
+// corpo deitado de quem morreu
+function drawCorpo(c) {
+  const f = (c.mix >= 0 && S.mix[c.k][c.mix] || S.unit[c.k])[0], x = Math.round(c.x * T), y = Math.round(c.y * T);
+  cx.fillStyle = 'rgba(30,20,60,.3)'; cx.fillRect(x - 7, y, 14, 2); cx.save(); cx.translate(x, y - (f.width >> 1) + 2); cx.rotate(-Math.PI / 2); cx.globalAlpha = .85; cx.drawImage(f, -(f.width >> 1), -(f.height >> 1)); cx.restore(); nomeFixo(c.n, x, y - f.width);
+}
+// a pergunta de quando o herói morre
+const morte = el('div', 'box'), pergunta = el('p', ''), sim = el('button', '', 'Viver'), nao = el('button', '', 'Ficar morto');
+morte.id = 'morte'; morte.hidden = true; sim.type = nao.type = 'button'; morte.append(pergunta, sim, nao); $('app').append(morte);
+sim.onclick = () => cmd('viver', 1); nao.onclick = () => cmd('viver', 0);
+function morteTick() {
+  const p = mode === 'aventura' && meInfo(), d = p && !meUnit() && p.dead; morte.hidden = !d; if (!d) return;
+  pergunta.textContent = p.out ? 'Você caiu e fica de fora até a rodada acabar.' : d === 1 ? 'Você quer viver?' : 'Você está caído. Uma cura ou magia de reviver pode levantar você aqui.';
+  sim.hidden = !!p.out; nao.hidden = d !== 1 || !!p.out;
+}
+setInterval(morteTick, 250);
+
 // ---- conversa no canto, acima das habilidades ----
 const caixa = el('div', 'box'), foto = el('img', ''), quem = el('b', ''), dito = el('p', ''), botoes = el('div', '');
 caixa.id = 'npc'; caixa.hidden = true; foto.alt = ''; const texto = el('div', ''); texto.append(quem, dito, botoes); caixa.append(foto, texto); $('hud').append(caixa);

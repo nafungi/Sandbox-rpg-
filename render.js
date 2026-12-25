@@ -108,6 +108,7 @@ function draw() {
   if (here) for (const u of genteDe(here)) (rows[u.y | 0] || []).push(u);
   if (!under) for (const v of vils.values()) { const b = barcoDe(v); if (b >= 0) { const s = barcoSprite(v.r < 4 ? v.r : 0); cx.drawImage(s, X(b) * T - (s.width >> 1) + 4, Y(b) * T - 7 + ((frame >> 4) + v.id & 1)); } }
   const stalls = new Map(); for (const v of under ? [] : vils.values()) { for (const [i, s] of [[shopSpot(v), S.shop], [tavernSpot(v), S.tavern]]) if (i >= 0) { const y = Y(i); (stalls.get(y) || stalls.set(y, []).get(y)).push([X(i), i, s]); } }
+  if (under !== 2) for (const c of G.corpos || []) if (c.x >= x0 - 1 && c.x <= x1 + 2 && rows[c.y | 0]) rows[c.y | 0].push({ corpo: c, x: c.x, y: c.y });
   if (!under && typeof fixosNoMapa === 'function') for (const u of fixosNoMapa()) if (u.x >= x0 - 1 && u.x <= x1 + 2) (rows[u.y | 0] || []).push(u);
   for (let y = y0; y <= y1; y++) {
     if (under === 2) { if (rows[y]) { rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) drawUnit(u); } continue; }
@@ -185,6 +186,7 @@ const COROAS = [
 ];
 const coroas = [], coroa = r => coroas[r] || (coroas[r] = spr(...COROAS[r < 4 ? r : 0]));
 function drawUnit(u) {
+  if (u.corpo) return drawCorpo(u.corpo);
   if (u.fixo) return drawFixo(u);
   if (!under && !u.swim && !u.boat && typeof papelReal === 'function' && papelReal(u)) return drawReal(u);
   if (u.wb && u.k === K.GHOST) return drawKing(u);

@@ -71,7 +71,7 @@ function castTree(u, id) {
     case 'salva': ok = list(8, dmg, 3 + n.row); break;
     case 'meteoro': ok = list(10, dmg * 1.7); if (ok) { G.shake = 12; for (const w of tg) puff(w.x, w.y - .5, EL[el][1], 14, 2); } break;
     case 'escudo': for (const w of friends(5)) { w.shield = G.t + 40 + n.row * 20; tg.push(w); } break;
-    case 'cura': { const l = friends(6).filter(w => w.hp < maxHp(w) * .93); ok = l.length > 0; for (const w of l) { w.hp = Math.min(maxHp(w), w.hp + maxHp(w) * (.25 + n.row * .12)); w.sick = 0; tg.push(w); } break; }
+    case 'cura': { const n_ = reviver(u, 6, 1), l = friends(6).filter(w => w.hp < maxHp(w) * .93); ok = n_ > 0 || l.length > 0; for (const w of l) { w.hp = Math.min(maxHp(w), w.hp + maxHp(w) * (.25 + n.row * .12)); w.sick = 0; tg.push(w); } break; }
     case 'veloz': u.haste = G.t + 100 + n.row * 40; break;
     case 'furia': u.rage = G.t + 120 + n.row * 40; u.haste = G.t + 60; break;
     case 'sumir': u.hidden = G.t + 80 + n.row * 20; for (const w of units) if (w.foe === u.id) w.foe = 0; break;
