@@ -87,6 +87,8 @@ function hostile(u, w) {
   if (w.hp <= 0 || u === w || w.hidden > G.t) return false;
   if ((u.y >= SH && u.y < UY) !== (w.y >= SH && w.y < UY)) return false; // dentro dos prédios ninguém de fora alcança
   if (u.party && u.party === w.party) return false;
+  // invocações contam como o dono: nada de fogo amigo no grupo
+  const du = u.ally && byId.get(u.ally) || u, dw = w.ally && byId.get(w.ally) || w; if (du === dw || du.party && du.party === dw.party) return false;
   const eu = u.mal && u.k < 4, ew = w.mal && w.k < 4; // orcs do mal são aliados dos monstros
   if (eu || ew) { if (eu && ew) return false; const o = eu ? w : u; return !(o.mal || isMon(o.k) && !o.ally); }
   if (u.pl) { const p = PL.get(u.pl); if (p && p.target === w.id) return true; } // alvo marcado pelo jogador

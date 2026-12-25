@@ -107,7 +107,7 @@ function regen(u) { u.mp = Math.min(maxMp(u), mpOf(u) + (usesMana(u) ? .3 : .45)
 function enough(p, u, cost) { if (mpOf(u) >= cost) return true; tell(p, usesMana(u) ? 'Sem mana suficiente' : 'Sem energia suficiente'); return false; }
 // ---- alvo marcado com um toque ----
 function setTarget(p, u, id) {
-  const w = id && byId.get(id); if (!w || w.hp <= 0 || w === u || w.ally === u.id || u.party && w.party === u.party || w.pl && !hostile(u, w)) { p.target = 0; return; }
+  const w = id && byId.get(id), o = w && (w.ally && byId.get(w.ally) || w); if (!w || w.hp <= 0 || w === u || o === u || u.party && o.party === u.party || o.pl && !hostile(u, o)) { p.target = 0; return; }
   p.target = id; tell(p, `Alvo: ${w.n || kind(w.k).sg}`);
 }
 // anda até o alvo e ataca quando o jogador não está conduzindo o personagem
