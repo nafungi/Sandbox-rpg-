@@ -1,0 +1,11 @@
+// Versão de teste na Cloudflare (Workers, plano grátis): serve o jogo e repassa as mensagens das salas.
+// Fica só neste branch; o jogo do GitHub Pages (main) não muda.
+{
+  "name": "sandbox-sala",
+  "main": "servidor/sala.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." },
+  "workers_dev": true,
+  "durable_objects": { "bindings": [{ "name": "SALAS", "class_name": "Sala" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }]
+}
