@@ -252,7 +252,7 @@ function nightTint() {
   if (n) { cx.fillStyle = `rgba(10,14,60,${(n * .55).toFixed(3)})`; cx.fillRect(0, 0, W_, H_); }
   cx.restore();
 }
-function bubbles(v) {
+function bubbles(v) { cx.textAlign = 'left';
   if (!OPT.emoji) return;
   cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.textBaseline = 'middle';
   for (const f of fx) { if (f.k !== 'bal') continue; const u = byId.get(f.id); if (!u || (u.y >= UY) !== !!under) continue;
@@ -262,7 +262,7 @@ function bubbles(v) {
   }
 }
 function labels(v) {
-  cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.font = '18px "Jersey 15", ui-monospace, monospace'; cx.textBaseline = 'middle'; boxes = [];
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.font = '18px "Jersey 15", ui-monospace, monospace'; cx.textBaseline = 'middle'; cx.textAlign = 'left'; boxes = [];
   for (const q of under ? [] : [...vils.values()].sort((a, b) => b.pop - a.pop)) {
     const X = ((q.x + .5) * T * v.s + v.ox) / dpr, Y = ((q.y - .9) * T * v.s + v.oy) / dpr - 14, txt = q.n, num = String(q.pop), a = cx.measureText(txt).width, b = cx.measureText(num).width, w = a + b + 22, x = Math.round(X - w / 2), y = Math.round(Y - 10);
     if (x > cv.width / dpr || x + w < 0 || y > cv.height / dpr || y < -20 || boxes.some(o => x < o.x + o.w && x + w > o.x && y < o.y + 22 && y + 22 > o.y)) continue; boxes.push({ x, y, w, v: q });
