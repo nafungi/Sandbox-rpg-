@@ -331,3 +331,18 @@ html [data-mode=aventura]~* #missao,html body[data-mode=aventura] #missao{top:13
 html body[data-mode=aventura] #evmsg{top:172px}
 html.deitado body[data-mode=aventura] #missao{top:56px}html.deitado body[data-mode=aventura] #evmsg{top:100px}
 html.w500:not(.deitado) body[data-mode=aventura] #toast{top:200px}
+/* ícones desenhados */
+.pix{width:24px;height:24px;image-rendering:pixelated;vertical-align:middle;pointer-events:none}
+#netbtn .pix{width:18px;height:18px}
+/* antes de criar o jogo, nada de mapa */
+body.semjogo #shade{background:#231530}body.semjogo #cancel{display:none}
+/* Rei do Mal: engrenagem em coluna e habilidades em grade */
+html body.cfg[data-mode=deus] #top{flex-direction:column;flex-wrap:nowrap;align-items:flex-end;gap:6px;left:auto}
+html body.cfg[data-mode=deus] #top>:not(#cfgbtn){width:150px;margin:0;order:0;flex:none}
+html body.cfg[data-mode=deus] #speed{display:flex}html body.cfg[data-mode=deus] #speed button{flex:1}
+html body.cfg[data-mode=deus] :is(#title,#layer,#lupa,#s1){display:none!important}
+html:not(.girado) body.cfg[data-mode=deus] #spin{display:none!important}
+html body.cfg[data-mode=deus] #toast{display:none}
+html body.hab[data-mode=deus] #tools{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible}
+html body[data-mode=deus] #tools .tool{width:auto;min-width:0}
+html body[data-mode=deus] #tip{display:none}

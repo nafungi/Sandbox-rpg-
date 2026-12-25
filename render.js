@@ -131,12 +131,32 @@ function jobFrames(k, job) {
   const key = k + job; if (JOB_FRAMES[key]) return JOB_FRAMES[key];
   return JOB_FRAMES[key] = S.unit[k].map(c => { const e = document.createElement('canvas'); e.width = c.width; e.height = c.height; const g = e.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .45; g.fillStyle = JOB_COL[job]; g.fillRect(0, 0, e.width, e.height); return e; });
 }
-function evilCastle(x, y) { // torres e muralha atrás do rei do mal
-  const box = (c, a, b, w, h) => { cx.fillStyle = c; cx.fillRect(x + a, y + b, w, h); };
-  box(OUT, -41, -47, 82, 50); box('#2c2140', -40, -46, 80, 48);
-  for (const a of [-48, 34]) { box(OUT, a - 1, -71, 16, 74); box('#3b2d54', a, -70, 14, 72); box('#8a2f6b', a, -76, 14, 6); box('#8a2f6b', a + 4, -83, 6, 7); box('#c04dff', a + 5, -56, 4, 7); }
-  for (let a = -34; a < 34; a += 12) box('#3b2d54', a, -54, 6, 8);
-  box('#c04dff', -26, -34, 5, 7); box('#c04dff', 21, -34, 5, 7);
+let casteloImg = null;
+function casteloSprite() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 116; const g = c.getContext('2d');
+  const b = (col, x, y, w, h) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  const pedra = (x, y, w, h, base, luz) => { // bloco com contorno, tijolos e um lado iluminado
+    b(OUT, x - 1, y - 1, w + 2, h + 2); b(base, x, y, w, h);
+    for (let r = 0; r * 6 < h; r++) { const yy = y + r * 6; if (r * 6 + 5 < h) b('#1f1630', x, yy + 5, w, 1); for (let a = (r % 2 ? 4 : 9); a < w; a += 10) b('#1f1630', x + a, yy, 1, Math.min(5, h - r * 6)); }
+    b(luz, x, y, 2, h); b('#1a1228', x + w - 2, y, 2, h);
+  };
+  const ameias = (x, y, w, col) => { for (let a = 0; a + 5 <= w; a += 9) { b(OUT, x + a - 1, y - 7, 7, 8); b(col, x + a, y - 6, 5, 7); } };
+  const telhado = (cx0, y, meia, alt) => { for (let r = 0; r < alt; r++) { const m = Math.round(meia * (r + 1) / alt); b(OUT, cx0 - m - 1, y - alt + r, m * 2 + 2, 1); b(r % 4 === 3 ? '#5e1d49' : '#8a2f6b', cx0 - m, y - alt + r, m * 2, 1); b('#b8468f', cx0 - m, y - alt + r, Math.min(2, m), 1); } b(OUT, cx0 - 1, y - alt - 8, 2, 8); b('#c04dff', cx0 + 1, y - alt - 8, 7, 4); };
+  const janela = (x, y) => { b(OUT, x - 1, y - 1, 7, 11); b('#c04dff', x, y + 1, 5, 8); b('#c04dff', x + 1, y, 3, 1); b('#f0c4ff', x + 1, y + 2, 2, 3); b(OUT, x + 2, y, 1, 9); };
+  pedra(22, 58, 84, 56, '#2f2344', '#4a3868'); ameias(22, 58, 84, '#3b2d54'); // muralha
+  pedra(44, 32, 40, 30, '#3b2d54', '#57437c'); ameias(44, 32, 40, '#3b2d54'); telhado(64, 26, 17, 17); janela(51, 41); janela(72, 41); // torre do meio
+  for (const x of [4, 104]) { pedra(x, 44, 20, 70, '#3b2d54', '#57437c'); b(OUT, x - 3, 40, 26, 8); b('#4a3868', x - 2, 41, 24, 6); ameias(x - 2, 41, 24, '#4a3868'); telhado(x + 10, 34, 12, 24); janela(x + 8, 56); janela(x + 8, 82); }
+  b(OUT, 49, 78, 30, 36); b(OUT, 53, 74, 22, 4); b('#140d20', 51, 80, 26, 34); b('#140d20', 55, 76, 18, 4); // portão em arco
+  for (let x = 54; x < 76; x += 5) b('#6b5a70', x, 80, 1, 30); for (let y = 86; y < 110; y += 7) b('#6b5a70', 52, y, 24, 1);
+  b(OUT, 58, 63, 12, 12); b('#e8e2d0', 59, 64, 10, 7); b('#e8e2d0', 61, 71, 6, 3); b('#e8404f', 61, 67, 2, 2); b('#e8404f', 65, 67, 2, 2); b(OUT, 62, 72, 1, 2); b(OUT, 65, 72, 1, 2); // caveira
+  for (const x of [30, 90]) { b(OUT, x - 1, 66, 10, 24); b('#8a2f6b', x, 67, 8, 18); b('#8a2f6b', x, 85, 3, 4); b('#8a2f6b', x + 5, 85, 3, 4); b('#ffd23f', x + 2, 72, 4, 4); b('#ffd23f', x + 3, 76, 2, 3); } // estandartes
+  b(OUT, 46, 113, 36, 3); b('#57437c', 47, 113, 34, 2); // degrau
+  return c;
+}
+function evilCastle(x, y) { // castelo atrás do rei do mal
+  const x0 = Math.round(x) - 64, y0 = Math.round(y) - 112;
+  cx.drawImage(casteloImg || (casteloImg = casteloSprite()), x0, y0);
+  for (const a of [45, 80]) { const f = (frame >> 3) + a & 1; cx.fillStyle = '#4a2f22'; cx.fillRect(x0 + a, y0 + 92, 3, 7); cx.fillStyle = '#c04dff'; cx.fillRect(x0 + a, y0 + 86 + f, 3, 6 - f); cx.fillStyle = '#f0c4ff'; cx.fillRect(x0 + a + 1, y0 + 89, 1, 3); } // tochas
 }
 function drawUnit(u) {
   if (u.wb && u.k === K.GHOST) return drawKing(u);

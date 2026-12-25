@@ -1,5 +1,7 @@
 // Ferramentas, painéis, entrada e laço principal.
 const $ = i => document.getElementById(i), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, KEY = 'sandbox-mundo-1';
+let comecou = false; // só depois de Jogar (ou de um jogo salvo) o mapa aparece
+const marcaComeco = () => { comecou = true; try { localStorage.setItem('sandbox-comecou', '1'); } catch { } };
 buildSprites();
 let seasonN = null;
 let mode = 'criar', joy = null; const input = { x: 0, y: 0, hold: 0 }, meId = () => 'eu';
@@ -29,16 +31,17 @@ TABS.mal = ['Rei do Mal', [['andar', 'Andar', K.GHOST, 'Você, o rei, anda até 
 const LOOK = { id: 'look', n: 'Observar', i: S.icon.look, tip: 'Arraste para mover o mapa. Toque em alguém para conhecer.' };
 for (const k in TABS) TABS[k][1].forEach(t => t.r = 1);
 const TOOL_NAMES = Object.fromEntries(Object.values(TABS).flatMap(t => t[1].map(t => [t.id, t.n])));
+const MAL_FICA = ['andar', 'marchar', 'horda', 'aranha', 'ogro', 'dragao', 'bolt', 'meteor'];
 let tool = LOOK, brush = 2, tab = 'povos', speed = 1;
 const pic = c => { const e = document.createElement('canvas'); e.width = c.width; e.height = c.height; e.getContext('2d').drawImage(c, 0, 0); const z = Math.max(1, Math.floor(32 / Math.max(c.width, c.height))); e.style.width = c.width * z + 'px'; e.style.height = c.height * z + 'px'; return e; };
-function toolBtn(t) { const b = document.createElement('button'); b.className = 'tool'; b.id = 'tool-' + t.id; b.setAttribute('aria-pressed', t === tool); b.append(pic(t.i), Object.assign(document.createElement('span'), { textContent: t.n })); b.onclick = () => setTool(t); return b; }
-function setTool(t) { tool = t; document.querySelectorAll('.tool').forEach(b => b.setAttribute('aria-pressed', b.id === 'tool-' + t.id)); $('tip').textContent = t.tip; $('brush').hidden = !t.r || !!t.one; cv.style.cursor = t === LOOK ? 'grab' : 'crosshair'; document.body.classList.remove('hab'); if ($('habbtn')) $('habbtn').textContent = '⚔️ ' + (t === LOOK ? 'Habilidades' : t.n); }
-function setTab(k) { tab = k; const keys = mode === 'deus' ? ['mal'] : Object.keys(TABS).filter(j => j !== 'mal'), list = TABS[k][1].filter(t => mode !== 'deus' || t.id in COOL); $('tabs').replaceChildren(...keys.map(j => { const b = document.createElement('button'); b.id = 'tab-' + j; b.textContent = TABS[j][0]; b.setAttribute('aria-pressed', j === k); b.onclick = () => { setTab(j); setTool(mode === 'deus' ? LOOK : TABS[j][1][0]); }; return b; })); $('tools').replaceChildren(toolBtn(LOOK), ...list.map(toolBtn)); cooldowns(); }
+function toolBtn(t) { const b = document.createElement('button'); b.className = 'tool'; b.id = 'tool-' + t.id; b.setAttribute('aria-pressed', t === tool); b.append(pic(t.i), Object.assign(document.createElement('span'), { textContent: t.n })); b.onclick = () => setTool(mode === 'deus' && tool === t ? LOOK : t); return b; }
+function setTool(t) { tool = t; document.querySelectorAll('.tool').forEach(b => b.setAttribute('aria-pressed', b.id === 'tool-' + t.id)); $('tip').textContent = t.tip; $('brush').hidden = !t.r || !!t.one; cv.style.cursor = t === LOOK ? 'grab' : 'crosshair'; document.body.classList.remove('hab'); if ($('habbtn')) $('habbtn').replaceChildren(pixIcon('swords'), ' ' + (t === LOOK ? 'Habilidades' : t.n)); }
+function setTab(k) { tab = k; const keys = mode === 'deus' ? ['mal'] : Object.keys(TABS).filter(j => j !== 'mal'), list = TABS[k][1].filter(t => mode !== 'deus' || MAL_FICA.includes(t.id)); $('tabs').replaceChildren(...keys.map(j => { const b = document.createElement('button'); b.id = 'tab-' + j; b.textContent = TABS[j][0]; b.setAttribute('aria-pressed', j === k); b.onclick = () => { setTab(j); setTool(mode === 'deus' ? LOOK : TABS[j][1][0]); }; return b; })); $('tools').replaceChildren(...(mode === 'deus' ? [] : [toolBtn(LOOK)]), ...list.map(toolBtn)); cooldowns(); }
 document.querySelectorAll('#brush button').forEach(b => b.onclick = () => { brush = +b.dataset.b; document.querySelectorAll('#brush button').forEach(c => c.setAttribute('aria-pressed', c === b)); });
 function setSpeed(n) { if (document.body.dataset.mode === 'deus') n = Math.min(n, 1); if (document.body.dataset.mode === 'aventura') n = Math.min(n, 1); // dentro do corpo não dá para avançar o tempo
   if (net.room) n = 1; // no RPG com sala o tempo corre em 1×, sem pausa nem aceleração, nem para o Deus
   speed = n; document.querySelectorAll('#speed button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s === n)); }
-document.querySelectorAll('#speed button').forEach(b => b.onclick = () => setSpeed(+b.dataset.s));
+document.querySelectorAll('#speed button').forEach(b => b.onclick = () => setSpeed(+b.dataset.s === 0 && speed === 0 ? 1 : +b.dataset.s)); // tocar de novo na pausa volta a andar
 
 // ---- painéis ----
 $('races').innerHTML = RACES.map((R, k) => `<li><i id="rp${k}"></i><b id="rn${k}"></b><span id="rc${k}"></span><div class="bar"><div id="rb${k}" style="background:${R.col}"></div></div></li>`).join('');
@@ -60,12 +63,13 @@ function kingCard() {
 }
 $('kingbtn').onclick = () => { $('kingcard').hidden = !$('kingcard').hidden; if (!$('kingcard').hidden) { onlyOne('king'); kingCard(); } };
 // Rei do Mal com a tela limpa: Habilidades e Status embaixo, ⚙️ em cima guarda o resto
-for (const [id, txt, box, cls] of [['habbtn', '⚔️ Habilidades', 'dock', 'hab'], ['cfgbtn', '⚙️', 'top', 'cfg']]) {
-  const b = Object.assign(document.createElement('button'), { id, type: 'button', textContent: txt, className: cls === 'cfg' ? 'box' : '' }); b.setAttribute('aria-label', cls === 'cfg' ? 'Configurações' : 'Habilidades');
+for (const [id, txt, box, cls, ic] of [['habbtn', ' Habilidades', 'dock', 'hab', 'swords'], ['cfgbtn', '', 'top', 'cfg', 'gear']]) {
+  const b = Object.assign(document.createElement('button'), { id, type: 'button', textContent: txt, className: cls === 'cfg' ? 'box' : '' }); b.setAttribute('aria-label', cls === 'cfg' ? 'Configurações' : 'Habilidades'); b.prepend(pixIcon(ic));
   if (box === 'dock') $('kingbtn').before(b); else $(box).append(b);
   b.onclick = () => { const on = !document.body.classList.contains(cls); onlyOne(cls); document.body.classList.toggle(cls, on); };
 }
-$('kingbtn').textContent = '📊 Status'; $('top').append($('godleave'));
+$('kingbtn').replaceChildren(pixIcon('crown'), ' Status'); $('top').append($('godleave'));
+for (const [id, n] of [['popt', 'gear'], ['pguia', 'book'], ['papp', 'phone'], ['atualizar', 'refresh'], ['cancel', 'close'], ['lupa', 'lupa']]) $(id) && $(id).replaceChildren(pixIcon(n));
 $('kclose').onclick = () => { $('kingcard').hidden = true; };
 function panels() {
   kingCard();
@@ -272,12 +276,12 @@ function godUse(id, x, y) { if (!(id in COOL)) return; if (mode === 'deus') { co
 function cooldowns() { if (mode !== 'deus') return; for (const b of $('tools').children) { const id = b.id.slice(5), left = Math.ceil(((G.cool[id] || 0) - G.t) / 20); if (!(id in COOL)) continue; b.disabled = left > 0; b.lastChild.textContent = left > 0 ? left + ' s' : TOOL_NAMES[id]; } }
 // o Rei do Mal começa olhando para o próprio castelo
 function toEvil() { if (G.evil) { cam.x = G.evil.x * T; cam.y = G.evil.y * T; } toast('Você é o Rei do Mal: crie monstros na terra sombria e atrase os heróis'); }
-function setMode(m) { $('diplo').hidden = true; $('ptoggle').textContent = m === 'aventura' ? 'Mapa' : 'Povos e mapa'; setFree(false); $('freecam').hidden = m !== 'aventura' && m !== 'deus'; kingLock = false; if (m === 'deus') { $('freecam').textContent = 'Travar no rei'; $('freecam').setAttribute('aria-pressed', false); } if (net.room) setSpeed(1); cam.pad = cam.padx = 0; shop(false); bagKey = ''; $('social').hidden = true; mode = G.mode = m; document.body.dataset.mode = m; document.body.classList.remove('hab', 'cfg'); if (m === 'aventura') setSpeed(Math.min(speed, 1)); document.body.classList.toggle('net', !!net.room); $('bar').hidden = $('tools').hidden = $('tip').hidden = m === 'aventura'; $('brush').style.display = m === 'deus' ? 'none' : ''; $('godleave').hidden = m !== 'deus'; $('godleave').textContent = net.room ? 'Sair da sala' : 'Sair'; $('kingbtn').hidden = m !== 'deus'; $('kingcard').hidden = true; if (m === 'deus') setSpeed(Math.min(speed, 1)); $('layer').hidden = m === 'aventura'; setTab(m === 'deus' ? 'mal' : 'povos'); $('hud').hidden = m !== 'aventura'; $('leave').textContent = net.room ? 'Sair da sala' : 'Sair do corpo'; $('room').hidden = !net.room; if (net.room) $('room').textContent = `Sala ${net.code.toUpperCase()}`; setTool(LOOK); msgN = null; cardKey = null; input.x = input.y = input.hold = 0; }
+function setMode(m) { $('diplo').hidden = true; $('ptoggle').textContent = m === 'aventura' ? 'Mapa' : 'Povos e mapa'; setFree(false); $('freecam').hidden = m !== 'aventura' && m !== 'deus'; kingLock = false; if (m === 'deus') { $('freecam').textContent = 'Travar no rei'; $('freecam').setAttribute('aria-pressed', false); } if (net.room) setSpeed(1); cam.pad = cam.padx = 0; shop(false); bagKey = ''; $('social').hidden = true; mode = G.mode = m; document.body.dataset.mode = m; $('new').textContent = m === 'deus' ? 'Menu' : 'Jogar'; document.body.classList.remove('hab', 'cfg'); if (m === 'aventura') setSpeed(Math.min(speed, 1)); document.body.classList.toggle('net', !!net.room); $('bar').hidden = $('tools').hidden = $('tip').hidden = m === 'aventura'; $('brush').style.display = m === 'deus' ? 'none' : ''; $('godleave').hidden = m !== 'deus'; $('godleave').textContent = net.room ? 'Sair da sala' : 'Sair'; $('kingbtn').hidden = m !== 'deus'; $('kingcard').hidden = true; if (m === 'deus') setSpeed(Math.min(speed, 1)); $('layer').hidden = m === 'aventura'; setTab(m === 'deus' ? 'mal' : 'povos'); $('hud').hidden = m !== 'aventura'; $('leave').textContent = net.room ? 'Sair da sala' : 'Sair do corpo'; $('room').hidden = !net.room; if (net.room) $('room').textContent = `Sala ${net.code.toUpperCase()}`; setTool(LOOK); msgN = null; cardKey = null; input.x = input.y = input.hold = 0; }
 function enter(o) { PL.delete('eu'); units = units.filter(u => !(u.hero && u.pl === 'eu')); for (const u of units) if (u.pl === 'eu') u.pl = 0; if (!net.room) setSpeed(1); const p = addPlayer('eu', o.name || 'Você', o.race, '', o.unit ? 'linhagem' : o.style, o.unit ? (o.unit.cls || cls) : o.cls, o.special); if (o.unit) { const w = byId.get(p.uid); if (w && w !== o.unit) { w.pl = 0; p.uid = 0; embody(p, o.unit); } p.lives = 1; } sel = null; setMode('aventura'); const u = meUnit(); if (u) { cam.x = u.x * T; cam.y = u.y * T; } panels(); save(); }
 $('godleave').onclick = () => $('leave').onclick();
 $('leave').onclick = () => { const g = net.guest; leaveRoom(); dropPlayer('eu'); if (g) reopen(); if (G.champs) { G.dark = null; dropChamps(); } setMode('criar'); cardKey = null; panels(); };
 function reopen() { let ok = false; try { ok = restore(JSON.parse(localStorage.getItem(KEY))); } catch { } if (!ok) newWorld('ipê-2026', 'continente'); dropPlayer('eu'); home(); }
-function netLost(why) { const g = net.guest; leaveRoom(); if (g) { dropPlayer('eu'); reopen(); } setMode(g || !PL.has('eu') ? 'criar' : 'aventura'); toast(why === 'cheia' ? 'A sala já tem quatro heróis' : why === 'deus' ? 'Essa sala já tem um Rei do Mal. Entre como herói' : why === 'vazia' ? 'Ninguém respondeu nessa sala. Confira o código com seu amigo' : why === 'not_permitted' ? 'Você não tem permissão para abrir salas aqui. Peça ao dono do jogo para criar a sala' : 'A conexão com a sala caiu', true); openMenu(); }
+function netLost(why) { const g = net.guest; leaveRoom(); if (g) { dropPlayer('eu'); reopen(); } setMode(g || !PL.has('eu') ? 'criar' : 'aventura'); if (!comecou) openMenu(); toast(why === 'cheia' ? 'A sala já tem quatro heróis' : why === 'deus' ? 'Essa sala já tem um Rei do Mal. Entre como herói' : why === 'vazia' ? 'Ninguém respondeu nessa sala. Confira o código com seu amigo' : why === 'not_permitted' ? 'Você não tem permissão para abrir salas aqui. Peça ao dono do jogo para criar a sala' : 'A conexão com a sala caiu', true); openMenu(); }
 function guestReady() { if (!net.opts.god) { spSkill = npcSkill(); spins = 3; } paintLand(); paintBorders(); miniDirty = true; sel = null; evN = G.ev ? G.ev.n : 0; setMode(net.opts.god ? 'deus' : 'aventura'); if (net.opts.god) toEvil(); $('dlg').close(); }
 
 // ---- tela: girar e tamanhos ----
@@ -365,6 +369,7 @@ $('reroll').onclick = () => { if (!spins) return; spins--; let next; do next = n
 let play = 'aventura', cls = 'guerreiro', race = 0, joining = false, role = 'heroi', style = 'heroi';
 const DESC = { criar: 'Você é o criador: molda a terra, solta povos e monstros e muda os atributos de qualquer um.', aventura: 'Você vive na pele de um personagem do seu povo: evolui, junta ouro, explora masmorras e pode morrer.', amigo: 'RPG no mesmo mundo: até 4 heróis contra 1 Rei do Mal, que ganha pontos, cria monstros e tenta atrasar os heróis. Quem cria a sala precisa ficar com o jogo aberto.' };
 function menu() {
+  $('shape').options[0].disabled = !comecou; if (!comecou && $('shape').value === 'atual') $('shape').value = 'continente';
   for (const k of ['criar', 'aventura', 'amigo']) $('p-' + k).setAttribute('aria-pressed', k === play); $('pdesc').textContent = play === 'aventura' && role === 'deus' ? 'Você é o vilão: espalhe a corrupção e crie monstros contra as civilizações. Cada povo tem um campeão com poderes que vem atrás de você.' : DESC[play]; const fr = play === 'amigo', jn = fr && joining;
   $('prace').hidden = play === 'criar' || role === 'deus'; $('prole').hidden = play === 'criar'; $('r-hero').textContent = fr ? 'Herói (até 4)' : 'Herói'; $('r-god').textContent = fr ? 'Rei do Mal (1)' : 'Rei do Mal'; $('r-hero').setAttribute('aria-pressed', role === 'heroi'); $('r-god').setAttribute('aria-pressed', role === 'deus'); 
   $('sdesc').textContent = `Um personagem só, mais forte, que renasce. Habilidade extra: ${HEROIC[race][0].toLowerCase()}.`;
@@ -376,19 +381,19 @@ $('cpick').replaceChildren(...Object.entries(CLASSES).map(([k, C]) => { const b 
 for (const k of ['criar', 'aventura', 'amigo']) $('p-' + k).onclick = () => { play = k; menu(); }; $('r-hero').onclick = () => { role = 'heroi'; menu(); }; $('r-god').onclick = () => { role = 'deus'; menu(); }; 
 $('modo').replaceChildren(...Object.entries(MODES).map(([k, M]) => new Option(M[1] ? `${M[0]} (${M[1]} anos)` : M[0], k)));
 $('j-new').onclick = () => { joining = false; menu(); }; $('j-in').onclick = () => { joining = true; menu(); }; $('shape').onchange = menu;
-function openMenu() { onlyOne('menu'); $('diff').value = G.diff ?? 1; if (!$('seed').value) $('seed').value = randSeed(); menu(); if (!$('dlg').open) { $('dlg').show(); $('shade').hidden = false; } }
+function openMenu() { onlyOne('menu'); document.body.classList.toggle('semjogo', !comecou && !net.room); $('diff').value = G.diff ?? 1; if (!$('seed').value) $('seed').value = randSeed(); menu(); if (!$('dlg').open) { $('dlg').show(); $('shade').hidden = false; } }
 bindOptions();
 // o Safari ignora user-scalable=no: barra o zoom da página aqui
 for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
 // baixa de novo os arquivos, sem o cache, e reabre; o mundo é salvo antes
 $('atualizar').hidden = !!(window.claude && window.claude.use);
 $('atualizar').onclick = async () => {
-  $('atualizar').disabled = true; $('atualizar').textContent = '⏳'; if (!net.guest && vils.size) save();
+  $('atualizar').disabled = true; $('atualizar').style.opacity = .4; if (!net.guest && vils.size) save();
   const files = [location.pathname, 'guia.html', 'app.html', ...[...document.querySelectorAll('script[src],link[rel=stylesheet]')].map(e => e.getAttribute('src') || e.getAttribute('href'))];
   try { const r = await Promise.all(files.map(f => fetch(f, { cache: 'reload' }))); if (r.some(x => !x.ok)) throw Error(); await Promise.all(r.map(x => x.blob())); location.reload(); }
-  catch { $('atualizar').disabled = false; $('atualizar').textContent = '🔄'; $('pinfo').textContent = 'Sem internet. Tente de novo.'; }
+  catch { $('atualizar').disabled = false; $('atualizar').style.opacity = ''; $('pinfo').textContent = 'Sem internet. Tente de novo.'; }
 };
-$('new').onclick = () => { $('seed').value = randSeed(); openMenu(); }; $('dice').onclick = () => $('seed').value = randSeed(); $('cancel').onclick = () => { if (net.guest && !net.ready) { leaveRoom(); } $('go').disabled = false; $('dlg').close(); };
+$('new').onclick = () => { $('seed').value = randSeed(); openMenu(); }; $('dice').onclick = () => $('seed').value = randSeed(); $('cancel').onclick = () => { if (net.guest && !net.ready) { leaveRoom(); } $('go').disabled = false; if (comecou || net.guest) $('dlg').close(); };
 $('form').onsubmit = async e => {
   e.preventDefault(); if ($('go').disabled) return; const fr = play === 'amigo', god = play !== 'criar' && role === 'deus', name = (fr && $('nick').value.trim()) || pick(NAMES[race]); try { localStorage.setItem('sandbox-nome', $('nick').value.trim()); } catch { }
   $('go').disabled = true; $('go').textContent = fr ? 'Conectando…' : 'Criando…'; $('pinfo').textContent = ''; await new Promise(r => setTimeout(r, 30));
@@ -399,23 +404,23 @@ $('form').onsubmit = async e => {
     if ($('shape').value !== 'atual') newWorld($('seed').value.trim() || randSeed(), $('shape').value, $('peopled').checked || play !== 'criar', $('events').checked); else G.events = $('events').checked;
     G.diff = +$('diff').value; G.modo = fr ? $('modo').value : 'coop'; G.round = null; for (const p of PL.values()) p.out = p.inf = 0; G.dark = null; dropChamps();
     sel = null; evN = G.ev ? G.ev.n : 0; home(); if (play === 'criar') setMode('criar'); else if (god) { G.cool = {}; G.events = $('events').checked; setSpeed(1); G.dark = newDark(); if (!fr) startChamps(); else { smallKingdom(); awaken(); } setMode('deus'); toEvil(); } else { enter({ race, name, style, cls, special: spSkill }); spSkill = npcSkill(); spins = 3; }
-    if (fr) { try { location.hash = 'sala-' + net.code; } catch { } toast(`Sala ${net.code.toUpperCase()} aberta. Passe o código ao seu amigo`, true); } save(); $('dlg').close();
+    if (fr) { try { location.hash = 'sala-' + net.code; } catch { } toast(`Sala ${net.code.toUpperCase()} aberta. Passe o código ao seu amigo`, true); } if (!net.guest) marcaComeco(); save(); $('dlg').close();
   } catch (x) { $('pinfo').textContent = x.message === 'codigo' ? 'O código tem 4 letras.' : !webRoom ? 'O modo com amigo precisa que cada um abra o jogo pelo link do Claude, com a própria conta conectada.' : x.message === 'sem-anfitriao' ? 'Sala não encontrada. Confira o código e se o anfitrião está com o jogo aberto.' : 'Não deu para conectar. Confira a internet e tente de novo.'; }
   finally { if (!(net.guest && !net.ready)) $('go').disabled = false; if (!net.guest) $('go').textContent = fr ? 'Criar sala' : 'Jogar'; }
 };
-$('dlg').addEventListener('close', () => { $('go').disabled = false; $('shade').hidden = true; });
+$('dlg').addEventListener('close', () => { $('go').disabled = false; $('shade').hidden = true; document.body.classList.remove('semjogo'); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('dlg').open) $('cancel').click(); });
 function home() { showLayer(0); paintLand(); paintBorders(); miniDirty = true; const v = [...vils.values()].sort((a, b) => b.pop - a.pop)[0]; cam.x = (v ? v.x : W / 2) * T; cam.y = (v ? v.y : H / 2) * T; panels(); }
 
 // ---- salvar, tamanho e laço ----
-function save() { if (net.guest) return; try { localStorage.setItem(KEY, JSON.stringify(dump())); } catch { } }
+function save() { if (net.guest || !comecou) return; try { localStorage.setItem(KEY, JSON.stringify(dump())); } catch { } }
 // ponto de salvamento de quem criou o mapa (o automático continua à parte)
-$('psave').onclick = () => { if (net.guest) return; G.diff = +$('diff').value; try { localStorage.setItem(KEY + '-ponto', JSON.stringify(dump())); save(); $('pinfo').textContent = 'Jogo salvo neste aparelho.'; } catch { $('pinfo').textContent = 'Não deu para salvar neste aparelho.'; } };
+$('psave').onclick = () => { if (net.guest || !comecou) return void ($('pinfo').textContent = 'Crie um jogo antes de salvar.'); G.diff = +$('diff').value; try { localStorage.setItem(KEY + '-ponto', JSON.stringify(dump())); save(); $('pinfo').textContent = 'Jogo salvo neste aparelho.'; } catch { $('pinfo').textContent = 'Não deu para salvar neste aparelho.'; } };
 $('pload').onclick = () => {
   if (net.guest || net.host) return void ($('pinfo').textContent = 'Feche a sala antes de carregar.');
   let ok = false; try { ok = restore(JSON.parse(localStorage.getItem(KEY + '-ponto'))); } catch { }
   if (!ok) return void ($('pinfo').textContent = 'Ainda não há jogo salvo.');
-  sel = null; evN = G.ev ? G.ev.n : 0; $('diff').value = G.diff ?? 1; home(); setMode(PL.has('eu') ? 'aventura' : G.dark ? 'deus' : 'criar'); save(); $('dlg').close(); toast('Jogo carregado');
+  sel = null; evN = G.ev ? G.ev.n : 0; $('diff').value = G.diff ?? 1; home(); setMode(PL.has('eu') ? 'aventura' : G.dark ? 'deus' : 'criar'); marcaComeco(); save(); $('dlg').close(); toast('Jogo carregado');
 };
 function resize() { screenShape(); dpr = Math.min(3, devicePixelRatio || 1); cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr); }
 addEventListener('resize', resize);
@@ -443,8 +448,8 @@ function loop(t) {
 }
 function start(d) {
   let ok = false; try { ok = restore(d && d.v ? d : JSON.parse(localStorage.getItem(KEY))); } catch { ok = false; }
-  if (!ok) newWorld('ipê-2026', 'continente'); evN = G.ev ? G.ev.n : 0; try { $('nick').value = localStorage.getItem('sandbox-nome') || ''; } catch { }
-  resize(); cam.s = Math.max(ZMIN(), Math.round(2.6 * dpr)); setTab('povos'); setTool(LOOK); setSpeed(1); home(); const back = PL.has('eu'); setMode(back ? 'aventura' : G.dark ? 'deus' : 'criar'); $('load').remove(); requestAnimationFrame(loop); const mp = !!(window.claude && window.claude.use) || !!(typeof webRoom !== 'undefined' && webRoom); $('p-amigo').hidden = !mp; const h = mp ? /^#sala-([a-z0-9]{4})$/.exec(location.hash) : null; if (h) { play = 'amigo'; joining = true; $('code').value = h[1].toUpperCase(); openMenu(); } else if (!back && !G.dark || location.hash === '#menu') { openMenu(); if (location.hash) history.replaceState(null, '', location.pathname); }
+  try { comecou = ok && (localStorage.getItem('sandbox-comecou') === '1' || PL.has('eu') || !!G.dark); } catch { comecou = ok; } if (!ok) newWorld('ipê-2026', 'continente'); evN = G.ev ? G.ev.n : 0; try { $('nick').value = localStorage.getItem('sandbox-nome') || ''; } catch { }
+  resize(); cam.s = Math.max(ZMIN(), Math.round(2.6 * dpr)); setTab('povos'); setTool(LOOK); setSpeed(1); home(); const back = PL.has('eu'); setMode(back ? 'aventura' : G.dark ? 'deus' : 'criar'); $('load').remove(); requestAnimationFrame(loop); const mp = !!(window.claude && window.claude.use) || !!(typeof webRoom !== 'undefined' && webRoom); $('p-amigo').hidden = !mp; const h = mp ? /^#sala-([a-z0-9]{4})$/.exec(location.hash) : null; if (h) { play = 'amigo'; joining = true; $('code').value = h[1].toUpperCase(); openMenu(); } else if (!comecou || !back && !G.dark || location.hash === '#menu') { openMenu(); if (location.hash) history.replaceState(null, '', location.pathname); }
 }
 const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => net.guest ? {} : dump());
 setTimeout(() => hot && hot.ready ? hot.ready(start) : start(hot && hot.data), 0);

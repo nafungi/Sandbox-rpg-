@@ -51,7 +51,8 @@ function desenhaRede(aviso) {
   dlg.innerHTML = '<header><b>Conexão</b><button type="button" id="netx" aria-label="Fechar">×</button></header><p id="netping"></p><label class="chk" id="netmine"><input type="checkbox" id="netshow">Mostrar minha sala na lista</label><h3>Salas abertas</h3><p id="netstate"></p><div id="netrows"></div><p id="netinfo"></p><button type="button" id="netnew">Atualizar</button>';
   $('app').append(dlg);
   const abrir = () => { onlyOne('net'); dlg.hidden = false; procurar(); };
-  $('cancel').before(netEl('button', { type: 'button', id: 'pnet', className: 'ic', title: 'Conexão e salas', textContent: '📶', onclick: abrir }));
+  $('cancel').before(netEl('button', { type: 'button', id: 'pnet', className: 'ic', title: 'Conexão e salas', onclick: abrir }));
+  $('pnet').append(pixIcon('signal'));
   $('pnet').setAttribute('aria-label', 'Conexão e salas');
   $('top').append(netEl('button', { type: 'button', id: 'netbtn', className: 'box', hidden: true, onclick: abrir }));
   $('netx').onclick = () => { dlg.hidden = true; }; $('netnew').onclick = procurar;
@@ -60,7 +61,7 @@ function desenhaRede(aviso) {
 setInterval(() => {
   vigiaLista();
   if (!net.room) net.ping = null;
-  $('netbtn').hidden = !net.room; $('netbtn').textContent = '📶' + (net.ping == null ? '' : ` ${net.ping} ms`);
+  $('netbtn').hidden = !net.room; { const t = net.ping == null ? '' : ` ${net.ping} ms`; if ($('netbtn').dataset.t !== t || !$('netbtn').firstChild) { $('netbtn').dataset.t = t; $('netbtn').replaceChildren(pixIcon('signal'), t); } }
   if (!$('netdlg').hidden && temLista() && Date.now() - lobby.at > 15000) procurar(); // procura de novo sozinho
   desenhaRede();
 }, 1000);
