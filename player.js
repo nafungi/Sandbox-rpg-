@@ -126,6 +126,7 @@ function use1(p, u, v, i) {
   u.cd = 6; u.hit = G.t;
 }
 function command(p, u, v, i, c, x) {
+  if (c === 'nome') return rename(p, x);
   if (c === 'ir') return goTo(p, u, x);
   if (c === 'aprender') return learnNode(p, u, x);
   if (c === 'vestir') return wearSkill(p, u, x);

@@ -69,16 +69,39 @@ const ROYAL = ['Pedro', 'Gabriele'];
 const isRoyal = u => !!G.central && (G.central.king === u.id || G.central.queen === u.id);
 function foundCentral() {
   let best = -1, bd = 1e9; for (let i = 0; i < W * SH; i++) { if (ter[i] < 3 || ter[i] > 7 || obj[i] === OB.CAMP) continue; const d = (X(i) - W / 2) ** 2 + (Y(i) - SH / 2) ** 2; if (d < bd) { bd = d; best = i; } }
-  if (best < 0) return null; const near_ = vilNear(X(best), Y(best), 14); if (near_) return near_;
+  if (best < 0) return null; const near_ = vilNear(X(best), Y(best), 14); if (near_ && (near_.r === 0 || near_.r === FREE)) return near_;
   obj[best] = 0; const v = found(spawn(0, X(best), Y(best)), FREE); v.food = 60; v.wood = 40; for (const r of [0, 0, 1, 2, 0, 1]) spawn(r, X(best), Y(best), { v: v.id }); return v;
+}
+// cada povo tem a sua capital com rei e rainha. A dos humanos é o Reino Central, com Pedro e Gabriele
+const REAIS = [null, [['Sylas', 'Elrion', 'Faelar'], ['Aeris', 'Nimue', 'Liriel']], [['Borin', 'Durgan', 'Orik'], ['Hilda', 'Brunna', 'Dagny']], [['Grom', 'Urzak', 'Morg'], ['Shara', 'Urga', 'Grisha']]];
+function capitalTick() {
+  const C = G.central;
+  for (let r = 0; r < 4; r++) {
+    const q = G.realms[r]; let v = !r && C ? vils.get(C.v) : vils.get(q.cap);
+    if (!v || (r && (v.r !== r || (C && v.id === C.v)))) { const c = [...vils.values()].filter(w => w.r === r && !(C && w.id === C.v)); if (!c.length) continue; v = c.reduce((a, b) => b.pop > a.pop ? b : a); }
+    q.cap = v.id;
+    ['king', 'queen'].forEach((role, i) => {
+      const dono = !r && C ? C : q; let u = byId.get(dono[role]);
+      const trono = i ? null : byId.get(q.king); if (dono === q && trono && trono.pl && trono.hp > 0) return;
+      if (!u || u.hp <= 0 || (u.k !== r && !u.pl)) { u = spawn(r, v.x, v.y, { v: v.id, age: 24, royal: i + 1 }); u.n = q['n' + role] || (r ? pick(REAIS[r][i]) : ROYAL[i]); u.lvl = 8; u.st = u.st.map(n => n + 3); u.hp = maxHp(u); byId.set(u.id, u); }
+      dono[role] = u.id;
+      if (!u.pl && u.v !== v.id) { u.v = v.id; u.x = v.x + .5; u.y = v.y + .5; u.path = null; }
+      if (u.k === r && !(trono && trono.pl && trono.hp > 0)) q[role] = u.id;
+    });
+  }
+}
+// trocar o nome de um rei ou rainha: o dono do mapa troca qualquer um; os outros, só os do próprio povo
+function rename(p, x) {
+  const [id, ...resto] = String(x).split(':'), u = byId.get(+id), n = resto.join(':').replace(/[<>]/g, '').trim().slice(0, 14); if (!u || !n) return;
+  const C = G.central;
+  for (let r = 0; r < 4; r++) for (const role of ['king', 'queen']) if (G.realms[r][role] === u.id || (!r && C && C[role] === u.id)) {
+    if (p !== PL.get('eu') && p.race !== r) return tell(p, 'Só o dono do mapa troca o nome deles');
+    u.n = n; G.realms[r]['n' + role] = n; return tell(p, 'Agora se chama ' + n);
+  }
 }
 function centralTick(now) {
   if (!now && G.t % 40) return;
   let C = G.central, v = C && vils.get(C.v);
   if (!v) { v = G.saga ? [...vils.values()].find(q => q.n === 'Cidade Alva') : null; v = v || foundCentral(); if (!v) return; if (!G.saga) v.n = 'Reino Central'; C = G.central = { v: v.id, king: 0, queen: 0 }; }
-  ['king', 'queen'].forEach((role, i) => {
-    const old = byId.get(C[role]); if (old && old.hp > 0) return;
-    const u = spawn(0, v.x, v.y, { v: v.id, age: 24, royal: i + 1 }); u.n = rnd() < .85 ? ROYAL[i] : pick(NAMES[0]); u.lvl = 8; u.st = u.st.map(q => q + 3); u.hp = maxHp(u); byId.set(u.id, u); C[role] = u.id;
-    if (!now) say(`${u.n} é ${i ? 'a nova rainha' : 'o novo rei'} de ${v.n}`, '#ffd23f');
-  });
+  capitalTick();
 }

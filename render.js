@@ -81,7 +81,7 @@ function objSprite(o, i) {
   const k = od[i]; switch (o) {
     case OB.OAK: return S.oak[k % 3]; case OB.PINE: return S.pine[ter[i] === 7 ? 1 : 0]; case OB.PALM: return S.palm; case OB.CACTUS: return S.cactus;
     case OB.BUSH: return S.bush[k ? 1 : 0]; case OB.ROCK: return S.rock; case OB.FLOWER: return S.flower[k % 3]; case OB.FARM: return S.farm[Math.min(3, k / 67 | 0)];
-    case OB.TOMB: return S.tomb[k % 2]; case OB.DARKTREE: return S.dark[k % 2]; case OB.REED: return S.reed; case OB.CRYSTAL: return S.crystal[k % 2]; case OB.HOUSE: return S.build[(k & 7) % 4][Math.min(3, k >> 3)]; case OB.CAMP: { const v = vils.get(own[i]); if (!v) return S.camp; if (v.r === FREE) return S.square; const q = G.realms[v.r]; return q.lvl && q.cap === v.id ? S.castle[v.r] : q.lvl ? S.square : S.camp; } default: return S.ruin;
+    case OB.TOMB: return S.tomb[k % 2]; case OB.DARKTREE: return S.dark[k % 2]; case OB.REED: return S.reed; case OB.CRYSTAL: return S.crystal[k % 2]; case OB.HOUSE: return S.build[(k & 7) % 4][Math.min(3, k >> 3)]; case OB.CAMP: { const v = vils.get(own[i]); if (!v) return S.camp; if (G.central && G.central.v === v.id) return S.castle[0]; if (v.r === FREE) return S.square; const q = G.realms[v.r]; return q.cap === v.id ? S.castle[v.r] : q.lvl ? S.square : S.camp; } default: return S.ruin;
   }
 }
 const LOAD = [, '#b5763f', '#ff4f6d', '#c9cedb'];
@@ -168,6 +168,14 @@ const BARCOS = [
   [['.......n.......', '.....rrnrrrr...', '.....rrnrkrrr..', '.....rrnrrrr...', '.....r.n.r.r...', 'w......n......w', 'wdddddddddddddw', '.dDwDDwDDwDDDd.', '..ddddddddddd..'], { n: '#3b2a22', r: '#b32f2f', k: '#2a1414', w: '#e8e2d0', d: '#4a3328', D: '#2e1f19' }]
 ];
 const barcoImgs = [], barcoSprite = k => barcoImgs[k] || (barcoImgs[k] = spr(...BARCOS[k]));
+// humanos: ouro e rubi; elfos: fina, de prata e folhas; anões: larga e pesada; orcs: de ossos
+const COROAS = [
+  [['y..y..y', 'yy.y.yy', 'yyyyyyy', 'yryryry'], { y: '#ffd23f', r: '#e8402a' }],
+  [['...g...', 'g..w..g', '.g.w.g.', 'wwgwgww'], { w: '#dfeee8', g: '#5fc24a' }],
+  [['y.yyy.y', 'yyyyyyyyy', 'ybyybyyby', 'ooooooooo'], { y: '#e0a526', o: '#9a6a1e', b: '#4fb0ff' }],
+  [['w.....w', 'ww.w.ww', '.w.w.w.', 'kkkrkkk'], { w: '#e8e2d0', k: '#3b2a22', r: '#b32f2f' }]
+];
+const coroas = [], coroa = r => coroas[r] || (coroas[r] = spr(...COROAS[r < 4 ? r : 0]));
 function drawUnit(u) {
   if (u.wb && u.k === K.GHOST) return drawKing(u);
   if (u.wb && WBOSS[u.k]) { const B = WBOSS[u.k], ev = u.k === K.GHOST, f = S.unit[ev ? K.DEMON : u.k][u.dir + (u.moving ? (G.t >> 2) % 2 : 0)], x = Math.round(u.x * T), y = Math.round(u.y * T), m = ev ? 5 : 3, w = f.width * m, h = f.height * m, r = Math.max(0, Math.min(1, u.hp / B.hp));
@@ -192,7 +200,7 @@ function drawUnit(u) {
   const M = u.wp && WEAPONS[u.wp] && WEAPONS[u.wp].myth ? WEAPONS[u.wp].col : null;
   if (M) { cx.fillStyle = M; cx.globalAlpha = .22 + .1 * Math.sin(frame / 8); cx.fillRect(x - 6, y - h + 1, 12, h); cx.globalAlpha = 1; for (let n = 0; n < 5; n++) { const q = (frame / 40 + n / 5) % 1; cx.globalAlpha = 1 - q; cx.fillRect(Math.round(x + Math.sin(n * 2.4 + frame / 23) * 7), Math.round(y - q * (h + 6)), 1, 2); } cx.globalAlpha = 1; }
   if (u.party && u.pl !== meId()) { cx.fillStyle = '#8df0d0'; cx.fillRect(x - 2, y + 3, 4, 1); }
-  if (u.job && JOB_HAT(u.job) && !baby && !(A && A.helm)) cx.drawImage(S[JOB_HAT(u.job)], x - (S[JOB_HAT(u.job)].width >> 1), y - h - (u.job === 'mago' ? 1 : 0)); else if (u.k < 4 && (G.realms[u.k].king === u.id || isRoyal(u))) cx.drawImage(S.crown, x - 3, y - h - 1);
+  if (u.job && JOB_HAT(u.job) && !baby && !(A && A.helm)) cx.drawImage(S[JOB_HAT(u.job)], x - (S[JOB_HAT(u.job)].width >> 1), y - h - (u.job === 'mago' ? 1 : 0)); else if (u.k < 4 && (G.realms[u.k].king === u.id || G.realms[u.k].queen === u.id || isRoyal(u))) cx.drawImage(coroa(u.k), x - (coroa(u.k).width >> 1), y - h - (G.realms[u.k].queen === u.id ? 0 : 2));
   if (u.pl) { const m = Math.round(Math.sin(frame / 12)); cx.fillStyle = OUT; cx.fillRect(x - 4, y - h - 9 + m, 8, 3); cx.fillRect(x - 3, y - h - 6 + m, 6, 1); cx.fillRect(x - 2, y - h - 5 + m, 4, 1); cx.fillStyle = u.pl === meId() ? '#ffffff' : '#ff6f61'; cx.fillRect(x - 3, y - h - 8 + m, 6, 1); cx.fillRect(x - 2, y - h - 7 + m, 4, 1); cx.fillRect(x - 1, y - h - 6 + m, 2, 1); }
   if (u.w > 0 && u.pl) { cx.fillStyle = OUT; cx.fillRect(x - 5, y + 3, 10, 2); cx.fillStyle = '#ffe14a'; cx.fillRect(x - 5, y + 3, Math.max(1, 10 - u.w / 3 | 0), 1); }
   if (u.carry) { cx.fillStyle = OUT; cx.fillRect(x - 3, y - h - 1, 6, 4); cx.fillStyle = LOAD[u.carry]; cx.fillRect(x - 2, y - h, 4, 2); }
@@ -244,6 +252,7 @@ function labels(v) {
     const X = ((q.x + .5) * T * v.s + v.ox) / dpr, Y = ((q.y - .9) * T * v.s + v.oy) / dpr - 14, txt = q.n, num = String(q.pop), a = cx.measureText(txt).width, b = cx.measureText(num).width, w = a + b + 22, x = Math.round(X - w / 2), y = Math.round(Y - 10);
     if (x > cv.width / dpr || x + w < 0 || y > cv.height / dpr || y < -20 || boxes.some(o => x < o.x + o.w && x + w > o.x && y < o.y + 22 && y + 22 > o.y)) continue; boxes.push({ x, y, w, v: q });
     cx.fillStyle = 'rgba(35,21,48,.86)'; cx.fillRect(x, y, w, 20); cx.fillStyle = POVO(q.r).col; cx.fillRect(x, y, b + 10, 20); cx.fillStyle = '#ffffff'; cx.fillText(num, x + 5, y + 10.5); cx.fillStyle = '#fff5e4'; cx.fillText(txt, x + b + 16, y + 10.5);
+    if (q.r < 4 ? G.realms[q.r].cap === q.id : G.central && G.central.v === q.id) { const c = coroa(q.r < 4 ? q.r : 0); cx.imageSmoothingEnabled = false; const cw = c.width * 3, ch = c.height * 3, a_ = x + (w - cw >> 1); cx.fillStyle = 'rgba(35,21,48,.86)'; cx.fillRect(a_ - 3, y - ch - 4, cw + 6, ch + 4); cx.drawImage(c, a_, y - ch - 1, cw, ch); }
   }
 }
 // minimapa
