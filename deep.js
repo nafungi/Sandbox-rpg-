@@ -34,19 +34,24 @@ function carve(x, y, w, h) { for (let b = y; b < y + h; b++) for (let a = x; a <
 function fillDen(d, n) {
   const x0 = n * SLOT; units = units.filter(u => u.den !== n + 1);
   for (let y = UY; y < H; y++) for (let x = x0; x < x0 + SLOT; x++) { const i = at(x, y); ter[i] = TER.ROCKU; obj[i] = 0; od[i] = rnd() * 250; fire[i] = 0; own[i] = 0; }
+  const lvl = d.lvl + 1, mid = 2 + (rnd() * 2 | 0), set = lvl > 1 ? pick(DEN_MOBS) : DEN_MOBS[n % 4], chefe = lvl > 1 ? pick(DEN_BOSS) : DEN_BOSS[n % 4];
   const rooms = [{ x: x0 + 6 + (rnd() * 18 | 0), y: UY + 3, w: 10, h: 8 }];
-  for (let r = 1; r < 4; r++) { const w = 9 + (rnd() * 8 | 0), h = 7 + (rnd() * 4 | 0); rooms.push({ x: x0 + 3 + (rnd() * (SLOT - 6 - w) | 0), y: UY + 3 + r * 12, w, h }); }
+  for (let r = 1; r <= mid; r++) { const w = 9 + (rnd() * 8 | 0), h = 7 + (rnd() * 4 | 0); rooms.push({ x: x0 + 3 + (rnd() * (SLOT - 6 - w) | 0), y: UY + 3 + Math.round(r * 36 / mid), w, h }); }
   rooms.push({ x: x0 + 8 + (rnd() * 8 | 0), y: H - 14, w: 17, h: 11 });
   rooms.forEach((r, k) => { carve(r.x, r.y, r.w, r.h); if (!k) return; const p = rooms[k - 1], ax = p.x + (p.w >> 1), ay = p.y + (p.h >> 1), bx = r.x + (r.w >> 1), by = r.y + (r.h >> 1); carve(Math.min(ax, bx) - 1, ay - 1, Math.abs(bx - ax) + 3, 3); carve(bx - 1, Math.min(ay, by) - 1, 3, Math.abs(by - ay) + 3); });
+  const extras = []; // salas laterais, ligadas à sala da mesma altura
+  for (let a = rnd() * 3 | 0; a > 0; a--) { const p = rooms[1 + (rnd() * mid | 0)], w = 7 + (rnd() * 5 | 0), x = p.x > x0 + SLOT / 2 ? x0 + 3 + (rnd() * 8 | 0) : x0 + SLOT - 4 - w - (rnd() * 8 | 0), r = { x, y: p.y, w, h: 7 }; carve(r.x, r.y, r.w, r.h); carve(Math.min(x, p.x) + 3, p.y + 2, Math.abs(x - p.x), 3); extras.push(r); }
   const put = (x, y, o) => { if (ter[at(x, y)] === TER.CAVE) obj[at(x, y)] = o; };
-  rooms.forEach(r => { put(r.x, r.y, OB.TORCH); put(r.x + r.w - 1, r.y, OB.TORCH); for (let a = 0; a < 5; a++) put(r.x + (rnd() * r.w | 0), r.y + (rnd() * r.h | 0), pick([OB.BONES, OB.CRYSTAL, OB.WEB, OB.BONES])); });
-  const e = rooms[0], f = rooms[4]; d.ux = e.x + (e.w >> 1); d.uy = e.y + 1; put(d.ux, d.uy, OB.EXIT); put(d.ux, d.uy + 1, 0); put(d.ux, d.uy + 2, 0);
+  [...rooms, ...extras].forEach(r => { put(r.x, r.y, OB.TORCH); put(r.x + r.w - 1, r.y, OB.TORCH); for (let a = 0; a < 5; a++) put(r.x + (rnd() * r.w | 0), r.y + (rnd() * r.h | 0), pick([OB.BONES, OB.CRYSTAL, OB.WEB, OB.BONES])); });
+  const e = rooms[0], f = rooms[rooms.length - 1]; d.ux = e.x + (e.w >> 1); d.uy = e.y + 1; put(d.ux, d.uy, OB.EXIT); put(d.ux, d.uy + 1, 0); put(d.ux, d.uy + 2, 0);
   const cxx = f.x + (f.w >> 1), cyy = f.y + f.h - 2; obj[at(cxx, cyy)] = OB.CHEST; for (const a of [-3, 3]) put(cxx + a, cyy, OB.TORCH);
   const mob = (k, r, extra) => { for (let a = 0; a < 30; a++) { const x = r.x + 1 + (rnd() * (r.w - 2) | 0), y = r.y + 1 + (rnd() * (r.h - 2) | 0), i = at(x, y); if (ter[i] === TER.CAVE && obj[i] !== OB.CHEST) return native(k, x, y, { den: n + 1, home: [x, y], ...extra }); } };
-  for (let r = 1; r < 4; r++) for (let a = 0; a < 3; a++) mob(DEN_MOBS[n % 4][a % 2], rooms[r]);
-  const boss = mob(DEN_BOSS[n % 4], f, { boss: 1 }); if (boss) { boss.x = cxx + .5; boss.y = cyy - 2.5; boss.home = [cxx, cyy - 3]; }
+  const forte = u => { if (!u) return; u.pow = Math.min(3, 1 + (lvl - 1) * .2); u.hp = maxHp(u); }, q = 3 + Math.min(4, lvl >> 1);
+  for (const r of [...rooms.slice(1, -1), ...extras]) for (let a = 0; a < q; a++) forte(mob(set[a % 2], r));
+  const boss = mob(chefe, f, { boss: 1 }); forte(boss); if (boss) { boss.x = cxx + .5; boss.y = cyy - 2.5; boss.home = [cxx, cyy - 3]; }
   denOut(n); d.full = true; d.lvl++; redraw(x0 + SLOT / 2, UY + 32, 34);
 }
+const heroiLaDentro = n => units.some(w => w.pl && w.hp > 0 && w.y >= UY && (w.x / SLOT | 0) === n);
 // saída no fim: na sala do baú, ao lado das tochas (vale também para mundos já salvos)
 function denOut(n) {
   const y = H - 5, x0 = n * SLOT, xs = [];
@@ -67,7 +72,7 @@ function makeDens() {
   terrDirty = true;
 }
 function densYear() {
-  G.dens.forEach((d, n) => { denOut(n); if (obj[at(d.x, d.y)] !== OB.STAIRS) obj[at(d.x, d.y)] = OB.STAIRS; if (!d.full && year() >= d.back) { fillDen(d, n); event(`${DEN_NAME[n]}: os monstros voltaram`, '#b7a0ff'); } });
+  G.dens.forEach((d, n) => { denOut(n); if (obj[at(d.x, d.y)] !== OB.STAIRS) obj[at(d.x, d.y)] = OB.STAIRS; if (!d.full && year() >= d.back && !heroiLaDentro(n)) { fillDen(d, n); event(`${DEN_NAME[n]}: os monstros voltaram`, '#b7a0ff'); } });
   if (year() % 3 === 0) fillLairs();
 }
 // itens à venda a partir de um preço, para sortear prêmios diferentes
@@ -106,5 +111,15 @@ function gate(p, u) {
   if (roomOf(u)) { if (G.t >= (u.gate || 0) && u.y >= ROOM_Y + ROOM_H - 1) exitHouse(p, u); return; }
   if (G.t < (u.gate || 0)) return; const i = at(u.x, u.y), o = obj[i]; if (o !== OB.STAIRS && o !== OB.EXIT) return;
   const n = o === OB.STAIRS ? G.dens.findIndex(d => at(d.x, d.y) === i) : X(i) / SLOT | 0, d = G.dens[n]; if (!d) return; u.gate = G.t + 30;
-  if (o === OB.STAIRS) { teleport(u, d.ux, d.uy + 2); tell(p, `Você desce: ${DEN_NAME[n]}`); } else { teleport(u, d.x, d.y + 1); tell(p, 'Você volta à superfície'); }
+  if (o === OB.STAIRS) { if (!d.full && !heroiLaDentro(n)) fillDen(d, n); teleport(u, d.ux, d.uy + 2); tell(p, `Você desce: ${DEN_NAME[n]}, nível ${d.lvl}`); }
+  else { teleport(u, d.x, d.y + 1); tell(p, 'Você volta à superfície'); if (!d.full && !heroiLaDentro(n)) fillDen(d, n); } // saqueada: já se refaz, diferente e mais forte
 }
+
+// ---- barcos: vila perto da água tem um; quem entra na água ao lado dele embarca ----
+const barcos = new Map();
+function barcoDe(v) {
+  let b = barcos.get(v.id); if (b !== undefined && (b < 0 ? Math.random() > .002 : ter[b] <= 2)) return b;
+  b = -1; let perto = 1e9; for (let y = v.y - 9; y <= v.y + 9; y++) for (let x = v.x - 9; x <= v.x + 9; x++) { if (x < 0 || y < 0 || x >= W || y >= SH || ter[at(x, y)] > 2) continue; const e = dist(x, y, v.x, v.y); if (e < perto) { perto = e; b = at(x, y); } }
+  barcos.set(v.id, b); return b;
+}
+const pertoDoBarco = u => [...vils.values()].some(v => { const b = barcoDe(v); return b >= 0 && dist(u.x, u.y, X(b) + .5, Y(b) + .5) < 3; });

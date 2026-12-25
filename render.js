@@ -90,14 +90,16 @@ function draw() {
   frame++; if (terrDirty) paintBorders(); if (G.repaint) { paintLand(...G.repaint); G.repaint = null; miniDirty = true; }
   clampCam(); const v = view(), s = v.s; let sx = 0, sy = 0; if (G.shake > 0 && !calm) { G.shake--; sx = (rnd() - .5) * G.shake * s / 3 | 0; sy = (rnd() - .5) * G.shake * s / 3 | 0; }
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false; cx.fillStyle = under ? '#1c1428' : '#236f9f'; cx.fillRect(0, 0, cv.width, cv.height);
-  cx.setTransform(s, 0, 0, s, v.ox + sx, v.oy + sy); cx.drawImage(land, 0, 0); cx.globalAlpha = .75; cx.drawImage(bord, 0, 0); cx.globalAlpha = 1;
-  const L = layer(), x0 = Math.max(0, (-v.ox / s / T | 0) - 1), y0 = Math.max(L.y / T, (-v.oy / s / T | 0) - 1), x1 = Math.min(W - 1, ((cv.width - v.ox) / s / T | 0) + 1), y1 = Math.min((L.y + L.h) / T - 1, ((cv.height - v.oy) / s / T | 0) + 2);
+  const L = layer();
+  cx.setTransform(s, 0, 0, s, v.ox + sx, v.oy + sy); cx.drawImage(land, 0, L.y, PW, L.h, 0, L.y, PW, L.h); cx.globalAlpha = .75; cx.drawImage(bord, 0, L.y, PW, L.h, 0, L.y, PW, L.h); cx.globalAlpha = 1; // só a camada atual
+  const x0 = Math.max(0, (-v.ox / s / T | 0) - 1), y0 = Math.max(L.y / T, (-v.oy / s / T | 0) - 1), x1 = Math.min(W - 1, ((cv.width - v.ox) / s / T | 0) + 1), y1 = Math.min((L.y + L.h) / T - 1, ((cv.height - v.oy) / s / T | 0) + 2);
   const here = under === 2 && roomOf(meUnit()); if (under === 2) drawHouse(here);
   if (under !== 2 && !under && G.evil) evilCastle(G.evil.x * T + T / 2, G.evil.y * T + T / 2);
   // brilho da água
   cx.fillStyle = '#c9eef5'; const wt = calm ? 0 : frame >> 4;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (ter[y * W + x] <= 2 && h2(x, y, wt + (x * 7 + y * 3 >> 3)) > .985) cx.fillRect(x * T + 2, y * T + 4, 4, 1);
   const rows = Array.from({ length: H }, () => []); for (const u of units) if ((under !== 2 || here && roomOf(u) === here) && u.x >= x0 - 1 && u.x <= x1 + 2 && u.y >= y0 - 1 && u.y <= y1 + 1) rows[u.y | 0].push(u);
+  if (!under) for (const v of vils.values()) { const b = barcoDe(v); if (b >= 0) { const s = barcoSprite(); cx.drawImage(s, X(b) * T - 4, Y(b) * T - 7 + ((frame >> 4) + v.id & 1)); } }
   const stalls = new Map(); for (const v of under ? [] : vils.values()) { for (const [i, s] of [[shopSpot(v), S.shop], [tavernSpot(v), S.tavern]]) if (i >= 0) { const y = Y(i); (stalls.get(y) || stalls.set(y, []).get(y)).push([X(i), i, s]); } }
   for (let y = y0; y <= y1; y++) {
     if (under === 2) { if (rows[y]) { rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) drawUnit(u); } continue; }
@@ -158,7 +160,10 @@ function evilCastle(x, y) { // castelo atrás do rei do mal
   cx.drawImage(casteloImg || (casteloImg = casteloSprite()), x0, y0);
   for (const a of [45, 80]) { const f = (frame >> 3) + a & 1; cx.fillStyle = '#4a2f22'; cx.fillRect(x0 + a, y0 + 92, 3, 7); cx.fillStyle = '#c04dff'; cx.fillRect(x0 + a, y0 + 86 + f, 3, 6 - f); cx.fillStyle = '#f0c4ff'; cx.fillRect(x0 + a + 1, y0 + 89, 1, 3); } // tochas
 }
+let barcoImg = null;
+const barcoSprite = () => barcoImg || (barcoImg = [spr(['.....n.......', '.....nwww....', '.....nwwww...', '.....nwwwww..', '.....nwwww...', '.....n.......', 'bbbbbbbbbbbbb', '.bBBBBBBBBBb.', '..bbbbbbbbb..'], { n: '#6b4a2f', w: '#f3ead7', b: '#8a5a3a', B: '#5e3b26' })][0]);
 function drawUnit(u) {
+  if (u.boat && !under && ter[at(u.x, u.y)] <= 2) { const x = Math.round(u.x * T), y = Math.round(u.y * T) + (frame >> 4 & 1), f = S.unit[u.k][u.dir], s = barcoSprite(); cx.drawImage(f, 0, 0, f.width, 7, x - (f.width >> 1), y - 9, f.width, 7); cx.drawImage(s, 0, 7, s.width, s.height - 7, x - (s.width >> 1), y - 3, s.width, s.height - 7); return; }
   if (u.wb && u.k === K.GHOST) return drawKing(u);
   if (u.wb && WBOSS[u.k]) { const B = WBOSS[u.k], ev = u.k === K.GHOST, f = S.unit[ev ? K.DEMON : u.k][u.dir + (u.moving ? (G.t >> 2) % 2 : 0)], x = Math.round(u.x * T), y = Math.round(u.y * T), m = ev ? 5 : 3, w = f.width * m, h = f.height * m, r = Math.max(0, Math.min(1, u.hp / B.hp));
     cx.fillStyle = B.col; cx.globalAlpha = .2 + .1 * Math.sin(frame / 8); cx.fillRect(x - (w >> 1) - 3, y - h, w + 6, h + 5); cx.globalAlpha = 1; cx.drawImage(f, x - (w >> 1), y - h + 4, w, h);
