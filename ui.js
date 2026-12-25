@@ -343,13 +343,17 @@ const mbar = Object.assign(document.createElement('div'), { id: 'mbar', hidden: 
 mbar.innerHTML = '<span></span><div><button data-r="5">Pequena</button><button data-r="10">Média</button><button data-r="20">Grande</button><button data-r="999">Todos</button><button data-r="0">Cancelar</button></div>';
 document.body.append(mbar);
 function marchaBar() {
-  const on = mode === 'deus' && tool.id === 'marchar'; if (!on) pincelMarcha.de = null; mbar.hidden = !on; if (!on) return;
-  if (pincelMarcha.r > 99) pincelMarcha.de = null; mbar.firstChild.textContent = pincelMarcha.r > 99 ? 'Todos vão: toque no destino' : pincelMarcha.de ? 'Agora toque no destino' : 'Toque nos monstros que vão marchar';
+  const on = mode === 'deus' && tool.id === 'marchar'; if (!on) pincelMarcha.de = pincelMarcha.um = null; mbar.hidden = !on; if (!on) return;
+  if (pincelMarcha.r > 99) pincelMarcha.de = null; const um = pincelMarcha.um; mbar.firstChild.textContent = um ? `Só ${um.n || kind(um.k).n}: toque no destino` : pincelMarcha.r > 99 ? 'Todos vão: toque no destino' : pincelMarcha.de ? 'Agora toque no destino' : 'Toque nos monstros que vão marchar';
   for (const b of mbar.querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.r === pincelMarcha.r);
 }
-mbar.onclick = e => { const r = e.target.dataset.r; if (r === undefined) return; if (+r) pincelMarcha.r = +r; else setTool(LOOK); marchaBar(); };
+mbar.onclick = e => { const r = e.target.dataset.r; if (r === undefined) return; const P = pincelMarcha; if (P.um) { if (+r && +r < 99) P.de = [P.um.x | 0, P.um.y | 0]; P.um = sel = null; card(); } if (+r) P.r = +r; else setTool(LOOK); marchaBar(); };
 function marchaToque(x, y) {
-  const P = pincelMarcha; if (P.r > 99) godUse('marchar', x, y); else if (!P.de) P.de = [x, y]; else { godUse(`marchar:${P.de[0]}:${P.de[1]}:${P.r}`, x, y); P.de = null; } marchaBar();
+  const P = pincelMarcha;
+  if (P.um) { godUse(`marchar:${P.um.id}`, x, y); P.um = sel = null; card(); return marchaBar(); } // o segundo toque leva só ele
+  const um = !P.de && units.find(w => w.mal && !w.wb && !w.escolta && !w.totem && w.hp > 0 && Math.hypot(w.x - x - .5, w.y - y - 1) < 1.1);
+  if (um) { P.um = um; sel = { u: um }; onlyOne('card'); card(); return marchaBar(); }
+  if (P.r > 99) godUse('marchar', x, y); else if (!P.de) P.de = [x, y]; else { godUse(`marchar:${P.de[0]}:${P.de[1]}:${P.r}`, x, y); P.de = null; } marchaBar();
 }
 
 // ---- toque e mouse ----
