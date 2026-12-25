@@ -44,7 +44,7 @@ let menorVila = null, gorilaAte = 0, conversa = '', chave = '';
 const menorU = () => menorVila && byId.get(menorVila.rei);
 function vilaDoRei(u) { for (const v of vils.values()) if (v.rei && Math.hypot(v.x - u.x, v.y - u.y) < 8) return v; return null; }
 function retratoDe(u) {
-  const c = document.createElement('canvas'); c.width = c.height = 14; const g = c.getContext('2d'), f = (u.mix >= 0 && S.mix[u.k][u.mix] || S.unit[u.k])[0];
+  const c = document.createElement('canvas'); c.width = c.height = 11; const g = c.getContext('2d'), f = (u.mix >= 0 && S.mix[u.k][u.mix] || S.unit[u.k])[0];
   g.fillStyle = '#4d3159'; g.fillRect(0, 0, 14, 14); g.drawImage(f, 2, 14 - f.height - 1); g.drawImage(S.crown, 4, 14 - f.height - 4); return c.toDataURL();
 }
 const virado = () => performance.now() < gorilaAte;
@@ -56,30 +56,30 @@ function fixoSprites() {
   if (spritesF) return spritesF;
   return spritesF = {
     luiz: spr(['..hhhh..', '..hssh..', '..sese..', '.rAyyAr.', '.sABAAs.', '.rAyBAr.', '..p..p..'], { h: '#2b1d17', s: '#eab07a', e: '#241626', A: '#9aa3ad', a: '#c9ced4', r: '#b52a26', R: '#d93a2c', y: '#e0a32e', B: '#2b4f7e', p: '#565d68', k: '#4a2f22' }),
-    tab: spr(['...wwww...', '..wvVvVw..', '..VvVvVv..', '..vsesev..', '..vssssv..', '.wwmmmmww.', '.wcbmmbcw.', '.wscbbcsw.', '..cbbybc..', '..cbbbbc..', '...pp.pp..', '...kk.kk..'], { w: '#6b4429', v: '#7b33b5', V: '#a95fe0', s: '#d99a68', e: '#241626', m: '#b9bec6', c: '#4a2f1f', b: '#704526', y: '#d9a441', p: '#3a2a26', k: '#2a1c18' }),
+    tab: spr(['..wvVw..', '.VvVvVv.', '.vsesev.', '.wmmmmw.', 'wcbmmbcw', 'wscyycsw', '..p..p..', '..k..k..'], { w: '#6b4429', v: '#7b33b5', V: '#a95fe0', s: '#d99a68', e: '#241626', m: '#b9bec6', c: '#4a2f1f', b: '#704526', y: '#d9a441', p: '#3a2a26', k: '#2a1c18' }),
     gorila: spr(['......dddd......', '.....dggggd.....', '.....gkggkg.....', '..dd.glllg..dd..', '.ddddcllllcdddd.', 'dddddgcccccddddd', 'dddgglccccllgddd', 'ddd.gllggllg.ddd', 'ddd.dddddddd.ddd', 'ddd.ddd..ddd.ddd', 'lld.dd....dd.dll', 'll.lll....lll.ll'], { d: '#4b2378', g: '#673398', l: '#8a55b5', k: '#1c0d2e', c: '#ddd3b8' })
   };
 }
 // desenhos dos outros povos: cada um com cor, altura e estilo próprios
 const CORPOS = {
-  vaelis: [['...ff...', '..hhhh..', '.ehsseh.', '..sese..', '..hssh..', '.gGsSGg.', '.sGSSGs.', '.gGGGGg.', '..gGGg..', '..b..b..', '..b..b..'], { f: '#e8e2a0', h: '#e9e3c2', s: '#f4d3a8', e: '#23503c', g: '#1f7a58', G: '#2fb586', S: '#cfd8d4', b: '#4a3a28' }],
-  lyra: [['...hh...', '..hfhh..', '.ehssse.', '.hsesehh', '.hhsshh.', '..vVVv..', '.svVVvs.', '..vVVv..', '.vvVVvv.', '..b..b..'], { h: '#b5642f', f: '#ff8fb0', s: '#f4d3a8', e: '#23503c', v: '#3f9a5a', V: '#8fd08a', b: '#5a4030' }],
-  teren: [['..cccc..', '.cccccc.', '.ecsssce', '..sese..', '..cssc..', '.cmMMmc.', '.smMbMs.', '..mbMm..', '..m..m..', '..b..b..'], { c: '#2e5b3a', s: '#e8bd90', e: '#23503c', m: '#4f6b32', M: '#6f8f45', b: '#6b4a2a' }],
-  brumbar: [['..aaaaaa..', '.aayyyyaa.', '..ssssss..', '..sesses..', '.rrrrrrrr.', 'aArrrrrrAa', 'sAArrrrAAs', '.AyyrryyA.', '..AAAAAA..', '..kk..kk..'], { a: '#8d939c', y: '#e0a32e', s: '#e3a878', e: '#241626', r: '#b4501f', A: '#6d5a8c', k: '#33241c' }],
-  dorin: [['...llll...', '..ylllly..', '..ssssss..', '..sesses..', '.gggggggg.', '.cggggggc.', 'sccggggccs', '.cbbyybbc.', '..pp..pp..', '..kk..kk..'], { l: '#c78b2a', y: '#fff1a0', s: '#d99a68', e: '#241626', g: '#c9c4bc', c: '#5c6c80', b: '#4a2f1f', p: '#3a3150', k: '#2a1c18' }],
-  helga: [['...oooo...', '..oooooo..', '.oosssso..', '.o.sese.o.', 'oo.ssss.oo', 'o.wVVVVw.o', '.swwwwwws.', '..wwwwww..', '.VVVVVVVV.', '..kk..kk..'], { o: '#d9822b', s: '#eab58a', e: '#241626', w: '#f3ead0', V: '#8a3f7a', k: '#2a1c18' }],
-  kragar: [['.w.kkkk.w.', '.wkkkkkkw.', '..gggggg..', '..geggeg..', '..wggggw..', 'rrGggggGrr', 'gRRGGGGRRg', 'gg.RRRR.gg', '...pppp...', '..pp..pp..', '..kk..kk..'], { w: '#efe6cc', k: '#2b222c', g: '#6f9a45', G: '#4f7030', e: '#ffd23f', r: '#8a8f99', R: '#9a2f22', p: '#4a3528' }],
-  zuga: [['...hhh....', '..hhhhh...', '.whggggh..', '..gegge.h.', '..wggw..h.', '.fFggFf.h.', 'g.fFFf.g..', '..fFFFf...', '..g..g....', '..k..k....'], { h: '#241c22', w: '#efe6cc', g: '#83ad52', e: '#3a1010', f: '#8a5a32', F: '#b07a44', k: '#33241c' }],
-  grul: [['..ffrff...', '...fff....', '..wwwwww..', '..wegewg..', '...gwwg...', '..mmmmmm..', '.gmMyMMmg.', '..mMMMMm..', '.mmMMMMmm.', '..kk..kk..'], { f: '#d8d0c0', r: '#c9472f', w: '#e8e0d0', g: '#5f8a3d', e: '#241626', m: '#4b2f4f', M: '#72467a', y: '#ffd23f', k: '#2a1c18' }]
+  vaelis: [['..ffff..', '.ehhhhe.', '..sese..', '..hssh..', '.gGsSGg.', '.sGSSGs.', '.gGGGGg.', '..b..b..'], { f: '#e8e2a0', h: '#e9e3c2', s: '#f4d3a8', e: '#23503c', g: '#1f7a58', G: '#2fb586', S: '#cfd8d4', b: '#4a3a28' }],
+  lyra: [['..hfhh..', '.ehssse.', '..sesehh', '..hsshh.', '..vVVv..', '.svVVvs.', '.vvVVvv.', '..b..b..'], { h: '#b5642f', f: '#ff8fb0', s: '#f4d3a8', e: '#23503c', v: '#3f9a5a', V: '#8fd08a', b: '#5a4030' }],
+  teren: [['..cccc..', '.ecssce.', '..sese..', '..cssc..', '.cmMMmc.', '.smMbMs.', '..mbMm..', '..b..b..'], { c: '#2e5b3a', s: '#e8bd90', e: '#23503c', m: '#4f6b32', M: '#6f8f45', b: '#6b4a2a' }],
+  brumbar: [['.aayyaa.', '.sesses.', 'arrrrrra', 'sArrrrAs', '.AyrryA.', '..k..k..'], { a: '#8d939c', y: '#e0a32e', s: '#e3a878', e: '#241626', r: '#b4501f', A: '#6d5a8c', k: '#33241c' }],
+  dorin: [['.ylllly.', '.sesses.', '.gggggg.', 'sgyyyygs', '..pppp..', '..k..k..'], { l: '#c78b2a', y: '#fff1a0', s: '#d99a68', e: '#241626', g: '#c9c4bc', c: '#5c6c80', b: '#4a2f1f', p: '#3a3150', k: '#2a1c18' }],
+  helga: [['..oooo..', 'oosesseo', 'o.ssss.o', 'swwwwwws', '.VVVVVV.', '..k..k..'], { o: '#d9822b', s: '#eab58a', e: '#241626', w: '#f3ead0', V: '#8a3f7a', k: '#2a1c18' }],
+  kragar: [['wkkkkkkw', '.geggeg.', '.wggggw.', 'rrGggGrr', 'gRRGGRRg', '..pppp..', '..k..k..'], { w: '#efe6cc', k: '#2b222c', g: '#6f9a45', G: '#4f7030', e: '#ffd23f', r: '#8a8f99', R: '#9a2f22', p: '#4a3528' }],
+  zuga: [['..hhhh..', '..gegghh', '..wggw..', '.fFggFf.', 'g.fFFf.g', '..fFFf..', '..k..k..'], { h: '#241c22', w: '#efe6cc', g: '#83ad52', e: '#3a1010', f: '#8a5a32', F: '#b07a44', k: '#33241c' }],
+  grul: [['..frff..', '.wegewg.', '..gwwg..', '.mmmmmm.', 'gmMyyMmg', '.mmMMmm.', '..k..k..'], { f: '#d8d0c0', r: '#c9472f', w: '#e8e0d0', g: '#5f8a3d', e: '#241626', m: '#4b2f4f', M: '#72467a', y: '#ffd23f', k: '#2a1c18' }]
 };
-CORPOS.tobias = [['...kkkk...', '..kkkkkk..', '..ssssss..', '..sesses..', '..mmmmmm..', '.sbbbbbbs.', 'ssbllllbss', '..bllllb..', '...p..p...', '...k..k...'], { k: '#4a2f22', s: '#e0a070', e: '#241626', m: '#6b4429', b: '#2b4f7e', l: '#8a5a32', p: '#565d68' }];
-CORPOS.marta = [['..wwww..', '.wwrrww.', '.wssssw.', '..sese..', '..ssss..', '.wBwwBw.', '.sBBBBs.', '..BwwB..', '.BBBBBB.', '..k..k..'], { w: '#f3ead0', r: '#d93a2c', s: '#eab07a', e: '#241626', B: '#3d7fd6', k: '#4a2f22' }];
+CORPOS.tobias = [['..kkkk..', '.sesses.', '..mmmm..', 'sbbbbbbs', 'sbllllbs', '..p..p..', '..k..k..'], { k: '#4a2f22', s: '#e0a070', e: '#241626', m: '#6b4429', b: '#2b4f7e', l: '#8a5a32', p: '#565d68' }];
+CORPOS.marta = [['..wwww..', '.wsessw.', '..ssss..', '.wBwwBw.', '.sBwwBs.', '.BBBBBB.', '..k..k..'], { w: '#f3ead0', r: '#d93a2c', s: '#eab07a', e: '#241626', B: '#3d7fd6', k: '#4a2f22' }];
 let npcF = null;
 const npcSprite = id => (npcF || (npcF = Object.fromEntries(Object.entries(CORPOS).map(([k, [l, p]]) => [k, spr(l, p)]))))[id];
 function retratoNpc(id) {
   const k = 'npc_' + id; if (RETRATOS[k]) return k;
-  const f = npcSprite(id), c = document.createElement('canvas'); c.width = c.height = 14; const g = c.getContext('2d');
-  g.fillStyle = '#4d3159'; g.fillRect(0, 0, 14, 14); g.drawImage(f, 14 - f.width >> 1, Math.max(0, 14 - f.height)); RETRATOS[k] = c.toDataURL(); return k;
+  const f = npcSprite(id), c = document.createElement('canvas'); c.width = c.height = 11; const g = c.getContext('2d');
+  g.fillStyle = '#4d3159'; g.fillRect(0, 0, 11, 11); g.drawImage(f, 11 - f.width >> 1, Math.max(0, 11 - f.height)); RETRATOS[k] = c.toDataURL(); return k;
 }
 // eles ficam na superfície, ao lado da capital do seu povo
 const fixosNoMapa = () => NPCS.flatMap(n => { const i = npcSpot(n.id); return i < 0 ? [] : [{ fixo: n.id, x: X(i) + .5, y: Y(i) + .8 }]; });
