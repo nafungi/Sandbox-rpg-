@@ -185,6 +185,14 @@ const COROAS = [
   [['w.....w', 'ww.w.ww', '.w.w.w.', 'kkkrkkk'], { w: '#e8e2d0', k: '#3b2a22', r: '#b32f2f' }]
 ];
 const coroas = [], coroa = r => coroas[r] || (coroas[r] = spr(...COROAS[r < 4 ? r : 0]));
+const cavaloImgs = [];
+function cavalo(passo) {
+  if (cavaloImgs[passo]) return cavaloImgs[passo];
+  const c = document.createElement('canvas'); c.width = 16; c.height = 11; const g = c.getContext('2d'), q = (cor, x, y, w, h) => { g.fillStyle = cor; g.fillRect(x, y, w, h); };
+  q(OUT, 1, 2, 11, 6); q(OUT, 10, 0, 6, 6); q('#8a5a32', 2, 3, 9, 4); q('#8a5a32', 11, 1, 3, 5); q('#8a5a32', 13, 2, 2, 2); q('#3c2a1e', 10, 1, 1, 4); q('#3c2a1e', 0, 3, 2, 5); q(OUT, 14, 2, 1, 1);
+  for (const [x, f] of [[2, 0], [4, 1], [8, 1], [10, 0]]) q(OUT, x, 7, 1, 3 + (passo === f ? 1 : 0));
+  return cavaloImgs[passo] = c;
+}
 function drawUnit(u) {
   if (u.corpo) return drawCorpo(u.corpo);
   if (u.fixo) return drawFixo(u);
@@ -197,6 +205,9 @@ function drawUnit(u) {
   if (u.shield > G.t) { cx.fillStyle = 'rgba(255,233,138,.45)'; cx.fillRect(Math.round(u.x * T) - 6, Math.round(u.y * T) - 12, 12, 14); }
   const wk = u.moving && !u.hitPose, f = (u.k < 4 && u.ar ? S.gear[u.k][u.ar] : u.k < 4 && u.mix >= 0 && S.mix[u.k][u.mix] || (u.k < 4 && JOB_COL[u.job] ? jobFrames(u.k, u.job) : S.unit[u.k]))[u.dir + (wk ? (G.t + u.id >> 1) % 2 : 0)], baby = u.age < (u.k < 4 ? 9 : 1.5);
   const x = Math.round(u.x * T), y = Math.round(u.y * T), w = baby && !(u.k > 3 && (kind(u.k).water || isMon(u.k))) ? Math.round(f.width * .7) : f.width, h = baby && !(u.k > 3 && (kind(u.k).water || isMon(u.k))) ? Math.round(f.height * .7) : f.height, wet = (u.act === 'nadar' || u.swim) && ter[at(u.x, u.y)] < 3;
+  if (u.k < 4 && !baby && !wet && !u.boat && !under && u.y < SH && (u.pl ? u.horse : u.job === 'soldado')) {
+    const c = cavalo(u.moving ? (G.t + u.id >> 1) % 2 : 0), top = f.height - 4; cx.save(); cx.translate(x, y); if (u.dir === 2) cx.scale(-1, 1); cx.drawImage(c, -8, -9); cx.restore(); cx.drawImage(f, 0, 0, f.width, top, x - (f.width >> 1), y - top - 6, f.width, top);
+    if (u.pl) { cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText(u.n, x + 1, y - f.height - 4); cx.fillStyle = '#fff5e4'; cx.fillText(u.n, x, y - f.height - 5); } return; }
   if (u.boat && u.k < 4 && !under && ter[at(u.x, u.y)] <= 2) { const bob = frame >> 4 & 1, c = barcoSprite(u.k), top = f.height - 4; cx.drawImage(c, 0, 0, c.width, 6, x - (c.width >> 1) + (u.dir === 2 ? 6 : -6), y + bob - 10, c.width, 6); cx.drawImage(f, 0, 0, f.width, top, x - (f.width >> 1), y + bob - top - 1, f.width, top); cx.drawImage(c, 0, 6, c.width, c.height - 6, x - (c.width >> 1), y + bob - 2, c.width, c.height - 6); return; }
   if (u.k > 3 && kind(u.k).water) { cx.globalAlpha = .85; cx.drawImage(f, x - (w >> 1), y - h + 3); cx.globalAlpha = 1; cx.fillStyle = '#d3f3f6'; cx.fillRect(x - (w >> 1) - 1, y + 2, w + 2, 1); return; }
   if (u.frozen > G.t) { cx.fillStyle = 'rgba(160,225,255,.6)'; cx.fillRect(x - 6, y - 11, 12, 13); }
