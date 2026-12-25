@@ -29,6 +29,25 @@ function newQuest(p) {
   p.quest = { k: q[0], m: q[1], c: 0, t: q[2], own: mine ? p.race : -1, pay: mine ? 60 : 25 };
 }
 const questText = q => `${q.own >= 0 ? `Dos ${RACES[q.own].n}: ` : ''}${q.t} (${Math.floor(q.c)} de ${q.m}), vale ${q.pay || 25} de ouro`;
+// ---- missões principais: quem dá é o General Luiz, personagem fixo de todos os mundos ----
+const MAIN = [['monstro', 2, 'Derrote 2 monstros'], ['madeira', 15, 'Junte 15 de madeira para as muralhas'], ['recruta', 2, 'Recrute 2 companheiros'], ['minerio', 4, 'Extraia 4 minérios para as armas'], ['monstro', 6, 'Derrote 6 monstros'], ['chefe', 1, 'Derrote o chefe de uma masmorra']];
+const GENERAL_R = 3;
+const mainOf = p => (G.main || (G.main = {}))[p.id] || (G.main[p.id] = { i: 0, c: 0, on: 0 });
+function generalSpot() {
+  const C = G.central, v = C && vils.get(C.v) || [...vils.values()].find(q => q.r === 0) || [...vils.values()][0]; if (!v) return -1;
+  if (v._gen !== undefined && free(v._gen)) return v._gen;
+  for (let r = 3; r < 10; r++) for (const [a, b] of [[0, 1], [1, 1], [-1, 1], [1, 0], [-1, 0], [1, -1], [-1, -1], [0, -1]]) { const x = (v.x | 0) + a * r, y = (v.y | 0) + b * r; if (inside(x, y) && free(at(x, y))) return v._gen = at(x, y); }
+  return -1;
+}
+function mainAdd(p, k, n) { const s = mainOf(p), q = MAIN[s.i]; if (!s.on || !q || q[0] !== k || s.c >= q[1]) return; s.c = Math.min(q[1], s.c + n); if (s.c >= q[1]) tell(p, 'Missão principal cumprida! Volte ao General Luiz'); }
+// x: 1 aceita, 2 recebe a recompensa
+function mainCmd(p, u, x) {
+  const i = generalSpot(), s = mainOf(p), q = MAIN[s.i]; if (!q) return;
+  if (i < 0 || Math.hypot(X(i) + .5 - u.x, Y(i) + .8 - u.y) > GENERAL_R + 1) return tell(p, 'Chegue perto do General Luiz');
+  if (x === 1 && !s.on) { s.on = 1; s.c = 0; return tell(p, `Missão aceita: ${q[2]}`); }
+  if (x !== 2 || !s.on || s.c < q[1]) return;
+  const ouro = 60 + s.i * 30; p.gold += ouro; p.done = (p.done || 0) + 1; s.i++; s.c = 0; s.on = 0; gain(u, 40 + u.lvl * 14); tell(p, `General Luiz: +${ouro} de ouro`);
+}
 // ---- matar muitos de um povo começa uma guerra ----
 const KILL_WAR = 5;
 function declare(a, b) { setWar(a, b, true); G.rel[key(a, b)] = Math.min(relOf(a, b), -55); }
@@ -44,12 +63,7 @@ const isKing = u => !!(G.realms[u.k] && G.realms[u.k].king === u.id);
 const claimChance = u => { const k = byId.get(G.realms[u.k].king); return Math.max(.1, Math.min(.95, .5 + (u.lvl - (k ? k.lvl : 1)) * .08 + (stat(u, 5) - (k ? k.st[5] : 5)) * .04)); };
 function royal(p, u, c, x) {
   if (u.k > 3) return;
-  if (c === 'trono' && x === 1) { // o trono do Reino Central
-    const C = G.central, v = C && vils.get(C.v); if (!v || C.king === u.id) return;
-    if (dist(u.x, u.y, v.x, v.y) > 8) return tell(p, `Vá até ${v.n} para disputar o trono`); if (u.lvl < CLAIM_LVL) return tell(p, `Pede nível ${CLAIM_LVL} para disputar o trono`); if (G.t < (p.claim || 0)) return tell(p, 'Espere um pouco antes de tentar de novo'); p.claim = G.t + 600;
-    const k = byId.get(C.king); if (rnd() > Math.max(.1, Math.min(.95, .5 + (u.lvl - (k ? k.lvl : 1)) * .08))) return tell(p, 'O povo ficou com o rei atual');
-    if (k) k.royal = 0; C.king = u.id; say(`${u.n} agora reina em ${v.n}`, '#ffd23f'); return tell(p, 'Você é o rei do Reino Central');
-  }
+  if (c === 'trono' && (x === 1 || u.k === 0)) return tell(p, 'O trono dos Humanos é de Pedro e Gabriele');
   if (c === 'trono') {
     if (isKing(u)) return; if (u.lvl < CLAIM_LVL) return tell(p, `Pede nível ${CLAIM_LVL} para disputar o trono`); if (G.t < (p.claim || 0)) return tell(p, 'Espere um pouco antes de tentar de novo'); p.claim = G.t + 600;
     if (rnd() > claimChance(u)) return tell(p, 'O povo ficou com o rei atual'); G.realms[u.k].king = u.id; say(`${u.n} assume o trono dos ${RACES[u.k].n}`, RACES[u.k].col); return tell(p, 'Agora você é o rei');
@@ -81,11 +95,11 @@ function capitalTick() {
     if (!v || (r && (v.r !== r || (C && v.id === C.v)))) { const c = [...vils.values()].filter(w => w.r === r && !(C && w.id === C.v)); if (!c.length) continue; v = c.reduce((a, b) => b.pop > a.pop ? b : a); }
     q.cap = v.id;
     ['king', 'queen'].forEach((role, i) => {
-      const dono = !r && C ? C : q; let u = byId.get(dono[role]);
-      const trono = i ? null : byId.get(q.king); if (dono === q && trono && trono.pl && trono.hp > 0) return;
-      if (!u || u.hp <= 0 || (u.k !== r && !u.pl)) { u = spawn(r, v.x, v.y, { v: v.id, age: 24, royal: i + 1 }); u.n = q['n' + role] || (r ? pick(REAIS[r][i]) : ROYAL[i]); u.lvl = 8; u.st = u.st.map(n => n + 3); u.hp = maxHp(u); byId.set(u.id, u); }
+      const dono = !r && C ? C : q; let u = byId.get(dono[role]); if (!r && u && u.pl) u = null; // jogo salvo antes: o trono volta a Pedro e Gabriele
+      const trono = i || !r ? null : byId.get(q.king); if (dono === q && trono && trono.pl && trono.hp > 0) return;
+      if (!u || u.hp <= 0 || (u.k !== r && !u.pl)) { u = spawn(r, v.x, v.y, { v: v.id, age: 24, royal: i + 1 }); u.n = r ? q['n' + role] || pick(REAIS[r][i]) : ROYAL[i]; u.lvl = 8; u.st = u.st.map(n => n + 3); u.hp = maxHp(u); byId.set(u.id, u); }
       dono[role] = u.id;
-      if (!r && !u.pl) u.n = q['n' + role] || ROYAL[i]; // nos humanos é sempre Pedro e Gabriele, mesmo em jogo salvo antes, salvo nome trocado por você
+      if (!r) u.n = ROYAL[i]; // nos humanos é sempre Pedro e Gabriele
       if (!u.pl && u.v !== v.id) { u.v = v.id; u.x = v.x + .5; u.y = v.y + .5; u.path = null; }
       if (u.k === r && !(trono && trono.pl && trono.hp > 0)) q[role] = u.id;
     });
@@ -96,6 +110,7 @@ function rename(p, x) {
   const [id, ...resto] = String(x).split(':'), u = byId.get(+id), n = resto.join(':').replace(/[<>]/g, '').trim().slice(0, 14); if (!u || !n) return;
   const C = G.central;
   for (let r = 0; r < 4; r++) for (const role of ['king', 'queen']) if (G.realms[r][role] === u.id || (!r && C && C[role] === u.id)) {
+    if (!r) return tell(p, 'Pedro e Gabriele não mudam de nome');
     if (p !== PL.get('eu') && p.race !== r) return tell(p, 'Só o dono do mapa troca o nome deles');
     u.n = n; G.realms[r]['n' + role] = n; return tell(p, 'Agora se chama ' + n);
   }

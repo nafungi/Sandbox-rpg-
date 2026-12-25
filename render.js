@@ -108,6 +108,7 @@ function draw() {
   if (here) for (const u of genteDe(here)) (rows[u.y | 0] || []).push(u);
   if (!under) for (const v of vils.values()) { const b = barcoDe(v); if (b >= 0) { const s = barcoSprite(v.r < 4 ? v.r : 0); cx.drawImage(s, X(b) * T - (s.width >> 1) + 4, Y(b) * T - 7 + ((frame >> 4) + v.id & 1)); } }
   const stalls = new Map(); for (const v of under ? [] : vils.values()) { for (const [i, s] of [[shopSpot(v), S.shop], [tavernSpot(v), S.tavern]]) if (i >= 0) { const y = Y(i); (stalls.get(y) || stalls.set(y, []).get(y)).push([X(i), i, s]); } }
+  if (!under && typeof fixosNoMapa === 'function') for (const u of fixosNoMapa()) if (u.x >= x0 - 1 && u.x <= x1 + 2) (rows[u.y | 0] || []).push(u);
   for (let y = y0; y <= y1; y++) {
     if (under === 2) { if (rows[y]) { rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) drawUnit(u); } continue; }
     for (let x = x0; x <= x1; x++) { const o = obj[y * W + x]; if (o === OB.FARM) cx.drawImage(S.farm[Math.min(3, od[y * W + x] / 67 | 0)], x * T, y * T + 1); else if (o === OB.ROAD) drawRoad(x, y); }
@@ -184,6 +185,8 @@ const COROAS = [
 ];
 const coroas = [], coroa = r => coroas[r] || (coroas[r] = spr(...COROAS[r < 4 ? r : 0]));
 function drawUnit(u) {
+  if (u.fixo) return drawFixo(u);
+  if (!under && !u.swim && !u.boat && typeof papelReal === 'function' && papelReal(u)) return drawReal(u);
   if (u.wb && u.k === K.GHOST) return drawKing(u);
   if (u.wb && WBOSS[u.k]) { const B = WBOSS[u.k], ev = u.k === K.GHOST, f = S.unit[ev ? K.DEMON : u.k][u.dir + (u.moving ? (G.t >> 2) % 2 : 0)], x = Math.round(u.x * T), y = Math.round(u.y * T), m = ev ? 5 : 3, w = f.width * m, h = f.height * m, r = Math.max(0, Math.min(1, u.hp / B.hp));
     cx.fillStyle = B.col; cx.globalAlpha = .2 + .1 * Math.sin(frame / 8); cx.fillRect(x - (w >> 1) - 3, y - h, w + 6, h + 5); cx.globalAlpha = 1; cx.drawImage(f, x - (w >> 1), y - h + 4, w, h);
@@ -342,15 +345,16 @@ function drawHouse(r) {
     else if (k === 'crib') { R(x, y - 3, w, h + 3, wd); R(x + 2, y - 2, w - 4, 5, '#f4f1ea'); for (let n = 1; n < w; n += 4) R(x + n, y - 3, 1, h + 3, wd2); const u = meUnit(), b = u && units.find(q => (q.par === u.id || q.par2 === u.id) && q.age < 3); if (b) { R(x + 5, y - 3, 5, 4, '#eab083'); R(x + 5, y - 4, 5, 2, RACES[b.k].col); } }
   }
   const keeper = { taverna: [4, 3], hospital: [8.5, 3], ferraria: [10.5, 4], loja: [8.5, 4] }[r.k];
-  if (keeper) { const s = S.unit[r.r < 4 ? r.r : 0][0]; cx.drawImage(s, ox + keeper[0] * T, oy + (keeper[1] + 1) * T - s.height - 2); }
+  if (r.k === 'taverna' && typeof drawTaberneiro === 'function') drawTaberneiro(ox, oy);
+  else if (keeper) { const s = S.unit[r.r < 4 ? r.r : 0][0]; cx.drawImage(s, ox + keeper[0] * T, oy + (keeper[1] + 1) * T - s.height - 2); }
 }
 
 // o Rei do Mal: um personagem como o herói, maior e cheio de detalhes
 let kingFrames = null;
 function kingSprites() {
-  const top = ['..y...yy...y..', '..yy.yyyy.yy..', '..yyryyryyry..', '..hhhhhhhhhh..', '..hhssssssh...', '.HhsmmssmmsH..', '.H.srwsswrs.H.', '....ssSSss....', '....sbbbbs....', '.aa..bbbb..aa.', 'aAAakkbbkkaAAa', 'aaaakkggkkaaaa', 'cc.skkgGkks.cc', 'ccsskkkkkkssc.', 'cc.ttyyyytt.cc', 'ccckkkkkkkkccc', 'cccpp....ppccc'];
+  const top = ['.....eeee.....', '.....emem.....', '..y...yy...y..', '..yy.yyyy.yy..', '..yyryyryyry..', '..hhhhhhhhhh..', '..hhssssssh...', '.HhsmmssmmsH..', '.H.srwsswrs.H.', '....ssSSss....', '....sbbbbs....', '.aa..bbbb..aa.', 'aAAakkbbkkaAAa', 'aaaakkggkkaaaa', 'cc.skkgGkks.cc', 'ccsskkkkkkssc.', 'cc.ttyyyytt.cc', 'ccckkkkkkkkccc', 'cccpp....ppccc'];
   const legs = [['.cpp......pp.c', '..dd......dd..', '.ddd......ddd.'], ['.c.pp....pp.c.', '....dd..dd....', '...ddd..ddd...']];
-  const pal = { y: '#ffd23f', r: '#e8402a', h: '#1f1430', H: '#4a3a64', s: '#c9b6d9', S: '#9a86b0', m: '#1f1430', w: '#ff4a5e', b: '#2a1d3b', a: '#6f6a85', A: '#b9b4cc', k: '#3b2d54', g: '#c04dff', G: '#f2a8ff', t: '#8a2f6b', c: '#8a1f3d', p: '#241a38', d: '#12091c' };
+  const pal = { y: '#ffd23f', r: '#e8402a', h: '#1f1430', H: '#4a3a64', s: '#c9b6d9', S: '#9a86b0', m: '#1f1430', w: '#ff4a5e', b: '#2a1d3b', a: '#6f6a85', A: '#b9b4cc', k: '#3b2d54', e: '#e8e2d0', g: '#c04dff', G: '#f2a8ff', t: '#8a2f6b', c: '#8a1f3d', p: '#241a38', d: '#12091c' };
   return legs.map(l => spr([...top, ...l], pal));
 }
 // a vida do Rei do Mal só aparece para o herói que chega perto

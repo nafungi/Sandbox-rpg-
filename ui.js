@@ -144,13 +144,13 @@ function diploPanel(u) {
   const C_ = G.central, reais = [0, 1, 2, 3].map(r => ['king', 'queen'].map(role => byId.get((!r && C_ ? C_ : G.realms[r])[role])));
   const key = JSON.stringify([me, data, king, u.lvl >= CLAIM_LVL, reais.map(p => p.map(w => w && [w.id, w.n]))]); if (key === diploKey) return; diploKey = key;
   const rows = [note(`Seu povo: ${RACES[me].n}. A confiança vai de -100 a 100. Presentes, trocas, grupos e casamentos com outro povo aumentam a confiança.`), note('Aliados brigam menos, preferem trocar entre si e podem entrar em guerra para se defender.'), note(king ? 'Você é o rei: pode declarar guerra, exigir paz, romper alianças e mandar um mensageiro propor aliança de qualquer lugar.' : `Só o rei declara guerra. Matar ${KILL_WAR} pessoas de um povo em paz também começa uma.`)];
-  if (!king) { const b = document.createElement('button'); b.id = 'claim'; b.textContent = u.lvl >= CLAIM_LVL ? 'Disputar o trono' : `Disputar o trono pede nível ${CLAIM_LVL}`; b.disabled = u.lvl < CLAIM_LVL; b.onclick = () => cmd('trono'); rows.push(b); }
+  if (!king && me) { const b = document.createElement('button'); b.id = 'claim'; b.textContent = u.lvl >= CLAIM_LVL ? 'Disputar o trono' : `Disputar o trono pede nível ${CLAIM_LVL}`; b.disabled = u.lvl < CLAIM_LVL; b.onclick = () => cmd('trono'); rows.push(b); }
   const C = G.central, cv_ = C && vils.get(C.v);
   if (cv_) { const k = byId.get(C.king), q = byId.get(C.queen), t = document.createElement('p'); t.textContent = `${cv_.n}: rei ${C.king === u.id ? 'você' : k ? k.n : '—'}, rainha ${q ? q.n : '—'}`; rows.push(t);
-    if (C.king !== u.id) { const b = document.createElement('button'); b.id = 'claimc'; b.textContent = `Disputar o trono de ${cv_.n} (vá até lá)`; b.disabled = u.lvl < CLAIM_LVL; b.onclick = () => cmd('trono', 1); rows.push(b); } }
+  }
   rows.push(head('Reis e rainhas'));
   reais.forEach((par, r) => { if (!par[0] && !par[1]) return; const box = document.createElement('div'); box.className = 'reais'; box.append(note(RACES[r].n));
-    par.forEach((w, i) => { if (!w) return; const b = document.createElement('button'); b.textContent = `${i ? 'Rainha' : 'Rei'} ${w.n}`; b.disabled = !!net.guest && r !== me; b.title = 'Trocar o nome'; b.onclick = () => pedirNome(w); box.append(b); });
+    par.forEach((w, i) => { if (!w) return; const b = document.createElement('button'); b.textContent = `${i ? 'Rainha' : 'Rei'} ${w.n}`; b.disabled = !r || !!net.guest && r !== me; b.title = r ? 'Trocar o nome' : 'Fixos em todos os mundos'; b.onclick = () => pedirNome(w); box.append(b); });
     rows.push(box); });
   for (const d of data) {
     const box = document.createElement('div'); box.className = 'ally ' + (d.war ? 'war' : d.ally ? 'yes' : ''); const top = document.createElement('div'), name = document.createElement('b'), tag = document.createElement('em'); name.textContent = RACES[d.r].n; tag.textContent = d.war ? 'Em guerra' : d.ally ? 'Aliados' : 'Em paz'; top.append(pic(U(d.r)), name, tag);
@@ -325,6 +325,8 @@ function pickAt(e) {
 // na aventura, tocar num inimigo marca o alvo; tocar na barraca abre a loja
 function tapAdventure(x, y) {
   const u = meUnit(), p = meInfo(); if (!p) return false;
+  const g = under ? -1 : generalSpot(); if (g >= 0 && Math.abs(x - X(g) - .5) < 1 && y > Y(g) - 1.2 && y < Y(g) + 1.2) { if (pertoDoGeneral(u)) { abrirFixo('luiz'); return true; } }
+  const rei = units.find(w => papelReal(w) && Math.hypot(w.x - x, w.y - .5 - y) < .9 && Math.hypot(w.x - u.x, w.y - u.y) < GENERAL_R); if (rei) { abrirFixo(papelReal(rei)); return true; }
   for (const v of under ? [] : vils.values()) { const i = shopSpot(v); if (i >= 0 && Math.abs(x - X(i) - .5) < 1.3 && y > Y(i) - 1.3 && y < Y(i) + 1.2) { if (Math.hypot(X(i) + .5 - u.x, Y(i) + .5 - u.y) <= SHOP_R) openPane('shop'); else toast('Chegue perto da barraca para comprar e vender'); return true; } }
   let best = null, bd = Math.max(1.2, 20 * dpr / cam.s / T); for (const w of units) { if (w === u) continue; const d = Math.hypot(w.x - x, w.y - .5 - y); if (d < bd) { bd = d; best = w; } }
   const enemy = w => w.k > 3 || atWar(u.k, w.k) || w.raid;

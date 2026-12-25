@@ -355,3 +355,8 @@ html body #enter{max-width:150px}html body #inside{display:flex;flex-direction:c
 html.deitado body #enter,html.deitado body #inside{top:34%}
 html [data-mode=aventura] #acts #tool-a-social{position:absolute;right:0;bottom:calc(100% + 5px)}
 html body:has(#social:not([hidden])) #enter,html body:has(#social:not([hidden])) #inside{visibility:hidden}
+/* personagens fixos: conversa no canto, acima das habilidades */
+#npc{position:absolute;left:8px;bottom:220px;display:flex;gap:8px;width:min(290px,calc(100% - 16px));padding:8px;pointer-events:auto;z-index:4}#npc[hidden],#talk[hidden]{display:none}
+#npc img{width:72px;height:72px;flex:none;image-rendering:pixelated;box-shadow:0 0 0 2px var(--deep)}#npc b{color:#ffe14a;font-weight:400}#npc p{margin:2px 0 6px;font-size:16px;line-height:1.15}
+#npc div div{display:flex;flex-wrap:wrap;gap:5px}#npc button{min-height:36px;padding:2px 9px;font-size:15px}
+#talk{position:fixed;right:8px;top:calc(40% + 34px);z-index:3;max-width:150px;padding:4px 8px;font-size:14px}html.deitado #talk{top:calc(34% + 34px)}
