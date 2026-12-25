@@ -30,7 +30,8 @@ function newQuest(p) {
 }
 const questText = q => `${q.own >= 0 ? `Dos ${RACES[q.own].n}: ` : ''}${q.t} (${Math.floor(q.c)} de ${q.m}), vale ${q.pay || 25} de ouro`;
 // ---- missões principais: quem dá é o General Luiz, personagem fixo de todos os mundos ----
-const MAIN = [['monstro', 2, 'Derrote 2 monstros'], ['madeira', 15, 'Junte 15 de madeira para as muralhas'], ['recruta', 2, 'Recrute 2 companheiros'], ['minerio', 4, 'Extraia 4 minérios para as armas'], ['monstro', 6, 'Derrote 6 monstros'], ['chefe', 1, 'Derrote o chefe de uma masmorra']];
+// [tipo, quantidade, texto, nível pedido]; a última é contra o próprio Rei do Mal
+const MAIN = [['monstro', 2, 'Derrote 2 monstros', 1], ['madeira', 15, 'Junte 15 de madeira para as muralhas', 2], ['recruta', 2, 'Recrute 2 companheiros', 4], ['minerio', 4, 'Extraia 4 minérios para as armas', 6], ['monstro', 6, 'Derrote 6 monstros', 9], ['chefe', 1, 'Derrote o chefe de uma masmorra', 12], ['monstro', 12, 'Limpe as estradas: derrote 12 monstros', 15], ['chefe', 2, 'Derrote 2 chefes de masmorra', 18], ['retoma', 1, 'Retome uma vila do domínio do Rei do Mal', 22], ['monstro', 25, 'Quebre o exército sombrio: derrote 25 monstros', 26], ['reimal', 1, 'Ataque o castelo e derrote o Rei do Mal', 30]];
 const GENERAL_R = 3;
 const mainOf = p => (G.main || (G.main = {}))[p.id] || (G.main[p.id] = { i: 0, c: 0, on: 0 });
 function generalSpot() {
@@ -44,6 +45,7 @@ function mainAdd(p, k, n) { const s = mainOf(p), q = MAIN[s.i]; if (!s.on || !q 
 function mainCmd(p, u, x) {
   const i = generalSpot(), s = mainOf(p), q = MAIN[s.i]; if (!q) return;
   if (i < 0 || Math.hypot(X(i) + .5 - u.x, Y(i) + .8 - u.y) > GENERAL_R + 1) return tell(p, 'Chegue perto do General Luiz');
+  if (x === 1 && !s.on && u.lvl < q[3]) return tell(p, `Volte no nível ${q[3]}`);
   if (x === 1 && !s.on) { s.on = 1; s.c = 0; return tell(p, `Missão aceita: ${q[2]}`); }
   if (x !== 2 || !s.on || s.c < q[1]) return;
   const ouro = 60 + s.i * 30; p.gold += ouro; p.done = (p.done || 0) + 1; s.i++; s.c = 0; s.on = 0; gain(u, 40 + u.lvl * 14); tell(p, `General Luiz: +${ouro} de ouro`);
@@ -180,6 +182,32 @@ function coroaCmd(p, u, x) {
 function provaAdd(p, k, n) {
   const s = G.trono && G.trono[p.id], q = s && PROVAS[s.i]; if (!q || q[0] !== k) return; s.c += n; if (s.c < q[1]) return;
   s.i++; s.c = 0; tell(p, s.i < PROVAS.length ? `Prova cumprida. Próxima: ${PROVAS[s.i][2]}` : 'Todas as provas cumpridas! Volte à vila e assuma o trono');
+}
+// ---- vilas tomadas pelo Rei do Mal: ficam guardadas por monstros até um herói retomar ----
+const dominada = v => { let n = 0, t = 0; disc(v.x | 0, v.y | 0, 3, j => { t++; if (ter[j] === TER.DARK && od[j] === TAINT) n++; }); return n * 2 > t; };
+function tomaVila(v) {
+  const L = G.tomadas || (G.tomadas = []); if (v.r > 3 && v.r !== FREE) return;
+  const t = { id: v.id, x: v.x | 0, y: v.y | 0, n: v.n, r: v.r }; L.push(t);
+  for (let n = 0; n < 6; n++) { const x = t.x + (rnd() * 7 - 3 | 0), y = t.y + (rnd() * 5 - 2 | 0); spawn(pick([K.SKEL, K.SKEL, K.BLACKWOLF, K.DEMON]), x, y, { guarda: t.id, home: [t.x, t.y] }); }
+  event(`O Rei do Mal dominou ${t.n}! Mate os monstros de lá para retomar a vila`, '#c04dff');
+}
+function retomaVila(t) {
+  G.tomadas.splice(G.tomadas.indexOf(t), 1); const E = G.evil;
+  disc(t.x, t.y, 16, j => { if (ter[j] === TER.DARK && od[j] === TAINT && !(E && dist(X(j), Y(j), E.x, E.y) < 12)) { ter[j] = TER.GRASS; obj[j] = obj[j] === OB.RUIN ? OB.RUIN : 0; od[j] = rnd() * 250; } });
+  if (E) E.r = Math.max(CASTLE + 3, E.r - 8); if (G.dark) delete G.dark.taken[t.id];
+  const raca = t.r === FREE ? 0 : t.r, v = found(spawn(raca, t.x, t.y), t.r); v.n = t.n; v.food = 40; v.wood = 20;
+  disc(t.x, t.y, 9, j => { if (obj[j] === OB.RUIN) { obj[j] = OB.HOUSE; od[j] = raca; own[j] = v.id; } }); claim(v, at(t.x, t.y), 8);
+  for (let n = 0; n < 7; n++) spawn(raca, t.x, t.y, { v: v.id, age: ADULT + 4, st: rollStats(raca), trait: pick(Object.keys(TRAITS)) });
+  redraw(t.x, t.y, 17); terrDirty = true; event(`${t.n} foi retomada! O domínio do mal recuou`, '#8fd14f');
+}
+function dominioTick() {
+  if (G.t % 20) return;
+  for (const v of [...vils.values()]) if (!protegidas.has(v.id) && dominada(v)) { tomaVila(v); for (const u of units) if (u.v === v.id) u.v = 0; vils.delete(v.id); for (let i = 0; i < N; i++) if (own[i] === v.id) own[i] = 0; terrDirty = true; }
+  for (const t of [...(G.tomadas || [])]) {
+    const perto = heroes().filter(h => dist(h.u.x, h.u.y, t.x, t.y) < 10); if (!perto.length) continue;
+    if (units.some(u => u.hp > 0 && (u.guarda === t.id || u.mal && dist(u.x, u.y, t.x, t.y) < 10))) continue;
+    retomaVila(t); for (const { p, u } of perto) { p.gold += 120; quest(u, 'retoma'); gain(u, 80 + u.lvl * 14); tell(p, `Você retomou ${t.n}! +120 de ouro`); }
+  }
 }
 // reis e rainhas só saem do reino para a guerra ou para a marcha
 function ficaNoReino(u, i) {

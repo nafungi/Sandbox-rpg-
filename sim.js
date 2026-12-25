@@ -363,12 +363,13 @@ function tick() {
   for (const u of units) { const v = vils.get(u.v); if (v) { v.pop++; if (u.age >= ADULT) v.a++; } }
   for (const v of vils.values()) { repovoa(v); if (!v.pop && !protegidas.has(v.id)) endVillage(v); else { develop(v); village(v); } }
   if (G.t % YEAR === 0) { newYear(); evYear(); }
-  bossTick(); modeTick(); evilTick(); marchaTick(); reisMenores(); sagaTick(); centralTick(); mythTick(); noturnos();
+  bossTick(); modeTick(); evilTick(); marchaTick(); reisMenores(); dominioTick(); sagaTick(); centralTick(); mythTick(); noturnos();
   nature(); fires(); hazards(); players(); chatter(); affects();
   for (const f of fx) if (f.k === 'm' && --f.t === 0) impact(f.x, f.y, f.god);
 }
 function endVillage(v) {
-  say(`${v.n} foi abandonada`, '#c9bfd6'); vils.delete(v.id);
+  if (dominada(v)) tomaVila(v); else say(`${v.n} foi abandonada`, '#c9bfd6');
+  vils.delete(v.id);
   for (let i = 0; i < N; i++) if (own[i] === v.id) { own[i] = 0; if (obj[i] === OB.HOUSE || obj[i] === OB.CAMP || isBuilding(obj[i])) obj[i] = OB.RUIN; }
   terrDirty = true;
 }
