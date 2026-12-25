@@ -373,6 +373,11 @@ function reiBencao(id) {
   const u = units.find(w => w.id === id); if (!G.dark || !G.evil || !u || !monstroDoRei(u) || u.hp <= 0 || G.dark.pts < BENCAO_CUSTO || (G.cool.bencao || 0) > G.t) return false;
   G.dark.pts -= BENCAO_CUSTO; u.mal = 1; u.bencao = G.t + 600; G.cool.bencao = G.t + 1200; vfx('circle', u.x, u.y, '#ff4a5e', { t: 40 }); return true;
 }
+// o rei pode desfazer um monstro (sem custo): libera espaço na tropa
+function reiMatar(id) {
+  const u = units.find(w => w.id === id); if (!G.dark || !G.evil || !u || u.wb || u.escolta || u.totem || !monstroDoRei(u)) return false;
+  u.hp = 0; puff(u.x, u.y - .4, '#c04dff', 12, 1); return true;
+}
 function evilCast(id, x, y, area) {
   if (evilBlock(id, x, y)) return false;
   if (id === 'andar') { const k = villain(); if (k) { const t = at(x, y), tx = X(t), ty = Y(t); let best = 1e9; const far = j => (X(j) - tx) ** 2 + (Y(j) - ty) ** 2, from = at(k.x, k.y); find(from, k.k, j => { const d = far(j); if (d < best) best = d; return !d; }, 12000); k.foe = 0; go(k, find(from, k.k, j => far(j) <= best, 12000), 'andar', 1); } }

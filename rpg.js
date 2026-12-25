@@ -50,6 +50,7 @@ const COOL = { andar: 1, marchar: 2, horda: 1, aranha: 1, feiticeiro: 12, voador
 function godCast(id, x, y) {
   if (id.startsWith('up:')) return reiUp(id.slice(3));
   if (id.startsWith('bencao:')) return reiBencao(+id.slice(7));
+  if (id.startsWith('matar:')) return reiMatar(+id.slice(6));
   let area; if (id.startsWith('marchar:')) { area = id.split(':').slice(1).map(Number); id = 'marchar'; }
   x |= 0; y |= 0; if (!(id in COOL) || !inside(x, y) || (G.cool[id] || 0) > G.t) return false;
   if (G.dark) { if (!evilCast(id, x, y, area)) return false; G.cool[id] = G.t + espera(id) * 20; return true; } // na sala, o antigo Deus é o Rei do Mal
