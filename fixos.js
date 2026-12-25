@@ -32,7 +32,7 @@ let spritesF = null;
 function fixoSprites() {
   if (spritesF) return spritesF;
   return spritesF = {
-    luiz: spr(['...hhhh...', '..hhhhhh..', '..hhhhhh..', '..hsessh..', '...ssss...', '.rRAyyARr.', '.raBAAAar.', '.rsABAAsr.', '.r.yByy.r.', '.r.AAAA.r.', '...pp.pp..', '...kk.kk..'], { h: '#2b1d17', s: '#eab07a', e: '#241626', A: '#9aa3ad', a: '#c9ced4', r: '#b52a26', R: '#d93a2c', y: '#e0a32e', B: '#2b4f7e', p: '#565d68', k: '#4a2f22' }),
+    luiz: spr(['..hhhh..', '..hssh..', '..sese..', '.rAyyAr.', '.sABAAs.', '.rAyBAr.', '..p..p..'], { h: '#2b1d17', s: '#eab07a', e: '#241626', A: '#9aa3ad', a: '#c9ced4', r: '#b52a26', R: '#d93a2c', y: '#e0a32e', B: '#2b4f7e', p: '#565d68', k: '#4a2f22' }),
     tab: spr(['...wwww...', '..wvVvVw..', '..VvVvVv..', '..vsesev..', '..vssssv..', '.wwmmmmww.', '.wcbmmbcw.', '.wscbbcsw.', '..cbbybc..', '..cbbbbc..', '...pp.pp..', '...kk.kk..'], { w: '#6b4429', v: '#7b33b5', V: '#a95fe0', s: '#d99a68', e: '#241626', m: '#b9bec6', c: '#4a2f1f', b: '#704526', y: '#d9a441', p: '#3a2a26', k: '#2a1c18' }),
     gorila: spr(['......dddd......', '.....dggggd.....', '.....gkggkg.....', '..dd.glllg..dd..', '.ddddcllllcdddd.', 'dddddgcccccddddd', 'dddgglccccllgddd', 'ddd.gllggllg.ddd', 'ddd.dddddddd.ddd', 'ddd.ddd..ddd.ddd', 'lld.dd....dd.dll', 'll.lll....lll.ll'], { d: '#4b2378', g: '#673398', l: '#8a55b5', k: '#1c0d2e', c: '#ddd3b8' })
   };
@@ -42,7 +42,7 @@ const fixosNoMapa = () => { const i = generalSpot(); return i < 0 ? [] : [{ fixo
 function nomeFixo(n, x, y) { cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText(n, x + 1, y + 1); cx.fillStyle = '#ffe98a'; cx.fillText(n, x, y); }
 function drawFixo(u) {
   const f = fixoSprites()[u.fixo], x = Math.round(u.x * T), y = Math.round(u.y * T);
-  cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 5, y, 11, 2); cx.drawImage(f, x - (f.width >> 1), y - f.height + 2);
+  cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 3, y, 7, 2); cx.drawImage(f, x - (f.width >> 1), y - f.height + 2);
   nomeFixo(FIXOS[u.fixo].n, x, y - f.height);
   if (mode === 'aventura' && meUnit() && chamaAtencao()) { // ponto de interrogação leve sobre ele
     cx.globalAlpha = .85; cx.font = 'bold 10px sans-serif'; const q = y - f.height - 6 + ((frame >> 4) & 1); cx.fillStyle = OUT; cx.fillText('?', x + 1, q + 1); cx.fillStyle = '#ffd23f'; cx.fillText('?', x, q); cx.globalAlpha = 1;
