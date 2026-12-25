@@ -372,6 +372,24 @@ function marchaToque(x, y) {
   if (P.r > 99) godUse('marchar', x, y); else if (!P.de) P.de = [x, y]; else { godUse(`marchar:${P.de[0]}:${P.de[1]}:${P.r}`, x, y); P.de = null; } marchaBar();
 }
 
+// ---- abrir a sala no meio do jogo ----
+const online = Object.assign(document.createElement('button'), { id: 'online', type: 'button', className: 'box', hidden: true });
+$('gopt').after(online);
+function onlineBar() {
+  const mp = !!(window.claude && window.claude.use) || !!(typeof webRoom !== 'undefined' && webRoom);
+  online.hidden = !mp || !comecou || net.guest; online.textContent = net.host ? `Sala ${net.code.toUpperCase()}` : 'Jogar online';
+}
+online.onclick = async () => {
+  if (net.host) return toast(`Código da sala: ${net.code.toUpperCase()}. No outro aparelho: Multiplayer, Entrar em uma`, true);
+  online.disabled = true; online.textContent = 'Abrindo…';
+  try {
+    await openRoom(Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz'[Math.random() * 23 | 0]).join(''), true, {});
+    G.modo = 'coop'; G.round = null; if (!speed) setSpeed(1); save(); toast(`Sala ${net.code.toUpperCase()} aberta. Passe o código ao seu amigo`, true);
+  } catch { toast('Não deu para abrir a sala. Confira a internet e tente de novo'); }
+  online.disabled = false; onlineBar();
+};
+setInterval(() => { if (!online.disabled) onlineBar(); }, 500);
+
 // ---- toque e mouse ----
 const ptr = new Map(); let painting = false, last = null, moved = 0, pinch = null, holdAt = null, wait = null;
 function use(e) { const [a, b] = toWorld(...pos(e)), x = Math.floor(a), y = Math.floor(b); if (!inside(x, y)) return;
