@@ -44,6 +44,11 @@ function bindOptions() {
   });
   $$('popt').onclick = () => { show(); $$('opts').showModal(); };
   $$('o-close').onclick = () => $$('opts').close();
+  // o código fica guardado até haver um herói no jogo
+  let guardado = [];
+  const enviar = () => { const t = $$('o-cod').value.trim(); if (t) guardado.push(t); $$('o-cod').value = ''; };
+  $$('o-env').onclick = enviar; $$('o-cod').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); enviar(); } };
+  setInterval(() => { if (guardado.length && mode === 'aventura' && !net.guest && meUnit()) { for (const t of guardado) cmd('codigo', t); guardado = []; } }, 500);
   $$('o-reset').onclick = () => { Object.assign(OPT, { som: true, vol: 60, musica: true, musVol: 40, emoji: true, particulas: true, noite: true }); show(); applySound(); refreshVisual(); try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } };
   show();
   // o iPhone só libera o som no fim do toque, por isso vários eventos

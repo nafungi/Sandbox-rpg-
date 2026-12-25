@@ -136,7 +136,7 @@ function threat(u) {
 const DIFFS = [['Fácil', .7, 320], ['Normal', 1, 200], ['Difícil', 1.4, 130], ['Pesadelo', 1.9, 90]]; // nome, força dos inimigos, ritmo da corrupção
 const diff = () => DIFFS[G.diff ?? 1];
 const scales = u => u.k > 3 && !u.ally && (u.wb || kind(u.k).g === 'monstro' || kind(u.k).g === 'pred');
-function hurt(u, d) { if (u.shield > G.t) return; if (scales(u)) d /= threat(u); if (u.myth) d /= 8; if (u.marcha) d /= 4; u.hp -= d; puff(u.x, u.y - .4, '#e8404f', 2); }
+function hurt(u, d) { if (u.shield > G.t || u.deus) return; if (scales(u)) d /= threat(u); if (u.myth) d /= 8; if (u.marcha) d /= 4; u.hp -= d; puff(u.x, u.y - .4, '#e8404f', 2); }
 // onde está acontecendo alguma coisa: o território da vila (ou o ponto, no mato) fica vermelho por uns segundos
 const HOT = 200;
 function flare(i) {

@@ -125,8 +125,19 @@ function use1(p, u, v, i) {
   if (work('cortar', 18, j => isTree(obj[j]) || obj[j] === OB.DARKTREE)) return; if (work('minerar', 24, j => obj[j] === OB.ROCK || obj[j] === OB.CRYSTAL || ter[j] >= 8 && ter[j] <= 10)) return;
   u.cd = 6; u.hit = G.t;
 }
+// códigos secretos (caixa nas Opções); só valem para o dono do mapa
+const CODIGOS = {
+  ARSENAL: (p, u) => { WEAPONS.forEach((w, i) => { if (w.myth && i !== ESPADA && !bagOf(p).some(it => it.t === 'w' && it.i === i)) bagOf(p).push({ t: 'w', i, n: 1 }); }); return 'Armas épicas na mochila, sem nível'; },
+  LENDA: (p, u) => { const l = Object.keys(SKILLS).filter(k => SKILLS[k][1] === 4 && !k.includes(':')), k = knownOf(u); for (const id of l) if (!k.includes(id)) k.push(id); u.skills = l.slice().sort(() => rnd() - .5).slice(0, 4); u.cds = {}; if (u.rank) u.rank = [MAXRANK, MAXRANK, MAXRANK]; return 'Poderes lendários liberados'; },
+  MALAKAR: (p, u) => { bagOf(p).push({ t: 'w', i: ESPADA, n: 1 }); return 'Espada de Malakar na mochila'; },
+  OURO: p => { p.gold += 100000; return '+100000 de ouro'; },
+  NIVEL: (p, u) => { const alvo = u.lvl + 10; u.sharing = 1; for (let n = 0; n < 200 && u.lvl < alvo; n++) gain(u, xpNeed(u.lvl) / 3); u.sharing = 0; u.hp = maxHp(u); return `Nível ${u.lvl}`; },
+  IMORTAL: (p, u) => { u.deus = u.deus ? 0 : 1; u.hp = maxHp(u); return u.deus ? 'Imortal ligado' : 'Imortal desligado'; }
+};
+function codigo(p, u, x) { if (p !== PL.get('eu')) return; const f = CODIGOS[String(x).trim().toUpperCase()]; if (f) tell(p, f(p, u)); }
 function command(p, u, v, i, c, x) {
   if (c === 'nome') return rename(p, x);
+  if (c === 'codigo') return codigo(p, u, x);
   if (c === 'ir') return goTo(p, u, x);
   if (c === 'aprender') return learnNode(p, u, x);
   if (c === 'vestir') return wearSkill(p, u, x);

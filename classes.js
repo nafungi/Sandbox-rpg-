@@ -88,7 +88,11 @@ function castClass(u, s) {
   if (ok) { u.hit = G.t; if (!(c === 'assassino' && s === 1)) u.hidden = 0; } return ok;
 }
 function useClass(p, u, s) {
-  if (!u.cls || s < 0 || s > 2) return; if (!u.rank[s]) return tell(p, `Libere no nível ${needLevel(s, 1, u.main)} usando um ponto`); if ((u.ccd[s] || 0) > G.t) return;
+  if (!u.cls || s < 0 || s > 2) return;
+  if (u.wp === ESPADA) { // a Espada de Malakar troca as habilidades por entidades
+    const [n, bicho, quantos, cd] = INVOCA[s], k = K[bicho]; if ((u.ccd[s] || 0) > G.t || !enough(p, u, CLASS_COST[s])) return;
+    const mp = mpOf(u); units.forEach(w => { if (w.ally === u.id && w.k === k) w.hp = 0; }); summon(u, k, quantos, 30); u.mp = mp - CLASS_COST[s]; u.ccd[s] = G.t + cd * 20; quest(u, 'magia'); vfx('circle', u.x, u.y, '#c04dff', { t: 40 }); return tell(p, n);
+  } if (!u.rank[s]) return tell(p, `Libere no nível ${needLevel(s, 1, u.main)} usando um ponto`); if ((u.ccd[s] || 0) > G.t) return;
   const A = CLASSES[u.cls].sk[s];
   if (!enough(p, u, CLASS_COST[s])) return;
   const mp = mpOf(u); if (castClass(u, s)) u.mp = mp - CLASS_COST[s], quest(u, 'magia'), u.ccd[s] = G.t + A[2] * 20 * (1 - .07 * (u.rank[s] - 1)); else { u.ccd[s] = G.t + 10; tell(p, `${A[0]}: ninguém ao alcance`); }

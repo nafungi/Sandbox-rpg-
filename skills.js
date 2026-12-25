@@ -80,7 +80,7 @@ function cast(u, id) {
   if (ok) { u.hit = G.t; spellFx(id, u, start, tg); } return ok;
 }
 function useSkill(p, u, slot) {
-  const id = (u.skills || [])[slot]; if (!id) return; u.cds = u.cds || {}; if ((u.cds[id] || 0) > G.t) return;
+  const id = (u.skills || [])[slot]; if (!id || u.wp === ESPADA) return; u.cds = u.cds || {}; if ((u.cds[id] || 0) > G.t) return;
   const cost = SKILL_COST[SKILLS[id][1]]; if (!enough(p, u, cost)) return;
   const mp = mpOf(u); if (cast(u, id)) u.mp = mp - cost, quest(u, 'magia'), u.cds[id] = G.t + SKILLS[id][2] * 20; else { u.cds[id] = G.t + 10; tell(p, `${SKILLS[id][0]}: ninguém ao alcance`); }
 }
