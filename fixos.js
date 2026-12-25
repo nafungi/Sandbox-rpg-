@@ -7,6 +7,7 @@ const FIXOS = {
     fala() {
       const s = mainInfo(), t = s.q && s.q[2];
       if (!s.q) return ['Você cumpriu todas as minhas missões. O reino lhe agradece, herói.', []];
+      if (!s.on && (meUnit() || {}).lvl < s.q[3]) return [`Você ainda não está pronto. Volte no nível ${s.q[3]} para a próxima missão.`, []];
       if (!s.on) return [`Soldado, preciso de você. Missão principal ${s.i + 1} de ${MAIN.length}: ${t}.`, [['Aceitar missão', () => cmd('geral', 1)]]];
       if (s.c < s.q[1]) return [`${t} (${Math.floor(s.c)} de ${s.q[1]}). Volte quando terminar.`, []];
       return ['Muito bem! Missão cumprida.', [['Receber recompensa', () => cmd('geral', 2)]]];
@@ -45,7 +46,7 @@ function retratoDe(u) {
 }
 const virado = () => performance.now() < gorilaAte;
 const mainInfo = () => { const s = (net.guest ? net.p && net.p.main : G.main && G.main.eu) || { i: 0, c: 0, on: 0 }; return { ...s, q: MAIN[s.i] }; };
-const chamaAtencao = () => { const s = mainInfo(); return !!s.q && (!s.on || s.c >= s.q[1]); };
+const chamaAtencao = () => { const s = mainInfo(); const u = meUnit(); return !!s.q && (!s.on ? !!u && u.lvl >= s.q[3] : s.c >= s.q[1]); };
 
 let spritesF = null;
 function fixoSprites() {
