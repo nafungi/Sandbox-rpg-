@@ -274,7 +274,6 @@ function hud() {
   if (p.n !== msgN) { if (p.msg) toast(p.msg); msgN = p.n; }
   const a = p.ask && p.ask.t > G.t ? p.ask : null; $('ask').hidden = !a; if (a) $('asktext').textContent = a.kind === 'item' ? `${a.name} oferece ${itemName(a.it)} ${a.price ? `por ${a.price} de ouro` : 'de graça'}` : a.kind === 'bebe' ? `${a.name} quer ter um bebê com você` : a.kind === 'troca' ? `${a.name} quer trocar ${itemName(a.it)}. Abra o Inventário, toque num item e use "Dar em troca"` : `${a.name} ${a.kind === 'casar' ? 'quer casar com você' : 'convidou você para o grupo'}`;
   $('askyes').hidden = !!a && a.kind === 'troca';
-  $('horsebtn').hidden = !u; if (u) $('horsebtn').textContent = u.horse ? 'Descer' : p.cavalo ? 'Montar' : `Cavalo ${CAVALO}`;
   $('mename').textContent = u ? 'Personagem' : p.dead ? 'Caído' : 'Renascendo…'; $('cleave').textContent = net.room ? 'Sair da sala' : 'Sair do corpo'; $('mepts').hidden = !(u && u.pts); if (u && u.pts) $('mepts').textContent = `+${u.pts}`;
   const w = (i, v) => $(i).style.width = Math.max(0, Math.min(100, v)) + '%'; w('bhp', u ? u.hp / maxHp(u) * 100 : 0); w('bmp', u ? mpOf(u) / maxMp(u) * 100 : 0); w('bxp', u ? u.xp / xpNeed(u.lvl) * 100 : 0); $('vida').setAttribute('aria-label', u ? `Vida ${Math.round(u.hp)} de ${Math.round(maxHp(u))}` : 'Vida'); $('mana').setAttribute('aria-label', u && usesMana(u) ? 'Mana' : 'Energia'); $('bmp').className = u && usesMana(u) ? 'mana' : 'energia';
   const pots = (p.bag || []).reduce((g, it) => g + (it.t === 'p' ? it.n : 0), 0); $('qpot').textContent = `Poção ×${pots}`; $('qpot').disabled = !pots;
@@ -368,13 +367,11 @@ function showLayer(n) { under = n; $('layer').textContent = n ? 'Ver superfície
 $('layer').onclick = () => { showLayer(under ? 0 : 1); if (under) { const d = G.dens[$('layer').n = (($('layer').n ?? -1) + 1) % Math.max(1, G.dens.length)]; if (d) { cam.x = d.ux * T; cam.y = (d.uy + 8) * T; } } else home(); };
 mini.addEventListener('pointerdown', e => { mini.setPointerCapture(e.pointerId); jump(e); }); mini.addEventListener('pointermove', e => e.buttons && jump(e));
 // atalhos do PC na Aventura (os de andar, agir, classe e habilidades estão logo abaixo)
-$('horsebtn').onclick = () => cmd('cavalo');
 function teclaPC(k) {
   if (!$('morte').hidden) { if (k === 'y' || k === 'enter') { cmd('viver', 1); return true; } if (k === 'n') { cmd('viver', 0); return true; } }
   if (k === 'e') { if (!$('talk').hidden) $('talk').click(); }
   else if (k === 'i' || k === 'k') $('mecard').click();
   else if (k === 'p') $('qpot').click();
-  else if (k === 'h') cmd('cavalo');
   else if (k === 't') { // marca o inimigo mais próximo; de novo, passa para o seguinte
     const u = meUnit(), p = meInfo(); if (!u || !p) return true;
     const l = units.filter(w => w !== u && w.hp > 0 && (w.k > 3 ? !isPrey(w.k) && w.ally !== u.id : atWar(u.k, w.k) || w.raid) && Math.hypot(w.x - u.x, w.y - u.y) < 10).sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y));

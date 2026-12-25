@@ -363,7 +363,6 @@ html body:has(#social:not([hidden])) #enter,html body:has(#social:not([hidden]))
 #morte{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:5;width:min(300px,calc(100% - 24px));padding:12px;text-align:center;pointer-events:auto}#morte[hidden]{display:none}#morte p{margin:0 0 10px}#morte button{min-height:40px;margin:0 4px;padding:4px 14px}
 .pc{display:none}.pc p{font-size:14px;line-height:1.5;max-width:320px}@media (hover:hover) and (pointer:fine){.pc{display:block}}
 #morte button{margin-top:4px}
-#horsebtn{flex:none;min-height:32px;padding:2px 8px;font-size:15px;color:var(--ink)}
 html [data-mode=aventura] .w860 #side,html .w860 [data-mode=aventura] #side,.w860 [data-mode=aventura] #side{top:150px;z-index:30}
 .deitado #side,.deitado [data-mode=aventura] #side,.deitado[data-mode=aventura] #side{left:auto;right:8px;top:8px;max-height:calc(100% - 16px);z-index:30}
 #acts button,#social button,#powers button,#tools button,#zoom button,#enter,#talk{zoom:var(--bz,1)}
