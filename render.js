@@ -99,6 +99,7 @@ function draw() {
   cx.fillStyle = '#c9eef5'; const wt = calm ? 0 : frame >> 4;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (ter[y * W + x] <= 2 && h2(x, y, wt + (x * 7 + y * 3 >> 3)) > .985) cx.fillRect(x * T + 2, y * T + 4, 4, 1);
   const rows = Array.from({ length: H }, () => []); for (const u of units) if ((under !== 2 || here && roomOf(u) === here) && u.x >= x0 - 1 && u.x <= x1 + 2 && u.y >= y0 - 1 && u.y <= y1 + 1) rows[u.y | 0].push(u);
+  if (here) for (const u of genteDe(here)) (rows[u.y | 0] || []).push(u);
   if (!under) for (const v of vils.values()) { const b = barcoDe(v); if (b >= 0) { const s = barcoSprite(v.r < 4 ? v.r : 0); cx.drawImage(s, X(b) * T - (s.width >> 1) + 4, Y(b) * T - 7 + ((frame >> 4) + v.id & 1)); } }
   const stalls = new Map(); for (const v of under ? [] : vils.values()) { for (const [i, s] of [[shopSpot(v), S.shop], [tavernSpot(v), S.tavern]]) if (i >= 0) { const y = Y(i); (stalls.get(y) || stalls.set(y, []).get(y)).push([X(i), i, s]); } }
   for (let y = y0; y <= y1; y++) {
@@ -275,6 +276,24 @@ const DECOR = [ // humanos, elfos, anões, orcs, vilas livres
   { wall: '#46291f', wall2: '#5c3a2e', floor: '#7f5f45', line: '#664a35', rug: '#8f1b33', extra: 'skull' },
   { wall: '#4a3c60', wall2: '#5d4d78', floor: '#b08d6f', line: '#8f7058', rug: '#6a48c8', extra: 'picture' }
 ];
+// gente dentro das construções: [x, y, ofício ou roupa, passo] em casas da sala; passo = quanto anda
+const GENTE = {
+  taverna: [[4.5, 3.6, 'artesao', 1.6], [9.5, 5.8, 'campones', 0], [12.5, 5.8, 'mineiro', 0], [3.5, 8.8, 'soldado', 0], [8.5, 7.5, '', 2.5]],
+  loja: [[9, 4.6, 'artesao', 2], [5, 8.5, '', 1.5], [13, 9, 'campones', 0]],
+  hospital: [[9, 3.6, 'mago', 1.2], [4.6, 6, '', 0], [13.4, 10, 'campones', 0], [9, 8, 'mago', 3]],
+  ferraria: [[11, 4.6, 'artesao', 1], [5.5, 6.6, 'mineiro', .5], [12, 9, 'soldado', 1.5]],
+  celeiro: [[7, 6, 'campones', 3], [11, 9, 'lenhador', 2]]
+};
+const gentes = {};
+function genteDe(r) {
+  const key = r.k + r.i + ':' + r.r, x0 = roomX(r.slot);
+  const list = gentes[key] || (gentes[key] = (GENTE[r.k] || []).map(([x, y, job, passo], n) => {
+    const povo = r.r < 4 && !(r.k === 'taverna' && n === 4) ? r.r : (r.i + n) % 4; // vilas livres e visitantes: povos misturados
+    return { id: 1e8 + r.i * 8 + n, k: povo, x, y, bx: x, by: y, passo, job: job === 'soldado' ? 'soldado' : job, n: '', age: 24, lvl: 1, st: [5, 5, 5, 5, 5, 5], hp: 1e9, dir: n % 2 ? 2 : 0, act: '', w: 0, mix: -1 };
+  }));
+  for (const u of list) { const t = G.t / 45 + u.id % 97, anda = u.passo && Math.abs(Math.cos(t)) > .35; u.x = x0 + u.bx + Math.sin(t) * u.passo; u.y = ROOM_Y + u.by; u.moving = anda ? 1 : 0; if (anda) u.dir = Math.cos(t) > 0 ? 0 : 2; }
+  return list;
+}
 function drawHouse(r) {
   cx.fillStyle = '#140d1f'; cx.fillRect(0, SH * T, PW, (UY - SH) * T); if (!r) return;
   const D = DECOR[r.r < 4 ? r.r : 4], ox = roomX(r.slot) * T, oy = ROOM_Y * T, f = frame >> 3;
