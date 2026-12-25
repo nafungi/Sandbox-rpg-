@@ -281,14 +281,14 @@ function voar(u, sp) {
   if ((G.t + u.id) % 10 === 0) { const w = near(u, 12, w => w.k < 4 && !w.mal && w.hp > 0); u.foe = w ? w.id : 0; }
   const f = u.foe && byId.get(u.foe); let x, y; u.moving = true;
   if (f && f.hp > 0) { if (dist(u.x, u.y, f.x, f.y) < 1.4) { if (!u.cd) strike(u, f); return; } x = f.x; y = f.y; }
-  else { u.foe = 0; if (!E) return; const a = G.t / 220 + u.id; x = E.x + Math.cos(a) * 8; y = E.y + Math.sin(a) * 8; }
+  else { u.foe = 0; if (!E) return; const a = G.t / 220 + u.id, R = E.rally && G.t < E.rally.t ? E.rally : null; x = (R || E).x + Math.cos(a) * (R ? 2 : 8); y = (R || E).y + Math.sin(a) * (R ? 2 : 8); }
   const dx = x - u.x, dy = y - u.y, n = Math.hypot(dx, dy); if (n < .1) return; const v = Math.min(n, sp * 1.6);
   u.x = Math.max(1, Math.min(W - 2, u.x + dx / n * v)); u.y = Math.max(1, Math.min(SH - 2, u.y + dy / n * v)); u.dir = dx < 0 ? 2 : 0;
 }
 function live(u) {
   const Q = kind(u.k), sp = speedOf(u), i = at(u.x, u.y);
   u.age += 1 / YEAR; u.hun += .22; if (u.cd > 0) u.cd--; if (u.deus || u.marcha || u.escolta) u.sick = u.hun = 0;
-  if (!u.hero && !u.den && !u.lair && !u.wb && !u.escolta && !u.totem && !Q.water && u.age > Q.life * (.85 + (u.id % 10) * .04)) { u.hp = 0; u.old = 1; return; }
+  if (!u.hero && !u.den && !u.lair && !u.wb && !u.escolta && !u.totem && !u.mal && !Q.water && u.age > Q.life * (.85 + (u.id % 10) * .04)) { u.hp = 0; u.old = 1; return; }
   if (fire[i] && !Q.burn) hurt(u, .5);
   if (u.sick) { u.hp -= .022; if (--u.sick % 25 === 0) { const w = near(u, 1.6, w => w.k < 4 && !w.sick && !w.imm); if (w && rnd() < .22) { w.sick = 420; w.imm = 1; } puff(u.x, u.y - .7, '#a5d84f', 1); } }
   if (u.den || u.lair || Q.water) u.hun = 0;
