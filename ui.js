@@ -366,7 +366,7 @@ setInterval(() => { if (!mbar.hidden || pincelMarcha.um) marchaBar(); }, 500);
 function marchaToque(x, y) {
   const P = pincelMarcha;
   if (P.um && P.vai) { godUse(`marchar:${P.um.id}`, x, y); return fechaUm(); } // o toque seguinte leva só ele
-  const um = !P.de && units.find(w => podeMandar(w) && Math.hypot(w.x - x - .5, w.y - y - 1) < 1.1);
+  const um = !P.de && units.filter(w => podeMandar(w) && Math.hypot(w.x - x - .5, w.y - y - 1) < 1.1).sort((a, b) => Math.hypot(a.x - x - .5, a.y - y - 1) - Math.hypot(b.x - x - .5, b.y - y - 1))[0];
   if (um) return escolheUm(um);
   if (P.um) return fechaUm();
   if (P.r > 99) godUse('marchar', x, y); else if (!P.de) P.de = [x, y]; else { godUse(`marchar:${P.de[0]}:${P.de[1]}:${P.r}`, x, y); P.de = null; } marchaBar();

@@ -294,8 +294,8 @@ function live(u) {
   if (u.sick) { u.hp -= .022; if (--u.sick % 25 === 0) { const w = near(u, 1.6, w => w.k < 4 && !w.sick && !w.imm); if (w && rnd() < .22) { w.sick = 420; w.imm = 1; } puff(u.x, u.y - .7, '#a5d84f', 1); } }
   if (u.den || u.lair || Q.water) u.hun = 0;
   if (u.ttl && G.t > u.ttl) { u.hp = 0; return; }
-  // monstro dentro do domínio do Rei do Mal se cura devagar (0,5% por segundo) se não apanha há 5 s
-  if (u.k >= 4 && !u.totem && G.evil && ter[i] === TER.DARK && !(u.apanhou > G.t) && u.hp > 0 && u.hp < maxHp(u)) u.hp = Math.min(maxHp(u), u.hp + maxHp(u) / 4000);
+  // monstro dentro do domínio do Rei do Mal se cura (1,5% por segundo) se não apanha há 5 s
+  if (u.k >= 4 && !u.totem && G.evil && ter[i] === TER.DARK && !(u.apanhou > G.t) && u.hp > 0 && u.hp < maxHp(u)) u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .00075);
   if (u.frozen > G.t) { u.moving = false; return; }
   if (u.voa) return voar(u, sp);
   if (u.totem) return totemLive(u);
