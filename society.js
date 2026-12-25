@@ -80,9 +80,10 @@ function newYear() {
 }
 function kings() {
   for (let r = 0; r < 4; r++) {
-    const q = G.realms[r], c = [...vils.values()].filter(v => v.r === r); q.cap = c.length ? c.reduce((a, b) => b.pop > a.pop ? b : a).id : 0;
-    const k = byId.get(q.king); if (k && k.hp > 0 && k.k === r && !inFree(k)) continue;
-    let a = adults(r).filter(u => !inFree(u) && u.v); const young = a.filter(u => u.age < RACES[r].life * .5); if (young.length) a = young; q.king = 0; if (!a.length) continue;
+    const q = G.realms[r], c = [...vils.values()].filter(v => v.r === r && !(r && G.central && v.id === G.central.v)), big = c.length ? c.reduce((a, b) => b.pop > a.pop ? b : a) : null, cur = vils.get(q.cap);
+    q.cap = !r && G.central && vils.get(G.central.v) ? G.central.v : cur && cur.r === r && !(r && G.central && cur.id === G.central.v) && cur.pop + 5 >= big.pop ? cur.id : big ? big.id : 0; // a capital só muda se outra ficar bem maior
+    const k = byId.get(q.king); if (k && k.hp > 0 && k.k === r && (!inFree(k) || isRoyal(k))) continue;
+    let a = adults(r).filter(u => !inFree(u) && u.v && u.id !== q.queen); const young = a.filter(u => u.age < RACES[r].life * .5); if (young.length) a = young; q.king = 0; if (!a.length) continue;
     const n = a.reduce((x, y) => y.lvl * 2 + y.st[5] > x.lvl * 2 + x.st[5] ? y : x); q.king = n.id; chronicle(n, `Assumiu o trono dos ${RACES[r].n}`);
     if (q.lvl || n.pl) say(`${n.n} assume o trono: ${REALM[q.lvl]} dos ${RACES[r].n}`, RACES[r].col); if (n.pl) tell(PL.get(n.pl), 'Você agora lidera o seu povo');
   }

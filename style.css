@@ -348,3 +348,6 @@ html body[data-mode=deus] #tools .tool{width:auto;min-width:0}
 html body[data-mode=deus] #tip{display:none}
 body[data-mode=deus] #zoom{display:none!important}
 body[data-mode=deus] #game{touch-action:none}
+
+.reais{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.reais p{margin:0;width:100%}
+#nomedlg{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);z-index:30;width:min(280px,calc(100% - 20px));padding:10px;display:flex;flex-wrap:wrap;gap:8px}#nomedlg p,#nomedlg input{width:100%;margin:0;font-size:16px}

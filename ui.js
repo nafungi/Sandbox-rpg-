@@ -141,12 +141,17 @@ $('diplox').onclick = () => diplomacyOpen(false);
 function diploPanel(u) {
   if ($('diplo').hidden || !u) return; const me = u.k, king = isKing(u), dead = (meInfo() || {}).blood || {};
   const data = [0, 1, 2, 3].filter(r => r !== me).map(r => { const rel = Math.round(relOf(me, r)), war = atWar(me, r), ally = allied(me, r), chance = Math.round(Math.max(0, Math.min(1, (rel + stat(u, 5) * 1.5 + (king ? 20 : 0) + 20 - 45) / 20)) * 100); return { r, rel, war, ally, chance, near: !!envoy(u, r), dead: dead[r] || 0 }; });
-  const key = JSON.stringify([me, data, king, u.lvl >= CLAIM_LVL]); if (key === diploKey) return; diploKey = key;
+  const C_ = G.central, reais = [0, 1, 2, 3].map(r => ['king', 'queen'].map(role => byId.get((!r && C_ ? C_ : G.realms[r])[role])));
+  const key = JSON.stringify([me, data, king, u.lvl >= CLAIM_LVL, reais.map(p => p.map(w => w && [w.id, w.n]))]); if (key === diploKey) return; diploKey = key;
   const rows = [note(`Seu povo: ${RACES[me].n}. A confiança vai de -100 a 100. Presentes, trocas, grupos e casamentos com outro povo aumentam a confiança.`), note('Aliados brigam menos, preferem trocar entre si e podem entrar em guerra para se defender.'), note(king ? 'Você é o rei: pode declarar guerra, exigir paz, romper alianças e mandar um mensageiro propor aliança de qualquer lugar.' : `Só o rei declara guerra. Matar ${KILL_WAR} pessoas de um povo em paz também começa uma.`)];
   if (!king) { const b = document.createElement('button'); b.id = 'claim'; b.textContent = u.lvl >= CLAIM_LVL ? 'Disputar o trono' : `Disputar o trono pede nível ${CLAIM_LVL}`; b.disabled = u.lvl < CLAIM_LVL; b.onclick = () => cmd('trono'); rows.push(b); }
   const C = G.central, cv_ = C && vils.get(C.v);
   if (cv_) { const k = byId.get(C.king), q = byId.get(C.queen), t = document.createElement('p'); t.textContent = `${cv_.n}: rei ${C.king === u.id ? 'você' : k ? k.n : '—'}, rainha ${q ? q.n : '—'}`; rows.push(t);
     if (C.king !== u.id) { const b = document.createElement('button'); b.id = 'claimc'; b.textContent = `Disputar o trono de ${cv_.n} (vá até lá)`; b.disabled = u.lvl < CLAIM_LVL; b.onclick = () => cmd('trono', 1); rows.push(b); } }
+  rows.push(head('Reis e rainhas'));
+  reais.forEach((par, r) => { if (!par[0] && !par[1]) return; const box = document.createElement('div'); box.className = 'reais'; box.append(note(RACES[r].n));
+    par.forEach((w, i) => { if (!w) return; const b = document.createElement('button'); b.textContent = `${i ? 'Rainha' : 'Rei'} ${w.n}`; b.disabled = !!net.guest && r !== me; b.title = 'Trocar o nome'; b.onclick = () => pedirNome(w); box.append(b); });
+    rows.push(box); });
   for (const d of data) {
     const box = document.createElement('div'); box.className = 'ally ' + (d.war ? 'war' : d.ally ? 'yes' : ''); const top = document.createElement('div'), name = document.createElement('b'), tag = document.createElement('em'); name.textContent = RACES[d.r].n; tag.textContent = d.war ? 'Em guerra' : d.ally ? 'Aliados' : 'Em paz'; top.append(pic(U(d.r)), name, tag);
     const bar = document.createElement('div'), fill = document.createElement('i'); bar.className = 'trust'; fill.style.width = (d.rel + 100) / 2 + '%'; bar.append(fill); bar.title = `Confiança ${d.rel}`;
@@ -158,6 +163,12 @@ function diploPanel(u) {
     rows.push(box);
   }
   $('drows').replaceChildren(...rows);
+}
+function pedirNome(w) {
+  const d = document.createElement('section'), t = document.createElement('p'), i = document.createElement('input'), ok = document.createElement('button'), no = document.createElement('button');
+  d.id = 'nomedlg'; d.className = 'box'; t.textContent = 'Novo nome'; i.value = w.n; i.maxLength = 14; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ok.click(); };
+  ok.textContent = 'Salvar'; ok.onclick = () => { if (i.value.trim()) cmd('nome', `${w.id}:${i.value.trim()}`); d.remove(); }; no.textContent = 'Cancelar'; no.onclick = () => d.remove();
+  d.append(t, i, ok, no); ($('diplo').closest('dialog') || $('app')).append(d); i.focus();
 }
 let bagKey = '', pane = 'bag';
 const itemText = it => it.t === 'j' ? `${JEWELRY[it.i].slot === 'n' ? 'Colar' : 'Anel'}: ${JEWELRY[it.i].mod.map((v, s) => v ? `${STATS[s][1].toLowerCase()} ${v > 0 ? '+' : ''}${v}` : '').filter(Boolean).join(', ')}` : it.t === 'w' ? `${WEAPONS[it.i].myth ? `Mítica. ${WEAPONS[it.i].d}. ` : ''}Ataque +${WEAPONS[it.i].atk}${WEAPONS[it.i].range ? ', ataca de longe' : ''}${WEAPONS[it.i].magic ? ', usa inteligência' : ''}` : it.t === 'a' ? `Defesa +${ARMORS[it.i].def}${(ARMORS[it.i].mod || []).map((v, i) => v ? `, ${STATS[i][1].toLowerCase()} ${v > 0 ? '+' : ''}${v}` : '').join('')}` : it.t === 'm' ? 'Material. Serve para vender' : 'Recupera metade da vida';

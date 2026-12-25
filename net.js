@@ -37,7 +37,7 @@ function hostPeers(peers) {
     }
     let p = PL.get(id); if (!p) { if (PL.size >= 4) { send({ k: 'X', to: q.peer, why: 'cheia' }); continue; } p = addPlayer(id, g.nm, [0, 1, 2, 3].includes(g.r) ? g.r : 0, q.peer, 'heroi', String(g.cl), String(g.sp)); say(`${p.name} entra no mundo como ${RACES[p.race].sg.toLowerCase()}`, RACES[p.race].col); p.seqIn = 0; }
     const num = v => Math.max(-1, Math.min(1, Number(v) || 0)); p.x = num(g.x); p.y = num(g.y); p.hold = g.h ? 1 : 0; p.sel = Number(g.s) || 0;
-    for (const e of Array.isArray(g.q) ? g.q.slice(-8) : []) if (Array.isArray(e) && e[0] > p.seqIn) { p.seqIn = e[0]; if (p.q.length < 8) p.q.push([String(e[1]), Number(e[2]) | 0]); }
+    for (const e of Array.isArray(g.q) ? g.q.slice(-8) : []) if (Array.isArray(e) && e[0] > p.seqIn) { p.seqIn = e[0]; if (p.q.length < 8) p.q.push([String(e[1]), e[1] === 'nome' ? String(e[2]).slice(0, 40) : Number(e[2]) | 0]); }
     if (g.need && !(p.snapAt > performance.now() - 6000)) { p.snapAt = performance.now(); snapshot(q.peer); }
   }
   if (net.godPeer && !peers.some(q => q.peer === net.godPeer && q.presence && q.presence.g)) { net.godPeer = ''; G.dark = null; }
