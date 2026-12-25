@@ -351,3 +351,9 @@ body[data-mode=deus] #game{touch-action:none}
 
 .reais{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.reais p{margin:0;width:100%}
 #nomedlg{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);z-index:30;width:min(280px,calc(100% - 20px));padding:10px;display:flex;flex-wrap:wrap;gap:8px}#nomedlg p,#nomedlg input{width:100%;margin:0;font-size:16px}
+/* salas: entrar e sair na lateral; ações embaixo e Social acima delas, no canto */
+html body #enter,html body #inside{left:auto;right:8px;top:40%;bottom:auto;transform:translateY(-50%)}
+html body #enter{max-width:150px}html body #inside{display:flex;flex-direction:column;gap:5px;max-width:150px}html body #inside[hidden],html body #enter[hidden]{display:none}
+html.deitado body #enter,html.deitado body #inside{top:34%}
+html [data-mode=aventura] #acts #tool-a-social{position:absolute;right:0;bottom:calc(100% + 5px)}
+html body:has(#social:not([hidden])) #enter,html body:has(#social:not([hidden])) #inside{visibility:hidden}
