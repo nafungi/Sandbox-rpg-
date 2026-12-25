@@ -36,7 +36,7 @@ function find(start, k, test, max = 900) {
 const maxHp = u => u.totem ? TOTEM_VIDA : u.escolta ? GUARDA_VIDA * forcaRei(u) : u.wb ? u.hpm || WBOSS[u.k].hp : u.k < 4 ? 8 + stat(u, 0) * 1.6 + (u.eterno ? 600 : 0) + (u.hero || u.av ? 25 : 0) + (u.champ ? u.lvl * 12 : 0) : kind(u.k).hp * (u.pow || 1) * forcaRei(u);
 // monstros e predadores são mais fortes nas regiões perigosas
 const zonePow = i => i >= W * UY ? 1.4 : ter[i] === TER.DARK ? 1.5 : ter[i] === TER.GRAVE ? 1.35 : ter[i] === TER.SWAMP ? 1.25 : ter[i] === TER.SNOW || ter[i] === TER.HILL || ter[i] === TER.PEAK ? 1.2 : 1;
-const GUARDA_VIDA = 3000, TOTEM_VIDA = 900;
+const GUARDA_VIDA = 3000, TOTEM_VIDA = 3000;
 const forcaRei = u => u.mal && typeof reiForca === 'function' ? reiForca(u) : 1; // melhorias da árvore do Rei do Mal
 const speedOf = u => (u.k < 4 ? .065 + Math.min(stat(u, 4), 26) * .006 : kind(u.k).sp) * (u.sick ? .7 : 1) * (u.haste > G.t ? 1.6 : 1) * (obj[at(u.x, u.y)] === OB.ROAD ? 1.3 : 1) * (u.mal && typeof reiPassoMal === 'function' ? reiPassoMal(u) : 1) * .6;
 const realmOf = r => G.realms[r] || { lvl: 0 };
@@ -159,7 +159,7 @@ function strike(a, b, mul = 1) {
   if (b.evil && a.cerco !== undefined && b.hp < maxHp(b) * .3) { a.hit = G.t; a.cd = 9; return; }
   conflict(a, b); if (b.wb && a.pl) (b.hit_ = b.hit_ || {})[a.pl] = 1;
   const R = rangeOf(a), far = dist(a.x, a.y, b.x, b.y) > 1.3;
-  if (far) big({ k: 'z', x: a.x, y: a.y - .4, x2: b.x, y2: b.y - .4, t: 6, m: 6, c: arcane(a) || a.feit ? 1 : a.k === 15 ? 2 : 0 });
+  if (far) big({ k: 'z', x: a.x, y: a.y - .4, x2: b.x, y2: b.y - .4, t: 6, m: 6, c: arcane(a) || a.feit || a.totem ? 1 : a.k === 15 ? 2 : 0 });
   if (a.pl && b.k < 4 && !b.pl) { b.anger = G.t + YEAR * 3; emote(b, '😠'); }
   a.hit = G.t; a.cd = arcane(a) || a.feit ? 15 : 9; a.dir = b.x < a.x ? 2 : 0;
   if (b.k < 4 && rnd() < Math.min(.4, stat(b, 4) * .012)) { puff(b.x, b.y - .6, '#ffffff', 1); return; } // esquiva

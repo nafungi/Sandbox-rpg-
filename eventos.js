@@ -248,12 +248,12 @@ function evilTick() {
   // o reino do vilão começa pequeno e cresce mais depressa a cada nível de domínio
   if (G.dark && G.t % 20 === 0) G.dark.call = callCount();
   const noite = nightness() > 0, ritmo = diff()[2]; // o domínio só avança à noite; a pressa vem da dificuldade
-  if (noite && G.dark && G.t % Math.max(6, Math.round(Math.max(3, 16 - domLevel()) * ritmo / 20 * (1 - .15 * reiLv('corrupcao')))) === 0) spread(E);
+  if (noite && G.dark && G.t % Math.max(10, Math.round(Math.max(3, 16 - domLevel()) * ritmo / 8 * (1 - .15 * reiLv('corrupcao')))) === 0) spread(E);
   if (G.t % 10) return;
   if (!E.castle) buildCastle(E);
-  if (noite && !G.dark && G.t % (Math.round(ritmo / 40) * 10) === 0) spread(E);
+  if (noite && !G.dark && G.t % (Math.round(ritmo / 10) * 10) === 0) spread(E);
   if (G.t % 40 === 0) for (const u of units) if (u.k < 4 && u.y < SH && ter[at(u.x, u.y)] === TER.DARK && dist(u.x, u.y, E.x, E.y) < E.r) { hurt(u, u.pl ? .5 : .8); }
-  if (G.t % 200 === 0 && units.filter(u => u.mal && !u.totem && !u.tot).length < EVIL_MINIONS + 6 * takenCount()) for (let n = 0; n < 2; n++) { const k = pick([K.SKEL, K.SKEL, K.BLACKWOLF, K.GHOST, K.DEMON]); spawn(k, E.x + (rnd() * 7 - 3 | 0), E.y + (rnd() * 5 - 2 | 0), { mal: 1 }); }
+  if (G.t % 200 === 0 && units.filter(u => u.mal && !u.totem && !u.tot).length < Math.round((EVIL_MINIONS + 6 * takenCount()) * bonusTropa())) for (let n = 0; n < 2; n++) { const k = pick([K.SKEL, K.SKEL, K.BLACKWOLF, K.GHOST, K.DEMON]); spawn(k, E.x + (rnd() * 7 - 3 | 0), E.y + (rnd() * 5 - 2 | 0), { mal: 1 }); }
 }
 
 // o guarda anda com o rei e enfrenta quem vem atrás dele; enquanto vive, o rei não sai do lugar
@@ -269,11 +269,12 @@ function guardaTick(E) {
   } else if (E.guarda) { E.guarda = 0; event('O Guarda do Rei do Mal caiu! Agora o rei pode andar', '#c04dff'); }
 }
 // totens de nascimento: parados, geram monstros que não ocupam a tropa; podem ser destruídos
-const TOTEM_MAX = 3, TOTEM_CRIAS = 4, TOTEM_CADA = 400;
+const TOTEM_MAX = 3, TOTEM_CRIAS = 5, TOTEM_CADA = 300;
 const totens = () => units.filter(u => u.totem && u.hp > 0).length;
-function totem(x, y) { const u = spawn(K.SKEL, x, y, { mal: 1, totem: 1, n: 'Totem do Mal' }); u.hp = maxHp(u); return u; }
+function totem(x, y) { const u = spawn(K.SKEL, x, y, { mal: 1, totem: 1, n: 'Totem do Mal' }); u.pow = 7; u.hp = maxHp(u); return u; }
 function totemLive(u) {
   u.moving = false; u.sick = u.hun = 0; if (!G.evil) { u.hp = 0; return; }
+  if (!u.cd && (G.t + u.id) % 5 === 0) { const f = near(u, 8, w => w.k < 4 && !w.mal && w.hp > 0); if (f) { strike(u, f); u.cd = 30; } } // raio do totem
   if ((G.t + u.id) % TOTEM_CADA || units.filter(w => w.tot === u.id && w.hp > 0).length >= TOTEM_CRIAS) return;
   spawn(pick([K.SKEL, K.SKEL, K.BLACKWOLF, K.GHOST, K.DEMON]), u.x | 0, u.y | 0, { mal: 1, tot: u.id }); puff(u.x, u.y - .8, '#c04dff', 10, 1);
 }
@@ -354,7 +355,7 @@ const ganho = () => 1 + takenCount() + reiLv('colheita'), ptsMax = () => 400 + 1
 const domLevel = () => 1 + Math.floor((G.dark && G.dark.pc || 0) / 10);
 // cada invocação ocupa espaço da tropa: 5 esqueletos = 5, aranha = 5, ogro = 8, demônio = 12, dragão = 40
 const SUMMONS = { totem: 0, horda: 5, aranha: 5, feiticeiro: 6, voador: 10, ogro: 8, demonio: 12, dragao: 40 };
-const callMax = () => { const n = domLevel() - 1; return 20 + 20 * n + 2 * n * n + 20 * reiLv('exercito'); }, callCount = () => units.reduce((n, u) => n + (u.call && u.hp > 0 ? u.call : 0), 0);
+const callMax = () => { const n = domLevel() - 1; return Math.round((20 + 20 * n + 2 * n * n + 20 * reiLv('exercito')) * bonusTropa()); }, bonusTropa = () => 1 + .015 * (G.dark && G.dark.pc || G.evil && G.evil.pc || 0), callCount = () => units.reduce((n, u) => n + (u.call && u.hp > 0 ? u.call : 0), 0);
 // por que o rei não pode usar o poder aqui ('' = pode)
 function evilBlock(id, x, y) {
   if (!G.dark || !(id in EVIL_COST)) return 'x'; if (!G.evil) return 'O Rei do Mal caiu e não volta';
