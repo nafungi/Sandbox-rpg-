@@ -325,7 +325,7 @@ function pickAt(e) {
 // na aventura, tocar num inimigo marca o alvo; tocar na barraca abre a loja
 function tapAdventure(x, y) {
   const u = meUnit(), p = meInfo(); if (!p) return false;
-  const g = under ? -1 : generalSpot(); if (g >= 0 && Math.abs(x - X(g) - .5) < 1 && y > Y(g) - 1.2 && y < Y(g) + 1.2) { if (pertoDoGeneral(u)) { abrirFixo('luiz'); return true; } }
+  const npc = under ? '' : npcPerto(x, y, u); if (npc) { abrirFixo(npc); return true; }
   const rei = units.find(w => papelReal(w) && Math.hypot(w.x - x, w.y - .5 - y) < .9 && Math.hypot(w.x - u.x, w.y - u.y) < GENERAL_R); if (rei) { abrirFixo(papelReal(rei)); return true; }
   for (const v of under ? [] : vils.values()) { const i = shopSpot(v); if (i >= 0 && Math.abs(x - X(i) - .5) < 1.3 && y > Y(i) - 1.3 && y < Y(i) + 1.2) { if (Math.hypot(X(i) + .5 - u.x, Y(i) + .5 - u.y) <= SHOP_R) openPane('shop'); else toast('Chegue perto da barraca para comprar e vender'); return true; } }
   let best = null, bd = Math.max(1.2, 20 * dpr / cam.s / T); for (const w of units) { if (w === u) continue; const d = Math.hypot(w.x - x, w.y - .5 - y); if (d < bd) { bd = d; best = w; } }
