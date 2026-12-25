@@ -356,8 +356,9 @@ function drawHouse(r) {
 
 // totem de nascimento: coluna de pedra com caveira de olhos acesos
 let totemF = null;
+const totemSprite = () => totemF || (totemF = spr(['.h......h.', '.hh.hh.hh.', '..hhhhhh..', '..hrhhrh..', '..hhhhhh..', '...hkkh...', '..gggggg..', '...gppg...', '...gggg...', '...gppg...', '...gggg...', '..gggggg..', '.GGGGGGGG.'], { h: '#e8e2d0', r: '#c04dff', k: '#2a1d3b', g: '#6f6a85', p: '#c04dff', G: '#4a3a64' }));
 function drawTotem(u) {
-  const f = totemF || (totemF = spr(['.h......h.', '.hh.hh.hh.', '..hhhhhh..', '..hrhhrh..', '..hhhhhh..', '...hkkh...', '..gggggg..', '...gppg...', '...gggg...', '...gppg...', '...gggg...', '..gggggg..', '.GGGGGGGG.'], { h: '#e8e2d0', r: '#c04dff', k: '#2a1d3b', g: '#6f6a85', p: '#c04dff', G: '#4a3a64' }));
+  const f = totemSprite();
   const x = Math.round(u.x * T), y = Math.round(u.y * T) + 2, h = f.height + 4, r = Math.max(0, u.hp / maxHp(u));
   cx.fillStyle = '#c04dff'; cx.globalAlpha = .18 + .12 * Math.sin(frame / 8); cx.fillRect(x - 9, y - 4, 18, 6); cx.globalAlpha = 1;
   cx.drawImage(f, x - (f.width >> 1), y - f.height);
