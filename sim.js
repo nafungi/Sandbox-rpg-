@@ -266,7 +266,7 @@ function stepTo(u, tx, ty, sp) {
 let byId = new Map();
 function live(u) {
   const Q = kind(u.k), sp = speedOf(u), i = at(u.x, u.y);
-  u.age += 1 / YEAR; u.hun += .22; if (u.cd > 0) u.cd--;
+  u.age += 1 / YEAR; u.hun += .22; if (u.cd > 0) u.cd--; if (u.deus) u.sick = u.hun = 0;
   if (!u.hero && !u.den && !u.lair && !u.wb && !Q.water && u.age > Q.life * (.85 + (u.id % 10) * .04)) { u.hp = 0; u.old = 1; return; }
   if (fire[i] && !Q.burn) hurt(u, .5);
   if (u.sick) { u.hp -= .022; if (--u.sick % 25 === 0) { const w = near(u, 1.6, w => w.k < 4 && !w.sick && !w.imm); if (w && rnd() < .22) { w.sick = 420; w.imm = 1; } puff(u.x, u.y - .7, '#a5d84f', 1); } }
@@ -279,7 +279,7 @@ function live(u) {
   if (u.pl) return playerLive(u, i, sp);
   if (u.k < 4 && navega(u, sp)) return;
   if (!walk(i, u.k)) { // caiu na água ou ficou preso na rocha
-    u.hp -= .12; u.moving = true; let best = -1, bd = 99;
+    if (!u.deus) u.hp -= .12; u.moving = true; let best = -1, bd = 99;
     for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) if (inside(u.x + a, u.y + b)) { const j = at(u.x + a, u.y + b), d = a * a + b * b; if (walk(j, u.k) && d < bd) { bd = d; best = j; } }
     if (best >= 0) stepTo(u, X(best) + .5, Y(best) + .5, .05); u.path = null; u.act = 'nadar'; u.w = 1; return;
   }
