@@ -43,7 +43,7 @@ const realmOf = r => G.realms[r] || { lvl: 0 };
 const arcane = u => u.job === 'mago';
 const rangeOf = u => u.evil ? 4 : u.feit ? 6 : u.wp && WEAPONS[u.wp].range ? WEAPONS[u.wp].range : u.cls && CLASSES[u.cls].range ? CLASSES[u.cls].range : arcane(u) ? 5 : u.k === 1 && u.st ? 3.4 : kind(u.k).range || 1.15;
 function atkOf(u) {
-  if (u.k > 3) return forcaRei(u) * (bravo(u) ? 1.5 : 1) * (u.wb ? WBOSS[u.k].atk : kind(u.k).atk * (1 + ((u.pow || 1) - 1) * .5)) * (scales(u) ? 1 + (threat(u) - 1) * (u.wb ? .25 : .6) : 1);
+  if (u.k > 3) return forcaRei(u) * (u.bencao > G.t ? 1.5 : 1) * (bravo(u) ? 1.5 : 1) * (u.wb ? WBOSS[u.k].atk : kind(u.k).atk * (1 + ((u.pow || 1) - 1) * .5)) * (scales(u) ? 1 + (threat(u) - 1) * (u.wb ? .25 : .6) : 1);
   const v = vils.get(u.v), w = WEAPONS[u.wp || 0]; let a = (arcane(u) || w.magic || u.cls && CLASSES[u.cls].magic ? stat(u, 3) * .5 : stat(u, 1) * .42) + w.atk;
   if (u.trait === 'corajoso' || u.trait === 'agressivo') a *= 1.15; if (u.rage > G.t) a *= 2;
   return a * (1 + (v ? v.arms * .08 : 0) + realmOf(u.k).lvl * .08) * (u.pl ? 1.35 : 1);

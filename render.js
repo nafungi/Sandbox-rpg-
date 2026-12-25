@@ -137,6 +137,7 @@ function draw() {
     cx.strokeStyle = '#e08bff'; cx.fillStyle = 'rgba(192,77,255,.16)'; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(c[0] * T, c[1] * T, P.r * T, 0, 7); cx.fill(); cx.stroke();
     for (const u of units) if (u.mal && !u.wb && !u.escolta && !u.totem && dist(u.x, u.y, c[0], c[1]) <= P.r) cx.strokeRect(u.x * T - 6, u.y * T - 11, 12, 13);
   }
+  for (const u of units) if (u.bencao > G.t) { cx.fillStyle = '#ff4a5e'; const x = u.x * T | 0, y = (u.y * T | 0) - 15 - (frame >> 3) % 2; cx.fillRect(x - 1, y - 2, 2, 6); cx.fillRect(x - 3, y, 6, 2); }
   drawTarget();
   nightTint(); labels(v); bubbles(v);
 }

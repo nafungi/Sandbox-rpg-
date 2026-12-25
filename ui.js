@@ -340,14 +340,17 @@ $('spin').onclick = () => { girar = !turned; try { localStorage.setItem('sandbox
 // ---- marcha por área: o círculo escolhe quais monstros vão ----
 let pincelMarcha = { r: 10, de: null };
 const mbar = Object.assign(document.createElement('div'), { id: 'mbar', hidden: true });
-mbar.innerHTML = '<span></span><div><button data-r="5">Pequena</button><button data-r="10">Média</button><button data-r="20">Grande</button><button data-r="999">Todos</button><button data-r="0">Cancelar</button></div>';
+mbar.innerHTML = '<span></span><div><button data-r="5">Pequena</button><button data-r="10">Média</button><button data-r="20">Grande</button><button data-r="999">Todos</button><button data-r="0">Cancelar</button><button data-r="b" hidden>Bênção de força (25)</button></div>';
 document.body.append(mbar);
 function marchaBar() {
   const on = mode === 'deus' && tool.id === 'marchar'; if (!on) pincelMarcha.de = pincelMarcha.um = null; mbar.hidden = !on; if (!on) return;
-  if (pincelMarcha.r > 99) pincelMarcha.de = null; const um = pincelMarcha.um; mbar.firstChild.textContent = um ? `Só ${um.n || kind(um.k).n}: toque no destino` : pincelMarcha.r > 99 ? 'Todos vão: toque no destino' : pincelMarcha.de ? 'Agora toque no destino' : 'Toque nos monstros que vão marchar';
+  if (pincelMarcha.r > 99) pincelMarcha.de = null; const um = pincelMarcha.um; const bb = mbar.querySelector('[data-r=b]'), falta = Math.ceil(((G.cool.bencao || 0) - G.t) / 20); bb.hidden = !um; bb.disabled = falta > 0; bb.textContent = falta > 0 ? `Bênção em ${falta} s` : 'Bênção de força (25)'; mbar.firstChild.textContent = um ? `Só ${um.n || kind(um.k).n}: toque no destino` : pincelMarcha.r > 99 ? 'Todos vão: toque no destino' : pincelMarcha.de ? 'Agora toque no destino' : 'Toque nos monstros que vão marchar';
   for (const b of mbar.querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.r === pincelMarcha.r);
 }
-mbar.onclick = e => { const r = e.target.dataset.r; if (r === undefined) return; const P = pincelMarcha; if (P.um) { if (+r && +r < 99) P.de = [P.um.x | 0, P.um.y | 0]; P.um = sel = null; card(); } if (+r) P.r = +r; else setTool(LOOK); marchaBar(); };
+mbar.onclick = e => { const r = e.target.dataset.r; if (r === undefined) return; const P = pincelMarcha;
+  if (r === 'b') { if (!P.um) return; if (G.dark.pts < BENCAO_CUSTO) return toast(`Faltam ${Math.ceil(BENCAO_CUSTO - G.dark.pts)} pontos`); if (net.guest) { cmd(`bencao:${P.um.id}`); G.cool.bencao = G.t + 1200; } else godCast(`bencao:${P.um.id}`); toast('Bênção dada: 50% mais força por 30 s'); return marchaBar(); }
+  if (P.um) { if (+r && +r < 99) P.de = [P.um.x | 0, P.um.y | 0]; P.um = sel = null; card(); } if (+r) P.r = +r; else setTool(LOOK); marchaBar(); };
+setInterval(() => { if (!mbar.hidden) marchaBar(); }, 500);
 function marchaToque(x, y) {
   const P = pincelMarcha;
   if (P.um) { godUse(`marchar:${P.um.id}`, x, y); P.um = sel = null; card(); return marchaBar(); } // o segundo toque leva só ele
