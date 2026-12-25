@@ -68,7 +68,7 @@ for (const [id, txt, box, cls, ic] of [['habbtn', ' Habilidades', 'dock', 'hab',
   b.onclick = () => { const on = !document.body.classList.contains(cls); onlyOne(cls); document.body.classList.toggle(cls, on); };
 }
 $('kingbtn').replaceChildren(pixIcon('crown'), ' Status'); $('top').append($('godleave'));
-for (const [id, n] of [['popt', 'gear'], ['pguia', 'book'], ['papp', 'phone'], ['atualizar', 'refresh'], ['cancel', 'close'], ['lupa', 'lupa']]) $(id) && $(id).replaceChildren(pixIcon(n));
+for (const [id, n] of [['popt', 'gear'], ['pguia', 'book'], ['papp', 'phone'], ['atualizar', 'refresh'], ['cancel', 'close']]) $(id) && $(id).replaceChildren(pixIcon(n));
 $('kclose').onclick = () => { $('kingcard').hidden = true; };
 function panels() {
   kingCard();
@@ -297,7 +297,7 @@ function guestReady() { if (!net.opts.god) { spSkill = npcSkill(); spins = 3; } 
 // ---- tela: girar e tamanhos ----
 // O app do celular nem sempre gira sozinho, então o botão vira o jogo por CSS; os toques são convertidos aqui.
 let livre = false, kingLock = false; // como vilão a câmera é livre; o botão trava no rei
-function setFree(on) { livre = on; $('freecam').setAttribute('aria-pressed', on); $('freecam').textContent = on ? 'Seguir herói' : 'Câmera livre'; if (on) toast('Câmera livre: arraste o mapa. Toque num inimigo para o herói ir até ele'); }
+function setFree(on) { livre = on; document.documentElement.classList.toggle('zoomon', on); $('freecam').setAttribute('aria-pressed', on); $('freecam').textContent = on ? 'Seguir herói' : 'Câmera livre'; if (on) toast('Câmera livre: arraste com um dedo e aproxime com dois dedos. Toque num inimigo para o herói ir até ele'); }
 $('freecam').onclick = () => { if (mode !== 'deus') return setFree(!livre); kingLock = !kingLock; $('freecam').setAttribute('aria-pressed', kingLock); $('freecam').textContent = kingLock ? 'Soltar câmera' : 'Travar no rei'; };
 let girar = false, turned = false, VW = innerWidth, VH = innerHeight;
 try { girar = localStorage.getItem('sandbox-girar') === '1'; } catch { }
@@ -336,7 +336,7 @@ function tapAdventure(x, y) {
 cv.addEventListener('pointerdown', e => {
   if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   cv.setPointerCapture(e.pointerId); const [ex, ey] = pos(e); ptr.set(e.pointerId, [ex, ey]); moved = 0; hover = toWorld(ex, ey);
-  if (ptr.size === 2 && zoomLock && mode === 'aventura') { ptr.delete(e.pointerId); return; } // segundo dedo na batalha não faz nada
+  if (ptr.size === 2 && !canZoom()) { ptr.delete(e.pointerId); return; } // segundo dedo na batalha não faz nada
   if (ptr.size === 2) { clearTimeout(wait); wait = null; painting = false; holdAt = null; joy = null; const [a, b] = [...ptr.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: cam.s }; moved = 99; return; }
   if (mode === 'aventura' && e.pointerType === 'touch' && !livre) { joy = { x: ex, y: ey, a: 0, b: 0 }; return; }
   if (mode === 'deus') return; // um toque usa o poder; arrastar move a câmera
@@ -345,7 +345,7 @@ cv.addEventListener('pointerdown', e => {
 });
 cv.addEventListener('pointermove', e => {
   const [ex, ey] = pos(e); hover = toWorld(ex, ey); const p = ptr.get(e.pointerId); if (!p) return; const dx = ex - p[0], dy = ey - p[1];
-  if (ptr.size === 2) { cam.x -= dx / 2 * dpr / cam.s; cam.y -= dy / 2 * dpr / cam.s; ptr.set(e.pointerId, [ex, ey]); const [a, b] = [...ptr.values()]; if (pinch && (!zoomLock || mode === 'deus')) zoomTo(Math.round(pinch.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); return; }
+  if (ptr.size === 2) { cam.x -= dx / 2 * dpr / cam.s; cam.y -= dy / 2 * dpr / cam.s; ptr.set(e.pointerId, [ex, ey]); const [a, b] = [...ptr.values()]; if (pinch && canZoom()) zoomTo(Math.round(pinch.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); return; }
   moved += Math.abs(dx) + Math.abs(dy); ptr.set(e.pointerId, [ex, ey]);
   if (joy) { const m = Math.hypot(ex - joy.x, ey - joy.y), q = m < 8 ? 0 : Math.min(1, m / 44) / m; joy.a = (ex - joy.x) * q; joy.b = (ey - joy.y) * q; return; }
   if (mode === 'deus') { if (moved > 10 && !pinch && !kingLock) { cam.x -= dx * dpr / cam.s; cam.y -= dy * dpr / cam.s; } return; }
@@ -354,11 +354,11 @@ cv.addEventListener('pointermove', e => {
 function up(e) { if (!ptr.delete(e.pointerId)) return; if (wait) { clearTimeout(wait); wait = null; if (e.type === 'pointerup') { last = null; use(e); } } else if (mode === 'deus' && tool !== LOOK && !e.button) { if (moved <= 10 && !pinch && e.type === 'pointerup') { last = null; use(e); } } else if (tool === LOOK && moved < 8 && !pinch && e.type === 'pointerup') pickAt(e); painting = false; holdAt = null; joy = null; if (!ptr.size) pinch = null; if (e.pointerType === 'touch') hover = null; }
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', () => hover = null); cv.addEventListener('contextmenu', e => e.preventDefault());
 const ZMAX = () => Math.ceil(8 * Math.max(1, dpr * .8)), ZMIN = () => Math.max(1, Math.floor(Math.min(cv.width / PW, cv.height / (SH * T))));
-function zoomTo(s, px = VW / 2, py = VH / 2) { s = Math.max(ZMIN(), Math.min(ZMAX(), s)); if (s === cam.s) return; const [a, b] = toWorld(px, py); cam.s = s; const [c, d] = toWorld(px, py); cam.x += (a - c) * T; cam.y += (b - d) * T; }
+function zoomTo(s, px = VW / 2, py = VH / 2) { if (!canZoom()) return; s = Math.max(ZMIN(), Math.min(ZMAX(), s)); if (s === cam.s) return; const [a, b] = toWorld(px, py); cam.s = s; const [c, d] = toWorld(px, py); cam.x += (a - c) * T; cam.y += (b - d) * T; }
 let wheel = 0; cv.addEventListener('wheel', e => { e.preventDefault(); wheel += e.deltaY; if (Math.abs(wheel) > 40) { zoomTo(cam.s - Math.sign(wheel), ...pos(e)); wheel = 0; } }, { passive: false });
-let zoomLock = true; // a lupa destrava o zoom (botões e pinça)
+// o zoom só mexe na câmera livre (e no Rei do Mal); seguindo o herói, a altura fica onde você deixou
+const canZoom = () => mode !== 'aventura' || livre;
 $('askyes').onclick = () => { cmd('aceitar', 1); $('ask').hidden = true; }; $('askno').onclick = () => { cmd('aceitar', 0); $('ask').hidden = true; };
-$('lupa').onclick = () => { zoomLock = !zoomLock; document.documentElement.classList.toggle('zoomon', !zoomLock); $('lupa').setAttribute('aria-pressed', !zoomLock); toast(zoomLock ? 'Zoom travado' : 'Zoom liberado: use + e − ou a pinça'); };
 $('zin').onclick = () => zoomTo(cam.s + 1); $('zout').onclick = () => zoomTo(cam.s - 1);
 const jump = e => { const r = mini.getBoundingClientRect(), rows = under ? H - UY : SH, off = (SH - rows) >> 1, [x, y] = pos(e), [left, top, w, h] = turned ? [r.top, innerWidth - r.right, r.height, r.width] : [r.left, r.top, r.width, r.height]; cam.x = (x - left) / w * PW; cam.y = (under ? UY * T : 0) + ((y - top) / h * SH - off) * T; };
 function showLayer(n) { under = n; $('layer').textContent = n ? 'Ver superfície' : 'Ver subsolo'; miniDirty = true; }

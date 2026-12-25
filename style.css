@@ -279,11 +279,9 @@ html.deitado [data-mode=aventura] #toast{top:8px;bottom:auto;left:50%;width:min(
 *{touch-action:pan-x pan-y}
 input,select,textarea{font-size:max(16px,1em)}
 
-/* zoom só com a lupa ligada */
+/* zoom: os botões + e − ficam ocultos, exceto na câmera livre (classe zoomon) */
 html #top #zoom{display:none}
 html.zoomon #top #zoom{display:flex;order:3}
-#lupa[aria-pressed=true]{filter:brightness(1.4)}
-.w500 #lupa{order:2}
 
 /* árvore de habilidades */
 .tree{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -340,7 +338,7 @@ body.semjogo #shade{background:#231530}body.semjogo #cancel{display:none}
 html body.cfg[data-mode=deus] #top{flex-direction:column;flex-wrap:nowrap;align-items:flex-end;gap:6px;left:auto}
 html body.cfg[data-mode=deus] #top>:not(#cfgbtn){width:150px;margin:0;order:0;flex:none}
 html body.cfg[data-mode=deus] #speed{display:flex}html body.cfg[data-mode=deus] #speed button{flex:1}
-html body.cfg[data-mode=deus] :is(#title,#layer,#lupa,#s1){display:none!important}
+html body.cfg[data-mode=deus] :is(#title,#layer,#s1){display:none!important}
 html:not(.girado) body.cfg[data-mode=deus] #spin{display:none!important}
 html body.cfg[data-mode=deus] #toast{display:none}
 html body.hab[data-mode=deus] #tools{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible}
