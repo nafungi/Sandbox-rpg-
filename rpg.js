@@ -49,8 +49,9 @@ const espera = id => G.dark && EVIL_CD[id] ? Math.round(EVIL_CD[id] * reiMenos(i
 const COOL = { andar: 1, marchar: 2, horda: 1, aranha: 1, feiticeiro: 12, voador: 20, totem: 30, ogro: 15, demonio: 25, dragao: 90, rain: 3, bless: 8, evolve: 20, peace: 25, bolt: 2, burn: 10, meteor: 25, tornado: 20, quake: 30, volcano: 40, plague: 35, portal: 45, chefe: 90, cata: 60, mal: 180, mago: 30, b11: 15, b12: 15, b13: 45, b14: 60, b15: 180, b16: 20, b17: 15, b18: 20, b19: 30, b20: 90, b22: 10, b23: 90 };
 function godCast(id, x, y) {
   if (id.startsWith('up:')) return reiUp(id.slice(3));
+  let area; if (id.startsWith('marchar:')) { area = id.split(':').slice(1).map(Number); id = 'marchar'; }
   x |= 0; y |= 0; if (!(id in COOL) || !inside(x, y) || (G.cool[id] || 0) > G.t) return false;
-  if (G.dark) { if (!evilCast(id, x, y)) return false; G.cool[id] = G.t + espera(id) * 20; return true; } // na sala, o antigo Deus é o Rei do Mal
+  if (G.dark) { if (!evilCast(id, x, y, area)) return false; G.cool[id] = G.t + espera(id) * 20; return true; } // na sala, o antigo Deus é o Rei do Mal
   if (id === 'mago') { if (!walk(at(x, y), 0)) return false; const u = spawn(pick([0, 1, 1, 2, 3]), x, y, { job: 'mago' }); u.st[3] += 6; }
   else if (id[0] === 'b' && id !== 'bless' && id !== 'bolt' && id !== 'burn') { const k = +id.slice(1); if (!walk(at(x, y), k)) return false; spawn(k, x, y); puff(x + .5, y + .5, '#ff4a5e', 8, 1); }
   else divine(id, x, y, 2);

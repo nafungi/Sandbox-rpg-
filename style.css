@@ -372,3 +372,5 @@ body[data-mode=deus] #reihud{display:block;width:fit-content;max-width:100%;marg
 #rolls{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 #rolls button{font-size:12px;padding:6px 8px}
 #rolls button[aria-pressed=true]{outline:2px solid #ffd23f;outline-offset:-2px}
+
+#mbar{position:fixed;left:50%;bottom:140px;transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:4px;width:max-content;max-width:94vw;padding:6px 8px;border-radius:8px;background:rgba(28,14,40,.88);color:#fff5e4;font-size:13px}#mbar[hidden]{display:none}#mbar div{display:flex;gap:4px}#mbar button{padding:5px 8px;font-size:12px}#mbar button[aria-pressed=true]{outline:2px solid #e08bff}
