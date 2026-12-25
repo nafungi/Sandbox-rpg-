@@ -362,3 +362,4 @@ html body:has(#social:not([hidden])) #enter,html body:has(#social:not([hidden]))
 #talk{position:fixed;right:8px;top:calc(40% + 34px);z-index:3;max-width:150px;padding:4px 8px;font-size:14px}html.deitado #talk{top:calc(34% + 34px)}
 #morte{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:5;width:min(300px,calc(100% - 24px));padding:12px;text-align:center;pointer-events:auto}#morte[hidden]{display:none}#morte p{margin:0 0 10px}#morte button{min-height:40px;margin:0 4px;padding:4px 14px}
 .pc{display:none}.pc p{font-size:14px;line-height:1.5;max-width:320px}@media (hover:hover) and (pointer:fine){.pc{display:block}}
+#morte button{margin-top:4px}

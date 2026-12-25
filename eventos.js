@@ -160,11 +160,34 @@ function buildCastle(E) {
   }
   redraw(E.x, E.y, CASTLE + 3);
 }
+// o castelo nasce na ponta do mapa mais longe dos reinos; prefere onde as tropas de pelo menos dois povos chegam a pé
+function pontaDistante() {
+  const C = G.central, reinos = [0, 1, 2, 3].map(r => vils.get(!r && C ? C.v : G.realms[r].cap)).filter(Boolean), alvo = reinos.length ? reinos : [...vils.values()];
+  const lista = [];
+  for (let y = 10; y <= SH - 11; y += 3) for (let x = 10; x <= W - 11; x += 3) {
+    const i = at(x, y); if (ter[i] < 4 || ter[i] > 8 || !walk(i, K.GHOST) || vilNear(x, y, 20)) continue;
+    const longe = Math.min(999, ...alvo.map(v => dist(x, y, v.x, v.y))), canto = Math.hypot(Math.min(x, W - x), Math.min(y, SH - y));
+    lista.push([longe - canto * .5, i]);
+  }
+  // um só alagamento por povo diz quais pontas ele alcança a pé; as alcançadas por dois ou mais passam na frente
+  const chega = new Map();
+  for (const v of alvo) { find(at(v.x | 0, v.y | 0), v.r < 4 ? v.r : 0, () => false, N); for (const [, i] of lista) if (mark[i] === stamp) chega.set(i, (chega.get(i) || 0) + 1); }
+  lista.sort((a, b) => Math.min(2, chega.get(b[1]) || 0) - Math.min(2, chega.get(a[1]) || 0) || b[0] - a[0]);
+  return lista.length ? lista[0][1] : -1;
+}
+function vizinhas(x, y) {
+  const perto = () => [...vils.values()].filter(v => dist(v.x, v.y, x, y) < 50).length;
+  for (let n = 0; n < 3 && perto() < 3; n++) {
+    const i = find(at(x, y), 0, j => { const d = dist(X(j), Y(j), x, y); return d > 18 + n * 7 && d < 48 && buildable(j) && !own[j] && ter[j] >= 4 && ter[j] <= 7 && !vilNear(X(j), Y(j), 13); }, N);
+    if (!i) return; const j = i[i.length - 1], r = (rnd() * 4) | 0, v = found(spawn(r, X(j), Y(j)), r); v.food = 40; v.wood = 30;
+    for (let k = 0; k < 6; k++) spawn(r, X(j), Y(j), { v: v.id, age: ADULT + 4, st: rollStats(r), trait: pick(Object.keys(TRAITS)) });
+  }
+}
 function awaken(x, y) {
   if (G.evil) return;
-  if (x === undefined) { let best = -1, bd = -1; for (let n = 0; n < 300; n++) { const i = randomSpot([4, 5, 6, 7, 8]); if (i < 0 || X(i) < 10 || X(i) > W - 11 || Y(i) < 10 || Y(i) > SH - 11) continue; const v = vilNear(X(i), Y(i), 999), d = v ? dist(X(i), Y(i), v.x, v.y) : 999 + rnd(); if (d > bd) { bd = d; best = i; } } if (best < 0) return; x = X(best); y = Y(best); }
+  const sozinho = x === undefined; if (sozinho) { const i = pontaDistante(); if (i < 0) return; x = X(i); y = Y(i); }
   if (!walk(at(x, y), K.GHOST)) return;
-  G.evil = { x, y, r: CASTLE + 3 }; buildCastle(G.evil);
+  G.evil = { x, y, r: CASTLE + 3 }; buildCastle(G.evil); if (sozinho) vizinhas(x, y);
   const B = WBOSS[K.GHOST], u = spawn(K.GHOST, x, y, { wb: 1, evil: 1, n: G.saga ? SAGA.king : B.n, home: [x, y], hit_: {} }); u.hp = B.hp;
   event(`O REINO DO MAL desperta. ${B.n} quer corromper o mundo!`.replace(B.n, u.n), B.col); G.shake = 30; big({ k: 'b', x: x + .5, y: y + .5, t: 9, s: rnd() * 1e6 | 0 });
 }

@@ -181,7 +181,7 @@ function marchaTick() {
   }
 }
 // ---- cerco: os quatro povos mandam, aos poucos e um de cada vez, soldados contra o Rei do Mal, cada povo por um lado ----
-const CERCO_CADA = 400, CERCO_TROPA = 4, CERCO_MAX = 10, CERCO_DURA = 4800, LADOS = [[0, 3], [3, 0], [0, -3], [-3, 0]];
+const CERCO_CADA = 400, CERCO_TROPA = 4, CERCO_MAX = 10, CERCO_DURA = 9000, LADOS = [[0, 3], [3, 0], [0, -3], [-3, 0]];
 function cercoTick() {
   const E = G.evil, k = E && villain(); if (!k) return;
   if (G.t % 40 === 0) for (const u of units) if (u.cerco !== undefined && u.marcha) { const [a, b] = LADOS[u.cerco]; u.alvo = at(Math.max(1, Math.min(W - 2, (k.x | 0) + a)), Math.max(1, Math.min(SH - 2, (k.y | 0) + b))); }
@@ -241,6 +241,7 @@ const dominada = v => { let n = 0, t = 0; disc(v.x | 0, v.y | 0, 3, j => { t++; 
 function tomaVila(v) {
   const L = G.tomadas || (G.tomadas = []); if (v.r > 3 && v.r !== FREE) return;
   const t = { id: v.id, x: v.x | 0, y: v.y | 0, n: v.n, r: v.r }; L.push(t);
+  for (const p of PL.values()) { const u = byId.get(p.uid); if ((u ? u.v : p.home) === v.id) { p.exilio = 1; tell(p, `${v.n}, a sua vila, foi dominada. Quando cair, você pode nascer em outro povo`); } }
   for (let n = 0; n < 6; n++) { const x = t.x + (rnd() * 7 - 3 | 0), y = t.y + (rnd() * 5 - 2 | 0); spawn(pick([K.SKEL, K.SKEL, K.BLACKWOLF, K.DEMON]), x, y, { guarda: t.id, home: [t.x, t.y] }); }
   event(`O Rei do Mal dominou ${t.n}! Mate os monstros de lá para retomar a vila`, '#c04dff');
 }
