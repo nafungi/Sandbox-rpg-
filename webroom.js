@@ -1,12 +1,53 @@
-// Sala online fora do Claude (GitHub Pages): liga os celulares direto entre si (WebRTC, PeerJS).
-// Imita a sala do artefato usada pelo net.js. O anfitrião é o centro: cada convidado fala só com ele.
-// O servidor público do PeerJS só apresenta um ao outro; o jogo não passa por ele.
-const webRoom = !(window.claude && window.claude.use) && window.Peer ? {
+// Sala online fora do Claude (GitHub Pages). Imita a sala do artefato usada pelo net.js.
+// O anfitrião é o centro: cada convidado fala só com ele.
+// Na versão de teste (servida pelo Worker da Cloudflare, *.workers.dev), as mensagens passam por ele (servidor/sala.js).
+// Fora dela, os celulares se ligam direto (WebRTC, PeerJS; o servidor público só apresenta um ao outro).
+
+// Peer com a mesma interface do PeerJS, só que por WebSocket no Worker.
+function cfPeer(base) {
+  return function (hid) {
+    const ev = {}, links = new Map(), id = hid || 'g' + Math.random().toString(36).slice(2, 12);
+    let ws = null, ready = false;
+    const emit = (f, ...a) => f && f(...a);
+    const out = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
+    const link = (who, para) => {
+      const on = {}, l = { peer: who, open: false, on: (k, f) => { on[k] = f; }, emit: (k, a) => emit(on[k], a),
+        send: m => out({ para, m }), dataChannel: { get bufferedAmount() { return ws ? ws.bufferedAmount : 0; } },
+        close: () => { l.open = false; links.delete(who); if (!hid) peer.destroy(); } };
+      links.set(who, l); return l;
+    };
+    const start = l => { l.open = true; l.emit('open'); };
+    const gone = who => { const l = links.get(who); if (!l) return; links.delete(who); l.open = false; l.emit('close'); };
+    const open = sala => {
+      const s = ws = new WebSocket(base.replace(/^http/, 'ws').replace(/\/+$/, '') + '/sala/' + sala + '?id=' + id + (hid ? '&h=1' : ''));
+      s.onmessage = e => {
+        const o = JSON.parse(e.data);
+        if (o.erro) return emit(ev.error, Object.assign(Error(o.erro), { type: o.erro }));
+        if (o.ok) { if (hid) { ready = true; emit(ev.open, id); } else start(links.get(sala)); }
+        else if (o.in) { const l = link(o.in, o.in); emit(ev.connection, l); start(l); }
+        else if (o.out) gone(o.out);
+        else if (o.m) { const l = links.get(o.de || sala); if (l) l.emit('data', o.m); }
+      };
+      s.onclose = () => { if (peer.destroyed || ws !== s) return; for (const who of [...links.keys()]) gone(who); if (hid) setTimeout(() => emit(ev.disconnected), 2000); };
+      s.onerror = () => { if (!ready && hid) emit(ev.error, Object.assign(Error('rede'), { type: 'network' })); };
+    };
+    const peer = { id, destroyed: false, on: (k, f) => { ev[k] = f; },
+      connect: sala => { const l = link(sala); open(sala); return l; },
+      reconnect: () => { if (!peer.destroyed) open(hid); },
+      destroy: () => { peer.destroyed = true; if (ws) ws.close(); } };
+    if (hid) open(hid); else setTimeout(() => emit(ev.open, id), 0);
+    return peer;
+  };
+}
+
+const cfUrl = window.SALA_CF || (/\.workers\.dev$/.test(location.hostname) ? location.origin : '');
+const PeerSala = cfUrl ? cfPeer(cfUrl) : window.Peer;
+const webRoom = !(window.claude && window.claude.use) && PeerSala ? {
   strict: true,
   join(name, host) {
     return new Promise((resolve, reject) => {
       const hid = 'sandboxrpg-' + name, conns = new Map(), subs = {}, watch = [], deads = [];
-      const peer = new Peer(host ? hid : undefined, window.PEER_OPTS || {});
+      const peer = new PeerSala(host ? hid : undefined, window.PEER_OPTS || {});
       let mine = {}, left = false, done = false, beat = 0, heard = Date.now();
       const all = () => [{ peer: peer.id, sameTab: true, presence: mine }, ...[...conns].map(([id, c]) => ({ peer: id, sameTab: false, presence: c.presence }))];
       const changed = () => watch.forEach(f => f({ peers: all() }));

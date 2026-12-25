@@ -160,7 +160,7 @@ function strike(a, b, mul = 1) {
 function kill(a, b) {
   if (a.ally) { a.foe = 0; a = byId.get(a.ally) || a; }
   a.kills = (a.kills || 0) + 1; a.foe = 0;
-  if (a.pl) b.porPL = 1; else if (b.eterno || b.evil) return; // só um jogador derruba os fixos
+  if (a.pl) b.porPL = 1; else if (b.evil) return; // só um jogador derruba o Rei do Mal
   if (b.myth) mythDown(b);
   if (a.k < 4 && isMon(b.k)) { if (!a.pl) misAdd('monstro'); if (b.horda) misAdd('horda'); }
   if (a.pl) { dropLoot(a, b); lootGear(a, b); blood(a, b); if (b.boss) quest(a, 'chefe'); if (isPrey(b.k) || isPred(b.k)) quest(a, 'caca'); }
@@ -181,6 +181,7 @@ function think(u) {
   if (u.party && !u.pl && companion(u, i)) return;
   if (u.champ && champThink(u, i)) return;
   if (u.av) return avThink(u, i);
+  if (u.k < 4 && ficaNoReino(u, i)) return;
   if (u.ally) { const o = byId.get(u.ally); if (o && dist(u.x, u.y, o.x, o.y) > 2.5 && go(u, find(i, u.k, j => dist(X(j) + .5, Y(j) + .5, o.x, o.y) < 2, 500), 'seguir', 2)) return; u.act = 'seguir'; u.w = 6; u.path = null; return; }
   if (u.k < 4 && i >= W * UY && !u.fol) { const v = vils.get(u.v) || vils.values().next().value; if (v) { u.x = v.x + .5; u.y = v.y + .5; u.path = null; } return; }
   if (u.mal && u.k < 4) { u.hun = 0; return raider(u, i); }
@@ -354,14 +355,14 @@ function census() { // conta casas e vagas de cada vila
 }
 function index() { cells = Array.from({ length: CW * CH }, () => []); byId = new Map(); for (const u of units) { cells[(u.y / CS | 0) * CW + (u.x / CS | 0)].push(u); byId.set(u.id, u); } }
 function tick() {
-  G.t++; index(); if (G.t % 30 === 0) census();
+  G.t++; index(); tronos(); if (G.t % 30 === 0) census();
   for (const u of units) if (u.hp > 0) live(u);
-  for (const u of units) if (u.hp <= 0 && !u.porPL && !u.pl && (u.eterno || u.evil)) u.hp = u.evil ? 1 : maxHp(u);
-  for (const u of units) if (u.hp <= 0) { puff(u.x, u.y - .3, '#fff5e4', 6, .8); buried(u); }
+  for (const u of units) if (u.hp <= 0 && !u.porPL && !u.pl && u.evil) u.hp = 1;
+  for (const u of units) if (u.hp <= 0) { puff(u.x, u.y - .3, '#fff5e4', 6, .8); luto(u); buried(u); }
   units = units.filter(u => u.hp > 0);
   for (const v of vils.values()) v.pop = v.a = 0;
   for (const u of units) { const v = vils.get(u.v); if (v) { v.pop++; if (u.age >= ADULT) v.a++; } }
-  for (const v of vils.values()) if (!v.pop) endVillage(v); else { develop(v); village(v); }
+  for (const v of vils.values()) { repovoa(v); if (!v.pop && !protegidas.has(v.id)) endVillage(v); else { develop(v); village(v); } }
   if (G.t % YEAR === 0) { newYear(); evYear(); }
   bossTick(); modeTick(); evilTick(); sagaTick(); centralTick(); mythTick(); noturnos();
   nature(); fires(); hazards(); players(); chatter(); affects(); avTick();

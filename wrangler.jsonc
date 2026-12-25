@@ -1,0 +1,11 @@
+// Versão de teste na Cloudflare (Workers, plano grátis): serve o jogo e repassa as mensagens das salas.
+// No GitHub Pages nada muda: o jogo só usa este Worker quando aberto em *.workers.dev.
+{
+  "name": "sandbox-rpg",
+  "main": "servidor/sala.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." },
+  "workers_dev": true,
+  "previews": {},
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }]
+}

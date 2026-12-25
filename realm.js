@@ -97,7 +97,7 @@ function capitalTick() {
     ['king', 'queen'].forEach((role, i) => {
       const dono = !r && C ? C : q; let u = byId.get(dono[role]); if (!r && u && u.pl) u = null; // jogo salvo antes: o trono volta a Pedro e Gabriele
       const trono = i || !r ? null : byId.get(q.king); if (dono === q && trono && trono.pl && trono.hp > 0) return;
-      if (!u || u.hp <= 0 || (u.k !== r && !u.pl)) { u = spawn(r, v.x, v.y, { v: v.id, age: 24, royal: i + 1 }); u.n = r ? q['n' + role] || pick(REAIS[r][i]) : ROYAL[i]; u.lvl = 8; u.st = u.st.map(n => n + 3); u.hp = maxHp(u); byId.set(u.id, u); }
+      if (!u || u.hp <= 0 || (u.k !== r && !u.pl)) { if (G.t < (q['luto_' + role] || 0)) return; u = spawn(r, v.x, v.y, { v: v.id, age: 24, royal: i + 1 }); u.n = r ? q['n' + role] || pick(REAIS[r][i]) : ROYAL[i]; u.lvl = 8; u.st = u.st.map(n => n + 3); u.hp = maxHp(u); byId.set(u.id, u); }
       dono[role] = u.id;
       if (!r && !u.pl) fortalece(u);
       if (!r) u.n = ROYAL[i]; // nos humanos é sempre Pedro e Gabriele
@@ -106,7 +106,33 @@ function capitalTick() {
     });
   }
 }
-// Pedro e Gabriele são muito fortes e não morrem para monstros nem para gente do jogo
+// ---- enquanto o rei ou a rainha vive, a capital não cai. Morto, o trono fica vago por um tempo ----
+const LUTO_ANOS = 30, REINO_R = 12, MORADORES = 20;
+let monarcas = new Set(), protegidas = new Map(); // ids dos reis e rainhas; capital protegida -> povo
+function tronos() {
+  monarcas = new Set(); protegidas = new Map(); const C = G.central;
+  for (let r = 0; r < 4; r++) {
+    const q = G.realms[r], vid = !r && C ? C.v : q.cap;
+    for (const id of [q.king, q.queen, !r && C && C.king, !r && C && C.queen]) { const u = id && byId.get(id); if (u && u.hp > 0) { monarcas.add(id); if (vils.has(vid)) protegidas.set(vid, r); } }
+  }
+}
+function luto(u) {
+  const C = G.central;
+  for (let r = 0; r < 4; r++) for (const role of ['king', 'queen']) if (G.realms[r][role] === u.id || !r && C && C[role] === u.id) G.realms[r]['luto_' + role] = G.t + YEAR * LUTO_ANOS;
+}
+const abrigado = i => { for (const id of protegidas.keys()) { const v = vils.get(id); if (v && dist(X(i), Y(i), v.x, v.y) < 9) return true; } return false; };
+// reis e rainhas só saem do reino para a guerra
+function ficaNoReino(u, i) {
+  if (u.pl || u.raid || !monarcas.has(u.id)) return false;
+  u.fol = 0; u.trade = 0; const v = vils.get(u.v); if (!v || dist(u.x, u.y, v.x, v.y) <= REINO_R) return false;
+  u.foe = 0; return !(u.act === 'voltar' && u.path) && go(u, find(i, u.k, j => dist(X(j), Y(j), v.x, v.y) < 4, N), 'voltar');
+}
+// a capital protegida ganha moradores aos poucos, até um limite
+function repovoa(v) {
+  const r = protegidas.get(v.id); if (r === undefined || G.t % 300 || v.pop >= MORADORES || units.length >= MAXPOP + 140) return;
+  spawn(r, v.x, v.y, { v: v.id, age: ADULT, st: rollStats(r), trait: pick(Object.keys(TRAITS)), story: [[year(), `Chegou a ${v.n}`]] });
+}
+// Pedro e Gabriele são muito fortes (mas podem morrer)
 function fortalece(u) { u.age = 24; u.hun = 0; u.sick = 0; if (u.eterno) return; u.eterno = 1; u.lvl = 50; u.st = [40, 40, 30, 30, 30, 20]; u.hp = maxHp(u); }
 // trocar o nome de um rei ou rainha: o dono do mapa troca qualquer um; os outros, só os do próprio povo
 function rename(p, x) {

@@ -37,7 +37,7 @@ function village(v) {
   const mine = units.filter(u => u.v === v.id && u.age >= ADULT && !u.raid && !u.pl && !u.av && !u.trade && !u.fol).sort((a, b) => (b.job === 'soldado') - (a.job === 'soldado'));
   if (mine.length > 18 && vils.size < 26) { // vila cheia: um grupo parte para fundar outra
     const p = find(at(v.x, v.y), v.r, j => buildable(j) && !own[j] && R.home.includes(ter[j]) && !vilNear(X(j), Y(j), 15) && !lairNear(X(j), Y(j), 16), N);
-    if (p) { for (const u of mine.slice(0, 7)) { u.v = 0; go(u, find(at(u.x, u.y), u.k, j => j === p[p.length - 1], N), 'procurar terra', 5); } return; }
+    if (p) { for (const u of mine.filter(u => !monarcas.has(u.id)).slice(0, 7)) { u.v = 0; go(u, find(at(u.x, u.y), u.k, j => j === p[p.length - 1], N), 'procurar terra', 5); } return; }
   }
   if (mine.length >= 9) {
     let t = null, bd = 75; for (const w of vils.values()) if (atWar(v.r, w.r) && !v.block.includes(w.id)) { const d = dist(v.x, v.y, w.x, w.y); if (d < bd) { bd = d; t = w; } }
@@ -50,7 +50,7 @@ function sendTrader(v) {
   const goods = [['food', v.food - v.pop * 1.5], ['wood', v.wood - 12], ['stone', v.stone - 10]].sort((a, b) => b[1] - a[1])[0]; if (goods[1] < 6) return;
   const to = [...vils.values()].filter(t => t !== v && !atWar(v.r, t.r) && !v.block.includes(t.id) && dist(v.x, v.y, t.x, t.y) < 70).sort((a, b) => score(b) - score(a)).slice(0, 3); if (!to.length) return;
   function score(t) { return (t.r === FREE ? 25 : t.r !== v.r ? 18 : 0) + (allied(v.r, t.r) ? 15 : 0) - dist(v.x, v.y, t.x, t.y); }
-  const t = pick(to), c = units.filter(u => u.v === v.id && u.age >= ADULT && !u.pl && !u.av && !u.raid && !u.trade && !u.fol && !u.carry); if (!c.length) return;
+  const t = pick(to), c = units.filter(u => u.v === v.id && u.age >= ADULT && !u.pl && !u.av && !u.raid && !u.trade && !u.fol && !u.carry && !monarcas.has(u.id)); if (!c.length) return;
   const u = c.find(u => u.trait === 'curioso') || c.reduce((a, b) => b.st[5] > a.st[5] ? b : a);
   if (!find(at(v.x, v.y), v.r, j => dist(X(j), Y(j), t.x, t.y) < 3, N)) { v.block.push(t.id); return; }
   const n = Math.min(12, Math.floor(goods[1])); v[goods[0]] -= n; u.trade = t.id; u.good = [goods[0], n]; u.tradeT = G.t + 1600; u.path = null; u.act = '';
@@ -82,6 +82,7 @@ function kings() {
   for (let r = 0; r < 4; r++) {
     const q = G.realms[r], c = [...vils.values()].filter(v => v.r === r && !(r && G.central && v.id === G.central.v)), big = c.length ? c.reduce((a, b) => b.pop > a.pop ? b : a) : null, cur = vils.get(q.cap);
     q.cap = !r && G.central && vils.get(G.central.v) ? G.central.v : cur && cur.r === r && !(r && G.central && cur.id === G.central.v) && cur.pop + 5 >= big.pop ? cur.id : big ? big.id : 0; // a capital só muda se outra ficar bem maior
+    if (G.t < (q.luto_king || 0)) { q.king = 0; continue; }
     const k = byId.get(q.king); if (k && k.hp > 0 && k.k === r && (!inFree(k) || isRoyal(k))) continue;
     let a = adults(r).filter(u => !u.av && !inFree(u) && u.v && u.id !== q.queen); const young = a.filter(u => u.age < RACES[r].life * .5); if (young.length) a = young; q.king = 0; if (!a.length) continue;
     const n = a.reduce((x, y) => y.lvl * 2 + y.st[5] > x.lvl * 2 + x.st[5] ? y : x); q.king = n.id; chronicle(n, `Assumiu o trono dos ${RACES[r].n}`);
@@ -171,10 +172,10 @@ function monster(u, i) {
   if (u.war) return raider(u, i);
   if (u.evil) { u.path = null; u.act = ''; return; } // o rei só anda quando o jogador manda
   if (u.mal) { // marcham até a fronteira e conquistam a terra aos poucos
-    if (!G.evil) return wander(u, 7);
+    if (!G.evil || !nightness()) return wander(u, 4); // de dia o mal não avança
     const R = G.evil.rally; if (R && G.t < R.t && dist(u.x, u.y, R.x, R.y) > 5 && go(u, find(i, u.k, j => dist(X(j), Y(j), R.x, R.y) < 4, 9000), 'marchar', 2)) return; // ordem do rei
-    const free = j => j < W * SH && ter[j] !== TER.DARK && ter[j] >= 3 && ter[j] !== TER.PEAK && !fixture(obj[j]);
-    if (free(i)) { if (u.cw) { u.cw = 0; conquer(u.x | 0, u.y | 0); return; } u.cw = 1; u.act = 'conquistar'; u.w = 100; u.path = null; return; }
+    const free = j => j < W * SH && ter[j] !== TER.DARK && ter[j] >= 3 && ter[j] !== TER.PEAK && !fixture(obj[j]) && !abrigado(j);
+    if (free(i)) { if (u.cw) { u.cw = 0; conquer(u.x | 0, u.y | 0); return; } u.cw = 1; u.act = 'conquistar'; u.w = diff()[2] / 2; u.path = null; return; }
     u.cw = 0; return go(u, find(i, u.k, free, 8000), 'marchar', 5) || wander(u, 7);
   }
   if (u.wave) { const h = heroes().sort((a, b) => dist(u.x, u.y, a.u.x, a.u.y) - dist(u.x, u.y, b.u.x, b.u.y))[0]; if (h) { const t = at(h.u.x, h.u.y); if (go(u, find(i, u.k, j => j === t, 3000), 'rondar', 5)) return; } return wander(u, 5); }
