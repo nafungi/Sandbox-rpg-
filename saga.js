@@ -81,6 +81,6 @@ function sagaTick() {
   for (const { p, u } of heroes()) { p.gold += 100; gainSolo(u, 120); tell(p, 'Capítulo concluído! +100 de ouro e XP'); }
   if (S_.ch < SAGA.chapters.length) return event(SAGA.chapters[S_.ch][0], '#ffcf5a');
   event('O Coração de Brasa arde no Monte Brasal!', '#ff8a2b'); G.shake = 36; big({ k: 'b', x: 268.5, y: 62.5, t: 9, s: rnd() * 1e6 | 0 });
-  const v = villain(); if (v) v.hp = 0;
+  const v = villain(); if (v) v.hp = 0, v.porPL = 1;
 }
 const sagaText = () => { const C = G.saga && SAGA.chapters[G.saga.ch]; return C ? C[0] : ''; };
