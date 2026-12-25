@@ -132,6 +132,11 @@ function draw() {
   if (joy) { cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = 'rgba(255,245,228,.25)'; cx.fillRect(joy.x - 40, joy.y - 40, 80, 80); cx.fillStyle = 'rgba(255,245,228,.8)'; cx.fillRect(joy.x + joy.a * 28 - 14, joy.y + joy.b * 28 - 14, 28, 28); cx.setTransform(s, 0, 0, s, v.ox + sx, v.oy + sy); }
   if (mode === 'criar' && hover && tool.r !== undefined) { const r = tool.one ? .5 : brush - .5; cx.strokeStyle = '#fff5e4'; cx.lineWidth = 1; const a = Math.floor(hover[0]), b = Math.floor(hover[1]); cx.strokeRect((a + .5 - r) * T - .5, (b + .5 - r) * T - .5, r * 2 * T + 1, r * 2 * T + 1); }
   if (sel && sel.u && sel.u.hp > 0) { const u = sel.u; cx.strokeStyle = '#ffffff'; cx.lineWidth = 1; cx.strokeRect(Math.round(u.x * T) - 6.5, Math.round(u.y * T) - 11.5, 13, 14); }
+  if (mode === 'deus' && tool.id === 'marchar' && pincelMarcha.r < 99) { // o círculo da marcha e os monstros que ele pega
+    const P = pincelMarcha, c = P.de ? [P.de[0] + .5, P.de[1] + .5] : hover || toWorld(VW / 2, VH / 2);
+    cx.strokeStyle = '#e08bff'; cx.fillStyle = 'rgba(192,77,255,.16)'; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(c[0] * T, c[1] * T, P.r * T, 0, 7); cx.fill(); cx.stroke();
+    for (const u of units) if (u.mal && !u.wb && !u.escolta && !u.totem && dist(u.x, u.y, c[0], c[1]) <= P.r) cx.strokeRect(u.x * T - 6, u.y * T - 11, 12, 13);
+  }
   drawTarget();
   nightTint(); labels(v); bubbles(v);
 }

@@ -35,6 +35,7 @@ let tool = LOOK, brush = 2, tab = 'povos', speed = 1;
 const pic = c => { const e = document.createElement('canvas'); e.width = c.width; e.height = c.height; e.getContext('2d').drawImage(c, 0, 0); const z = Math.max(1, Math.floor(32 / Math.max(c.width, c.height))); e.style.width = c.width * z + 'px'; e.style.height = c.height * z + 'px'; return e; };
 function toolBtn(t) { const b = document.createElement('button'); b.className = 'tool'; b.id = 'tool-' + t.id; b.setAttribute('aria-pressed', t === tool); b.append(pic(t.i), Object.assign(document.createElement('span'), { textContent: t.n })); b.onclick = () => setTool(mode === 'deus' && tool === t ? LOOK : t); return b; }
 function setTool(t) { tool = t; document.querySelectorAll('.tool').forEach(b => b.setAttribute('aria-pressed', b.id === 'tool-' + t.id)); $('tip').textContent = t.tip; $('brush').hidden = !t.r || !!t.one; cv.style.cursor = t === LOOK ? 'grab' : 'crosshair'; document.body.classList.remove('hab'); if ($('habbtn')) $('habbtn').replaceChildren(pixIcon('swords'), ' ' + (t === LOOK ? 'Habilidades' : t.n)); }
+document.addEventListener('click', () => setTimeout(marchaBar)); // mostra/esconde a barra da marcha ao trocar de poder
 function setTab(k) { tab = k; const keys = mode === 'deus' ? ['mal'] : Object.keys(TABS).filter(j => j !== 'mal'), list = TABS[k][1].filter(t => mode !== 'deus' || t.id in COOL); $('tabs').replaceChildren(...keys.map(j => { const b = document.createElement('button'); b.id = 'tab-' + j; b.textContent = TABS[j][0]; b.setAttribute('aria-pressed', j === k); b.onclick = () => { setTab(j); setTool(mode === 'deus' ? LOOK : TABS[j][1][0]); }; return b; })); $('tools').replaceChildren(...(mode === 'deus' ? [] : [toolBtn(LOOK)]), ...list.map(toolBtn)); cooldowns(); }
 document.querySelectorAll('#brush button').forEach(b => b.onclick = () => { brush = +b.dataset.b; document.querySelectorAll('#brush button').forEach(c => c.setAttribute('aria-pressed', c === b)); });
 function setSpeed(n) { if (document.body.dataset.mode === 'deus') n = Math.min(n, 1); if (document.body.dataset.mode === 'aventura') n = Math.min(n, 1); // dentro do corpo não dá para avançar o tempo
@@ -308,7 +309,7 @@ function hud() {
   skillBar(u); $('tool-a-loja').lastChild.textContent = u && shopNear(u) ? 'Loja' : 'Mochila';
   const e = $('tool-a-especial'); e.disabled = p.cd > 0; e.lastChild.textContent = p.cd > 0 ? Math.ceil(p.cd / 20) + ' s' : 'Especial'; if (u) e.title = `${RACES[u.k].sk}: ${RACES[u.k].skd} (Q)`;
 }
-function godUse(id, x, y) { if (!(id in COOL)) return; if (mode === 'deus') { const no = evilBlock(id, x, y); if (no) return no !== 'x' && toast(no); } if (net.guest) { if ((G.cool[id] || 0) > G.t) return; G.cool[id] = G.t + espera(id) * 20; cmd(id, x, y); } else if (godCast(id, x, y)) stepFx(); cooldowns(); }
+function godUse(id, x, y) { const base = id.split(':')[0]; if (!(base in COOL)) return; if (mode === 'deus') { const no = evilBlock(base, x, y); if (no) return no !== 'x' && toast(no); } if (net.guest) { if ((G.cool[base] || 0) > G.t) return; G.cool[base] = G.t + espera(base) * 20; cmd(id, x, y); } else if (godCast(id, x, y)) stepFx(); cooldowns(); }
 function cooldowns() { if (mode !== 'deus') return; for (const b of $('tools').children) { const id = b.id.slice(5), left = Math.ceil(((G.cool[id] || 0) - G.t) / 20); if (!(id in COOL)) continue; b.disabled = left > 0; b.lastChild.textContent = left > 0 ? left + ' s' : TOOL_NAMES[id]; } }
 // o Rei do Mal começa olhando para o próprio castelo
 function toEvil() { if (G.evil) { cam.x = G.evil.x * T; cam.y = G.evil.y * T; } toast('Você é o Rei do Mal: crie monstros na terra sombria e atrase os heróis'); }
@@ -336,10 +337,25 @@ function screenShape() {
 }
 $('spin').onclick = () => { girar = !turned; try { localStorage.setItem('sandbox-girar', girar ? '1' : '0'); } catch { } joy = null; ptr.clear(); resize(); };
 
+// ---- marcha por área: o círculo escolhe quais monstros vão ----
+let pincelMarcha = { r: 10, de: null };
+const mbar = Object.assign(document.createElement('div'), { id: 'mbar', hidden: true });
+mbar.innerHTML = '<span></span><div><button data-r="5">Pequena</button><button data-r="10">Média</button><button data-r="20">Grande</button><button data-r="999">Todos</button><button data-r="0">Cancelar</button></div>';
+document.body.append(mbar);
+function marchaBar() {
+  const on = mode === 'deus' && tool.id === 'marchar'; if (!on) pincelMarcha.de = null; mbar.hidden = !on; if (!on) return;
+  if (pincelMarcha.r > 99) pincelMarcha.de = null; mbar.firstChild.textContent = pincelMarcha.r > 99 ? 'Todos vão: toque no destino' : pincelMarcha.de ? 'Agora toque no destino' : 'Toque nos monstros que vão marchar';
+  for (const b of mbar.querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.r === pincelMarcha.r);
+}
+mbar.onclick = e => { const r = e.target.dataset.r; if (r === undefined) return; if (+r) pincelMarcha.r = +r; else setTool(LOOK); marchaBar(); };
+function marchaToque(x, y) {
+  const P = pincelMarcha; if (P.r > 99) godUse('marchar', x, y); else if (!P.de) P.de = [x, y]; else { godUse(`marchar:${P.de[0]}:${P.de[1]}:${P.r}`, x, y); P.de = null; } marchaBar();
+}
+
 // ---- toque e mouse ----
 const ptr = new Map(); let painting = false, last = null, moved = 0, pinch = null, holdAt = null, wait = null;
 function use(e) { const [a, b] = toWorld(...pos(e)), x = Math.floor(a), y = Math.floor(b); if (!inside(x, y)) return;
-  if (mode === 'deus') { if (!last) { godUse(tool.id, x, y); last = [x, y]; } return; }
+  if (mode === 'deus') { if (!last) { if (tool.id === 'marchar') marchaToque(x, y); else godUse(tool.id, x, y); last = [x, y]; } return; }
   holdAt = [x, y];
   if (!last) { tool.f(x, y); last = [x, y]; return; }
   const d = Math.max(Math.abs(x - last[0]), Math.abs(y - last[1])); if (d < tool.gap) return; const n = Math.floor(d / tool.gap), l = last; for (let k = 1; k <= n; k++) tool.f(Math.round(l[0] + (x - l[0]) * k / n), Math.round(l[1] + (y - l[1]) * k / n)); last = [x, y]; }

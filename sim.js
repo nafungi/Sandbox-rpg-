@@ -282,7 +282,7 @@ function voar(u, sp) {
   if ((G.t + u.id) % 10 === 0) { const w = near(u, 12, w => w.k < 4 && !w.mal && w.hp > 0); u.foe = w ? w.id : 0; }
   const f = u.foe && byId.get(u.foe); let x, y; u.moving = true;
   if (f && f.hp > 0) { if (dist(u.x, u.y, f.x, f.y) < 1.4) { if (!u.cd) strike(u, f); return; } x = f.x; y = f.y; }
-  else { u.foe = 0; if (!E) return; const a = G.t / 220 + u.id, R = E.rally && G.t < E.rally.t ? E.rally : null; x = (R || E).x + Math.cos(a) * (R ? 2 : 8); y = (R || E).y + Math.sin(a) * (R ? 2 : 8); }
+  else { u.foe = 0; if (!E) return; const a = G.t / 220 + u.id, R = u.rally && G.t < u.rally.t ? u.rally : null; x = (R || E).x + Math.cos(a) * (R ? 2 : 8); y = (R || E).y + Math.sin(a) * (R ? 2 : 8); }
   const dx = x - u.x, dy = y - u.y, n = Math.hypot(dx, dy); if (n < .1) return; const v = Math.min(n, sp * 1.6);
   u.x = Math.max(1, Math.min(W - 2, u.x + dx / n * v)); u.y = Math.max(1, Math.min(SH - 2, u.y + dy / n * v)); u.dir = dx < 0 ? 2 : 0;
 }

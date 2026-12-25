@@ -182,7 +182,7 @@ function monster(u, i) {
     if (dist(u.x, u.y, x, y) > 3) go(u, find(i, u.k, j => ter[j] === TER.DARK && dist(X(j), Y(j), x, y) < 3, 4000), 'andar', 1); return;
   }
   if (u.mal) { // marcham até a fronteira e conquistam a terra aos poucos
-    const R = G.evil && G.evil.rally; // ordem do rei vale mais que a hora do dia
+    const R = u.rally; // ordem do rei vale mais que a hora do dia
     if (R && G.t < R.t) { if (dist(u.x, u.y, R.x, R.y) > 4 && (go(u, find(i, u.k, j => dist(X(j), Y(j), R.x, R.y) < 3, N), 'marchar', 2) || stepTo(u, R.x, R.y, speedOf(u)) !== null)) return; return wander(u, 2); }
     if (!G.evil || darkness() < 1) return wander(u, 4); // de dia o mal não avança
     const free = j => j < W * SH && ter[j] !== TER.DARK && ter[j] >= 3 && ter[j] !== TER.PEAK && !fixture(obj[j]) && !abrigado(j);
