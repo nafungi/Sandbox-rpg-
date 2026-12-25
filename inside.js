@@ -75,8 +75,8 @@ function enterHouse(p, u, here) {
 }
 function exitHouse(p, u) {
   const r = roomOf(u); if (!r) return; const [x, y] = p.back || [vils.values().next().value.x, vils.values().next().value.y];
-  teleport(u, x, y); u.gate = G.t + 30; p.bed = null; p.walk = 0;
-  if (!units.some(w => w.pl && roomOf(w) === r)) for (const w of units) if (!w.pl && w.back && roomOf(w) === r) { w.x = w.back[0] + .5; w.y = w.back[1] + .5; w.back = null; w.w = 0; w.path = null; }
+  teleport(u, x, y); u.gate = G.t + 30; p.bed = null; p.walk = 0; u.lie = false;
+  if (!units.some(w => w.pl && roomOf(w) === r)) for (const w of units) if (!w.pl && w.back && roomOf(w) === r) { w.x = w.back[0] + .5; w.y = w.back[1] + .5; w.back = null; w.w = 0; w.path = null; w.lie = false; }
 }
 // o que a tela precisa saber (também vai para os convidados)
 function roomState(p) {
@@ -96,7 +96,13 @@ function roomAct(p, u, x) {
   if (a === 2) { if (!pay(15)) return; heal(1); return tell(p, 'Você foi curado'); }
   if (a === 3) return tell(p, pick(RUMORS));
   if (a === 6) { if (u.snack > G.t) return tell(p, 'Você acabou de comer'); u.snack = G.t + 600; heal(.15); return tell(p, 'Um lanche do celeiro'); }
-  if (a === 4) { p.bed = lying(p, i) ? null : { i, t: G.t + 2400 }; if (p.bed) heal(.25); return; }
+  if (a === 4) { // deitar: o corpo vai para a cama (sem corpo em pé); levantar: sai para o lado
+    const x0 = roomX(r.slot), w = bedMate(p, u, i), lie = !lying(p, i);
+    p.bed = lie ? { i, t: G.t + 2400 } : null; u.lie = lie; u.path = null; u.act = ''; u.w = 0;
+    if (lie) { heal(.25); u.x = x0 + 3.5; u.y = ROOM_Y + 5.5; } else { u.x = x0 + 9.5; u.y = ROOM_Y + 8.5; }
+    if (w && !w.pl) { w.lie = lie; w.path = null; w.act = ''; w.w = 0; if (lie) { w.x = x0 + 4.5; w.y = ROOM_Y + 5.5; } else { w.x = x0 + 10.5; w.y = ROOM_Y + 8.5; } }
+    return;
+  }
   if (a === 5 && lying(p, i)) {
     const w = bedMate(p, u, i); if (!w) return tell(p, 'Seu par precisa estar aqui');
     if (w.pl) { const q = PL.get(w.pl); q.ask = { from: p.id, name: u.n, kind: 'bebe', i, t: G.t + 1200 }; return tell(p, `Pedido enviado a ${w.n}`); }
