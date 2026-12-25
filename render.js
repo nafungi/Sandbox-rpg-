@@ -104,7 +104,7 @@ function draw() {
   // brilho da água
   cx.fillStyle = '#c9eef5'; const wt = calm ? 0 : frame >> 4;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (under !== 2 && ter[y * W + x] <= 2 && h2(x, y, wt + (x * 7 + y * 3 >> 3)) > .985) cx.fillRect(x * T + 2, y * T + 4, 4, 1);
-  const rows = Array.from({ length: H }, () => []); for (const u of units) if ((under !== 2 || here && roomOf(u) === here) && u.x >= x0 - 1 && u.x <= x1 + 2 && u.y >= y0 - 1 && u.y <= y1 + 1) rows[u.y | 0].push(u);
+  const rows = Array.from({ length: H }, () => []); for (const u of units) if ((under !== 2 || here && roomOf(u) === here) && !u.lie && u.x >= x0 - 1 && u.x <= x1 + 2 && u.y >= y0 - 1 && u.y <= y1 + 1) rows[u.y | 0].push(u);
   if (here) for (const u of genteDe(here)) (rows[u.y | 0] || []).push(u);
   if (!under) for (const v of vils.values()) { const b = barcoDe(v); if (b >= 0) { const s = barcoSprite(v.r < 4 ? v.r : 0); cx.drawImage(s, X(b) * T - (s.width >> 1) + 4, Y(b) * T - 7 + ((frame >> 4) + v.id & 1)); } }
   const stalls = new Map(); for (const v of under ? [] : vils.values()) { for (const [i, s] of [[shopSpot(v), S.shop], [tavernSpot(v), S.tavern]]) if (i >= 0) { const y = Y(i); (stalls.get(y) || stalls.set(y, []).get(y)).push([X(i), i, s]); } }

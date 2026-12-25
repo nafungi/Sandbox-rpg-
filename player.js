@@ -159,11 +159,12 @@ function playerLive(u, i, sp) {
   }
   const m = Math.hypot(a, b); u.moving = m > .15;
   if (u.moving) {
+    if (u.lie) { u.lie = false; p.bed = null; } // andar é levantar da cama
     a *= s / Math.max(1, m); b *= s / Math.max(1, m); if (u.w > 0) { u.w = 0; u.act = ''; } if (Math.abs(a) > .01) u.dir = a < 0 ? 2 : 0;
     const ok = (x, y) => inside(x, y) && y < SH === u.y < SH && (walk(at(x, y), u.k) || !dry || y < SH && ter[at(x, y)] <= 2); /* nadando não se sai da superfície */ if (ok(u.x + a, u.y)) u.x += a; if (ok(u.x, u.y + b)) u.y += b;
   }
   if (!v) { const w = vilNear(u.x, u.y, 4, u.k); if (w) { u.v = w.id; tell(p, `Você agora mora em ${w.n}`); } }
-  else if (u.carry && (dist(u.x, u.y, v.x + .5, v.y + .5) < 2.6 || obj[i] === OB.HOUSE && own[i] === v.id)) { u.act = 'entregar'; p.gold += u.cn; arrive(u); puff(u.x, u.y - .7, '#8fd14f', 3); }
+  else if (u.carry && (dist(u.x, u.y, v.x + .5, v.y + .5) < 2.6 || obj[i] === OB.HOUSE && own[i] === v.id || roomOf(u))) { u.act = 'entregar'; p.gold += u.cn; arrive(u); puff(u.x, u.y - .7, '#8fd14f', 3); }
   if (u.w > 0 && u.act) { u.w -= 1 + u.st[3] * .04; if (u.w <= 0) { const t = u.tile, q = [u.x, u.y]; u.x = X(t) + .5; u.y = Y(t) + .5; if (u.act === 'extrair') extract(p, u, t); else { if (u.act === 'plantar') quest(u, 'planta'); arrive(u); } [u.x, u.y] = q; u.act = ''; } else return; }
   while (p.q.length) { const [c, x] = p.q.shift(); command(p, u, v, i, c, x); }
   p.lx = u.x; p.ly = u.y;
