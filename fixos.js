@@ -33,8 +33,8 @@ function fixoSprites() {
   if (spritesF) return spritesF;
   return spritesF = {
     luiz: spr(['..hhhh..', '..hssh..', '..sese..', '.rAyyAr.', '.sABAAs.', '.rAyBAr.', '..p..p..'], { h: '#2b1d17', s: '#eab07a', e: '#241626', A: '#9aa3ad', a: '#c9ced4', r: '#b52a26', R: '#d93a2c', y: '#e0a32e', B: '#2b4f7e', p: '#565d68', k: '#4a2f22' }),
-    tab: spr(['..vvvv..', '..vssv..', '.vsesev.', '.wccccw.', '.smmmms.', '..cbbc..', '..p..p..'], { w: '#6b4429', v: '#7b33b5', V: '#a95fe0', s: '#d99a68', e: '#241626', m: '#b9bec6', c: '#4a2f1f', b: '#704526', y: '#d9a441', p: '#3a2a26', k: '#2a1c18' }),
-    gorila: spr(['..dddd..', '..gkgk..', '.dglllgd', 'ddcllcdd', 'd.gggg.d', 'ld.dd.dl', '.ll..ll.'], { d: '#4b2378', g: '#673398', l: '#8a55b5', k: '#1c0d2e', c: '#ddd3b8' })
+    tab: spr(['...wwww...', '..wvVvVw..', '..VvVvVv..', '..vsesev..', '..vssssv..', '.wwmmmmww.', '.wcbmmbcw.', '.wscbbcsw.', '..cbbybc..', '..cbbbbc..', '...pp.pp..', '...kk.kk..'], { w: '#6b4429', v: '#7b33b5', V: '#a95fe0', s: '#d99a68', e: '#241626', m: '#b9bec6', c: '#4a2f1f', b: '#704526', y: '#d9a441', p: '#3a2a26', k: '#2a1c18' }),
+    gorila: spr(['......dddd......', '.....dggggd.....', '.....gkggkg.....', '..dd.glllg..dd..', '.ddddcllllcdddd.', 'dddddgcccccddddd', 'dddgglccccllgddd', 'ddd.gllggllg.ddd', 'ddd.dddddddd.ddd', 'ddd.ddd..ddd.ddd', 'lld.dd....dd.dll', 'll.lll....lll.ll'], { d: '#4b2378', g: '#673398', l: '#8a55b5', k: '#1c0d2e', c: '#ddd3b8' })
   };
 }
 // o General fica na superfície, ao lado da cidade do Reino Central
@@ -87,9 +87,9 @@ const papelReal = u => { const C = G.central; return C ? C.king === u.id ? 'pedr
 let reaisF = null;
 function drawReal(u) {
   const F = reaisF || (reaisF = {
-    pedro: walker(['..hhhh..', '..hsss..', '..hese..', '..bbbb..', '.wwBBww.', '.sByyBs.'], '..p..p..', '...pp...', { y: '#ffd23f', r: '#9a2a2a', h: '#2b1d17', s: '#eab07a', e: '#241626', b: '#4a2e20', w: '#f3ead0', B: '#2b4f8e', p: '#3a3150' }),
-    gabriele: walker(['..hhhh..', '.hhsshh.', '.hseseh.', '.hwBBwh.', '.sByyBs.', '..BBBB..'], '.BBBBBB.', '..BBBB..', { y: '#ffd23f', r: '#9a2a2a', h: '#33201a', s: '#f2c08d', e: '#241626', w: '#f3ead0', B: '#2b5f9e' })
+    pedro: walker(['.y.yy.y.', '.yyryyy.', '..hsesh.', '..hbbbh.', '.wwBBww.', '.sBByBs.', '.rBByBr.'], '..p..p..', '...pp...', { y: '#ffd23f', r: '#9a2a2a', h: '#2b1d17', s: '#eab07a', e: '#241626', b: '#4a2e20', w: '#f3ead0', B: '#2b4f8e', p: '#3a3150' }),
+    gabriele: walker(['.y.yy.y.', '.hyyyyh.', 'hhhsesh.', 'hh.ssshh', 'hwwBBwwh', '.sByyBs.', '.rBBBBr.'], '.BBBBBB.', '..BBBB..', { y: '#ffd23f', r: '#9a2a2a', h: '#33201a', s: '#f2c08d', e: '#241626', w: '#f3ead0', B: '#2b5f9e' })
   });
   const papel = papelReal(u), f = F[papel][u.dir + (u.moving ? (G.t + u.id >> 1) % 2 : 0)], x = Math.round(u.x * T), y = Math.round(u.y * T);
-  cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 3, y, 7, 2); cx.drawImage(f, x - (f.width >> 1), y - f.height + 2); cx.drawImage(S.crown, x - 3, y - f.height); nomeFixo(FIXOS[papel].n, x, y - f.height - 1);
+  cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 4, y, 9, 2); cx.drawImage(f, x - (f.width >> 1), y - f.height + 1); nomeFixo(FIXOS[papel].n, x, y - f.height - (papel === 'pedro' ? 0 : 6));
 }

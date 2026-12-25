@@ -99,12 +99,15 @@ function capitalTick() {
       const trono = i || !r ? null : byId.get(q.king); if (dono === q && trono && trono.pl && trono.hp > 0) return;
       if (!u || u.hp <= 0 || (u.k !== r && !u.pl)) { u = spawn(r, v.x, v.y, { v: v.id, age: 24, royal: i + 1 }); u.n = r ? q['n' + role] || pick(REAIS[r][i]) : ROYAL[i]; u.lvl = 8; u.st = u.st.map(n => n + 3); u.hp = maxHp(u); byId.set(u.id, u); }
       dono[role] = u.id;
+      if (!r && !u.pl) fortalece(u);
       if (!r) u.n = ROYAL[i]; // nos humanos é sempre Pedro e Gabriele
       if (!u.pl && u.v !== v.id) { u.v = v.id; u.x = v.x + .5; u.y = v.y + .5; u.path = null; }
       if (u.k === r && !(trono && trono.pl && trono.hp > 0)) q[role] = u.id;
     });
   }
 }
+// Pedro e Gabriele são muito fortes e não morrem para monstros nem para gente do jogo
+function fortalece(u) { u.age = 24; u.hun = 0; u.sick = 0; if (u.eterno) return; u.eterno = 1; u.lvl = 50; u.st = [40, 40, 30, 30, 30, 20]; u.hp = maxHp(u); }
 // trocar o nome de um rei ou rainha: o dono do mapa troca qualquer um; os outros, só os do próprio povo
 function rename(p, x) {
   const [id, ...resto] = String(x).split(':'), u = byId.get(+id), n = resto.join(':').replace(/[<>]/g, '').trim().slice(0, 14); if (!u || !n) return;
