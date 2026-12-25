@@ -101,7 +101,7 @@ const isKing = u => !!(G.realms[u.k] && G.realms[u.k].king === u.id);
 const claimChance = u => { const k = byId.get(G.realms[u.k].king); return Math.max(.1, Math.min(.95, .5 + (u.lvl - (k ? k.lvl : 1)) * .08 + (stat(u, 5) - (k ? k.st[5] : 5)) * .04)); };
 function royal(p, u, c, x) {
   if (u.k > 3) return;
-  if (c === 'trono' && (x === 1 || u.k === 0)) return tell(p, 'O trono dos Humanos é de Pedro e Gabriele');
+  if (c === 'trono' && (x === 1 || u.k === 0)) return tell(p, 'O trono dos Humanos é de Pedro e Gabrielle');
   if (c === 'trono') {
     if (isKing(u)) return; if (u.lvl < CLAIM_LVL) return tell(p, `Pede nível ${CLAIM_LVL} para disputar o trono`); if (G.t < (p.claim || 0)) return tell(p, 'Espere um pouco antes de tentar de novo'); p.claim = G.t + 600;
     if (rnd() > claimChance(u)) return tell(p, 'O povo ficou com o rei atual'); G.realms[u.k].king = u.id; say(`${u.n} assume o trono dos ${RACES[u.k].n}`, RACES[u.k].col); return tell(p, 'Agora você é o rei');
@@ -116,15 +116,15 @@ function royal(p, u, c, x) {
   else if (c === 'romper' && allied(u.k, r)) { delete G.ally[key(u.k, r)]; shift(u.k, r, -40); say(`O rei ${u.n} rompe a aliança com os ${RACES[r].n}`, '#c9bfd6'); }
 }
 
-// ---- Reino Central: todo mapa tem um, com rei e rainha (quase sempre Pedro e Gabriele) ----
-const ROYAL = ['Pedro', 'Gabriele'];
+// ---- Reino Central: todo mapa tem um, com rei e rainha (quase sempre Pedro e Gabrielle) ----
+const ROYAL = ['Pedro', 'Gabrielle'];
 const isRoyal = u => !!G.central && (G.central.king === u.id || G.central.queen === u.id);
 function foundCentral() {
   let best = -1, bd = 1e9; for (let i = 0; i < W * SH; i++) { if (ter[i] < 3 || ter[i] > 7 || obj[i] === OB.CAMP) continue; const d = (X(i) - W / 2) ** 2 + (Y(i) - SH / 2) ** 2; if (d < bd) { bd = d; best = i; } }
   if (best < 0) return null; const near_ = vilNear(X(best), Y(best), 14); if (near_ && (near_.r === 0 || near_.r === FREE)) return near_;
   obj[best] = 0; const v = found(spawn(0, X(best), Y(best)), FREE); v.food = 60; v.wood = 40; for (const r of [0, 0, 1, 2, 0, 1]) spawn(r, X(best), Y(best), { v: v.id }); return v;
 }
-// cada povo tem a sua capital com rei e rainha. A dos humanos é o Reino Central, com Pedro e Gabriele
+// cada povo tem a sua capital com rei e rainha. A dos humanos é o Reino Central, com Pedro e Gabrielle
 const REAIS = [null, [['Sylas', 'Elrion', 'Faelar'], ['Aeris', 'Nimue', 'Liriel']], [['Borin', 'Durgan', 'Orik'], ['Hilda', 'Brunna', 'Dagny']], [['Grom', 'Urzak', 'Morg'], ['Shara', 'Urga', 'Grisha']]];
 function capitalTick() {
   const C = G.central;
@@ -133,12 +133,12 @@ function capitalTick() {
     if (!v || (r && (v.r !== r || (C && v.id === C.v)))) { const c = [...vils.values()].filter(w => w.r === r && !(C && w.id === C.v)); if (!c.length) continue; v = c.reduce((a, b) => b.pop > a.pop ? b : a); }
     q.cap = v.id;
     ['king', 'queen'].forEach((role, i) => {
-      const dono = !r && C ? C : q; let u = byId.get(dono[role]); if (!r && u && u.pl) u = null; // jogo salvo antes: o trono volta a Pedro e Gabriele
+      const dono = !r && C ? C : q; let u = byId.get(dono[role]); if (!r && u && u.pl) u = null; // jogo salvo antes: o trono volta a Pedro e Gabrielle
       const trono = i || !r ? null : byId.get(q.king); if (dono === q && trono && trono.pl && trono.hp > 0) return;
       if (!u || u.hp <= 0 || (u.k !== r && !u.pl)) { if (G.t < (q['luto_' + role] || 0)) return; u = spawn(r, v.x, v.y, { v: v.id, age: 24, royal: i + 1 }); u.n = r ? q['n' + role] || pick(REAIS[r][i]) : ROYAL[i]; u.lvl = 8; u.st = u.st.map(n => n + 3); u.hp = maxHp(u); byId.set(u.id, u); }
       dono[role] = u.id;
       if (!r && !u.pl) fortalece(u);
-      if (!r) u.n = ROYAL[i]; // nos humanos é sempre Pedro e Gabriele
+      if (!r) u.n = ROYAL[i]; // nos humanos é sempre Pedro e Gabrielle
       if (!u.pl && u.v !== v.id) { u.v = v.id; u.x = v.x + .5; u.y = v.y + .5; u.path = null; }
       if (u.k === r && !(trono && trono.pl && trono.hp > 0)) q[role] = u.id;
     });
@@ -274,14 +274,14 @@ function repovoa(v) {
   const r = protegidas.get(v.id); if (r === undefined || G.t % 300 || v.pop >= MORADORES || units.length >= MAXPOP + 140) return;
   spawn(r, v.x, v.y, { v: v.id, age: ADULT, st: rollStats(r), trait: pick(Object.keys(TRAITS)), story: [[year(), `Chegou a ${v.n}`]] });
 }
-// Pedro e Gabriele são muito fortes (mas podem morrer)
+// Pedro e Gabrielle são muito fortes (mas podem morrer)
 function fortalece(u) { u.age = 24; u.hun = 0; u.sick = 0; if (u.eterno) return; u.eterno = 1; u.lvl = 50; u.st = [40, 40, 30, 30, 30, 20]; u.hp = maxHp(u); }
 // trocar o nome de um rei ou rainha: o dono do mapa troca qualquer um; os outros, só os do próprio povo
 function rename(p, x) {
   const [id, ...resto] = String(x).split(':'), u = byId.get(+id), n = resto.join(':').replace(/[<>]/g, '').trim().slice(0, 14); if (!u || !n) return;
   const C = G.central;
   for (let r = 0; r < 4; r++) for (const role of ['king', 'queen']) if (G.realms[r][role] === u.id || (!r && C && C[role] === u.id)) {
-    if (!r) return tell(p, 'Pedro e Gabriele não mudam de nome');
+    if (!r) return tell(p, 'Pedro e Gabrielle não mudam de nome');
     if (p !== PL.get('eu') && p.race !== r) return tell(p, 'Só o dono do mapa troca o nome deles');
     u.n = n; G.realms[r]['n' + role] = n; return tell(p, 'Agora se chama ' + n);
   }

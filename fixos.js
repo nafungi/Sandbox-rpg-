@@ -17,7 +17,7 @@ function falaNpc(id) {
 const FIXOS = {
   ...Object.fromEntries(NPCS.map(n => [n.id, { n: n.n, retrato: () => n.id === 'luiz' ? 'luiz' : retratoNpc(n.id), fala: () => falaNpc(n.id) }])),
   pedro: { n: 'Rei Pedro', retrato: () => 'pedro', fala: () => ['Bem-vindo ao Reino Central. O General Luiz tem missões para quem quer defender o nosso povo.', []] },
-  gabriele: { n: 'Rainha Gabriele', retrato: () => 'gabriele', fala: () => ['Que os caminhos sejam gentis com você, viajante. Descanse na taberna antes de partir.', []] },
+  gabriele: { n: 'Rainha Gabrielle', retrato: () => 'gabriele', fala: () => ['Que os caminhos sejam gentis com você, viajante. Descanse na taberna antes de partir.', []] },
   mal: { n: 'Malakar', retrato: () => 'mal', fala: () => ['Você ousa chegar até mim? Este mundo ainda será meu.', []] },
   menor: {
     get n() { const u = menorU(); return u ? `Rei ${u.n}` : 'Rei'; }, retrato: () => 'menor',
@@ -145,7 +145,7 @@ function fixoTick() {
 }
 setInterval(fixoTick, 250);
 
-// Pedro e Gabriele: sempre com a mesma aparência no mapa
+// Pedro e Gabrielle: sempre com a mesma aparência no mapa
 const papelReal = u => { const C = G.central; return C ? C.king === u.id ? 'pedro' : C.queen === u.id ? 'gabriele' : '' : ''; };
 let reaisF = null;
 function drawReal(u) {
