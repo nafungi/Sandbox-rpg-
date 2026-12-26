@@ -235,6 +235,27 @@ function mythDown(b) {
   for (const { p, u } of team) { const it = pool.splice(rnd() * pool.length | 0, 1)[0]; p.gold += 400; gainGear(p, u, ...it) || (p.gold += sellPrice({ t: it[0], i: it[1] })); tell(p, `${b.n}: você ganhou ${itemName({ t: it[0], i: it[1] })} e 400 de ouro`); }
   b.myth = 0;
 }
+// reinos contra o Rei do Mal: a primeira vila tomada declara guerra e manda 2 soldados; a 40% todos se unem (1 soldado por reino a cada 200 ticks); a 60% as vilas perto do domínio ganham 2 soldados cada a cada 1200 ticks
+function soldados(v, n) {
+  const r = v.r < 4 ? v.r : 0;
+  for (let k = 0; k < n; k++) {
+    const i = find(at(v.x, v.y), r, j => walk(j, r) && !obj[j] && !fire[j], 200); if (!i) return;
+    const j = i[i.length - 1], u = spawn(r, X(j), Y(j), { av: 1, soldado: 1, v: v.id, age: 20, trait: 'corajoso', gold: 30, loot: [], avl: 1 });
+    setClass(u, pick(Object.keys(CLASSES))); u.job = u.cls === 'mago' ? 'mago' : ''; u.wp = CLASSES[u.cls].wp; u.ar = 0; u.hp = maxHp(u);
+  }
+}
+function reinosTick(E) {
+  for (const v of vils.values()) if (!v.reiAtacou && inside(v.x + 1, v.y) && ter[at(v.x + 1, v.y)] === TER.DARK) {
+    v.reiAtacou = 1; const r = v.r < 4 ? v.r : 0; G.reiGuerra = G.reiGuerra || {};
+    if (!G.reiGuerra[r]) { G.reiGuerra[r] = 1; event(`${RACES[r].n} declaram guerra ao Rei do Mal`, '#c04dff'); }
+    soldados(v, 2);
+  }
+  if (E.pc >= 40) for (let r = 0; r < 4; r++) {
+    const vs = [...vils.values()].filter(v => (v.r < 4 ? v.r : 0) === r);
+    if (vs.length && units.filter(u => u.soldado && u.k === r && u.hp > 0).length < 4) soldados(vs[rnd() * vs.length | 0], 1);
+  }
+  if (E.pc >= 60 && G.t % 1200 === 0) for (const v of vils.values()) if (dist(v.x, v.y, E.x, E.y) < 40 && units.filter(u => u.soldado && u.hp > 0).length < 80) soldados(v, 2);
+}
 function evilTick() {
   champTick();
   if (G.purge && G.t % 4 === 0) { // a terra volta a florescer
@@ -247,6 +268,7 @@ function evilTick() {
   if (G.t % 20 === 0) { const f = jogFator(); for (const w of [villain(), units.find(u => u.id === E.guarda)]) if (w && w.hp > 0 && (w.jf || 1) !== f) { w.hp = w.hp * f / (w.jf || 1); w.jf = f; } } // vida acompanha quem entra no meio da partida
   if (G.t % 20 === 0) { guardaTick(E); const k = G.dark && villain(); if (k) { G.dark.vida = Math.max(1, Math.round(k.hp / maxHp(k) * 100)); G.dark.tropa = callCount(); } } servosTick(E); totemIA(E);
   if (!G.dark) reiIA(E);
+  if (G.t % 200 === 0) reinosTick(E);
   if (G.t % 200 === 0) { let land = 0, dark = 0; for (let i = 0; i < W * SH; i++) if (ter[i] === TER.DARK) { if (od[i] === TAINT) dark++, land++; } else if (ter[i] >= 3 && ter[i] !== TER.PEAK && !fixture(obj[i])) land++; E.pc = land ? Math.floor(dark / land * 100) : 0; if (G.dark) G.dark.pc = E.pc; }
   // o reino do vilão começa pequeno e cresce mais depressa a cada nível de domínio
   if (G.dark && G.t % 20 === 0) G.dark.call = callCount();
