@@ -29,6 +29,8 @@ const TYPES_W = [ // tipo, ajuste de dano, alcance (0 = corpo a corpo), mágica,
   ['Espada', 0, 0, 0, 'sword'], ['Machado', 1, 0, 0, 'axe'], ['Arco', 0, 5, 0, 'bow'], ['Cajado', 0, 5, 1, 'staff'], ['Adaga', -1, 0, 0, 'dagger'], ['Lança', 0, 1.9, 0, 'spear'], ['Maça', 1, 0, 0, 'mace'],
   ['Alabarda', 1, 2, 0, 'halberd'], ['Besta', 0, 5, 0, 'crossbow'], ['Martelo', 2, 0, 0, 'hammer'], ['Foice', 0, 1.7, 0, 'scythe'], ['Katana', 1, 0, 0, 'katana'], ['Rapieira', -1, 0, 0, 'sword'], ['Cetro', 0, 4, 1, 'orb']];
 WEAPONS.push(...TYPES_W.flatMap(([base, adj, range, magic, ico]) => TIERS_W.map(([m, atk, price, col]) => ({ n: `${base} de ${m}`, base, atk: atk + adj, price, col, ico, ...(range ? { range } : {}), ...(magic ? { magic: 1 } : {}) }))));
+// lendário (só cai): no fim da lista para não mudar os índices salvos
+WEAPONS.push({ n: 'Cajado dos magos', atk: 20, range: 5.5, price: 9000, magic: 1, myth: 'magos', col: '#7fd3ff', ico: 'staff', leg: 1, d: 'Lendário: a cada golpe, um raio arcano atinge os inimigos próximos' });
 const ESPADA = WEAPONS.findIndex(w => w.myth === 'malakar'); // a Espada de Malakar
 const INVOCA = [['Legião de ossos', 'SKEL', 4, 8], ['Demônios do vazio', 'DEMON', 2, 20], ['Dragão sombrio', 'DRAGON', 1, 60]]; // nome, bicho, quantos, recarga
 const MYTHS = WEAPONS.map((w, i) => w.myth && w.myth !== 'malakar' ? i : 0).filter(Boolean);
@@ -44,6 +46,7 @@ function mythStrike(a, b) {
   if (rnd() > .35) return;
   if (m === 'trovao') { const l = others(4); bolts(b, l, col); boom([b, ...l], col, '#ffffff'); for (const w of l) extra(w, atk * .6); G.shake = 5; }
   else if (m === 'aurora') { const l = others(6).slice(0, 2); proj('arrow', a, [b, ...l], col); for (const w of l) extra(w, atk * .7); }
+  else if (m === 'magos') { const l = others(4); bolts(b, l, col); for (const w of l) extra(w, atk * .6); }
   else if (m === 'sol') { ring(b, col, 2.5, 24); boom([b], col, '#ffe98a'); ignite(at(b.x, b.y), 18); for (const w of others(2.5)) extra(w, atk * .6); }
   else if (m === 'vazio') { vfx('spin', b.x, b.y - .4, col, { r: 3, t: 34 }); for (const w of others(3.5)) { const x = (w.x + b.x) / 2, y = (w.y + b.y) / 2; if (walk(at(x, y), w.k)) { w.x = x; w.y = y; w.path = null; } extra(w, atk * .6); } }
 }

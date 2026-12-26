@@ -297,6 +297,7 @@ function voar(u, sp) {
 }
 function live(u) {
   const Q = kind(u.k), sp = speedOf(u), i = at(u.x, u.y);
+  if (u.k < 4 && u.rg) { const R_ = JEWELRY[u.rg - 1]; if (R_.sumir && !u.foe) u.hidden = G.t + 2; if (R_.cura && u.hp > 0) u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .002); }
   u.age += 1 / YEAR; u.hun += .22; if (u.cd > 0) u.cd--; if (u.deus || u.marcha || u.escolta) u.sick = u.hun = 0;
   if (!u.hero && !u.den && !u.lair && !u.wb && !u.escolta && !u.totem && !u.mal && !Q.water && u.age > Q.life * (.85 + (u.id % 10) * .04)) { u.hp = 0; u.old = 1; return; }
   if (fire[i] && !Q.burn) hurt(u, .5);

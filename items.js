@@ -9,7 +9,7 @@ const STOCK = [
   { n: 'Forja dos Anões', w: ['Adaga', 'Machado de guerra', 'Martelo de guerra', 'Maça', 'Besta', 'Machado', 'Martelo', 'Martelo do trovão'], a: ['Cota de malha', 'Armadura de placas', 'Escamas de aço', 'Armadura do Rei', 'Elmo', 'Peitoral', 'Escudo', 'Bota'], j: ['Colar de ferro', 'Anel de ouro', 'Anel de mithril', 'Anel de topázio', 'Anel do dragão'] },
   { n: 'Barraca dos Orcs', w: ['Machado de guerra', 'Maça', 'Foice', 'Adagas gêmeas', 'Lança', 'Grimório', 'Foice das almas', 'Machado'], a: ['Couro', 'Brigantina', 'Capa das sombras', 'Manto das sombras', 'Armadura da fênix', 'Calça', 'Luva', 'Manto', 'Bota'], j: ['Colar de ferro', 'Anel de rubi', 'Amuleto do lobo', 'Anel de ametista', 'Amuleto da fênix'] }
 ];
-function sells(v, t, i) { const s = v && STOCK[v.r]; const x = (t === 'w' ? WEAPONS : t === 'a' ? ARMORS : JEWELRY)[i]; return !s || t === 'p' || s[t].includes(x.n) || !!x.base && s[t].includes(x.base); }
+function sells(v, t, i) { if ((t === 'w' ? WEAPONS : t === 'a' ? ARMORS : JEWELRY)[i]?.leg) return false; const s = v && STOCK[v.r]; const x = (t === 'w' ? WEAPONS : t === 'a' ? ARMORS : JEWELRY)[i]; return !s || t === 'p' || s[t].includes(x.n) || !!x.base && s[t].includes(x.base); }
 const bagMax = p => BAG + 6 * ((p && p.up) || 0);
 function buyPack(p, u) {
   const v = shopNear(u); if (!v) return needShop(p);
