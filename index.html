@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <script>
 // Versão deste arquivo. Ao publicar uma versão nova, mude aqui e em version.json (mesmo número).
-const VERSAO = '1.60';
+const VERSAO = '1.61';
 // Atualização automática: se version.json tiver outro número, recarrega com ?v=número (o celular busca o HTML novo).
 // Sem botão. Quem está numa versão sem esta checagem (ex.: 1.36) não é atualizado por este código.
 (function () {
@@ -57,7 +57,7 @@ const VERSAO = '1.60';
 <div id="hud" hidden><button id="leave" hidden>Sair do corpo</button><div id="quick"><button id="mecard" title="Dados do personagem (nome, atributos, sair)"><b id="mename"></b><em id="mepts" hidden></em></button><span id="purse"></span><button id="qpot">Poção</button></div>
     <div class="vit"><div class="bar" id="vida" role="img"><div id="bhp"></div></div><div class="bar" id="mana" role="img"><div id="bmp"></div></div><div class="bar" id="xpbar" role="img" aria-label="Experiência"><div id="bxp"></div><b id="nvl"></b></div></div>
     <div id="team"></div><div id="powers"><div id="cls"></div><div id="skills"></div></div><div id="social" hidden></div><div id="acts"></div></div>
-<dialog id="dlg" class="box"><form id="form"><h2>Como você quer jogar?</h2><p id="versao" style="margin:-4px 0 8px;font-size:12px;opacity:.6">Versão 1.50</p>
+<dialog id="dlg" class="box"><form id="form"><h2>Como você quer jogar?</h2><p id="versao" style="margin:-4px 0 8px;font-size:12px;opacity:.6">Versão 1.61</p>
   <div class="seg" role="group" aria-label="Modo"><button type="button" id="p-aventura">Aventura</button><button type="button" id="p-amigo">Multiplayer</button><button type="button" id="p-criar">Criador</button></div>
   <p id="pdesc"></p>
   <div id="pfriend"><div class="seg"><button type="button" id="j-new">Criar sala</button><button type="button" id="j-in">Entrar em uma</button></div><label>Seu nome<input id="nick" maxlength="16" autocomplete="off"></label><label id="pcode">Código da sala<input id="code" maxlength="4" autocomplete="off" autocapitalize="characters"></label></div>
@@ -70,7 +70,7 @@ const VERSAO = '1.60';
   <label>Dificuldade<select id="diff"><option value="0">Fácil</option><option value="1" selected>Normal</option><option value="2">Difícil</option><option value="3">Pesadelo</option></select></label>
   <div class="row"><button type="button" id="psave">Salvar jogo</button><button type="button" id="pload">Carregar salvo</button></div></div>
   <p id="pinfo" role="status"></p><div class="row"><button id="go">Jogar</button><button type="button" id="popt" class="ic" aria-label="Opções" title="Opções">⚙️</button><button type="button" id="pguia" class="ic" aria-label="Guia" title="Guia" onclick="location.href='guia.html'">📖</button><button type="button" id="papp" class="ic" aria-label="Instalar como app" title="Instalar como app" onclick="location.href='app.html'">📲</button><button type="button" id="atualizar" class="ic" aria-label="Atualizar" title="Atualizar">🔄</button><button type="button" id="cancel" class="ic" aria-label="Fechar" title="Fechar">✖</button></div></form></dialog>
-<dialog id="opts" class="box"><form method="dialog"><h2>Opções</h2>
+<dialog id="opts" class="box"><form method="dialog"><button type="button" id="o-x" aria-label="Fechar">×</button><h2>Opções</h2>
   <div class="row"><input id="o-cod" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" aria-label="Texto"><button type="button" id="o-env">Enviar</button></div>
   <div class="pc"><h3>Teclado e mouse</h3><p><b>Andar</b> W A S D, setas ou clique · <b>Agir</b> Espaço ou J · <b>Mirar</b> T · <b>Classe</b> 1 2 3 · <b>Habilidades</b> Z X V B · <b>Especial</b> Q · <b>Heroica</b> R · <b>Falar</b> E · <b>Poção</b> P · <b>Personagem e mochila</b> I · <b>Construir</b> C · <b>Social</b> G · <b>Fechar</b> Esc · <b>Ao cair</b> Y vive, N fica</p></div>
   <h3>Som</h3>

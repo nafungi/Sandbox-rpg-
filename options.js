@@ -46,6 +46,7 @@ function bindOptions() {
   });
   $$('popt').onclick = () => { show(); $$('opts').showModal(); };
   $$('o-close').onclick = () => $$('opts').close();
+  $$('o-x').onclick = () => $$('opts').close();
   // o código fica guardado até haver um herói no jogo
   let guardado = [];
   const enviar = () => { const t = $$('o-cod').value.trim(); if (t) guardado.push(t); $$('o-cod').value = ''; };
