@@ -6,7 +6,7 @@ const WBOSS = {
   [K.SPIDER]: { n: 'Rainha das Aranhas', hp: 2600, atk: 18, col: '#b7a0ff' },
   [K.OGRE]: { n: 'Devorador', hp: 4400, atk: 32, col: '#e8404f' }
 };
-const BOSS_YEARS = 40, BOSS_XP = 500, BOSS_GOLD = 200, BOSS_EVERY = 100; // um chefe aleatório a cada 100 anos
+const BOSS_YEARS = 40, BOSS_XP = 500, BOSS_GOLD = 200, BOSS_EVERY = 200; // um chefe aleatório a cada 200 anos
 const heroes = () => [...PL.values()].map(p => ({ p, u: p.uid && byId.get(p.uid) })).filter(h => h.u && h.u.hp > 0);
 function gainSolo(u, n) { u.sharing = 1; gain(u, n); u.sharing = 0; }
 const worldBoss = () => units.find(u => u.wb && !u.evil && u.hp > 0);
