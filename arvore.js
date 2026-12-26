@@ -2,7 +2,7 @@
 // aprende outras com pontos (1 por nível) e equipa até 4 de todas as que tem.
 const TREE_COST = [1, 2, 3, 4, 6], TREE_LVL = [3, 6, 11, 17, 25], TREE_POW = [1, 1.35, 1.75, 2.25, 2.9], TREE_TIER = [1, 1, 2, 3, 4];
 // nível da habilidade aprendida (1 a 3): dano/cura, duração (gelo, veneno, buffs, invocações), vida e quantidade das invocações
-const LVF = [1, 1.3, 1.6], LVD = [1, 1.5, 2], LVH = [1, 1.4, 1.8];
+const LVMAX = 7, LVF = [1, 1.3, 1.6, 1.9, 2.2, 2.5, 2.8], LVD = [1, 1.5, 2, 2.5, 3, 3.5, 4], LVH = [1, 1.4, 1.8, 2.2, 2.6, 3, 3.4];
 const skLv = (u, id) => (u.srk && u.srk[id]) || 1;
 // [nome, efeito, elemento] — cada linha da lista é uma fileira (ramo 1, ramo 2, ramo 3)
 const TREE_RAW = {
@@ -47,11 +47,11 @@ function learnNode(p, u, n) {
   const id = TREE[u.cls][n].id; u.known.push(id); u.skills = u.skills || []; if (u.skills.length < 4) u.skills.push(id);
   puff(u.x, u.y - .6, '#8df0d0', 12, 1); tell(p, `Você aprendeu: ${SKILLS[id][0]}`);
 }
-// sobe o nível de uma habilidade já aprendida: nível 2 custa 1 ponto, nível 3 custa 2
+// sobe o nível de uma habilidade já aprendida (até 7): subir do nível L para L+1 custa L pontos
 function upNode(p, u, n) {
   const N_ = u.cls && TREE[u.cls][n]; if (!N_) return; const id = N_.id, L = skLv(u, id);
   if (!knownOf(u).includes(id)) return tell(p, 'Aprenda a habilidade antes');
-  if (L >= 3) return tell(p, 'Já está no nível máximo');
+  if (L >= LVMAX) return tell(p, 'Já está no nível máximo');
   if (treePoints(u) < L) return tell(p, `Custa ${L} ponto${L > 1 ? 's' : ''}. Suba de nível`);
   u.srk = u.srk || {}; u.srk[id] = L + 1; puff(u.x, u.y - .6, '#ffe98a', 10, 1); tell(p, `${SKILLS[id][0]} subiu para o nível ${L + 1}`);
 }
@@ -88,7 +88,7 @@ function castTree(u, id) {
     case 'sumir': u.hidden = G.t + (80 + n.row * 20) * g; for (const w of units) if (w.foe === u.id) w.foe = 0; break;
     case 'salto': { const w = foes(7)[0]; if (!w) return false; const x = w.x + (w.x > u.x ? .8 : -.8); if (inside(x, w.y) && walk(at(x, w.y), u.k)) { u.x = x; u.y = w.y; u.path = null; } hit(w, dmg * 2); break; }
     case 'tornado': { const f = foes(8)[0]; if (!f && !u.pl) return false; const [dx, dy] = f ? [f.x - u.x, f.y - u.y] : [u.dir === 2 ? -1 : 1, 0], d = Math.hypot(dx, dy) || 1; haz.push({ k: 't', own: u.id, dmg: power * .45, x: u.x + dx / d * 1.2, y: u.y + dy / d * 1.2, vx: dx / d * .1, vy: dy / d * .1, t: 200 }); break; }
-    case 'invocar': { const [k, q] = n.pet; for (const w of units) if (w.ally === u.id && w.k === k) w.hp = 0; summon(u, k, q + (L > 1 ? 1 : 0), (25 + n.row * 5) * g, LVH[L - 1]); for (const w of units) if (w.ally === u.id && w.k === k && w.hp > 0) tg.push(w); break; }
+    case 'invocar': { const [k, q] = n.pet; for (const w of units) if (w.ally === u.id && w.k === k) w.hp = 0; summon(u, k, q + (L >= 5 ? 2 : L >= 2 ? 1 : 0),(25 + n.row * 5) * g, LVH[L - 1]); for (const w of units) if (w.ally === u.id && w.k === k && w.hp > 0) tg.push(w); break; }
   }
   if (ok) { u.hit = G.t; if (n.kind !== 'sumir') u.hidden = 0; spellFx(id, u, from, tg); }
   return ok;
