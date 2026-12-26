@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <script>
 // Versão deste arquivo. Ao publicar uma versão nova, mude aqui e em version.json (mesmo número).
-const VERSAO = '1.71';
+const VERSAO = '1.72';
 // Atualização automática: se version.json tiver outro número, recarrega com ?v=número (o celular busca o HTML novo).
 // Sem botão. Quem está numa versão sem esta checagem (ex.: 1.36) não é atualizado por este código.
 (function () {
@@ -30,13 +30,11 @@ const VERSAO = '1.71';
   <div id="speed" class="box" role="group" aria-label="Velocidade"><button id="s0" data-s="0" aria-label="Pausar">II</button><button id="s1" data-s="1">1×</button><button id="s3" data-s="3">3×</button><button id="s8" data-s="8">8×</button></div>
   <div id="zoom" class="box"><button id="zout" aria-label="Afastar">−</button><button id="zin" aria-label="Aproximar">+</button></div>
   <button id="layer" class="box">Ver subsolo</button>
-  <button type="button" id="gopt" class="box" onclick="document.getElementById('popt').click()">Opções</button>
+  <button type="button" id="gopt" class="box" aria-expanded="false" aria-controls="cfgpanel">Configuração</button><div id="cfgpanel" class="box" hidden><button id="ptoggle" class="box" aria-expanded="false" aria-controls="side">Povos e mapa</button><div id="room" class="box" hidden></div><button type="button" id="cfgopt" onclick="document.getElementById('popt').click()">Opções do jogo</button></div>
   <button id="freecam" class="box" aria-pressed="false" hidden>Câmera livre</button>
   <button id="new" class="box">Jogar</button>
   <button id="spin" class="box" aria-pressed="false">Girar</button>
-  <div id="room" class="box" hidden></div>
   <div id="share" class="box"><claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share></div>
-  <button id="ptoggle" class="box" aria-expanded="false" aria-controls="side">Povos e mapa</button>
 </div>
 <aside id="side">
   <div class="box"><canvas id="mini" aria-label="Minimapa"></canvas></div>
@@ -54,10 +52,10 @@ const VERSAO = '1.71';
 <div id="dock" class="box"><div id="bar"><div id="tabs" role="group" aria-label="Categorias"></div>
   <div id="brush" role="group" aria-label="Tamanho do pincel"><button data-b="1" aria-label="Pincel pequeno" aria-pressed="false"><i style="width:5px;height:5px"></i></button><button data-b="2" aria-label="Pincel médio" aria-pressed="true"><i style="width:11px;height:11px"></i></button><button data-b="4" aria-label="Pincel grande" aria-pressed="false"><i style="width:18px;height:18px"></i></button></div></div>
   <button id="kingbtn" type="button" hidden>👑 Ficha do rei</button><button id="godleave" hidden>Sair da sala</button><div id="tools"></div><p id="tip"></p></div>
-<div id="hud" hidden><button id="leave" hidden>Sair do corpo</button><div id="quick"><button id="mecard" title="Dados do personagem (nome, atributos, sair)"><b id="mename"></b><em id="mepts" hidden></em></button><span id="purse"></span><button id="qpot">Poção</button></div>
+<div id="hud" hidden><button id="leave" hidden>Sair do corpo</button><div id="quick"><button id="mecard" title="Dados do personagem (nome, atributos, sair)"><b id="mename"></b><em id="mepts" hidden></em></button><button type="button" id="hudcfg" class="box" aria-label="Configuração">Configuração</button><button type="button" id="hudcam" class="box" aria-pressed="false">Câmera livre</button><span id="purse"></span><button id="qpot">Poção</button></div>
     <div class="vit"><div class="bar" id="vida" role="img"><div id="bhp"></div></div><div class="bar" id="mana" role="img"><div id="bmp"></div></div><div class="bar" id="xpbar" role="img" aria-label="Experiência"><div id="bxp"></div><b id="nvl"></b></div></div>
     <div id="team"></div><div id="powers"><div id="cls"></div><div id="skills"></div></div><div id="social" hidden></div><div id="acts"></div></div>
-<dialog id="dlg" class="box"><form id="form" class="inicio"><div id="pstart"><img id="parte" src="icon-512.png" alt="Arte do jogo" width="200" height="200"><h2>Mundo sandbox</h2><div class="row"><button type="button" id="s-solo">Single Player</button><button type="button" id="s-multi">Multiplayer</button></div></div><button type="button" id="voltar" hidden>← Início</button><h2>Como você quer jogar?</h2><p id="versao" style="margin:-4px 0 8px;font-size:12px;opacity:.6">Versão 1.71</p>
+<dialog id="dlg" class="box"><form id="form" class="inicio"><div id="pstart"><img id="parte" src="icon-512.png" alt="Arte do jogo" width="200" height="200"><h2>Mundo sandbox</h2><div class="row"><button type="button" id="s-solo">Single Player</button><button type="button" id="s-multi">Multiplayer</button></div></div><button type="button" id="voltar" hidden>← Início</button><h2>Como você quer jogar?</h2><p id="versao" style="margin:-4px 0 8px;font-size:12px;opacity:.6">Versão 1.72</p>
   <div class="seg" role="group" aria-label="Modo"><button type="button" id="p-aventura">Aventura</button><button type="button" id="p-amigo">Multiplayer</button><button type="button" id="p-criar">Criador</button></div>
   <p id="pdesc"></p>
   <div id="pfriend"><div class="seg"><button type="button" id="j-new">Criar sala</button><button type="button" id="j-in">Entrar em uma</button></div><label>Seu nome<input id="nick" maxlength="16" autocomplete="off"></label><label id="pcode">Código da sala<input id="code" maxlength="4" autocomplete="off" autocapitalize="characters"></label></div>
