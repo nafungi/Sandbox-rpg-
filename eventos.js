@@ -139,6 +139,8 @@ const roundText = () => { const M = MODES[G.modo], R = G.round; if (!M || G.modo
 // ---- Reino do Mal: o vilão supremo corrompe o mapa e destrói tudo até cair ----
 WBOSS[K.GHOST] = { n: 'Malakar, o Senhor do Mal', hp: 7000, atk: 28, col: '#c04dff', evil: 1 };
 const EVIL_MINIONS = 20, TAINT = 254, CASTLE = 6;
+// multiplayer: vida do rei e da guarda, e exército por vila, sobem com o número de jogadores (solo = 1x)
+const jogFator = () => { const n = net.room ? [...PL.values()].filter(p => p.peer).length + (net.godPeer ? 1 : 0) : 1; return n >= 3 ? 2 : n === 2 ? 1.5 : 1; };
 const villain = () => units.find(u => u.evil && u.hp > 0);
 function corrupt(cx_, cy_, rad) {
   disc(cx_, cy_, rad, i => {
@@ -188,7 +190,7 @@ function awaken(x, y) {
   const sozinho = x === undefined; if (sozinho) { const i = pontaDistante(); if (i < 0) return; x = X(i); y = Y(i); }
   if (!walk(at(x, y), K.GHOST)) return;
   G.evil = { x, y, r: CASTLE + 3 }; buildCastle(G.evil); if (sozinho) vizinhas(x, y);
-  const B = WBOSS[K.GHOST], u = spawn(K.GHOST, x, y, { wb: 1, evil: 1, n: G.saga ? SAGA.king : B.n, home: [x, y], hit_: {} }); u.hp = B.hp;
+  const B = WBOSS[K.GHOST], u = spawn(K.GHOST, x, y, { wb: 1, evil: 1, n: G.saga ? SAGA.king : B.n, home: [x, y], hit_: {} }); u.hp = maxHp(u);
   event(`O REINO DO MAL desperta. ${B.n} quer corromper o mundo!`.replace(B.n, u.n), B.col); G.shake = 30; big({ k: 'b', x: x + .5, y: y + .5, t: 9, s: rnd() * 1e6 | 0 });
 }
 function evilDown(b) {
@@ -253,7 +255,7 @@ function evilTick() {
   if (!E.castle) buildCastle(E);
   if (noite && !G.dark && G.t % (Math.round(ritmo / 10) * 10) === 0) spread(E);
   if (G.t % 40 === 0) for (const u of units) if (u.k < 4 && u.y < SH && ter[at(u.x, u.y)] === TER.DARK && dist(u.x, u.y, E.x, E.y) < E.r) { hurt(u, u.pl ? .5 : .8); }
-  if (G.t % 200 === 0 && units.filter(u => u.mal && !u.totem && !u.tot).length < Math.round((EVIL_MINIONS + 6 * takenCount()) * bonusTropa())) for (let n = 0; n < 2; n++) { const k = pick([K.SKEL, K.SKEL, K.BLACKWOLF, K.GHOST, K.DEMON]); spawn(k, E.x + (rnd() * 7 - 3 | 0), E.y + (rnd() * 5 - 2 | 0), { mal: 1 }); }
+  if (G.t % 200 === 0 && units.filter(u => u.mal && !u.totem && !u.tot).length < Math.round((EVIL_MINIONS + 6 * jogFator() * takenCount()) * bonusTropa())) for (let n = 0; n < 2; n++) { const k = pick([K.SKEL, K.SKEL, K.BLACKWOLF, K.GHOST, K.DEMON]); spawn(k, E.x + (rnd() * 7 - 3 | 0), E.y + (rnd() * 5 - 2 | 0), { mal: 1 }); }
 }
 
 // o guarda anda com o rei e enfrenta quem vem atrás dele; enquanto vive, o rei não sai do lugar
