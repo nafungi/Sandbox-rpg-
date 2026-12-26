@@ -1,6 +1,9 @@
 // Árvore de habilidades: 15 por classe (5 fileiras x 3 ramos). O herói nasce com uma habilidade,
 // aprende outras com pontos (1 por nível) e equipa até 4 de todas as que tem.
 const TREE_COST = [1, 2, 3, 4, 6], TREE_LVL = [3, 6, 11, 17, 25], TREE_POW = [1, 1.35, 1.75, 2.25, 2.9], TREE_TIER = [1, 1, 2, 3, 4];
+// nível da habilidade aprendida (1 a 3): dano/cura, duração (gelo, veneno, buffs, invocações), vida e quantidade das invocações
+const LVF = [1, 1.3, 1.6], LVD = [1, 1.5, 2], LVH = [1, 1.4, 1.8];
+const skLv = (u, id) => (u.srk && u.srk[id]) || 1;
 // [nome, efeito, elemento] — cada linha da lista é uma fileira (ramo 1, ramo 2, ramo 3)
 const TREE_RAW = {
   guerreiro: 'Corte pesado:golpe|Pisão:area|Couraça:escudo|Golpe flamejante:golpe:fogo|Redemoinho de aço:area|Sangue quente:furia|Arremesso de machado:tiro|Onda de choque:area:gelo|Fôlego de batalha:cura|Fenda da terra:area:fogo|Carga brutal:salto|Muralha viva:escudo|Lâmina do trovão:cadeia:raio|Cataclismo:meteoro:fogo|Último bastião:furia',
@@ -30,7 +33,7 @@ for (const [cls, raw] of Object.entries(TREE_RAW)) TREE[cls] = raw.split('|').ma
 });
 const treeNode = id => { const [c, n] = id.split(':'); return TREE[c] && TREE[c][n]; };
 const knownOf = u => u.known || (u.known = [...(u.skills || [])]);
-const treePoints = u => (u.lvl || 1) - 1 - knownOf(u).filter(id => id.startsWith(u.cls + ':')).reduce((s, id) => s + TREE_COST[treeNode(id).row], 0);
+const treePoints = u => (u.lvl || 1) - 1 - knownOf(u).filter(id => id.startsWith(u.cls + ':')).reduce((s, id) => { const L = skLv(u, id); return s + TREE_COST[treeNode(id).row] + L * (L - 1) / 2; }, 0);
 // por que o nó não pode ser aprendido ('' = pode)
 function treeBlock(u, n) {
   const N_ = TREE[u.cls][n]; if (!N_) return 'x';
@@ -44,13 +47,21 @@ function learnNode(p, u, n) {
   const id = TREE[u.cls][n].id; u.known.push(id); u.skills = u.skills || []; if (u.skills.length < 4) u.skills.push(id);
   puff(u.x, u.y - .6, '#8df0d0', 12, 1); tell(p, `Você aprendeu: ${SKILLS[id][0]}`);
 }
+// sobe o nível de uma habilidade já aprendida: nível 2 custa 1 ponto, nível 3 custa 2
+function upNode(p, u, n) {
+  const N_ = u.cls && TREE[u.cls][n]; if (!N_) return; const id = N_.id, L = skLv(u, id);
+  if (!knownOf(u).includes(id)) return tell(p, 'Aprenda a habilidade antes');
+  if (L >= 3) return tell(p, 'Já está no nível máximo');
+  if (treePoints(u) < L) return tell(p, `Custa ${L} ponto${L > 1 ? 's' : ''}. Suba de nível`);
+  u.srk = u.srk || {}; u.srk[id] = L + 1; puff(u.x, u.y - .6, '#ffe98a', 10, 1); tell(p, `${SKILLS[id][0]} subiu para o nível ${L + 1}`);
+}
 function wearSkill(p, u, k) {
   const id = knownOf(u)[k]; if (!id) return; u.skills = u.skills || []; const at_ = u.skills.indexOf(id);
   if (at_ >= 0) u.skills.splice(at_, 1); else if (u.skills.length < 4) u.skills.push(id); else return tell(p, 'Só dá para equipar 4. Tire uma antes');
 }
 // o efeito das habilidades da árvore
 function castTree(u, id) {
-  const n = treeNode(id), m = TREE_POW[n.row], power = (5 + stat(u, 3) * .5 + u.lvl * 1.2) * m, atk = atkOf(u) * m, el = n.el;
+  const n = treeNode(id), L = skLv(u, id), g = LVD[L - 1], m = TREE_POW[n.row] * LVF[L - 1], power = (5 + stat(u, 3) * .5 + u.lvl * 1.2) * m, atk = atkOf(u) * m, el = n.el;
   const magic = ['mago', 'clerigo', 'necromante', 'invocador'].includes(n.id.split(':')[0]), dmg = magic ? power : (atk + power) / 2;
   const aim = u.pl && PL.get(u.pl) ? PL.get(u.pl).target : 0;
   const foes = r => units.filter(w => w.hp > 0 && hostile(u, w) && dist(u.x, u.y, w.x, w.y) < r).sort((a, b) => (b.id === aim) - (a.id === aim) || dist(u.x, u.y, a.x, a.y) - dist(u.x, u.y, b.x, b.y));
@@ -58,7 +69,7 @@ function castTree(u, id) {
   const tg = [], from = { x: u.x, y: u.y };
   const hit = (w, d) => {
     if (!tg.includes(w)) tg.push(w); conflict(u, w);
-    if (el === 'fogo' && w.y < SH) ignite(at(w.x, w.y), 15); else if (el === 'gelo') w.frozen = G.t + 30 + n.row * 10; else if (el === 'veneno' && w.k < 4) w.sick = 1; else if (el === 'sangue') u.hp = Math.min(maxHp(u), u.hp + d * .35);
+    if (el === 'fogo' && w.y < SH) ignite(at(w.x, w.y), 15); else if (el === 'gelo') w.frozen = G.t + (30 + n.row * 10) * g; else if (el === 'veneno' && w.k < 4) w.sick = Math.max(w.sick || 0, 60 * g); else if (el === 'sangue') u.hp = Math.min(maxHp(u), u.hp + d * .35);
     hurt(w, d); if (w.hp <= 0) kill(u, w);
   };
   const list = (r, d, max = 99) => { const l = foes(r).slice(0, max); l.forEach(w => hit(w, d)); return l.length > 0; };
@@ -70,14 +81,14 @@ function castTree(u, id) {
     case 'cadeia': ok = list(7.5, dmg * 1.3, 3 + n.row); break;
     case 'salva': ok = list(8, dmg, 3 + n.row); break;
     case 'meteoro': ok = list(10, dmg * 1.7); if (ok) { G.shake = 12; for (const w of tg) puff(w.x, w.y - .5, EL[el][1], 14, 2); } break;
-    case 'escudo': for (const w of friends(5)) { w.shield = G.t + 40 + n.row * 20; tg.push(w); } break;
-    case 'cura': { const n_ = reviver(u, 6, 1), l = friends(6).filter(w => w.hp < maxHp(w) * .93); ok = n_ > 0 || l.length > 0; for (const w of l) { w.hp = Math.min(maxHp(w), w.hp + maxHp(w) * (.25 + n.row * .12)); w.sick = 0; tg.push(w); } break; }
-    case 'veloz': u.haste = G.t + 100 + n.row * 40; break;
-    case 'furia': u.rage = G.t + 120 + n.row * 40; u.haste = G.t + 60; break;
-    case 'sumir': u.hidden = G.t + 80 + n.row * 20; for (const w of units) if (w.foe === u.id) w.foe = 0; break;
+    case 'escudo': for (const w of friends(5)) { w.shield = G.t + (40 + n.row * 20) * g; tg.push(w); } break;
+    case 'cura': { const n_ = reviver(u, 6, 1), l = friends(6).filter(w => w.hp < maxHp(w) * .93); ok = n_ > 0 || l.length > 0; for (const w of l) { w.hp = Math.min(maxHp(w), w.hp + maxHp(w) * (.25 + n.row * .12) * LVF[L - 1]); w.sick = 0; tg.push(w); } break; }
+    case 'veloz': u.haste = G.t + (100 + n.row * 40) * g; break;
+    case 'furia': u.rage = G.t + (120 + n.row * 40) * g; u.haste = G.t + 60 * g; break;
+    case 'sumir': u.hidden = G.t + (80 + n.row * 20) * g; for (const w of units) if (w.foe === u.id) w.foe = 0; break;
     case 'salto': { const w = foes(7)[0]; if (!w) return false; const x = w.x + (w.x > u.x ? .8 : -.8); if (inside(x, w.y) && walk(at(x, w.y), u.k)) { u.x = x; u.y = w.y; u.path = null; } hit(w, dmg * 2); break; }
     case 'tornado': { const f = foes(8)[0]; if (!f && !u.pl) return false; const [dx, dy] = f ? [f.x - u.x, f.y - u.y] : [u.dir === 2 ? -1 : 1, 0], d = Math.hypot(dx, dy) || 1; haz.push({ k: 't', own: u.id, dmg: power * .45, x: u.x + dx / d * 1.2, y: u.y + dy / d * 1.2, vx: dx / d * .1, vy: dy / d * .1, t: 200 }); break; }
-    case 'invocar': { const [k, q] = n.pet; for (const w of units) if (w.ally === u.id && w.k === k) w.hp = 0; summon(u, k, q, 25 + n.row * 5); for (const w of units) if (w.ally === u.id && w.k === k && w.hp > 0) tg.push(w); break; }
+    case 'invocar': { const [k, q] = n.pet; for (const w of units) if (w.ally === u.id && w.k === k) w.hp = 0; summon(u, k, q + (L > 1 ? 1 : 0), (25 + n.row * 5) * g, LVH[L - 1]); for (const w of units) if (w.ally === u.id && w.k === k && w.hp > 0) tg.push(w); break; }
   }
   if (ok) { u.hit = G.t; if (n.kind !== 'sumir') u.hidden = 0; spellFx(id, u, from, tg); }
   return ok;
