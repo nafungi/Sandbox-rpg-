@@ -38,12 +38,12 @@ const JEWELRY = [
   { n: 'Amuleto do lobo', ico: 'fang', slot: 'n', mod: [2, 3, 0, 0, 1, 0], price: 230, col: '#f4ecd8' }, { n: 'Anel de topázio', ico: 'ring', slot: 'r', mod: [0, 3, 0, 0, 2, 0], price: 180, col: '#ffa020' },
   { n: 'Anel do dragão', ico: 'dragonring', slot: 'r', mod: [5, 4, 2, 0, 0, 2], price: 900, col: '#ff3b3b' }, { n: 'Amuleto da fênix', ico: 'phoenix', slot: 'n', mod: [0, 0, 5, 4, 0, 3], price: 1000, col: '#ff7a1f' },
   { n: 'Colar das estrelas', ico: 'stars', slot: 'n', mod: [0, 0, 2, 6, 2, 4], price: 1100, col: '#8fd0ff' },
-  // lendários (só caem): o Um Anel fica invisível fora de combate (sim.js live) e corrompe (carisma -3)
-  { n: 'Um Anel', ico: 'ring', slot: 'r', mod: [0, 0, 0, 2, 6, -3], price: 9000, col: '#f0c040', leg: 1, sumir: 1 },
-  { n: 'Anel de Vilya', ico: 'band', slot: 'r', mod: [2, 0, 2, 6, 0, 2], price: 8000, col: '#9fd8ff', leg: 1 },
-  { n: 'Anel de Narya', ico: 'dragonring', slot: 'r', mod: [1, 5, 0, 2, 1, 1], price: 8000, col: '#ff6a2b', leg: 1 },
-  { n: 'Anel de Nenya', ico: 'stars', slot: 'r', mod: [5, 0, 5, 0, 0, 2], price: 8000, col: '#e8f8ff', leg: 1, cura: 1 }, // cura devagar
-  { n: 'Anel dos Nazgûl', ico: 'ring2', slot: 'r', mod: [0, 6, 3, 0, 0, -3], price: 7500, col: '#2a2a3a', leg: 1 }
+  // lendários (só caem). Efeitos passivos em sim.js live: sumir = invisível fora de combate; idade = fator de envelhecimento; cura = recuperação de vida; cansaco = fome menor
+  { n: 'Um Anel', ico: 'ring', slot: 'r', mod: [0, 4, 0, 0, 2, -3], price: 9000, col: '#f0c040', leg: 1, sumir: 1, idade: .5 }, // amplia a força, corrompe o carisma
+  { n: 'Anel de Vilya', ico: 'band', slot: 'r', mod: [2, 0, 2, 6, 0, 2], price: 8000, col: '#9fd8ff', leg: 1, cura: 2 }, // o mais poderoso dos três élficos
+  { n: 'Anel de Narya', ico: 'dragonring', slot: 'r', mod: [1, 5, 0, 2, 1, 1], price: 8000, col: '#ff6a2b', leg: 1, cansaco: 1 }, // fogo: coragem e sem cansaço
+  { n: 'Anel de Nenya', ico: 'stars', slot: 'r', mod: [5, 0, 5, 0, 0, 2], price: 8000, col: '#e8f8ff', leg: 1, cura: 1, idade: .7 }, // água: protege e preserva
+  { n: 'Anel dos Nazgûl', ico: 'ring2', slot: 'r', mod: [0, 6, 3, 0, 0, -3], price: 7500, col: '#2a2a3a', leg: 1, idade: .5 } // vida prolongada e corrupção
 ];
 const gearMod = (u, i) => (u.ar ? (ARMORS[u.ar].mod || [])[i] || 0 : 0) + (u.nk ? JEWELRY[u.nk - 1].mod[i] : 0) + (u.rg ? JEWELRY[u.rg - 1].mod[i] : 0) + (u.buff ? u.buff.mod[i] : 0);
 const stat = (u, i) => Math.max(1, u.st[i] + gearMod(u, i));
