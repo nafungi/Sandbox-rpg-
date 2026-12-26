@@ -6,7 +6,7 @@ const WBOSS = {
   [K.SPIDER]: { n: 'Rainha das Aranhas', hp: 2600, atk: 18, col: '#b7a0ff' },
   [K.OGRE]: { n: 'Devorador', hp: 4400, atk: 32, col: '#e8404f' }
 };
-const BOSS_YEARS = 40, BOSS_XP = 500, BOSS_GOLD = 200;
+const BOSS_YEARS = 40, BOSS_XP = 500, BOSS_GOLD = 200, BOSS_EVERY = 100; // um chefe aleatório a cada 100 anos
 const heroes = () => [...PL.values()].map(p => ({ p, u: p.uid && byId.get(p.uid) })).filter(h => h.u && h.u.hp > 0);
 function gainSolo(u, n) { u.sharing = 1; gain(u, n); u.sharing = 0; }
 const worldBoss = () => units.find(u => u.wb && !u.evil && u.hp > 0);
@@ -79,11 +79,11 @@ function catastrophe(x, y) {
 }
 function evYear() {
   if (!G.events || !vils.size) return; const y = year();
-  G.nextCat = G.nextCat || y + 14; G.nextBoss = G.nextBoss || y + 20; G.nextMis = G.nextMis || y + 3;
+  G.nextCat = G.nextCat || y + 14; G.nextBoss = G.nextBoss || y + BOSS_EVERY; G.nextMis = G.nextMis || y + 3;
   if (G.mis && y >= G.mis.end) misEnd(false);
   if (G.modo === 'cata' || G.modo === 'deus' || G.modo === 'ondas') return;
   if (y >= G.nextCat) { G.nextCat = y + 18 + (rnd() * 14 | 0); catastrophe(); }
-  else if (y >= G.nextBoss) { G.nextBoss = y + 35 + (rnd() * 20 | 0); summonBoss(); }
+  else if (y >= G.nextBoss) { G.nextBoss = y + BOSS_EVERY; summonBoss(); }
   else if (!G.mis && y >= G.nextMis && (G.modo === 'coop' || G.modo === 'inf')) newMission();
 }
 // a vida do rei só aparece para o herói que está perto
