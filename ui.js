@@ -199,7 +199,7 @@ function pedirNome(w) {
 }
 let bagKey = '', pane = 'bag';
 const itemText = it => it.t === 'j' ? `${JEWELRY[it.i].slot === 'n' ? 'Colar' : 'Anel'}: ${JEWELRY[it.i].mod.map((v, s) => v ? `${STATS[s][1].toLowerCase()} ${v > 0 ? '+' : ''}${v}` : '').filter(Boolean).join(', ')}` : it.t === 'w' ? `${WEAPONS[it.i].myth ? `Mítica. ${WEAPONS[it.i].d}. ` : ''}Ataque +${WEAPONS[it.i].atk}${WEAPONS[it.i].range ? ', ataca de longe' : ''}${WEAPONS[it.i].magic ? ', usa inteligência' : ''}` : it.t === 'a' ? `Defesa +${ARMORS[it.i].def}${(ARMORS[it.i].mod || []).map((v, i) => v ? `, ${STATS[i][1].toLowerCase()} ${v > 0 ? '+' : ''}${v}` : '').join('')}` : it.t === 'm' ? 'Material. Serve para vender' : 'Recupera metade da vida';
-function compare(u, it) { if (it.t !== 'w' && it.t !== 'a') return ''; const list = it.t === 'w' ? WEAPONS : ARMORS, key = it.t === 'w' ? 'atk' : 'def', d = list[it.i][key] - list[(it.t === 'w' ? u.wp : u.ar) || 0][key]; return d > 0 ? `Melhor que o seu (+${d})` : d < 0 ? `Mais fraco que o seu (${d})` : 'Igual ao seu'; }
+function compare(u, it) { if (it.t !== 'w' && it.t !== 'a') return ''; const list = it.t === 'w' ? WEAPONS : ARMORS, key = it.t === 'w' ? 'atk' : 'def', cur = list[(it.t === 'w' ? u.wp : u.ar) || 0][key], d = list[it.i][key] - cur; return `${it.t === 'w' ? 'Ataque' : 'Defesa'} ${list[it.i][key]} (seu: ${cur}). ` + (d > 0 ? `Melhor (+${d})` : d < 0 ? `Mais fraco (${d})` : 'Igual ao seu'); }
 const head = text => { const h = document.createElement('h3'); h.textContent = text; return h; };
 const note = text => { const p = document.createElement('p'); p.textContent = text; return p; };
 function row_(box, o) { for (const [a, b] of Object.entries(o)) { const d = document.createElement('div'), s = document.createElement('span'), e = document.createElement('b'); s.textContent = a; e.textContent = b; d.append(s, e); box.append(d); } }
@@ -274,7 +274,7 @@ function store(p, u, near) {
   if (!near) return [note('Você está longe de uma loja. Procure a barraca listrada perto do centro de uma vila amiga.'), ...pack];
   const goods = [['p', 0], ...WEAPONS.map((w, i) => w.price ? ['w', i] : null), ...ARMORS.map((a, i) => a.price ? ['a', i] : null), ...JEWELRY.map((j, i) => ['j', i])].filter(q => q && sells(shopNear(u), ...q)), rows = [];
   const price = ([t, i]) => t === 'p' ? POTION : t === 'j' ? JEWELRY[i].price : (t === 'w' ? WEAPONS : ARMORS)[i].price;
-  for (const [type, title] of [['p', 'Poções'], ['w', 'Armas'], ['a', 'Armaduras'], ['j', 'Colares e anéis']]) rows.push(head(title), el('div', 'grid', ...goods.filter(q => q[0] === type).map(([t, i]) => slot({ t, i, n: 1 }, `shop-${t}${i}`, `s:${t}:${i}`))));
+  for (const [type, title] of [['p', 'Poções'], ['w', 'Armas'], ['a', 'Armaduras'], ['j', 'Colares e anéis']]) rows.push(head(title), el('div', 'grid', ...goods.filter(q => q[0] === type).sort((x, y) => price(x) - price(y)).map(([t, i]) => slot({ t, i, n: 1 }, `shop-${t}${i}`, `s:${t}:${i}`))));
   const c = typeof chosen === 'string' && chosen.startsWith('s:') ? [chosen[2], +chosen.slice(4)] : null, g = c && sells(shopNear(u), ...c) ? c : null;
   const own_ = STOCK[shopNear(u).r];
   if (g) { const [t, i] = g, item = { t, i }; rows.unshift(itemDetail(item, [compare(u, item), `${price(g)} de ouro`], [['Comprar', () => t === 'p' ? cmd('pocao') : t === 'j' ? cmd('joia', i) : cmd(t === 'w' ? 'comprar' : 'armadura', i), p.gold < price(g), t === 'p' ? 'pot' : t === 'j' ? 'jw' + i : (t === 'w' ? 'buy' : 'arm') + i]])); }

@@ -21,6 +21,12 @@ const ARMORS = [ // defesa, mod de atributos, preço (0 = só em masmorra), cor
   { n: 'Armadura do Rei', def: 16, mod: [5, 2, 2, 1, -1, 4], price: 7000, col: '#e8b92e', helm: 'plate' }, { n: 'Manto celestial', def: 8, mod: [0, 0, 1, 8, 2, 3], price: 6000, col: '#4fa8ff', helm: 'hat' },
   { n: 'Armadura da fênix', def: 15, mod: [6, 4, 1, 0, 1, 0], price: 7500, col: '#ff6a2b', helm: 'dragon' }
 ];
+// peças por tier: 7 peças × 10 materiais, geradas daqui (no fim da lista). Cada peça tem defesa e preço por tier
+const TIERS_A = [['Linho', 2, 60, '#e9dcc0'], ['Couro', 3, 120, '#a5764a'], ['Bronze', 4, 220, '#cd8a4a'], ['Ferro', 6, 380, '#9aa3b5'], ['Aço', 8, 600, '#c9d4e6'], ['Prata', 10, 900, '#e8f0ff'], ['Ouro', 12, 1300, '#ffd23f'], ['Mithril', 14, 1800, '#6fe8d8'], ['Obsidiana', 16, 0, '#4a3f5c'], ['Dracônico', 18, 0, '#ff3b5c']]; // material, defesa, preço (0 = só em masmorra), cor
+const PIECES_A = [ // peça, ajuste de defesa, mod base (vit, for, def, int, agi, car), é elmo
+  ['Elmo', 0, [0, 0, 1, 0, 0, 0], 1], ['Peitoral', 1, [2, 1, 0, 0, 0, 0]], ['Calça', 0, [1, 0, 0, 0, 1, 0]], ['Bota', -1, [0, 0, 0, 0, 2, 0]], ['Luva', -1, [0, 1, 0, 0, 0, 1]], ['Escudo', 2, [1, 0, 2, 0, 0, 0]], ['Manto', -1, [0, 0, 0, 2, 0, 2]]];
+const shade = (h, k) => '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(h.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('');
+ARMORS.push(...PIECES_A.flatMap(([base, adj, mod, helm]) => TIERS_A.map(([m, def, price, col], t) => ({ n: `${base} de ${m}`, base, def: def + adj, mod: mod.map(v => Math.round(v * (1 + t * .3))), price, col, dr: [col, shade(col, 1.25), shade(col, .7)], ...(helm ? { helm: t < 2 ? 'hood' : t < 6 ? 'mail' : 'plate' } : {}) }))));
 // colares (nk) e anéis (rg): guardam o índice + 1 no personagem, 0 = nenhum
 const JEWELRY = [
   { n: 'Colar de ferro', ico: 'necklace', slot: 'n', mod: [0, 1, 0, 0, 0, 0], price: 60, col: '#c9ced8' }, { n: 'Colar de prata', ico: 'amulet', slot: 'n', mod: [0, 0, 0, 2, 0, 1], price: 140, col: '#e8f0ff' },

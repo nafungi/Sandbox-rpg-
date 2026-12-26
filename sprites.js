@@ -84,7 +84,7 @@ function dress(k, n) {
     if ((n === 3 || n === 6) && y === from) out(n === 6 ? 'B' : 'A'); // ombreiras
     if (n === 5 || n === 4 && last || n === 6 && y > from) out(n === 4 ? 'A' : 'B'); // capa, barra do manto, asas
   }
-  const boots = s => n === 4 ? '.AAAAAA.' : s.replace(/[^.]/g, 'C'), [A, B, C] = DRESS[n];
+  const boots = s => n === 4 ? '.AAAAAA.' : s.replace(/[^.]/g, 'C'), [A, B, C] = DRESS[n] || ARMORS[n].dr;
   return walker(rows.map(r => r.join('')), boots(legA), boots(legB), { ...pal, A, B, C });
 }
 // acessório que a arma põe na roupa: atrás do corpo (aljava) ou na frente
