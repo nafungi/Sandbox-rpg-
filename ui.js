@@ -283,12 +283,23 @@ function store(p, u, near) {
   rows.unshift(...pack);
   return rows;
 }
+// a ficha do item tocado vai para logo abaixo da linha dele (no celular, cai na linha de baixo)
+function placeDetail(box) {
+  const d = box.querySelector('#ivdet'), on = box.querySelector('.slot.on'); if (!d || !on) return;
+  let anc = on; while (anc.parentElement && anc.parentElement !== box) anc = anc.parentElement;
+  if (anc === box || !anc.parentElement) return;
+  if (anc.classList.contains('grid')) {
+    const kids = [...anc.children], y = on.offsetTop; let last = kids.indexOf(on); kids.forEach((k, i) => { if (k.offsetTop === y) last = Math.max(last, i); });
+    const rest = el('div', 'grid'); rest.append(...kids.slice(last + 1)); anc.after(d); if (rest.childNodes.length) d.after(rest);
+  } else anc.after(d);
+}
 function bag(p, u) {
   if ($('shop').hidden || !u) return; const have = p.bag || [], near = !!shopNear(u), key = JSON.stringify([pane, near, have, u.id, u.wp, u.ar, Math.floor(p.gold), p.up, (shopNear(u) || {}).r, !!otherNear(u), p.ask && p.ask.kind, u.hp < maxHp(u) * .95, u.pts, u.st, u.lvl, u.trait, chosen, isKing(u), u.skills, u.known, u.cls]);
   $('cme').hidden = pane !== 'bag';
   if (key !== bagKey) {
     bagKey = key; $('tab-bag').setAttribute('aria-pressed', pane === 'bag'); $('tab-shop').setAttribute('aria-pressed', pane === 'shop'); $('tab-tree').setAttribute('aria-pressed', pane === 'tree'); $('money').textContent = `Seu ouro: ${Math.floor(p.gold)}`;
     $('wares').replaceChildren(...(pane === 'bag' ? inventory(p, u, have, near) : pane === 'tree' ? skillTree(u) : store(p, u, near)));
+    if (pane !== 'tree') placeDetail($('wares'));
   }
   if (pane === 'bag') liveRows(p, u);
 }
