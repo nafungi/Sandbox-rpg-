@@ -173,6 +173,7 @@ const forcaMon = b => Math.min(4, maxHp(b) / kind(b.k).hp);
 // jogador ou cavaleiro que mata um monstro dentro da terra corrompida a purifica (até 2 casas por morte)
 function purificar(a) {
   if (a.y >= SH || ter[at(a.x | 0, a.y | 0)] !== TER.DARK || od[at(a.x | 0, a.y | 0)] !== TAINT) return;
+  G.reinoAtaca = 1; // o primeiro ataque de herói ou cavaleiro à terra do rei faz o avanço voltar ao normal (eventos.js)
   let n = 0; disc(a.x | 0, a.y | 0, 2, j => { if (n < 2 && ter[j] === TER.DARK && od[j] === TAINT) { n++; ter[j] = TER.GRASS; obj[j] = 0; od[j] = rnd() * 250; redraw(X(j), Y(j), 1); } });
   if (n) { terrDirty = true; puff(a.x, a.y - .5, '#ffe98a', 6, 1); if (a.pl && PL.get(a.pl)) tell(PL.get(a.pl), 'Você purificou a terra corrompida'); }
 }

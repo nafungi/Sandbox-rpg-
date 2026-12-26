@@ -249,7 +249,7 @@ function evilTick() {
   if (G.t % 200 === 0) { let land = 0, dark = 0; for (let i = 0; i < W * SH; i++) if (ter[i] === TER.DARK) { if (od[i] === TAINT) dark++, land++; } else if (ter[i] >= 3 && ter[i] !== TER.PEAK && !fixture(obj[i])) land++; E.pc = land ? Math.floor(dark / land * 100) : 0; if (G.dark) G.dark.pc = E.pc; }
   // o reino do vilão começa pequeno e cresce mais depressa a cada nível de domínio
   if (G.dark && G.t % 20 === 0) G.dark.call = callCount();
-  const noite = nightness() > 0, ritmo = diff()[2]; // o domínio só avança à noite; a pressa vem da dificuldade
+  const noite = nightness() > 0, ritmo = G.reinoAtaca && (G.diff ?? 1) === 1 ? 200 : diff()[2]; // o domínio só avança à noite; a pressa vem da dificuldade
   if (noite && G.dark && G.t % Math.max(10, Math.round(Math.max(3, 16 - domLevel()) * ritmo / 8 * (1 - .15 * reiLv('corrupcao')))) === 0) spread(E);
   if (G.t % 10) return;
   if (!E.castle) buildCastle(E);
