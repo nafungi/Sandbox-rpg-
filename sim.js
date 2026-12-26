@@ -51,7 +51,7 @@ function atkOf(u) {
 const xpNeed = l => 40 + l * l * 22;
 function gain(u, n) {
   if (u.k > 3) return;
-  if (u.pl && !u.sharing) { const team = units.filter(w => w.pl && w.hp > 0 && (w === u || !hostile(u, w) && dist(u.x, u.y, w.x, w.y) < 16)); if (team.length > 1) { for (const w of team) { w.sharing = 1; gain(w, n * 1.2 / team.length); w.sharing = 0; } return; } }
+  if (u.pl && !u.sharing) { const grp = u.party ? members(u.party).filter(w => w.pl) : [], team = grp.length > 1 && grp.includes(u) ? grp : units.filter(w => w.pl && w.hp > 0 && (w === u || !hostile(u, w) && dist(u.x, u.y, w.x, w.y) < 16)); if (team.length > 1) { for (const w of team) { w.sharing = 1; gain(w, n * 1.2 / team.length); w.sharing = 0; } return; } }
   n *= (1 + u.st[3] * .02) * (u.trait === 'ambicioso' ? 1.4 : 1); u.xp += n;
   const p = u.pl && PL.get(u.pl); if (p) p.score += n;
   while (u.xp >= xpNeed(u.lvl)) {
@@ -184,7 +184,7 @@ function kill(a, b) {
   if (a.k < 4 && isMon(b.k)) { if (!a.pl) misAdd('monstro'); if (b.horda) misAdd('horda'); }
   if (a.pl) { dropLoot(a, b); lootGear(a, b); blood(a, b); if (b.boss) quest(a, 'chefe'); if (isPrey(b.k) || isPred(b.k)) quest(a, 'caca'); }
   if (b.k < 4 || isMon(b.k)) { if (a.k < 4) { chronicle(a, b.k < 4 ? `Venceu ${b.n} em combate` : `Matou um ${kind(b.k).sg.toLowerCase()}`); } for (const w of units) if (w !== a && w.k < 4 && !w.pl && dist(w.x, w.y, b.x, b.y) < 4) emote(w, b.k < 4 ? '😨' : '😄', .4); }
-  if (a.pl) pay(a, isMon(b.k) ? Math.ceil(kind(b.k).xp / 2) * (b.boss ? 2 : 1) : b.k < 4 ? 6 : 2);
+  if (a.pl) payGroup(a, isMon(b.k) ? Math.ceil(kind(b.k).xp / 2) * (b.boss ? 2 : 1) : b.k < 4 ? 6 : 2);
   if (isMon(b.k) && (a.pl || a.av || a.hero)) purificar(a);
   if (a.k < 4) {
     gain(a, isMon(b.k) ? kind(b.k).xp * forcaMon(b) : b.k < 4 ? 14 + b.lvl * 3 : isPred(b.k) ? 10 : 3);
