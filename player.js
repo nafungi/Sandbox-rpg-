@@ -200,6 +200,7 @@ function command(p, u, v, i, c, x) {
   if (c === 'codigo') return codigo(p, u, x);
   if (c === 'ir') return goTo(p, u, x);
   if (c === 'aprender') return learnNode(p, u, x);
+  if (c === 'nivelar') return upNode(p, u, x);
   if (c === 'vestir') return wearSkill(p, u, x);
   if (c === 'skill') return useSkill(p, u, x);
   if (c === 'alvo') return setTarget(p, u, x);

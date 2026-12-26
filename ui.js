@@ -260,8 +260,10 @@ function skillTree(u) {
   const rows = [note(`${CLASSES[u.cls].n}, nível ${u.lvl}. Pontos: ${Math.max(0, treePoints(u))}. Toque numa habilidade para ver.`)];
   const g = typeof chosen === 'string' && chosen.startsWith('t:') ? +chosen.slice(2) : null;
   if (g !== null) { const n = TREE[u.cls][g], S_ = SKILLS[n.id], no = treeBlock(u, g), d = el('div', '', el('b', '', S_[0])); d.id = 'ivdet'; d.append(el('small', '', `${S_[3]}. Recarga ${S_[2]} s. Custa ${TREE_COST[n.row]} ponto${n.row ? 's' : ''}, nível ${TREE_LVL[n.row]}.`));
-    const b = el('button', '', no || 'Aprender'); b.type = 'button'; b.id = 'learn'; b.disabled = !!no; b.onclick = () => { cmd('aprender', g); bagKey = ''; }; d.append(el('div', 'acts', b)); rows.push(d); }
-  rows.push(el('div', 'tree', ...TREE[u.cls].map((n, k) => { const has = (u.known || []).includes(n.id), no = treeBlock(u, k), b = el('button', 'node' + (has ? ' has' : no && no !== 'Sem pontos. Suba de nível' ? ' lock' : '') + (g === k ? ' on' : ''), iconEl(skillIcon(n.id), 26), el('span', '', n.name), el('small', '', has ? 'aprendida' : 'nível ' + TREE_LVL[n.row])); b.type = 'button'; b.id = 'node' + k; b.onclick = () => { chosen = 't:' + k; bagKey = ''; hud(); }; return b; })));
+    if ((u.known || []).includes(n.id)) { const L = skLv(u, n.id), ub = el('button', '', L < 3 ? `Subir para o nível ${L + 1} (${L} ponto${L > 1 ? 's' : ''})` : 'Nível máximo'); ub.type = 'button'; ub.id = 'upskill'; ub.disabled = L >= 3; ub.onclick = () => { cmd('nivelar', g); bagKey = ''; }; d.append(el('small', '', `Nível ${L} de 3: mais dano e duração, invocações mais fortes`), el('div', 'acts', ub)); }
+    else { const b = el('button', '', no || 'Aprender'); b.type = 'button'; b.id = 'learn'; b.disabled = !!no; b.onclick = () => { cmd('aprender', g); bagKey = ''; }; d.append(el('div', 'acts', b)); }
+    rows.push(d); }
+  rows.push(el('div', 'tree', ...TREE[u.cls].map((n, k) => { const has = (u.known || []).includes(n.id), no = treeBlock(u, k), b = el('button', 'node' + (has ? ' has' : no && no !== 'Sem pontos. Suba de nível' ? ' lock' : '') + (g === k ? ' on' : ''), iconEl(skillIcon(n.id), 26), el('span', '', n.name), el('small', '', has ? 'nível ' + skLv(u, n.id) : 'nível ' + TREE_LVL[n.row])); b.type = 'button'; b.id = 'node' + k; b.onclick = () => { chosen = 't:' + k; bagKey = ''; hud(); }; return b; })));
   rows.push(head('Equipadas (até 4)'), skillList(u));
   return rows;
 }
