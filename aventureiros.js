@@ -81,6 +81,9 @@ function avDen(u, i) {
   return true;
 }
 function avThink(u, i) {
+  if (u.reforco) { // reforço da divisa: fica parado no posto; só volta se for empurrado
+    const p = u.posto; if (!p) return; const dx = p[0] + .5 - u.x, dy = p[1] + .5 - u.y, d = Math.hypot(dx, dy); if (d > 1.5) { const k = Math.min(speedOf(u), d) / d; u.x += dx * k; u.y += dy * k; } u.act = "guardar"; u.path = null; return;
+  }
   avGrow(u);
   const l = u.party && avLead(u);
   if (l === u && (G.t + u.id) % 100 === 0 && members(u.party).length < 2) u.party = '';

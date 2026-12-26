@@ -254,6 +254,7 @@ function reforco(v, E) {
     if (r === rr || units.filter(u => u.reforco === v.id && u.k === r && u.hp > 0).length >= 2) continue;
     const i = find(at(bx, by), r, j => walk(j, r) && !obj[j] && !fire[j], 200); if (!i) continue;
     const j = i[i.length - 1], u = spawn(r, X(j), Y(j), { av: 1, soldado: 1, reforco: v.id, age: 20, trait: "corajoso", gold: 30, loot: [], avl: 1 });
+    u.posto = [bx, by];
     setClass(u, pick(Object.keys(CLASSES))); u.job = u.cls === "mago" ? "mago" : ""; u.wp = CLASSES[u.cls].wp; u.ar = 0; u.hp = maxHp(u);
   }
 }
