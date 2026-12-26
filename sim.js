@@ -51,7 +51,7 @@ function atkOf(u) {
 const xpNeed = l => 40 + l * l * 22;
 function gain(u, n) {
   if (u.k > 3) return;
-  if (u.pl && !u.sharing) { const grp = u.party ? members(u.party).filter(w => w.pl) : [], team = grp.length > 1 && grp.includes(u) ? grp : units.filter(w => w.pl && w.hp > 0 && (w === u || !hostile(u, w) && dist(u.x, u.y, w.x, w.y) < 16)); if (team.length > 1) { for (const w of team) { w.sharing = 1; gain(w, n * 1.2 / team.length); w.sharing = 0; } return; } }
+  if (u.pl && !u.sharing) { const grp = u.party ? members(u.party).filter(w => w.pl && dist(u.x, u.y, w.x, w.y) < 16) : [], team = grp.length > 1 && grp.includes(u) ? grp : units.filter(w => w.pl && w.hp > 0 && (w === u || !hostile(u, w) && dist(u.x, u.y, w.x, w.y) < 16)); if (team.length > 1) { for (const w of team) { w.sharing = 1; gain(w, n * 1.2 / team.length); w.sharing = 0; } return; } }
   n *= (1 + u.st[3] * .02) * (u.trait === 'ambicioso' ? 1.4 : 1); u.xp += n;
   const p = u.pl && PL.get(u.pl); if (p) p.score += n;
   while (u.xp >= xpNeed(u.lvl)) {
