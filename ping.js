@@ -64,7 +64,7 @@ function desenhaRede(aviso) {
   $('cancel').before(netEl('button', { type: 'button', id: 'pnet', className: 'ic', title: 'Conexão e salas', onclick: abrir }));
   $('pnet').append(pixIcon('signal'));
   $('pnet').setAttribute('aria-label', 'Conexão e salas');
-  $('top').append(netEl('button', { type: 'button', id: 'netbtn', className: 'box', hidden: true, onclick: abrir }));
+  $('cfgpanel').append(netEl('button', { type: 'button', id: 'netbtn', className: 'box', hidden: true, onclick: abrir }));
   $('netx').onclick = () => { dlg.hidden = true; }; $('netnew').onclick = procurar;
   $('netshow').checked = lobby.show; $('netshow').onchange = e => { lobby.show = e.target.checked; try { localStorage.setItem('sandbox-lista', lobby.show ? '1' : '0'); } catch { } vigiaLista(); };
 }

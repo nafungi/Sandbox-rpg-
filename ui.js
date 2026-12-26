@@ -328,7 +328,10 @@ function guestReady() { if (!net.opts.god) { spSkill = npcSkill(); spins = 3; } 
 // ---- tela: girar e tamanhos ----
 // O app do celular nem sempre gira sozinho, então o botão vira o jogo por CSS; os toques são convertidos aqui.
 let livre = false, kingLock = false; // como vilão a câmera é livre; o botão trava no rei
-function setFree(on) { livre = on; document.documentElement.classList.toggle('zoomon', on); $('freecam').setAttribute('aria-pressed', on); $('freecam').textContent = on ? 'Seguir herói' : 'Câmera livre'; if (on) toast('Câmera livre: arraste com um dedo e aproxime com dois dedos. Toque num inimigo para o herói ir até ele'); }
+function setFree(on) { livre = on; document.documentElement.classList.toggle('zoomon', on); $('freecam').setAttribute('aria-pressed', on); $('freecam').textContent = on ? 'Seguir herói' : 'Câmera livre'; $('hudcam').setAttribute('aria-pressed', on); $('hudcam').textContent = on ? 'Seguir herói' : 'Câmera livre'; if (on) toast('Câmera livre: arraste com um dedo e aproxime com dois dedos. Toque num inimigo para o herói ir até ele'); }
+$('gopt').onclick = () => { const p = $('cfgpanel'); p.hidden = !p.hidden; $('gopt').setAttribute('aria-expanded', !p.hidden); };
+$('hudcfg').onclick = () => $('gopt').click();
+$('hudcam').onclick = () => $('freecam').click();
 $('freecam').onclick = () => { if (mode !== 'deus') return setFree(!livre); kingLock = !kingLock; $('freecam').setAttribute('aria-pressed', kingLock); $('freecam').textContent = kingLock ? 'Soltar câmera' : 'Travar no rei'; };
 let girar = false, turned = false, VW = innerWidth, VH = innerHeight;
 try { girar = localStorage.getItem('sandbox-girar') === '1'; } catch { }
@@ -378,7 +381,7 @@ function marchaToque(x, y) {
 
 // ---- abrir a sala no meio do jogo ----
 const online = Object.assign(document.createElement('button'), { id: 'online', type: 'button', className: 'box', hidden: true });
-$('gopt').after(online);
+$('cfgpanel').append(online);
 function onlineBar() {
   const mp = !!(window.claude && window.claude.use) || !!(typeof webRoom !== 'undefined' && webRoom);
   online.hidden = !mp || !comecou || net.guest; online.textContent = net.host ? `Sala ${net.code.toUpperCase()}` : 'Jogar online';
