@@ -4,12 +4,12 @@ const WEAPONS = [ // nome, ataque, alcance, preço em ouro (0 = só em masmorra)
   { n: 'Machado de guerra', atk: 7, price: 300 }, { n: 'Cajado arcano', atk: 6, range: 5, price: 440, magic: 1 }, { n: 'Lâmina rúnica', atk: 11, price: 0 }, { n: 'Presa do dragão', atk: 16, range: 2, price: 0 },
   { n: 'Adagas gêmeas', atk: 6, price: 130 }, { n: 'Varinha', atk: 3, range: 4, price: 60, magic: 1 }, { n: 'Cetro sagrado', atk: 5, price: 140, magic: 1 }, { n: 'Grimório', atk: 8, range: 4.5, price: 400, magic: 1 },
   // míticas: não se vendem na loja; caem de chefes, dragões, demônios e baús
-  { n: 'Martelo do trovão', atk: 18, price: 0, myth: 'trovao', col: '#ffe14a', d: 'Raios saltam para inimigos próximos' },
-  { n: 'Arco da aurora', atk: 14, range: 6, price: 0, myth: 'aurora', col: '#8df0d0', d: 'Às vezes dispara em três alvos' },
-  { n: 'Foice das almas', atk: 17, range: 1.8, price: 0, myth: 'almas', col: '#b7a0ff', d: 'Devolve parte do dano como vida' },
-  { n: 'Lâmina do inverno', atk: 16, price: 0, myth: 'inverno', col: '#bfeaff', d: 'Congela quem é atingido' },
-  { n: 'Espada do sol', atk: 19, price: 0, myth: 'sol', col: '#ff8a2b', d: 'Explode em fogo em volta do alvo' },
-  { n: 'Cajado do vazio', atk: 15, range: 5.5, price: 0, magic: 1, myth: 'vazio', col: '#c04dff', d: 'Abre um vazio que puxa e fere os inimigos' },
+  { n: 'Martelo do trovão', atk: 18, price: 5200, myth: 'trovao', col: '#ffe14a', d: 'Raios saltam para inimigos próximos' },
+  { n: 'Arco da aurora', atk: 14, range: 6, price: 4800, myth: 'aurora', col: '#8df0d0', d: 'Às vezes dispara em três alvos' },
+  { n: 'Foice das almas', atk: 17, range: 1.8, price: 5600, myth: 'almas', col: '#b7a0ff', d: 'Devolve parte do dano como vida' },
+  { n: 'Lâmina do inverno', atk: 16, price: 5000, myth: 'inverno', col: '#bfeaff', d: 'Congela quem é atingido' },
+  { n: 'Espada do sol', atk: 19, price: 5800, myth: 'sol', col: '#ff8a2b', d: 'Explode em fogo em volta do alvo' },
+  { n: 'Cajado do vazio', atk: 15, range: 5.5, price: 4900, magic: 1, myth: 'vazio', col: '#c04dff', d: 'Abre um vazio que puxa e fere os inimigos' },
   // mais variedade (no fim da lista para não mudar os itens já salvos)
   { n: 'Lança', atk: 5, range: 1.9, price: 90 }, { n: 'Maça', atk: 6, price: 100 }, { n: 'Katana', atk: 9, price: 380 }, { n: 'Alabarda', atk: 8, range: 2, price: 340 }, { n: 'Besta', atk: 7, range: 5, price: 360 },
   { n: 'Martelo de guerra', atk: 10, price: 520 }, { n: 'Foice', atk: 8, range: 1.7, price: 320 }, { n: 'Orbe astral', atk: 9, range: 4.8, price: 480, magic: 1 }, { n: 'Rapieira', atk: 7, price: 120 }, { n: 'Arco longo', atk: 6, range: 6, price: 400 },
@@ -24,7 +24,7 @@ const WEAPONS = [ // nome, ataque, alcance, preço em ouro (0 = só em masmorra)
   { n: 'Espada de Malakar', atk: 26, range: 4, price: 0, myth: 'malakar', col: '#c04dff', d: 'Lança ondas de raio roxo e invoca entidades no lugar das habilidades' }
 ];
 // armas por tier: 14 tipos × 10 materiais, geradas daqui (no fim da lista, para não mudar os índices salvos)
-const TIERS_W = [['Madeira', 3, 30, '#a5764a'], ['Bronze', 5, 70, '#cd8a4a'], ['Ferro', 7, 150, '#9aa3b5'], ['Aço', 9, 280, '#c9d4e6'], ['Prata', 11, 480, '#e8f0ff'], ['Ouro', 13, 750, '#ffd23f'], ['Mithril', 15, 1100, '#6fe8d8'], ['Obsidiana', 17, 1600, '#4a3f5c'], ['Cristal', 19, 0, '#bfeaff'], ['Dracônico', 21, 0, '#ff3b5c']]; // material, dano, preço (0 = só em masmorra), cor
+const TIERS_W = [['Madeira', 3, 60, '#a5764a'], ['Bronze', 5, 150, '#cd8a4a'], ['Ferro', 7, 320, '#9aa3b5'], ['Aço', 9, 600, '#c9d4e6'], ['Prata', 11, 1000, '#e8f0ff'], ['Ouro', 13, 1800, '#ffd23f'], ['Mithril', 15, 3000, '#6fe8d8'], ['Obsidiana', 17, 4500, '#4a3f5c'], ['Cristal', 19, 6500, '#bfeaff'], ['Dracônico', 21, 8000, '#ff3b5c']]; // material, dano, preço (0 = só em masmorra), cor
 const TYPES_W = [ // tipo, ajuste de dano, alcance (0 = corpo a corpo), mágica, ícone
   ['Espada', 0, 0, 0, 'sword'], ['Machado', 1, 0, 0, 'axe'], ['Arco', 0, 5, 0, 'bow'], ['Cajado', 0, 5, 1, 'staff'], ['Adaga', -1, 0, 0, 'dagger'], ['Lança', 0, 1.9, 0, 'spear'], ['Maça', 1, 0, 0, 'mace'],
   ['Alabarda', 1, 2, 0, 'halberd'], ['Besta', 0, 5, 0, 'crossbow'], ['Martelo', 2, 0, 0, 'hammer'], ['Foice', 0, 1.7, 0, 'scythe'], ['Katana', 1, 0, 0, 'katana'], ['Rapieira', -1, 0, 0, 'sword'], ['Cetro', 0, 4, 1, 'orb']];

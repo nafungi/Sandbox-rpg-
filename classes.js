@@ -22,7 +22,7 @@ const ARMORS = [ // defesa, mod de atributos, preço (0 = só em masmorra), cor
   { n: 'Armadura da fênix', def: 15, mod: [6, 4, 1, 0, 1, 0], price: 7500, col: '#ff6a2b', helm: 'dragon' }
 ];
 // peças por tier: 7 peças × 10 materiais, geradas daqui (no fim da lista). Cada peça tem defesa e preço por tier
-const TIERS_A = [['Linho', 2, 60, '#e9dcc0'], ['Couro', 3, 120, '#a5764a'], ['Bronze', 4, 220, '#cd8a4a'], ['Ferro', 6, 380, '#9aa3b5'], ['Aço', 8, 600, '#c9d4e6'], ['Prata', 10, 900, '#e8f0ff'], ['Ouro', 12, 1300, '#ffd23f'], ['Mithril', 14, 1800, '#6fe8d8'], ['Obsidiana', 16, 0, '#4a3f5c'], ['Dracônico', 18, 0, '#ff3b5c']]; // material, defesa, preço (0 = só em masmorra), cor
+const TIERS_A = [['Linho', 2, 100, '#e9dcc0'], ['Couro', 3, 220, '#a5764a'], ['Bronze', 4, 420, '#cd8a4a'], ['Ferro', 6, 720, '#9aa3b5'], ['Aço', 8, 1100, '#c9d4e6'], ['Prata', 10, 1700, '#e8f0ff'], ['Ouro', 12, 2600, '#ffd23f'], ['Mithril', 14, 3800, '#6fe8d8'], ['Obsidiana', 16, 5500, '#4a3f5c'], ['Dracônico', 18, 7000, '#ff3b5c']]; // material, defesa, preço (0 = só em masmorra), cor
 const PIECES_A = [ // peça, ajuste de defesa, mod base (vit, for, def, int, agi, car), é elmo
   ['Elmo', 0, [0, 0, 1, 0, 0, 0], 1], ['Peitoral', 1, [2, 1, 0, 0, 0, 0]], ['Calça', 0, [1, 0, 0, 0, 1, 0]], ['Bota', -1, [0, 0, 0, 0, 2, 0]], ['Luva', -1, [0, 1, 0, 0, 0, 1]], ['Escudo', 2, [1, 0, 2, 0, 0, 0]], ['Manto', -1, [0, 0, 0, 2, 0, 2]]];
 const shade = (h, k) => '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(h.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('');
