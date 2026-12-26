@@ -244,6 +244,19 @@ function soldados(v, n) {
     setClass(u, pick(Object.keys(CLASSES))); u.job = u.cls === 'mago' ? 'mago' : ''; u.wp = CLASSES[u.cls].wp; u.ar = 0; u.hp = maxHp(u);
   }
 }
+// a 60%: as vilas livres mais perto do rei recebem tropas dos outros povos, postas na divisa entre o domínio e a vila
+function reforco(v, E) {
+  if (units.filter(u => u.reforco && u.hp > 0).length >= 80) return;
+  const d = dist(v.x, v.y, E.x, E.y) || 1, k = Math.max(1, d - E.r);
+  const bx = Math.min(W - 1, Math.max(0, Math.round(v.x + (E.x - v.x) / d * k))), by = Math.min(SH - 1, Math.max(0, Math.round(v.y + (E.y - v.y) / d * k)));
+  const rr = v.r < 4 ? v.r : 0;
+  for (let r = 0; r < 4; r++) {
+    if (r === rr || units.filter(u => u.reforco === v.id && u.k === r && u.hp > 0).length >= 2) continue;
+    const i = find(at(bx, by), r, j => walk(j, r) && !obj[j] && !fire[j], 200); if (!i) continue;
+    const j = i[i.length - 1], u = spawn(r, X(j), Y(j), { av: 1, soldado: 1, reforco: v.id, age: 20, trait: "corajoso", gold: 30, loot: [], avl: 1 });
+    setClass(u, pick(Object.keys(CLASSES))); u.job = u.cls === "mago" ? "mago" : ""; u.wp = CLASSES[u.cls].wp; u.ar = 0; u.hp = maxHp(u);
+  }
+}
 function reinosTick(E) {
   for (const v of vils.values()) if (!v.reiAtacou && inside(v.x + 1, v.y) && ter[at(v.x + 1, v.y)] === TER.DARK) {
     v.reiAtacou = 1; const r = v.r < 4 ? v.r : 0; G.reiGuerra = G.reiGuerra || {};
@@ -254,7 +267,7 @@ function reinosTick(E) {
     const vs = [...vils.values()].filter(v => (v.r < 4 ? v.r : 0) === r);
     if (vs.length && units.filter(u => u.soldado && u.k === r && u.hp > 0).length < 4) soldados(vs[rnd() * vs.length | 0], 1);
   }
-  if (E.pc >= 60 && G.t % 1200 === 0) for (const v of vils.values()) if (dist(v.x, v.y, E.x, E.y) < 40 && units.filter(u => u.soldado && u.hp > 0).length < 80) soldados(v, 2);
+  if (E.pc >= 60 && G.t % 1200 === 0) { const alvos = [...vils.values()].filter(v => ter[at(v.x + 1, v.y)] !== TER.DARK).sort((a, b) => dist(a.x, a.y, E.x, E.y) - dist(b.x, b.y, E.x, E.y)).slice(0, 3); for (const v of alvos) reforco(v, E); }
 }
 function evilTick() {
   champTick();
