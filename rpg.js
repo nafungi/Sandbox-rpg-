@@ -70,6 +70,8 @@ function godCast(id, x, y) {
 }
 // ---- ouro e armas ----
 function pay(u, n) { const p = u.pl && PL.get(u.pl); if (p) p.gold += n; }
+// grupo de jogadores: o ouro vai igual para todos os membros (não só para quem matou)
+function payGroup(u, n) { const team = u.party ? members(u.party).filter(w => w.pl) : []; if (team.length > 1 && team.includes(u)) team.forEach(w => pay(w, n)); else pay(u, n); }
 // ---- habilidade heroica ----
 function heroic(p, u) {
   if (!u.hero) return tell(p, 'Só heróis têm habilidade heroica'); if (p.cd2 > 0) return; p.cd2 = 400; u.hit = G.t; const from = { x: u.x, y: u.y };
