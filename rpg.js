@@ -23,7 +23,13 @@ const WEAPONS = [ // nome, ataque, alcance, preço em ouro (0 = só em masmorra)
   // só cai do Rei do Mal (10%); equipada, troca as habilidades por invocações
   { n: 'Espada de Malakar', atk: 26, range: 4, price: 0, myth: 'malakar', col: '#c04dff', d: 'Lança ondas de raio roxo e invoca entidades no lugar das habilidades' }
 ];
-const ESPADA = WEAPONS.length - 1;
+// armas por tier: 14 tipos × 10 materiais, geradas daqui (no fim da lista, para não mudar os índices salvos)
+const TIERS_W = [['Madeira', 3, 30, '#a5764a'], ['Bronze', 5, 70, '#cd8a4a'], ['Ferro', 7, 150, '#9aa3b5'], ['Aço', 9, 280, '#c9d4e6'], ['Prata', 11, 480, '#e8f0ff'], ['Ouro', 13, 750, '#ffd23f'], ['Mithril', 15, 1100, '#6fe8d8'], ['Obsidiana', 17, 1600, '#4a3f5c'], ['Cristal', 19, 0, '#bfeaff'], ['Dracônico', 21, 0, '#ff3b5c']]; // material, dano, preço (0 = só em masmorra), cor
+const TYPES_W = [ // tipo, ajuste de dano, alcance (0 = corpo a corpo), mágica, ícone
+  ['Espada', 0, 0, 0, 'sword'], ['Machado', 1, 0, 0, 'axe'], ['Arco', 0, 5, 0, 'bow'], ['Cajado', 0, 5, 1, 'staff'], ['Adaga', -1, 0, 0, 'dagger'], ['Lança', 0, 1.9, 0, 'spear'], ['Maça', 1, 0, 0, 'mace'],
+  ['Alabarda', 1, 2, 0, 'halberd'], ['Besta', 0, 5, 0, 'crossbow'], ['Martelo', 2, 0, 0, 'hammer'], ['Foice', 0, 1.7, 0, 'scythe'], ['Katana', 1, 0, 0, 'katana'], ['Rapieira', -1, 0, 0, 'sword'], ['Cetro', 0, 4, 1, 'orb']];
+WEAPONS.push(...TYPES_W.flatMap(([base, adj, range, magic, ico]) => TIERS_W.map(([m, atk, price, col]) => ({ n: `${base} de ${m}`, base, atk: atk + adj, price, col, ico, ...(range ? { range } : {}), ...(magic ? { magic: 1 } : {}) }))));
+const ESPADA = WEAPONS.findIndex(w => w.myth === 'malakar'); // a Espada de Malakar
 const INVOCA = [['Legião de ossos', 'SKEL', 4, 8], ['Demônios do vazio', 'DEMON', 2, 20], ['Dragão sombrio', 'DRAGON', 1, 60]]; // nome, bicho, quantos, recarga
 const MYTHS = WEAPONS.map((w, i) => w.myth && w.myth !== 'malakar' ? i : 0).filter(Boolean);
 // o poder de cada arma mítica, a cada golpe
