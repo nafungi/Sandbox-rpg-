@@ -454,7 +454,7 @@ function census() { // conta casas e vagas de cada vila
   for (const v of vils.values()) v.houses = v.cap = 0;
   for (let i = 0; i < N; i++) if (obj[i] === OB.HOUSE) { const v = vils.get(own[i]); if (v) { v.houses++; v.cap += 4 + (od[i] >> 3) * 2; } }
 }
-function index() { cells = Array.from({ length: CW * CH }, () => []); byId = new Map(); for (const u of units) { cells[(u.y / CS | 0) * CW + (u.x / CS | 0)].push(u); byId.set(u.id, u); } }
+function index() { if (cells.length) for (const c of cells) c.length = 0; else cells = Array.from({ length: CW * CH }, () => []); byId.clear(); for (const u of units) { cells[(u.y / CS | 0) * CW + (u.x / CS | 0)].push(u); byId.set(u.id, u); } }
 function tick() {
   G.t++; index(); tronos(); if (G.t % 30 === 0) census();
   for (const u of units) if (u.hp > 0) live(u);
