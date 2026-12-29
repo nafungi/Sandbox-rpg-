@@ -46,6 +46,8 @@ function montaMapa(n, M) {
     for (const [x, y] of [[8, 24], [8, 10], [72, 24], [72, 38]]) bolha(x, y, 5, 4, TER.CAVE);
     for (let k = 0; k < 70; k++) { const lado = R() < .5 ? 8 : 72, x = lado + (R() * 9 - 4 | 0), y = 7 + (R() * 34 | 0); put(x, y, OB.ORE, pick([1, 2, 2, 3], R)); }
     espalha(30, OB.CRYSTAL, undefined, [TER.CAVE]);
+    espalha(22, OB.ORE, () => pick([1, 2, 3], R), [TER.CAVE]); // mais minério nas galerias
+    espalha(16, OB.DECO, DC.COGU2, [TER.CAVE]); espalha(12, OB.DECO, DC.PILAR, [TER.CAVE]); espalha(8, OB.BONES, undefined, [TER.CAVE]); // cogumelos, pilares e ossos de antigos mineiros
     for (const [x, y] of [[26, 17], [32, 17], [48, 17], [54, 17], [26, 34], [32, 34], [48, 34], [54, 34]]) deco(x, y, DC.CASA0 + 2);
     deco(40, 16, DC.CASTELO0 + 2); deco(33, 26, DC.LOJA); deco(47, 26, DC.ESTATUA); put(40, 26, OB.WELL);
     for (const x of [23, 31, 49, 57]) { put(x, 13, OB.TORCH); put(x, 38, OB.TORCH); }

@@ -6,7 +6,7 @@ const BIOMES = [ // chão, quantos, raio, enfeites [chance, objeto], moradores [
   { n: 'Floresta negra', t: TER.DARK, c: 3, r: 10, deco: [[.3, OB.DARKTREE], [.04, OB.WEB]], mobs: [[K.SPIDER, 3], [K.BLACKWOLF, 3]] },
   { n: 'Pântano', t: TER.SWAMP, c: 2, r: 7, deco: [[.18, OB.REED], [.05, OB.DARKTREE]], mobs: [[K.SLIME, 4]] }
 ];
-const WATERLIFE = [[K.SHARK, 7], [K.SERPENT, 3]];
+const WATERLIFE = [[K.SHARK, 7], [K.SERPENT, 3], [K.KRAKEN, 2]];
 const lairNear = (x, y, d) => (G.lairs || []).some(l => dist(x, y, l.x, l.y) < d);
 const surfaceSpot = (ts, tries = 4000) => { for (let n = 0; n < tries; n++) { const i = rnd() * W * SH | 0; if (ts.includes(ter[i])) return i; } return -1; };
 function makeBiomes() {
