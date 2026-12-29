@@ -111,7 +111,7 @@ function teleport(u, x, y) {
 }
 function gate(p, u) {
   if (roomOf(u)) { if (G.t >= (u.gate || 0) && u.y >= ROOM_Y + ROOM_H - 1) exitHouse(p, u); return; }
-  if (G.t < (u.gate || 0)) return; const i = at(u.x, u.y), o = obj[i]; if (o === OB.PORTAL) return passaMapa(p, u, i); if (o !== OB.STAIRS && o !== OB.EXIT) return;
+  if (G.t < (u.gate || 0)) return; const i = at(u.x, u.y), o = obj[i]; if (passaMapa(p, u, i)) return; if (o !== OB.STAIRS && o !== OB.EXIT) return;
   const n = o === OB.STAIRS ? G.dens.findIndex(d => at(d.x, d.y) === i) : X(i) / SLOT | 0, d = G.dens[n]; if (!d) return; u.gate = G.t + 30;
   if (o === OB.STAIRS) { if (!d.full && !heroiLaDentro(n)) fillDen(d, n); teleport(u, d.ux, d.uy + 2); masmorraEntra(p, u, n); }
   else { teleport(u, d.x, d.y + 1); tell(p, 'Você volta à superfície'); if (!d.full && !heroiLaDentro(n)) fillDen(d, n); } // saqueada: já se refaz, diferente e mais forte

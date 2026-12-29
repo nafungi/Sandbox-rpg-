@@ -86,10 +86,15 @@ function spiritTick(p) {
 // acampamento do jogador: vale como ponto de renascimento 10 vezes
 const CAMP_PRICE = 50, CAMP_USES = 10;
 function acampar(p, u) {
-  const i = at(u.x | 0, u.y | 0); if (u.y >= SH || roomOf(u) || obj[i] || !walk(i, u.k) || ter[i] <= 2) return tell(p, 'Monte o acampamento em chão livre, na superfície');
+  if (roomOf(u) || u.y >= SH && u.y < MY) return tell(p, 'Não dá para acampar dentro de casas ou masmorras');
+  const mato = o => !o || isTree(o) || o === OB.FLOWER || o === OB.BUSH || o === OB.ROCK || o === OB.REED || o === OB.DARKTREE || o === OB.RUIN || o === OB.BONES || o === OB.ROAD || o === OB.CACTUS;
+  const serve = j => walk(j, u.k) && ter[j] > 2 && !fire[j] && mato(obj[j]), aqui = at(u.x | 0, u.y | 0);
+  const perto = serve(aqui) ? [aqui] : find(aqui, u.k, j => serve(j) && dist(X(j), Y(j), u.x | 0, u.y | 0) <= 3, 80);
   if (p.gold < CAMP_PRICE) return tell(p, `Faltam ${Math.ceil(CAMP_PRICE - p.gold)} de ouro`);
+  if (!perto) return tell(p, 'Não há chão para o acampamento aqui perto');
+  const i = perto[perto.length - 1]; if (obj[i] !== OB.ROAD) { obj[i] = 0; redraw(X(i), Y(i), 1); }
   const dono = p.key || p.id, id = `${dono}:${G.t}`; p.gold -= CAMP_PRICE;
-  G.camps = (G.camps || []).filter(c => c.dono !== dono); G.camps.push({ id, dono, x: (u.x | 0) + .5, y: (u.y | 0) + .5, n: CAMP_USES });
+  G.camps = (G.camps || []).filter(c => c.dono !== dono); G.camps.push({ id, dono, x: X(i) + .5, y: Y(i) + .5, n: CAMP_USES });
   p.rp = { t: 'camp', id }; tell(p, `Acampamento montado: você renasce aqui (${CAMP_USES} vezes)`);
 }
 // onde renascer: acampamento ou hospital escolhido; -1 usa a vila, como sempre

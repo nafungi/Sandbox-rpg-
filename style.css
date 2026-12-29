@@ -442,3 +442,8 @@ body.movendo #hud button{touch-action:none!important;outline:2px dashed #ffe14a}
 #card .mundo p { flex-basis: 100%; margin: 0; font-size: 12px; opacity: .8; }
 #card { max-height: 72vh; overflow-y: auto; }
 #inside .casab { font-size: 11px; padding: 3px 6px; min-height: 30px; }
+button{touch-action:manipulation}
+#cfgpanel #cfgx{order:-1;width:44px;align-self:flex-end;justify-content:center;text-align:center;font-size:22px;min-height:36px}
+#cfgpanel #cfgmenu{order:3}
+.comico{display:flex;align-items:center;gap:8px;text-align:left}.comico>canvas{flex:none}
+.receita{display:flex;flex-wrap:wrap;align-items:center;gap:4px}

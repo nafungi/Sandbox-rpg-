@@ -85,7 +85,7 @@ const FEITOS = { // id: [título, o que fazer, contador, meta, bônus, secreta]
   lendas: ['Lenda Viva', 'Vença uma masmorra lendária', 'lendaria', 1, '+10% de dano em chefes'],
   tesouros: ['Caçador de Tesouros', 'Desenterre 5 tesouros', 'tesouro', 5, '+25% de ouro nos tesouros'],
   historia: ['Guardião da Memória', 'Junte todas as crônicas', 'cronica', 10, '-10% de dano de chefes'],
-  gorila: ['Amigo do Gorila', 'Abra o portal das divindades', 'portal', 1, '', 1],
+  gorila: ['Amigo do Gorila', 'Abra a passagem das divindades', 'portal', 1, '', 1],
   galinhas: ['Terror do Galinheiro', 'Vença 30 galinhas', 'galinha', 30, '', 1],
   teimoso: ['O Teimoso', 'Morra 10 vezes e continue', 'morte', 10, '', 1],
   cavaleiro: ['Mestre das Montarias', 'Tenha as 6 montarias', 'montarias', 6, 'montarias 10% mais resistentes', 1],
@@ -289,7 +289,7 @@ function coleta6(p, u, act) {
 // ---- portal das divindades (mapa 8, preparado para expansões) ----
 function portal(p, u) {
   const a = adDe(p), r = roomOf(u); if (!r || r.k !== 'taverna' || !G.mapas) return tell(p, 'Fale com o taberneiro');
-  if (!a.portal) { if (!temMat(p, CHAVE)) return tell(p, 'Você não tem a chave roxa'); gastaMat(p, CHAVE, 1); a.portal = 1; G.shake = 10; say(`O gorila abriu o portal das divindades para ${p.name}`, '#c04dff'); conta6(p, 'portal'); }
+  if (!a.portal) { if (!temMat(p, CHAVE)) return tell(p, 'Você não tem a chave roxa'); gastaMat(p, CHAVE, 1); a.portal = 1; G.shake = 10; say(`O gorila abriu a passagem das divindades para ${p.name}`, '#c04dff'); conta6(p, 'portal'); }
   const v = vils.get(r.v); a.volta = v ? [v.x, v.y] : null; const [x, y] = G.mapas.sai[8];
   exitHouse(p, u); teleport(u, x, y); u.gate = G.t + 40; index(); puff(u.x, u.y - .5, '#c04dff', 30, 2); tell(p, 'Você entrou: Salão das Divindades');
 }

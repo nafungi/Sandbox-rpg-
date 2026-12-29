@@ -255,8 +255,10 @@ let alqOpen = false;
 function potionBox(k, lines, label, fn, off, id) { const d = itemDetail({ t: 'p', i: k }, lines, [[label, fn, off, id]]); d.id = 'box-' + id; d.className = 'ivbox'; return d; }
 const mageShop = p => [...mageLessons(p, meUnit()), head('Poções do mago'), ...POCOES.map((P, k) => potionBox(k, [`${P.price} de ouro`], 'Comprar', () => { cmd('pmago', k); bagKey = ''; }, p.gold < P.price, 'pm' + k))];
 function alchemy(p) {
-  const t = el('button', 'wide', alqOpen ? 'Fechar alquimia' : 'Alquimia: fabricar poções'); t.type = 'button'; t.id = 'alq'; t.onclick = () => { alqOpen = !alqOpen; bagKey = ''; hud(); };
-  return [t, ...(alqOpen ? POCOES.map((P, k) => potionBox(k, [`Pede: ${P.rec.map(([m, n]) => `${n} ${MATS[m][0]} (você tem ${countMat(p, m)})`).join(', ')}`], 'Fabricar', () => { cmd('fabricar', k); bagKey = ''; }, !canCraft(p, k), 'fab' + k)) : [])];
+  const t = el('button', 'wide', alqOpen ? 'Fechar alquimia' : 'Alquimia: fabricar poções'); t.type = 'button'; t.id = 'alq'; t.classList.add('comico'); t.prepend(iconEl(iconOf('potion', '#c07bff'), 22)); t.onclick = () => { alqOpen = !alqOpen; bagKey = ''; hud(); };
+  return [t, ...(alqOpen ? POCOES.map((P, k) => { const d = potionBox(k, [], 'Fabricar', () => { cmd('fabricar', k); bagKey = ''; }, !canCraft(p, k), 'fab' + k);
+    d.querySelector('b').prepend(iconEl(iconOf('potion', P.col), 24));
+    d.insertBefore(el('div', 'receita', 'Pede:', ...P.rec.flatMap(([m, n]) => [iconEl(itemIcon({ t: 'm', i: m }), 18), el('small', '', `${n} ${MATS[m][0]} (você tem ${countMat(p, m)})`)])), d.querySelector('.acts')); return d; }) : [])];
 }
 function inventory(p, u, have, near) {
   if (typeof chosen === 'number' && !have[chosen]) chosen = null;
@@ -397,6 +399,13 @@ let livre = false, kingLock = false; // como vilão a câmera é livre; o botão
 function setFree(on) { livre = on; document.documentElement.classList.toggle('zoomon', on); $('freecam').setAttribute('aria-pressed', on); $('freecam').textContent = on ? 'Seguir herói' : 'Câmera livre'; $('hudcam').setAttribute('aria-pressed', on); $('hudcam').textContent = on ? 'Seguir herói' : 'Câmera livre'; if (on) toast('Câmera livre: arraste com um dedo e aproxime com dois dedos. Toque num inimigo para o herói ir até ele'); }
 $('gopt').onclick = () => { const p = $('cfgpanel'); p.hidden = !p.hidden; $('gopt').setAttribute('aria-expanded', !p.hidden); };
 $('hudcfg').onclick = () => $('gopt').click();
+const fechaCfg = () => { $('cfgpanel').hidden = true; $('gopt').setAttribute('aria-expanded', false); };
+$('cfgx').onclick = fechaCfg; $('cfgmenu').onclick = () => { fechaCfg(); $('new').onclick(); inicioTela(true); };
+// no toque, o segundo dedo não gera "click": andando ou lutando, os botões respondem por aqui
+{ const toques = new Map();
+  addEventListener('pointerdown', e => { const b = !e.isPrimary && e.pointerType === 'touch' && e.target.closest('button'); if (b) toques.set(e.pointerId, b); }, true);
+  addEventListener('pointercancel', e => toques.delete(e.pointerId), true);
+  addEventListener('pointerup', e => { const b = toques.get(e.pointerId); if (!b) return; toques.delete(e.pointerId); const r = b.getBoundingClientRect(); if (b.isConnected && !b.disabled && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) b.click(); }, true); }
 $('hudcam').onclick = () => $('freecam').click();
 $('freecam').onclick = () => { if (mode !== 'deus') return setFree(!livre); kingLock = !kingLock; $('freecam').setAttribute('aria-pressed', kingLock); $('freecam').textContent = kingLock ? 'Soltar câmera' : 'Travar no rei'; };
 let girar = false, turned = false, VW = innerWidth, VH = innerHeight;

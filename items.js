@@ -78,7 +78,7 @@ function shopSpot(v) {
   return v._shop = -1;
 }
 const SHOP_R = 3.5;
-function shopNear(u, r = SHOP_R) { if (u && u.y >= MY) { const n = regAt(u.x, u.y), v = n >= 4 && G.realms[n - 4] && vils.get(n === 4 && G.central ? G.central.v : G.realms[n - 4].cap); return v && !(u.k < 4 && atWar(u.k, v.r)) ? v : null; } const q = roomOf(u); if (q) { const v = (q.k === 'loja' || q.k === 'ferraria') && vils.get(q.v); return v && !(v.r < 4 && u.k < 4 && atWar(u.k, v.r)) ? v : null; } for (const v of vils.values()) { const i = shopSpot(v); if (i >= 0 && Math.hypot(X(i) + .5 - u.x, Y(i) + .5 - u.y) <= r && !(v.r < 4 && u.k < 4 && atWar(u.k, v.r))) return v; } return null; }
+function shopNear(u, r = SHOP_R) { const q = roomOf(u); if (q) { const v = (q.k === 'loja' || q.k === 'ferraria') && vils.get(q.v); return v && !(v.r < 4 && u.k < 4 && atWar(u.k, v.r)) ? v : null; } for (const v of vils.values()) { const i = shopSpot(v); if (i >= 0 && Math.hypot(X(i) + .5 - u.x, Y(i) + .5 - u.y) <= r && !(v.r < 4 && u.k < 4 && atWar(u.k, v.r))) return v; } return null; }
 const needShop = p => tell(p, 'Vá até a barraca da loja numa vila amiga');
 function buy(p, u, t, i) {
   const v = shopNear(u); if (!v) return needShop(p);

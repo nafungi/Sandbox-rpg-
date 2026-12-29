@@ -9,8 +9,9 @@ function aventurasPane(p, u) {
   rows.push(head('Montarias'));
   for (const [id, nome, , res, preco, desc] of MONTARIAS) {
     const tem = temMont(p, id), pode = preco && (id !== 'grifo' || p.alto >= 6);
-    rows.push(tem ? bot(`${a.ride === id ? 'Desmontar' : 'Montar'} ${nome} (afinidade ${afinMont(p, id)}, resistência ${Math.round(res * 100)}%). ${desc}`, 'montar:' + id, false, a.ride === id)
-      : bot(`${nome}${pode ? `: ${preco} ouro` : ''}. ${desc}`, 'comprar:' + id, !pode));
+    const linha = tem ? bot(`${a.ride === id ? 'Desmontar' : 'Montar'} ${nome} (afinidade ${afinMont(p, id)}, resistência ${Math.round(res * 100)}%). ${desc}`, 'montar:' + id, false, a.ride === id)
+      : bot(`${nome}${pode ? `: ${preco} ouro` : ''}. ${desc}`, 'comprar:' + id, !pode);
+    const art = (montArt || (montArt = montSprites()))[montaria(id)][0]; linha.classList.add('comico'); linha.prepend(iconEl(art, 32)); rows.push(linha);
   }
   rows.push(head('Tesouros e arqueologia'), note(a.mapa !== undefined ? 'Você tem um mapa: siga a seta vermelha.' : 'Sem mapa do tesouro.'));
   rows.push(a.mapa !== undefined ? bot('Cavar', 'cavar', !noX(p, u)) : bot('Comprar mapa do tesouro (250)', 'mapa'), bot('Entregar artefatos a um mago', 'artefatos', !mageNear(u)));
@@ -67,6 +68,6 @@ function setaTesouro() {
     const [t, acoes] = fala.call(this), p = net.guest ? net.p : PL.get('eu'); if (!p || virado()) return [t, acoes];
     const chave_ = (p.bag || []).some(q => q.t === 'm' && q.i === CHAVE), aberto = p.ad && p.ad.portal;
     if (!chave_ && !aberto) return [t, acoes];
-    return [t, [...acoes, [aberto ? 'Atravessar o portal' : 'Entregar a chave roxa', () => { gorilaAte = performance.now() + 3000; conversa = ''; cmd('av', 'portal'); }]]];
+    return [t, [...acoes, [aberto ? 'Descer pela passagem secreta' : 'Entregar a chave roxa', () => { gorilaAte = performance.now() + 3000; conversa = ''; cmd('av', 'portal'); }]]];
   };
 }
