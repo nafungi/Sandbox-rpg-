@@ -69,6 +69,6 @@ function setaTesouro() {
     const [t, acoes] = fala.call(this), p = net.guest ? net.p : PL.get('eu'); if (!p || virado()) return [t, acoes];
     const chave_ = (p.bag || []).some(q => q.t === 'm' && q.i === CHAVE), aberto = p.ad && p.ad.portal;
     if (!chave_ && !aberto) return [t, acoes];
-    return [t, [...acoes, [aberto ? 'Atravessar o portal' : 'Entregar a chave roxa', () => { gorilaAte = performance.now() + 3000; conversa = ''; cmd('av', 'portal'); }]]];
+    return [t, [...acoes, [aberto ? 'Descer pela passagem secreta' : 'Entregar a chave roxa', () => { gorilaAte = performance.now() + 3000; conversa = ''; cmd('av', 'portal'); }]]];
   };
 }

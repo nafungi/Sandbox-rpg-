@@ -15,7 +15,7 @@ const cor = c => { const n = parseInt(c.slice(1), 16); return (255 << 24 | (n & 
 const REGPAL = [
   { 1: ['#14454a', '#1b565a', '#10383e'], 3: ['#8f9a7a', '#a3ad8a', '#747f64'], 4: ['#6a7a50', '#7a8a5c', '#566440'], 5: ['#3f6a48', '#4a7a52', '#33583c'], 6: ['#2c5240', '#356048', '#234234'], 14: ['#3f5a3a', '#4c6a44', '#30482e'] },
   { 2: ['#6a58c8', '#8a78e0', '#5846b0'], 4: ['#b59ad0', '#cbb0e4', '#977cb4'], 5: ['#4aa878', '#60c08c', '#3a9066'], 6: ['#2f7a6a', '#3c8e7a', '#246256'], 9: ['#24382c', '#345040', '#182820'] },
-  { 10: ['#2a2028', '#362a32', '#1e161e'], 11: ['#9a8272', '#ac9482', '#846e60'], 13: ['#4a2a5a', '#5a3670', '#3a2048'] },
+  { 10: ['#5a525e', '#6c6472', '#48424c'], 11: ['#9a8272', '#ac9482', '#846e60'], 13: ['#4a2a5a', '#5a3670', '#3a2048'] },
   { 0: ['#8fc8f0', '#c4e4fa', '#7ab4e4'], 3: ['#d8c89a', '#ecdcb0', '#bca878'] },
   { 9: ['#5f7a50', '#70905c', '#4e6642'], 3: ['#d9c9a0', '#e8d8b0', '#bfae84'], 4: ['#c4b490', '#d6c6a2', '#a89870'] },
   { 9: ['#1f4a38', '#2a5c46', '#163a2c'], 5: ['#6cc87a', '#86dc90', '#56ac66'] },
@@ -103,12 +103,12 @@ function objSprite(o, i) {
   }
 }
 // muralha em volta das cidades: quadrado com torres e um portão em cada lado; caída, vira entulho
-function drawMuro(cx_, cy_, n, vida, y) {
-  const dy = y - cy_; if (Math.abs(dy) > MURO_R) return;
-  const alto = 6 + n * 2, borda = Math.abs(dy) === MURO_R;
-  for (let dx = -MURO_R; dx <= MURO_R; dx += borda ? 1 : 2 * MURO_R) {
+function drawMuro(cx_, cy_, n, vida, y, R) {
+  const dy = y - cy_; if (Math.abs(dy) > R) return;
+  const alto = 6 + n * 2, borda = Math.abs(dy) === R;
+  for (let dx = -R; dx <= R; dx += borda ? 1 : 2 * R) {
     const x = cx_ + dx; if (!inside(x, y) || ter[at(x, y)] <= 2 || (borda ? Math.abs(dx) : Math.abs(dy)) <= 1) continue;
-    const torre = Math.abs(dx) === MURO_R && borda || (borda ? Math.abs(dx) : Math.abs(dy)) === 2, px = x * T, base = (y + 1) * T, h = torre ? alto + 5 : alto;
+    const torre = Math.abs(dx) === R && borda || (borda ? Math.abs(dx) : Math.abs(dy)) === 2, px = x * T, base = (y + 1) * T, h = torre ? alto + 5 : alto;
     if (vida <= 0 || vida < .5 && (x * 7 + y * 3) % 3 === 0) { cx.fillStyle = OUT; cx.fillRect(px + 1, base - 3, 6, 3); cx.fillStyle = '#8d86a0'; cx.fillRect(px + 2, base - 4, 2, 2); cx.fillRect(px + 5, base - 2, 2, 2); continue; }
     cx.fillStyle = OUT; cx.fillRect(px, base - h - 1, T, h + 1);
     cx.fillStyle = n > 2 ? '#c9c4d8' : n > 1 ? '#aaa3bd' : '#8d86a0'; cx.fillRect(px, base - h, T, h - 1);
@@ -121,12 +121,15 @@ let hover = null, sel = null;
 function draw() {
   frame++; if (terrDirty) paintBorders(); if (G.repaint) { paintLand(...G.repaint); G.repaint = null; miniDirty = true; }
   clampCam(); const v = view(), s = v.s; let sx = 0, sy = 0; if (G.shake > 0 && !calm) { G.shake--; sx = (rnd() - .5) * G.shake * s / 3 | 0; sy = (rnd() - .5) * G.shake * s / 3 | 0; }
-  cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false; cx.fillStyle = under === 6 ? '#8fc8f0' : under === 3 ? '#14454a' : under ? '#1c1428' : '#236f9f'; cx.fillRect(0, 0, cv.width, cv.height);
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false; cx.fillStyle = under === 6 ? '#8fc8f0' : under === 4 ? '#1f4a34' : under === 5 ? '#4a4450' : under === 3 ? '#14454a' : under ? '#1c1428' : '#236f9f'; cx.fillRect(0, 0, cv.width, cv.height);
   const L = layer();
   cx.setTransform(s, 0, 0, s, v.ox + sx, v.oy + sy); const Lx = L.x || 0, Lw = L.w || PW; cx.drawImage(land, Lx, L.y, Lw, L.h, Lx, L.y, Lw, L.h); cx.globalAlpha = .75; cx.drawImage(bord, Lx, L.y, Lw, L.h, Lx, L.y, Lw, L.h); cx.globalAlpha = 1; // só a camada atual
   const x0 = Math.max(Lx / T, (-v.ox / s / T | 0) - 1), y0 = Math.max(L.y / T, (-v.oy / s / T | 0) - 1), x1 = Math.min((Lx + Lw) / T - 1, ((cv.width - v.ox) / s / T | 0) + 1), y1 = Math.min((L.y + L.h) / T - 1, ((cv.height - v.oy) / s / T | 0) + 2);
   const here = under === 2 && roomOf(meUnit()); if (under === 2) drawHouse(here);
   if (under !== 2 && !under && G.evil) evilCastle(G.evil.x * T + T / 2, G.evil.y * T + T / 2);
+  if (under === 6) { // Reino Alto: nuvens em volta das ilhas
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (ter[y * W + x] === TER.ABYSS && h2(x, y, 61) > .9) { const px = x * T + ((frame >> 3) + y * 5) % 16 - 8, py = y * T; cx.fillStyle = 'rgba(196,228,250,.9)'; cx.fillRect(px - 4, py + 3, 20, 5); cx.fillStyle = 'rgba(255,255,255,.92)'; cx.fillRect(px, py, 11, 7); cx.fillRect(px - 5, py + 3, 20, 3); }
+  }
   // brilho da água
   cx.fillStyle = '#c9eef5'; const wt = calm ? 0 : frame >> 4;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (under !== 2 && ter[y * W + x] <= 2 && h2(x, y, wt + (x * 7 + y * 3 >> 3)) > .985) cx.fillRect(x * T + 2, y * T + 4, 4, 1);
@@ -136,20 +139,22 @@ function draw() {
   const stalls = new Map(); for (const v of under ? [] : vils.values()) { for (const [i, s] of [[shopSpot(v), S.shop], [tavernSpot(v), S.tavern]]) if (i >= 0) { const y = Y(i); (stalls.get(y) || stalls.set(y, []).get(y)).push([X(i), i, s]); } }
   if (under !== 2) for (const c of G.corpos || []) if (c.x >= x0 - 1 && c.x <= x1 + 2 && rows[c.y | 0]) rows[c.y | 0].push({ corpo: c, x: c.x, y: c.y });
   if (!under && typeof fixosNoMapa === 'function') for (const u of fixosNoMapa()) if (u.x >= x0 - 1 && u.x <= x1 + 2) (rows[u.y | 0] || []).push(u);
-  const muros = under ? [] : [...vils.values()].filter(v => muroDe(v)).map(v => [v, muroDe(v), muroVida(v) / muroMax(v)]);
+  const muros = under ? [] : [...vils.values()].filter(v => muroDe(v)).map(v => [v, muroDe(v), muroVida(v) / muroMax(v), muroR(v)]);
+  const castelos_ = under ? [] : [...vils.values()].filter(cidade);
   for (let y = y0; y <= y1; y++) {
     if (under === 2) { if (rows[y]) { rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) drawUnit(u); } continue; }
     for (let x = x0; x <= x1; x++) { const o = obj[y * W + x]; if (o === OB.FARM) cx.drawImage(S.farm[Math.min(3, od[y * W + x] / 67 | 0)], x * T, y * T + 1); else if (o === OB.ROAD) drawRoad(x, y); }
     for (let x = x0; x <= x1; x++) {
       const i = y * W + x, o = obj[i]; if (o === OB.ROAD) continue;
-      if (o === OB.DECO) { drawDeco(i, x, y); continue; } if (o === OB.PORTAL) { const p_ = S.portal[(frame >> 3) % 2]; cx.drawImage(p_, x * T + 4 - (p_.width >> 1), y * T + 8 - p_.height); continue; } if (o === OB.CHEST) cx.drawImage(S.chest, x * T, y * T); else if (o === OB.TORCH) cx.drawImage(S.torch[(frame + x >> 3) % 2], x * T, y * T - 3); else if (o === OB.STAIRS) cx.drawImage(S.stairs, x * T - 4, y * T - 7); else if (o === OB.EXIT) cx.drawImage(S.exit, x * T - 2, y * T - 6); else if (o === OB.WEB || o === OB.BONES) cx.drawImage(o === OB.WEB ? S.web : S.bones, x * T, y * T); else if (o && o !== OB.FARM) {
+      if (o === OB.DECO) { drawDeco(i, x, y); continue; } if (o === OB.PORTAL) { drawPorta(i, x, y); continue; } if (o === OB.CAMP && castelos_.some(v => own[i] === v.id && Math.abs(x - v.x) < 2 && Math.abs(y - v.y) < 2)) continue; if (o === OB.CHEST) cx.drawImage(S.chest, x * T, y * T); else if (o === OB.TORCH) cx.drawImage(S.torch[(frame + x >> 3) % 2], x * T, y * T - 3); else if (o === OB.STAIRS) cx.drawImage(S.stairs, x * T - 4, y * T - 7); else if (o === OB.EXIT) cx.drawImage(S.exit, x * T - 2, y * T - 6); else if (o === OB.WEB || o === OB.BONES) cx.drawImage(o === OB.WEB ? S.web : S.bones, x * T, y * T); else if (o && o !== OB.FARM) {
         const sp = objSprite(o, i), wob = o < 9 ? (h2(x, y, 3) * 5 | 0) - 2 : 0, px = x * T + 4 - (sp.width >> 1) + wob, py = y * T + 8 - sp.height + (o < 9 ? h2(x, y, 4) * 3 | 0 : 0);
         if (o !== OB.FLOWER) { cx.fillStyle = 'rgba(30,20,60,.22)'; cx.fillRect(px + 1, py + sp.height - 2, sp.width, 2); }
         cx.drawImage(sp, px, py); if (sp === S.camp) cx.drawImage(S.fire[(frame >> 3) % 2], x * T, y * T - 3);
       }
       if (fire[i]) cx.drawImage(S.fire[(frame + x * 5 >> 3) % 2], x * T, y * T);
     }
-    for (const [v, n, vida] of muros) drawMuro(v.x | 0, v.y | 0, n, vida, y);
+    for (const [v, n, vida, R] of muros) drawMuro(v.x | 0, v.y | 0, n, vida, y, R);
+    for (const v of castelos_) if (y === Math.min(v.y | 0, y1)) { const c = casteloCidade(v.r < 4 ? v.r : 0), px = (v.x | 0) * T + 4 - (c.width >> 1), py = (v.y | 0) * T + 8 - c.height; cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(px + 2, py + c.height - 3, c.width, 4); cx.drawImage(c, px, py); }
     for (const [x, i, s] of stalls.get(y) || []) cx.drawImage(s, x * T - 4, y * T - 4);
     rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) drawUnit(u);
   }
@@ -168,7 +173,7 @@ function draw() {
   }
   // acampamentos (com os renascimentos que restam), descorrupção em andamento e espíritos
   const andar = y => y >= MY ? under : y >= UY ? 1 : y >= SH ? 2 : 0;
-  for (const c of G.camps || []) if (andar(c.y) === under) { const x = Math.round(c.x * T), y = Math.round(c.y * T) + 3; cx.fillStyle = OUT; for (let k = 0; k < 8; k++) cx.fillRect(x - k - 2, y - 9 + k, 2 * k + 4, 2); cx.fillStyle = '#c9784a'; for (let k = 0; k < 7; k++) cx.fillRect(x - k - 1, y - 8 + k, 2 * k + 2, 1); cx.fillStyle = '#3a2440'; cx.fillRect(x - 2, y - 5, 4, 4); cx.font = '7px monospace'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText(`${c.n}/${CAMP_USES}`, x + 1, y - 11); cx.fillStyle = '#fff'; cx.fillText(`${c.n}/${CAMP_USES}`, x, y - 12); cx.textAlign = 'left'; }
+  for (const c of G.camps || []) { if (andar(c.y) !== under) continue; const x = Math.round(c.x * T), y = Math.round(c.y * T) + 3; cx.fillStyle = OUT; for (let k = 0; k < 8; k++) cx.fillRect(x - k - 2, y - 9 + k, 2 * k + 4, 2); cx.fillStyle = '#c9784a'; for (let k = 0; k < 7; k++) cx.fillRect(x - k - 1, y - 8 + k, 2 * k + 2, 1); cx.fillStyle = '#3a2440'; cx.fillRect(x - 2, y - 5, 4, 4); cx.font = '7px monospace'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText(`${c.n}/${CAMP_USES}`, x + 1, y - 11); cx.fillStyle = '#fff'; cx.fillText(`${c.n}/${CAMP_USES}`, x, y - 12); cx.textAlign = 'left'; }
   for (const u of units) if (u.puri && andar(u.y) === under) { const x = Math.round(u.x * T), y = Math.round(u.y * T) - 18, k = Math.max(0, Math.min(1, 1 - (u.puri.t - G.t) / PURI_T)); cx.fillStyle = OUT; cx.fillRect(x - 10, y, 20, 4); cx.fillStyle = '#ffe98a'; cx.fillRect(x - 9, y + 1, 18 * k, 2); }
   for (const q of net.guest ? [net.p] : PL.values()) if (q && q.dead === 2 && q.sp && andar(q.sp.y) === under) { const f = S.unit[q.race || 0][0], x = Math.round(q.sp.x * T), y = Math.round(q.sp.y * T) - (frame >> 4) % 2; cx.globalAlpha = .25; cx.fillStyle = '#bfeaff'; cx.fillRect(x - 6, y - f.height, 12, f.height + 2); cx.globalAlpha = .55; cx.drawImage(f, x - (f.width >> 1), y - f.height + 1); cx.globalAlpha = 1; }
   for (const u of units) if (u.bencao > G.t) { cx.fillStyle = '#ff4a5e'; const x = u.x * T | 0, y = (u.y * T | 0) - 15 - (frame >> 3) % 2; cx.fillRect(x - 1, y - 2, 2, 6); cx.fillRect(x - 3, y, 6, 2); }

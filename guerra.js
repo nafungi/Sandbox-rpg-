@@ -123,7 +123,7 @@ function invade(v, n, by) {
   if (!v || G.inv || !G.evil && by !== 'guerra') return false;
   let ok = 0;
   for (let t = 0; t < 120 && ok < n; t++) {
-    const a = rnd() * 6.283, r = MURO_R + 3 + rnd() * 3, x = v.x + Math.cos(a) * r | 0, y = v.y + Math.sin(a) * r | 0;
+    const a = rnd() * 6.283, r = muroR(v) + 3 + rnd() * 3, x = v.x + Math.cos(a) * r | 0, y = v.y + Math.sin(a) * r | 0;
     if (!inside(x, y) || y >= SH || !walk(at(x, y), K.SKEL)) continue;
     const u = spawn(ok % 6 === 5 ? K.OGRE : K.SKEL, x, y, { mal: 1, inv: v.id }); byId.set(u.id, u); ok++;
   }
@@ -133,9 +133,9 @@ function invade(v, n, by) {
 function invasor(u, i) {
   const v = vils.get(u.inv); if (!v || u.rally && G.t < u.rally.t) return false; // ordem do rei vale mais
   const d = dist(u.x, u.y, v.x + .5, v.y + .5);
-  if (muroDe(v) && muroVida(v) > 0 && d > MURO_R - .5) {
+  if (muroDe(v) && muroVida(v) > 0 && d > muroR(v) - .5) {
     u.path = null; u.foe = 0;
-    if (d > MURO_R + .8) { if (stepTo(u, v.x + .5, v.y + .5, speedOf(u)) === null) return false; u.moving = true; return true; }
+    if (d > muroR(v) + .8) { if (stepTo(u, v.x + .5, v.y + .5, speedOf(u)) === null) return false; u.moving = true; return true; }
     u.moving = false; u.act = 'atacar a muralha';
     if ((G.t + u.id) % 20 === 0) { v.mhp = muroVida(v) - (u.k === K.OGRE ? 8 : 3); u.hit = G.t; puff(u.x, u.y - .4, '#c9bfa8', 4, .8); if (v.mhp <= 0) { v.mhp = 0; event(`A muralha de ${v.n} caiu!`, '#ff6f91'); } }
     return true;
@@ -150,7 +150,7 @@ function invasaoTick() {
   const E = G.evil;
   if (E && !G.dark && G.events && G.t % 3000 === 1500 && year() > 12 && (E.pc || 0) >= 8 && nightness() > 0) {
     const l = [...vils.values()].filter(v => v.r < 4 && !v.serv).sort((a, b) => dist(a.x, a.y, E.x, E.y) - dist(b.x, b.y, E.x, E.y)), v = l[rnd() * Math.min(3, l.length) | 0];
-    if (v) { if (longe(v.x, v.y) && !heroiDentro(v)) { v.mhp = Math.max(0, muroVida(v) - 80); ataqueLonge(v); } else invade(v, 6 + Math.min(8, E.pc / 8 | 0), 'ia'); }
+    if (v) { if (longe(v.x, v.y)) { v.mhp = Math.max(0, muroVida(v) - 80); ataqueLonge(v); } else invade(v, 6 + Math.min(8, E.pc / 8 | 0), 'ia'); }
   }
   if (G.t % 20 === 0) for (const v of vils.values()) if (v.mhp !== undefined && (!G.inv || G.inv.v !== v.id)) { v.mhp = Math.min(muroMax(v), v.mhp + 1); if (v.mhp >= muroMax(v)) delete v.mhp; }
   const I = G.inv; if (!I || G.t % 20) return;
