@@ -163,12 +163,15 @@ $('skills').replaceChildren(...[0, 1, 2, 3].map(n => { const b = document.create
 function skillBar(u) { [0, 1, 2, 3].forEach(n => { const b = $('sk' + n), id = u && u.wp !== ESPADA && u.skills && u.skills[n], S_ = id && SKILLS[id], left = id ? Math.ceil((((u.cds || {})[id] || 0) - G.t) / 20) : 0; b.disabled = !S_ || left > 0; b.hidden = !S_; b.className = S_ ? 't' + S_[1] : ''; if (S_) setIcon(b.firstChild, id, skillIcon(id)); b.children[1].textContent = S_ ? S_[0] : 'Vazio'; b.lastChild.textContent = !S_ ? 'suba de nível' : left > 0 ? left + ' s' : TIER[S_[1]]; b.title = S_ ? `${S_[3]} (${'ZXVB'[n]})` : ''; }); }
 function cmd(c, x = 0, y = 0) { if (net.guest) { net.out.push([++net.seqOut, c, x, y]); if (net.out.length > 8) net.out.shift(); pushInput(true); } else { const p = PL.get('eu'); if (p && p.q.length < 8) p.q.push([c, x]); } }
 // ícone do botão Agir: espada (luta), machado (árvore), picareta (pedra/minério), estrela (terra corrompida)
-const CTX_ICON = { sword: () => iconOf('sword', '#e8eef7'), axe: () => iconOf('axe', '#b98246'), pick: () => iconOf('pick', '#c9cedb'), star: () => iconOf('star', '#ffe14a') };
+const CTX_ICON = { berry: () => iconOf('berry', '#e8404f'), sword: () => iconOf('sword', '#e8eef7'), axe: () => iconOf('axe', '#c9d2e3'), pick: () => iconOf('pick', '#c9d2e3'), star: () => iconOf('star', '#ffe14a') };
 function ctxIcon(u) {
   const i = at(u.x | 0, u.y | 0);
   if (near(u, Math.max(1.7, rangeOf(u)), w => hostile(u, w) && !isPrey(w.k))) return 'sword';
   if (tainted(i)) return 'star';
-  if (around(u, i, j => isTree(obj[j]) || obj[j] === OB.DARKTREE) >= 0) return 'axe';
+  const tree = around(u, i, j => isTree(obj[j]) || obj[j] === OB.DARKTREE) >= 0, q = meInfo(), wood = (G.mis && G.mis.k === 'madeira') || (q && q.quest && q.quest.k === 'madeira');
+  // mesma ordem do botão: missão de madeira corta antes; senão a moita com frutinhas vem primeiro
+  if (!(wood && tree) && around(u, i, j => obj[j] === OB.BUSH && od[j] > 0 || obj[j] === OB.FARM && od[j] >= 200 && own[j] === u.v) >= 0) return 'berry';
+  if (tree) return 'axe';
   if (around(u, i, j => obj[j] === OB.ROCK || obj[j] === OB.CRYSTAL || obj[j] === OB.ORE) >= 0) return 'pick';
   return 'act';
 }
