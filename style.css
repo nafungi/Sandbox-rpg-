@@ -447,3 +447,8 @@ body.movendo #hud button{touch-action:none!important;outline:2px dashed #ffe14a}
 #inside .casab { font-size: 11px; padding: 3px 6px; min-height: 30px; }
 /* dois dedos: os botões do jogo não viram gesto de rolagem */
 html body[data-mode=aventura] #dock button{touch-action:none}
+
+/* ficha enxuta do NPC: ícones no lugar dos textos */
+.npcicons{display:flex;gap:12px;font-size:20px;margin:6px 0 2px;flex-wrap:wrap}
+.npcicons span{cursor:default}
+#cpower,#cbody,#ctalk,#cattack{font-size:20px;min-width:44px}
