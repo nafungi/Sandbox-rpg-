@@ -267,7 +267,7 @@ const CODIGOS = {
 function codigo(p, u, x) {
   if (p !== PL.get('eu')) return;
   const c = String(x).trim().toUpperCase();
-  if (c === 'TPA') { p.tpaOk = !p.tpaOk; return tell(p, p.tpaOk ? 'Teletransporte ligado: toque 3 vezes no lugar' : 'Teletransporte desligado'); }
+  if (c === 'TPA') { p.tpaOk = !p.tpaOk; return tell(p, p.tpaOk ? 'Teletransporte ligado: com a câmera livre, toque no lugar' : 'Teletransporte desligado'); }
   const f = CODIGOS[c]; if (f) tell(p, f(p, u));
 }
 // 3 toques no mesmo ponto da superfície (com "tpa" ligado): o herói vai para lá
