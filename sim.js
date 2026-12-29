@@ -341,7 +341,7 @@ function arrive(u) {
 function stepTo(u, tx, ty, sp) {
   const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy); if (d < sp) { u.x = tx; u.y = ty; return true; }
   const nx = u.x + dx / d * sp, ny = u.y + dy / d * sp; if (Math.abs(dx) > .05) u.dir = dx < 0 ? 2 : 0;
-  if (!inside(nx, ny) || !walk(at(nx, ny), u.k) && walk(at(u.x, u.y), u.k) || u.k > 3 && barrado(u, nx, ny)) { u.path = null; return null; }
+  if (!inside(nx, ny) || !walk(at(nx, ny), u.k) && walk(at(u.x, u.y), u.k) || u.k > 3 && barrado(u, nx, ny) || typeof barraMuro === 'function' && barraMuro(u, nx, ny)) { u.path = null; return null; }
   u.x = nx; u.y = ny; return false;
 }
 let byId = new Map();
@@ -353,6 +353,7 @@ function voar(u, sp) {
   if (f && f.hp > 0) { if (dist(u.x, u.y, f.x, f.y) < 1.4) { if (!u.cd) strike(u, f); return; } x = f.x; y = f.y; }
   else { u.foe = 0; if (!E) return; const a = G.t / 220 + u.id, R = u.rally && G.t < u.rally.t ? u.rally : null; x = (R || E).x + Math.cos(a) * (R ? 2 : 8); y = (R || E).y + Math.sin(a) * (R ? 2 : 8); }
   const dx = x - u.x, dy = y - u.y, n = Math.hypot(dx, dy); if (n < .1) return; const v = Math.min(n, sp * 1.6);
+  if (typeof barraMuro === 'function' && barraMuro(u, u.x + dx / n * v, u.y + dy / n * v)) return;
   u.x = Math.max(1, Math.min(W - 2, u.x + dx / n * v)); u.y = Math.max(1, Math.min(SH - 2, u.y + dy / n * v)); u.dir = dx < 0 ? 2 : 0;
 }
 function live(u) {
@@ -368,6 +369,7 @@ function live(u) {
   // monstro dentro do domínio do Rei do Mal se cura (1,5% por segundo) se não apanha há 5 s
   if (u.k >= 4 && !u.totem && G.evil && ter[i] === TER.DARK && !(u.apanhou > G.t) && u.hp > 0 && u.hp < maxHp(u)) u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .00075);
   if ((u.boss && !u.bruxa || u.wb && !u.evil) && (G.t + u.id) % 10 === 0) chefeFase(u);
+  if ((G.t + u.id) % 10 === 0 && typeof expulsaMuro === 'function') expulsaMuro(u);
   if (u.frozen > G.t) { u.moving = false; return; }
   if (u.voa) return voar(u, sp);
   if (u.totem) return totemLive(u);

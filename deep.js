@@ -24,7 +24,7 @@ function makeBiomes() {
 }
 function native(k, x, y, extra) { const u = spawn(k, x, y, { age: 1, ...extra }); u.hun = 0; return u; }
 function fillLairs() {
-  G.lairs.forEach((l, n) => { for (const [k, q] of BIOMES[l.b].mobs) { let have = units.filter(u => u.lair === n + 1 && u.k === k).length; for (let a = 0; a < 40 && have < q; a++) { const x = l.x + (rnd() - .5) * 9 | 0, y = l.y + (rnd() - .5) * 9 | 0; if (inside(x, y) && walk(at(x, y), k)) { native(k, x, y, { lair: n + 1 }); have++; } } } });
+  G.lairs.forEach((l, n) => { if (l.off) return; for (const [k, q] of BIOMES[l.b].mobs) { let have = units.filter(u => u.lair === n + 1 && u.k === k).length; for (let a = 0; a < 40 && have < q; a++) { const x = l.x + (rnd() - .5) * 9 | 0, y = l.y + (rnd() - .5) * 9 | 0; if (inside(x, y) && walk(at(x, y), k)) { native(k, x, y, { lair: n + 1 }); have++; } } } });
   for (const [k, q] of WATERLIFE) for (let have = units.filter(u => u.k === k).length, a = 0; have < q && a < 20; a++) { const i = surfaceSpot([0, 1]); if (i >= 0 && !vilNear(X(i), Y(i), 8)) { native(k, X(i), Y(i)); have++; } }
   for (let have = units.filter(u => u.k === K.FISH).length, a = 0; have < 10 && a < 20; a++) { const i = surfaceSpot([1, 2]); if (i < 0) break; for (let b = 0; b < 5; b++, have++) native(K.FISH, X(i), Y(i)); }
 }

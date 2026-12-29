@@ -102,18 +102,36 @@ function objSprite(o, i) {
     case OB.TOMB: return S.tomb[k % 2]; case OB.DARKTREE: return S.dark[k % 2]; case OB.REED: return S.reed; case OB.CRYSTAL: return S.crystal[k % 2]; case OB.HOUSE: return S.build[(k & 7) % 4][Math.min(3, k >> 3)]; case OB.CAMP: { const v = vils.get(own[i]); if (!v) return S.camp; if (G.central && G.central.v === v.id) return S.castle[0]; if (v.r === FREE) return S.square; const q = G.realms[v.r]; return q.cap === v.id ? S.castle[v.r] : q.lvl ? S.square : S.camp; } default: return S.ruin;
   }
 }
-// muralha em volta das cidades: quadrado com torres e um portão em cada lado; caída, vira entulho
-function drawMuro(cx_, cy_, n, vida, y, R) {
-  const dy = y - cy_; if (Math.abs(dy) > R) return;
-  const alto = 6 + n * 2, borda = Math.abs(dy) === R;
-  for (let dx = -R; dx <= R; dx += borda ? 1 : 2 * R) {
-    const x = cx_ + dx; if (!inside(x, y) || ter[at(x, y)] <= 2 || (borda ? Math.abs(dx) : Math.abs(dy)) <= 1) continue;
-    const torre = Math.abs(dx) === R && borda || (borda ? Math.abs(dx) : Math.abs(dy)) === 2, px = x * T, base = (y + 1) * T, h = torre ? alto + 5 : alto;
-    if (vida <= 0 || vida < .5 && (x * 7 + y * 3) % 3 === 0) { cx.fillStyle = OUT; cx.fillRect(px + 1, base - 3, 6, 3); cx.fillStyle = '#8d86a0'; cx.fillRect(px + 2, base - 4, 2, 2); cx.fillRect(px + 5, base - 2, 2, 2); continue; }
-    cx.fillStyle = OUT; cx.fillRect(px, base - h - 1, T, h + 1);
-    cx.fillStyle = n > 2 ? '#c9c4d8' : n > 1 ? '#aaa3bd' : '#8d86a0'; cx.fillRect(px, base - h, T, h - 1);
-    cx.fillStyle = '#e8e4f2'; cx.fillRect(px + 1, base - h - 2, 2, 2); cx.fillRect(px + 5, base - h - 2, 2, 2);
-    cx.fillStyle = 'rgba(30,20,60,.35)'; cx.fillRect(px, base - (h >> 1), T, 1); cx.fillRect(px + 4, base - (h >> 1), 1, h >> 1);
+// muralha redonda, um portão em cada lado, material de cada povo; caída, vira entulho
+const MURO_MAT = [ // humanos pedra, elfos mármore vivo, anões rocha escura, orcs madeira
+  { c: '#aaa3bd', l: '#e8e4f2', s: '#77718a', alt: 7 }, { c: '#dcead0', l: '#ffffff', s: '#57b07a', alt: 8 },
+  { c: '#6e5f58', l: '#9a887c', s: '#d9782b', alt: 6 }, { c: '#8a5a30', l: '#c99a62', s: '#4f3020', alt: 8 }], muroAneis = {};
+function anelMuro(R) {
+  if (muroAneis[R]) return muroAneis[R]; const linhas = {}, raio = R * T, n = Math.round(6.283 * raio / 2.5);
+  for (let k = 0; k < n; k++) {
+    const a = k / n * 6.283, x = Math.round(Math.cos(a) * raio), y = Math.round(Math.sin(a) * raio); if (Math.abs(x) <= 10 || Math.abs(y) <= 10) continue;
+    const l = Math.floor((y + 4) / T), torre = Math.abs(x) <= 14 || Math.abs(y) <= 14 || Math.abs(Math.abs(x) - Math.abs(y)) < 3;
+    (linhas[l] || (linhas[l] = [])).push([x, y, k, torre]);
+  }
+  for (const l in linhas) linhas[l].sort((a, b) => a[1] - b[1]);
+  return muroAneis[R] = linhas;
+}
+function drawMuro(cx_, cy_, n, vida, y, R, povo) {
+  const pts = anelMuro(R)[y - cy_]; if (!pts) return; const M = MURO_MAT[povo] || MURO_MAT[0];
+  const lista = [];
+  for (const [dx, dy, k, torre] of pts) {
+    const px = cx_ * T + 4 + dx - 2, base = cy_ * T + 4 + dy + 3; if (!inside(px / T, base / T) || ter[at(px / T, base / T)] <= 2) continue;
+    if (vida <= 0 || vida < .5 && k % 5 < 2) { if (k % 2) { cx.fillStyle = OUT; cx.fillRect(px, base - 3, 4, 3); cx.fillStyle = M.c; cx.fillRect(px + 1, base - 2, 2, 2); } continue; }
+    lista.push([px, base, k, torre, M.alt + n * 2 + (torre ? 4 : 0)]);
+  }
+  cx.fillStyle = OUT; for (const [px, base, , , h] of lista) cx.fillRect(px - 1, base - h - 1, 6, h + 2);
+  for (const [px, base, k, torre, h] of lista) {
+    cx.fillStyle = M.c; cx.fillRect(px, base - h, 4, h);
+    cx.fillStyle = M.l;
+    if (povo === 3) { cx.fillRect(px, base - h, 1, h); cx.fillRect(px + 1, base - h - 3, 2, 3); cx.fillStyle = M.s; cx.fillRect(px + 3, base - h, 1, h); cx.fillRect(px, base - 5, 4, 1); if (torre) { cx.fillStyle = '#fff5d6'; cx.fillRect(px + 1, base - h - 5, 2, 3); } }
+    else if (povo === 1) { cx.fillRect(px, base - h, 4, 2); cx.fillRect(px + 1, base - h - 3, 1, 3); cx.fillStyle = M.s; cx.fillRect(px + (k % 3), base - 3 - k % 5, 2, 2); }
+    else if (povo === 2) { cx.fillRect(px, base - h, 4, 2); cx.fillStyle = M.s; cx.fillRect(px, base - h + 3, 4, 1); cx.fillStyle = 'rgba(20,10,30,.4)'; cx.fillRect(px, base - 4, 4, 1); if (k % 3 === 0) cx.fillRect(px, base - 4, 1, 4); }
+    else { if (k % 2 === 0) cx.fillRect(px, base - h - 3, 3, 3); cx.fillStyle = M.s; cx.fillRect(px, base - (h >> 1), 4, 1); if (k % 3 === 0) cx.fillRect(px + 2, base - (h >> 1), 1, h >> 1); }
   }
 }
 const LOAD = [, '#b5763f', '#ff4f6d', '#c9cedb'];
@@ -139,7 +157,7 @@ function draw() {
   const stalls = new Map(); for (const v of under ? [] : vils.values()) { for (const [i, s] of [[shopSpot(v), S.shop], [tavernSpot(v), S.tavern]]) if (i >= 0) { const y = Y(i); (stalls.get(y) || stalls.set(y, []).get(y)).push([X(i), i, s]); } }
   if (under !== 2) for (const c of G.corpos || []) if (c.x >= x0 - 1 && c.x <= x1 + 2 && rows[c.y | 0]) rows[c.y | 0].push({ corpo: c, x: c.x, y: c.y });
   if (!under && typeof fixosNoMapa === 'function') for (const u of fixosNoMapa()) if (u.x >= x0 - 1 && u.x <= x1 + 2) (rows[u.y | 0] || []).push(u);
-  const muros = under ? [] : [...vils.values()].filter(v => muroDe(v)).map(v => [v, muroDe(v), muroVida(v) / muroMax(v), muroR(v)]);
+  const muros = under ? [] : [...vils.values()].filter(v => muroDe(v)).map(v => [v, muroDe(v), muroVida(v) / muroMax(v), muroR(v), v.r < 4 ? v.r : 0]);
   const castelos_ = under ? [] : [...vils.values()].filter(cidade);
   for (let y = y0; y <= y1; y++) {
     if (under === 2) { if (rows[y]) { rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) drawUnit(u); } continue; }
@@ -153,7 +171,7 @@ function draw() {
       }
       if (fire[i]) cx.drawImage(S.fire[(frame + x * 5 >> 3) % 2], x * T, y * T);
     }
-    for (const [v, n, vida, R] of muros) drawMuro(v.x | 0, v.y | 0, n, vida, y, R);
+    for (const [v, n, vida, R, povo] of muros) drawMuro(v.x | 0, v.y | 0, n, vida, y, R, povo);
     for (const v of castelos_) if (y === Math.min(v.y | 0, y1)) { const c = casteloCidade(v.r < 4 ? v.r : 0), px = (v.x | 0) * T + 4 - (c.width >> 1), py = (v.y | 0) * T + 8 - c.height; cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(px + 2, py + c.height - 3, c.width, 4); cx.drawImage(c, px, py); }
     for (const [x, i, s] of stalls.get(y) || []) cx.drawImage(s, x * T - 4, y * T - 4);
     rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) drawUnit(u);

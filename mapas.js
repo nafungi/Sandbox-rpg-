@@ -112,7 +112,7 @@ function mataDaBruxa(i) {
 const muroR = v => v.raio || MURO_R;
 const noCastelo = (dx, dy) => Math.abs(dx) <= 4 && dy >= -7 && dy <= 1;
 function enfeitaCidade(v, pop) {
-  const R = muroR(v), quer = Math.max(8, Math.min(70, Math.round(pop / 4))), marcaF = R * 100 + quer;
+  const R = muroR(v), quer = Math.max(8, Math.min(70, Math.round(pop / 4))), marcaF = 100000 + R * 100 + quer; // muralha redonda
   if (v.feito === marcaF) return; v.feito = marcaF;
   const vx = v.x | 0, vy = v.y | 0, loja = shopSpot(v), tav = tavernSpot(v);
   const livre = j => ter[j] >= 3 && ter[j] <= 7 && !fire[j] && (!own[j] || own[j] === v.id);
@@ -121,17 +121,17 @@ function enfeitaCidade(v, pop) {
   const longeLoja = j => [loja, tav].every(s => s < 0 || Math.abs(X(j) - X(s)) > 2 || Math.abs(Y(j) - Y(s)) > 1);
   let casas = 0; const lotes = [];
   for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
-    if (!inside(vx + dx, vy + dy) || vy + dy >= SH) continue; const j = at(vx + dx, vy + dy);
+    const h = Math.hypot(dx, dy); if (Math.round(h) > R || !inside(vx + dx, vy + dy) || vy + dy >= SH) continue; const j = at(vx + dx, vy + dy);
     if (casa(j)) casas++;
-    const borda = Math.abs(dx) === R || Math.abs(dy) === R;
+    const borda = Math.round(h) === R;
     if (borda || noCastelo(dx, dy) && (dx || dy)) { if (isTree(obj[j]) || obj[j] === OB.FLOWER || obj[j] === OB.BUSH || obj[j] === OB.DECO) obj[j] = 0; continue; }
     if ((Math.abs(dx) <= 1 || Math.abs(dy) <= 1) && (dx || dy)) { if ((!dx || !dy) && livre(j) && solto_(j)) { obj[j] = OB.ROAD; od[j] = 0; } continue; }
-    if (Math.abs(dx) <= R - 2 && Math.abs(dy) <= R - 2 && (dx + 64) % 4 === 3 && (dy + 63) % 3 === 0) lotes.push(j);
+    if (h <= R - 2 && (dx + 64) % 4 === 3 && (dy + 63) % 3 === 0) lotes.push(j);
   }
   lotes.sort((a, b) => dist(X(a), Y(a), vx, vy) - dist(X(b), Y(b), vx, vy));
   for (const j of lotes) { if (casas >= quer) break; if (livre(j) && solto_(j) && roomy(j) && longeLoja(j)) { obj[j] = OB.DECO; od[j] = DC.CASA0 + (v.r < 4 ? v.r : 0); own[j] = v.id; casas++; } }
   for (let dy = 1 - R; dy < R; dy++) for (let dx = 1 - R; dx < R; dx++) {
-    if (!inside(vx + dx, vy + dy) || vy + dy >= SH || noCastelo(dx, dy) || Math.abs(dx) <= 1 || Math.abs(dy) <= 1) continue;
+    if (Math.hypot(dx, dy) > R - 1 || !inside(vx + dx, vy + dy) || vy + dy >= SH || noCastelo(dx, dy) || Math.abs(dx) <= 1 || Math.abs(dy) <= 1) continue;
     const j = at(vx + dx, vy + dy), r = h2(vx + dx, vy + dy, 41);
     if (obj[j] || !livre(j) || !longeLoja(j) || casa(j - 1) || casa(j + 1)) continue;
     if (r < .17) obj[j] = h2(vx + dx, vy + dy, 42) < .65 ? OB.OAK : OB.PINE; else if (r < .27) obj[j] = OB.FLOWER; else if (r < .31) { obj[j] = OB.BUSH; od[j] = 0; } else continue;
@@ -139,13 +139,24 @@ function enfeitaCidade(v, pop) {
   }
   terrDirty = true; redraw(vx, vy, R + 2);
 }
+// cidade e vila não têm cemitério nem pântano dentro (nem o covil que os povoa)
+function limpaBiomas(v) {
+  const R = muroR(v) + 2, vx = v.x | 0, vy = v.y | 0; if (vy >= SH) return; let mudou = 0;
+  for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+    if (Math.hypot(dx, dy) > R || !inside(vx + dx, vy + dy) || vy + dy >= SH) continue; const j = at(vx + dx, vy + dy);
+    if (ter[j] !== TER.GRAVE && ter[j] !== TER.SWAMP) continue;
+    ter[j] = TER.GRASS; mudou = 1; if (obj[j] === OB.TOMB || obj[j] === OB.BONES || obj[j] === OB.REED || obj[j] === OB.DARKTREE) obj[j] = 0;
+  }
+  (G.lairs || []).forEach((l, n) => { if (!l.off && l.b !== 1 && dist(l.x, l.y, vx, vy) <= R + 3) { l.off = 1; units = units.filter(u => u.lair !== n + 1); } });
+  if (mudou) { terrDirty = true; redraw(vx, vy, R + 2); }
+}
 function cidadeTick() {
   const reino = {}; for (const v of vils.values()) reino[v.r] = (reino[v.r] || 0) + (v.pop || 0);
   for (const v of vils.values()) {
-    if (!cidade(v)) continue;
+    if (!cidade(v)) { limpaBiomas(v); continue; }
     const alvo = Math.max(8, Math.min(16, Math.round(6 + Math.sqrt(reino[v.r] || 0) * .6)));
     if (!v.raio || alvo > v.raio || alvo < v.raio - 2) v.raio = alvo;
-    enfeitaCidade(v, reino[v.r] || 0);
+    limpaBiomas(v); enfeitaCidade(v, reino[v.r] || 0);
   }
 }
 // jogos salvos antes: tira os portais de cidade e refaz a floresta da bruxa
@@ -360,11 +371,29 @@ function casteloCidade(r) {
   const ameias = (x, y, w) => { for (let a = 0; a + 3 <= w; a += 5) { b(OUT, x + a - 1, y - 4, 5, 4); b(luz, x + a, y - 3, 3, 3); } };
   const cone = (m, y, meia, alt) => { for (let l = 0; l < alt; l++) { const w = Math.max(1, Math.round(meia * (l + 1) / alt)); b(OUT, m - w - 1, y - alt + l, w * 2 + 2, 1); b(telha, m - w, y - alt + l, w * 2, 1); b(telhaL, m - w, y - alt + l, Math.ceil(w / 2), 1); } b(OUT, m, y - alt - 6, 1, 6); b('#ffd23f', m + 1, y - alt - 6, 5, 3); };
   const janela = (x, y) => { b(OUT, x - 1, y - 1, 5, 7); b('#ffd98a', x, y, 3, 5); b(OUT, x + 1, y, 1, 5); };
-  muro(19, 22, 26, 24); ameias(19, 22, 26); cone(32, 18, 13, 14); janela(24, 27); janela(37, 27); janela(30, 26); // torre de menagem
-  muro(9, 38, 46, 20); ameias(9, 38, 46); // muralha da frente
-  for (const x of [3, 49]) { muro(x, 28, 12, 30); b(OUT, x - 2, 25, 16, 4); b(luz, x - 1, 26, 14, 2); cone(x + 6, 25, 9, 17); janela(x + 5, 34); janela(x + 5, 46); }
-  b(OUT, 25, 45, 14, 13); b(OUT, 27, 43, 10, 2); b('#5a3222', 26, 46, 12, 12); b('#5a3222', 28, 44, 8, 2); for (const x of [29, 32, 35]) b('#3a2018', x, 45, 1, 13); b('#ffd23f', 30, 52, 1, 2); b('#ffd23f', 33, 52, 1, 2); // portão
-  for (const x of [19, 41]) { b(telha, x, 42, 4, 8); b('#ffd23f', x + 1, 44, 2, 2); }
+  if (r === 1) { // elfos: torres finas e altas, cúpulas de folhas
+    const copa = (m, y, meia) => { for (let l = 0; l < meia * 2; l++) { const w = Math.max(1, Math.round(Math.sin((l + 1) / (meia * 2 + 1) * 3.14) * meia)); b(OUT, m - w - 1, y + l, w * 2 + 2, 1); b(l < meia ? telhaL : telha, m - w, y + l, w * 2, 1); } b(telhaL, m, y - 5, 1, 5); };
+    for (const [x, y] of [[8, 24], [27, 10], [46, 24]]) { muro(x + 1, y + 8, 8, 58 - y - 8); copa(x + 5, y - 4, 7); janela(x + 3, y + 14); }
+    muro(16, 44, 32, 14); for (let x = 16; x < 48; x += 4) b('#57b07a', x, 42 + (x / 4 % 2), 3, 3);
+    b(OUT, 27, 46, 10, 12); b(OUT, 29, 44, 6, 2); b('#8a6a3a', 28, 47, 8, 11); b('#8a6a3a', 30, 45, 4, 2); b('#b7e05a', 31, 50, 2, 2);
+  } else if (r === 2) { // anões: fortaleza baixa e larga, blocos grandes e portão de ferro
+    muro(14, 28, 36, 30); ameias(14, 28, 36); for (const x of [2, 46]) { muro(x, 36, 16, 22); b(OUT, x - 2, 32, 20, 5); b('#d9782b', x - 1, 33, 18, 3); }
+    b(OUT, 22, 20, 20, 9); b(pedra, 23, 21, 18, 7); b('#d9782b', 23, 21, 18, 2); b(OUT, 24, 41, 16, 17); b('#3a3440', 25, 42, 14, 16); for (let x = 27; x < 39; x += 3) b('#8a8598', x, 42, 1, 16); b('#ffb02e', 30, 23, 4, 3);
+    for (const x of [7, 54]) janela(x, 44);
+  } else if (r === 3) { // orcs: paliçada de troncos, tendas de couro e presas
+    const tronco = (x, y, h) => { b(OUT, x - 1, y, 6, h); b(pedra, x, y, 4, h); b(luz, x, y, 1, h); b(OUT, x, y - 2, 4, 2); b(OUT, x + 1, y - 4, 2, 2); b(luz, x + 1, y - 2, 2, 2); };
+    const tenda = (m, y, meia, alt) => { for (let l = 0; l < alt; l++) { const w = Math.max(1, Math.round(meia * (l + 1) / alt)); b(OUT, m - w - 1, y + l, w * 2 + 2, 1); b(l % 5 === 4 ? telha : telhaL, m - w, y + l, w * 2, 1); } b('#54301f', m - 3, y - 4, 1, 6); b('#54301f', m + 2, y - 4, 1, 6); };
+    tenda(32, 12, 17, 28); tenda(12, 24, 9, 18); tenda(52, 24, 9, 18);
+    for (let x = 4; x < 58; x += 5) if (x < 24 || x > 38) tronco(x, 40 + (x % 2) * 3, 18 - (x % 2) * 3);
+    for (const x of [21, 39]) tronco(x, 32, 26);
+    b('#fff5d6', 24, 42, 3, 8); b('#fff5d6', 37, 42, 3, 8); b('#fff5d6', 28, 33, 8, 6); b('#fff5d6', 30, 39, 4, 2); b(OUT, 29, 35, 2, 2); b(OUT, 33, 35, 2, 2);
+  } else {
+    muro(19, 22, 26, 24); ameias(19, 22, 26); cone(32, 18, 13, 14); janela(24, 27); janela(37, 27); janela(30, 26); // torre de menagem
+    muro(9, 38, 46, 20); ameias(9, 38, 46); // muralha da frente
+    for (const x of [3, 49]) { muro(x, 28, 12, 30); b(OUT, x - 2, 25, 16, 4); b(luz, x - 1, 26, 14, 2); cone(x + 6, 25, 9, 17); janela(x + 5, 34); janela(x + 5, 46); }
+    b(OUT, 25, 45, 14, 13); b(OUT, 27, 43, 10, 2); b('#5a3222', 26, 46, 12, 12); b('#5a3222', 28, 44, 8, 2); for (const x of [29, 32, 35]) b('#3a2018', x, 45, 1, 13); b('#ffd23f', 30, 52, 1, 2); b('#ffd23f', 33, 52, 1, 2); // portão
+    for (const x of [19, 41]) { b(telha, x, 42, 4, 8); b('#ffd23f', x + 1, 44, 2, 2); }
+  }
   return castelos[r] = c;
 }
 function decoSprites() {
@@ -377,7 +406,7 @@ function decoSprites() {
   const ninho = spr(['...e..e.....', '..eee.eee...', 't.eeeteeet.t', 'tttttttttttt', '.tttttttttt.'], { e: '#f2e6c0', t: '#8a5a30' });
   const estatua = spr(['..aa..', '.aaaa.', '..aa..', 'aaaaaa', '.aaaa.', '.a..a.', 'bbbbbb'], { a: '#9aa0b2', b: '#5b5f74' });
   return [cogu('#e8404f', '#f2b8a0'), cogu('#8f52c8', '#d79bff'), spr(['.rr.', 'rwrr', '.bb.'], { r: '#e8404f', w: '#fff5e4', b: '#e8dcc0' }), espinho, flor, arvore, bruxa,
-    ...[0, 1, 2, 3].map(r => S.build[r][2]), ...[0, 1, 2, 3].map(r => S.castle[r]), S.shop, S.square, pilar, ninho, estatua, ...artePontes(), ...fase6Sprites()];
+    ...[0, 1, 2, 3].map(r => S.build[r][1]), ...[0, 1, 2, 3].map(r => S.castle[r]), S.shop, S.square, pilar, ninho, estatua, ...artePontes(), ...fase6Sprites()];
 }
 // pontes (8x8): madeira, pedra e corda, cada uma deitada (rio N-S) e em pé (rio L-O)
 function artePontes() {
