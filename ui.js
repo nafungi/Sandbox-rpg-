@@ -97,7 +97,13 @@ setInterval(() => { if (mode !== 'deus' || !G.dark) return;
   const st = $('kingbtn').lastChild, f = reiFree(), rot = f > 0 ? ` Status (${f})` : ' Status'; if (st.textContent !== rot) st.textContent = rot; const k = villain(), v = k ? Math.max(1, Math.round(k.hp / maxHp(k) * 100)) : 0; reihud.textContent = `Vida ${G.dark.vida ?? v}% · Invocações ${net.guest ? G.dark.tropa || 0 : callCount()}/${callMax()} · Pontos ${Math.floor(G.dark.pts)} · Mapa ${G.dark.pc || 0}%`; }, 250); $('top').append($('godleave'));
 for (const [id, n] of [['popt', 'gear'], ['pguia', 'book'], ['papp', 'phone'], ['atualizar', 'refresh'], ['cancel', 'close']]) $(id) && $(id).replaceChildren(pixIcon(n));
 $('kclose').onclick = () => { $('kingcard').hidden = true; };
+let autoEnviado = '';
+function autoSync() { // manda ao jogo o combate automático escolhido nas Opções
+  const u = meUnit(), bits = (OPT.autoAtk ? 1 : 0) | (OPT.autoRev ? 2 : 0) | (OPT.autoDen ? 4 : 0), k = u ? u.id + ':' + bits : '';
+  if (k && k !== autoEnviado) { autoEnviado = k; cmd('auto', bits); }
+}
 function panels() {
+  autoSync();
   kingCard();
   const mt = misText(), shown = missOn ? (mt || 'Nenhuma missão ativa agora.') : mt; $('missao').textContent = shown; $('missao').hidden = !shown;
   { const cur = $('tool-a-agir'), u0 = meUnit(); if (cur && u0) { const k = ctxIcon(u0); if (cur.dataset.ic !== k) { cur.dataset.ic = k; cur.firstChild.replaceWith(pic(CTX_ICON[k] ? CTX_ICON[k]() : S.icon.act || S.act)); } } }

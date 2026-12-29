@@ -111,7 +111,7 @@ function chase(p, u, i, s) {
   const t = p.target && byId.get(p.target); if (!t || t.hp <= 0 || dist(u.x, u.y, t.x, t.y) > 22 || (t.y >= UY) !== (u.y >= UY)) { p.target = 0; return; }
   if (u.moving || u.w > 0) return; const d = Math.hypot(t.x - u.x, t.y - u.y), R = Math.max(1.2, rangeOf(u));
   u.dir = t.x < u.x ? 2 : 0;
-  if (d <= R) { if (!u.cd && t.hidden !== G.t) strike(u, t); return; }
+  if (d <= R) { if (!u.cd && t.hidden !== G.t) golpear(u, t); return; }
   const ok = (x, y) => inside(x, y) && walk(at(x, y), u.k); let x = u.x + (t.x - u.x) / d * s, y = u.y + (t.y - u.y) / d * s;
   if (!ok(x, y)) { const path = find(i, u.k, j => Math.hypot(X(j) + .5 - t.x, Y(j) + .5 - t.y) <= R, 900); const j = path && (path[1] ?? path[0]); if (j === undefined || j === null) return; const dx = X(j) + .5 - u.x, dy = Y(j) + .5 - u.y, q = Math.hypot(dx, dy) || 1; x = u.x + dx / q * s; y = u.y + dy / q * s; }
   u.x = x; u.y = y; u.moving = true;

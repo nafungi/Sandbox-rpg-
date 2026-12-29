@@ -91,14 +91,14 @@ function shareChest(p, u, team, gold, xp, loot, den) {
 function openChest(p, u, i) {
   const n = X(i) / SLOT | 0, d = G.dens[n]; if (!d) return;
   if (units.some(w => w.den === n + 1 && w.boss && w.hp > 0)) { u.cd = 20; return tell(p, 'O baú está selado. Derrote o chefe da masmorra'); }
-  const gold = 60 + d.lvl * 30 + (rnd() * 40 | 0), wp = n === 3 ? 7 : n === 2 || d.lvl > 1 ? 6 : n + 3; obj[i] = 0; d.full = false; d.back = year() + 15;
+  const gold = Math.round((60 + d.lvl * 30 + (rnd() * 40 | 0)) * (1 + u.lvl / 15)), xp = 40 + n * 30 + Math.round(xpNeed(u.lvl) * .15), wp = n === 3 ? 7 : n === 2 || d.lvl > 1 ? 6 : n + 3; obj[i] = 0; d.full = false; d.back = year() + 15;
   const ar = n === 3 ? 6 : [2, 4, 5, 3][n], got = [], loot = [['w', rnd() < .25 ? pick(MYTHS) : wp], ['a', ar]];
   const team = u.party ? [u, ...units.filter(w => w !== u && w.pl && PL.get(w.pl) && w.hp > 0 && w.party === u.party && dist(w.x, w.y, u.x, u.y) < 16)] : [u];
   say(`${u.n} saqueia: ${DEN_NAME[n]}`, '#b7a0ff');
-  if (team.length > 1) shareChest(p, u, team, gold, 40 + n * 30, loot, DEN_NAME[n]);
+  if (team.length > 1) shareChest(p, u, team, gold, xp, loot, DEN_NAME[n]);
   else {
     p.gold += gold; for (const [t, id] of loot) { if (gainGear(p, u, t, id)) got.push(itemName({ t, i: id })); else p.gold += sellPrice({ t, i: id }); }
-    gain(u, 40 + n * 30); tell(p, got.length ? `Baú: ${gold} de ouro, ${got.join(' e ')}` : `Baú: ${gold} de ouro. Mochila cheia, o resto virou ouro`);
+    gain(u, xp); tell(p, got.length ? `Baú: ${gold} de ouro, ${got.join(' e ')}` : `Baú: ${gold} de ouro. Mochila cheia, o resto virou ouro`);
   }
   learn(u, rollSkill(Math.min(3, 2 + (n >> 1)), Math.min(4, 2 + n), u.known || u.skills)); puff(X(i) + .5, Y(i), '#ffd23f', 24, 2);
 }

@@ -189,6 +189,7 @@ function strike(a, b, mul = 1) {
   const def = b.k < 4 ? 10 / (10 + stat(b, 2) * .5 + ARMORS[b.ar || 0].def + (b.pl ? 4 : 0)) : 1; a.hidden = 0; hurt(b, atkOf(a) * (.6 + rnd() * .8) * def * mul); if (a.wp && WEAPONS[a.wp].myth) mythStrike(a, b);
   const br = kind(a.k).burn; if (br && rnd() < br) ignite(at(b.x, b.y), 22);
   golpeEf(a, b);
+  if (b.pl) (b.por || (b.por = {}))[a.id] = G.t + 200;
   if (b.k < 4 && !b.pl && !b.foe && b.age >= ADULT) { b.foe = a.id; b.hunt = 40; } if (isPrey(b.k)) b.path = null, b.act = '';
   if (b.hp <= 0) kill(a, b);
 }
@@ -213,7 +214,7 @@ function kill(a, b) {
   if (a.pl) b.porPL = 1; else if (b.evil) return; // só um jogador derruba o Rei do Mal
   if (b.myth) mythDown(b);
   if (a.k < 4 && isMon(b.k)) { if (!a.pl) misAdd('monstro'); if (b.horda) misAdd('horda'); }
-  if (a.pl) { dropLoot(a, b); lootGear(a, b); blood(a, b); if (b.boss) quest(a, 'chefe'); if (isPrey(b.k) || isPred(b.k)) quest(a, 'caca'); }
+  if (a.pl) { dropLoot(a, b); lootGear(a, b); blood(a, b); if (b.boss) { quest(a, 'chefe'); gain(a, xpNeed(a.lvl) * .2); } if (isPrey(b.k) || isPred(b.k)) quest(a, 'caca'); }
   if (b.k < 4 || isMon(b.k)) { if (a.k < 4) { chronicle(a, b.k < 4 ? `Venceu ${b.n} em combate` : `Matou um ${kind(b.k).sg.toLowerCase()}`); } for (const w of units) if (w !== a && w.k < 4 && !w.pl && dist(w.x, w.y, b.x, b.y) < 4) emote(w, b.k < 4 ? '😨' : '😄', .4); }
   if (a.pl) payGroup(a, isMon(b.k) ? Math.ceil(kind(b.k).xp / 2) * (b.boss ? 2 : 1) : b.k < 4 ? 6 : 2);
   if (isMon(b.k) && (a.pl || a.av || a.hero)) purificar(a);
@@ -226,6 +227,26 @@ function kill(a, b) {
   } else if (isPred(a.k)) { a.hun = 0; a.act = ''; }
 }
 
+// chefes: 3 fases (abaixo de 66% e de 33% de vida) e um jeito de lutar para cada bicho.
+// A área perigosa é avisada com um círculo e só fere 1,5 s depois
+const TATICA = { SKEL: ['servos', 'mald'], SPIDER: ['servos', 'ven'], DEMON: ['area', 'queim'], DRAGON: ['area', 'queim'], GOLEM: ['area', 'atord'], OGRE: ['area', 'atord'], GHOST: ['foge', 'mald'] };
+function chefeFase(u) {
+  const foes = r => units.filter(w => w.k < 4 && w.hp > 0 && dist(w.x, w.y, u.x, u.y) < r && hostile(u, w));
+  const z = u.zona;
+  if (z && G.t >= z.t) {
+    u.zona = null; vfx('ring', z.x, z.y, z.c, { r: 2.5, t: 16 });
+    for (const w of units.filter(w => w.k < 4 && w.hp > 0 && dist(w.x, w.y, z.x, z.y) < 2.5 && hostile(u, w))) { hurt(w, maxHp(w) * .18); aplica(w, z.ef, z.ef === 'atord' ? 1.5 : 4, maxHp(w) * .02, u); if (w.hp <= 0) kill(u, w); }
+  }
+  const alvos = foes(9); if (!alvos.length) return;
+  const f = u.hp / maxHp(u), fase = f < .33 ? 3 : f < .66 ? 2 : 1, nome = Object.keys(TATICA).find(n => K[n] === u.k), [estilo, ef] = TATICA[nome] || ['furia', 'sang'];
+  const nova = fase > (u.fase || 1); if (nova) { u.fase = fase; say(`${u.n || kind(u.k).sg} ${fase === 3 ? 'está furioso' : 'mudou de tática'}!`, '#ff8a5a'); }
+  if (fase === 1 || !nova && G.t < (u.golpeT || 0)) return;
+  u.golpeT = G.t + (fase === 3 ? 100 : 180);
+  if (estilo === 'servos' && units.filter(w => w.ally === u.id && w.hp > 0).length < 4) summon(u, u.k === K.SPIDER ? K.SPIDER : K.SKEL, fase, 30);
+  if (estilo === 'furia') { u.haste = G.t + 80; if (fase === 3) aplica(u, 'regen', 5, maxHp(u) * .01); }
+  if (estilo === 'foge') { const a = rnd() * 6.3, x = u.x + Math.cos(a) * 5, y = u.y + Math.sin(a) * 5; if (inside(x, y) && walk(at(x, y), u.k)) { puff(u.x, u.y - .5, '#c04dff', 16, 1.5); u.x = x; u.y = y; u.path = null; } }
+  const t = pick(alvos), c = EFEITOS[ef][1]; u.zona = { x: t.x, y: t.y, t: G.t + 30, ef, c }; vfx('ring', t.x, t.y, c, { r: 2.5, t: 30 });
+}
 function think(u) {
   const i = at(u.x, u.y);
   if (u.geared !== u.job && u.age >= ADULT && u.k < 4) equipNpc(u);
@@ -339,6 +360,7 @@ function live(u) {
   if (u.ttl && G.t > u.ttl) { u.hp = 0; return; }
   // monstro dentro do domínio do Rei do Mal se cura (1,5% por segundo) se não apanha há 5 s
   if (u.k >= 4 && !u.totem && G.evil && ter[i] === TER.DARK && !(u.apanhou > G.t) && u.hp > 0 && u.hp < maxHp(u)) u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .00075);
+  if ((u.boss || u.wb && !u.evil) && (G.t + u.id) % 10 === 0) chefeFase(u);
   if (u.frozen > G.t) { u.moving = false; return; }
   if (u.voa) return voar(u, sp);
   if (u.totem) return totemLive(u);

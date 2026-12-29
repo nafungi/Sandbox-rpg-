@@ -1,5 +1,5 @@
 // Opções (som, música, visual) salvas no navegador; efeitos e música gerados com Web Audio, sem arquivos.
-const OPT = Object.assign({ som: true, vol: 60, musica: true, musVol: 40, emoji: true, particulas: true, noite: true, botoes: 100 }, (() => { try { return JSON.parse(localStorage.getItem('sandbox-opt')) || {}; } catch { return {}; } })());
+const OPT = Object.assign({ som: true, vol: 60, musica: true, musVol: 40, emoji: true, particulas: true, noite: true, botoes: 100, autoAtk: false, autoRev: false, autoDen: false }, (() => { try { return JSON.parse(localStorage.getItem('sandbox-opt')) || {}; } catch { return {}; } })());
 let AC = null, sfxG = null, musG = null, musTimer = null, mt = 0, mIdx = 3, mBar = 0;
 const warNow = () => Object.values(G.war || {}).some(t => t > G.t);
 function audio() {
@@ -37,7 +37,7 @@ function escalaBotoes() { document.documentElement.style.setProperty('--bz', OPT
 function bindOptions() {
   const $$ = id => document.getElementById(id), set = {
     'o-som': ['som', 'checked'], 'o-musica': ['musica', 'checked'], 'o-emoji': ['emoji', 'checked'], 'o-part': ['particulas', 'checked'], 'o-noite': ['noite', 'checked'],
-    'o-vol': ['vol', 'value'], 'o-musvol': ['musVol', 'value'], 'o-botoes': ['botoes', 'value']
+    'o-aatk': ['autoAtk', 'checked'], 'o-arev': ['autoRev', 'checked'], 'o-aden': ['autoDen', 'checked'], 'o-vol': ['vol', 'value'], 'o-musvol': ['musVol', 'value'], 'o-botoes': ['botoes', 'value']
   };
   const show = () => { for (const [id, [k, p]] of Object.entries(set)) $$(id)[p] = OPT[k]; };
   for (const [id, [k, p]] of Object.entries(set)) $$(id).addEventListener('input', e => {
@@ -52,7 +52,7 @@ function bindOptions() {
   const enviar = () => { const t = $$('o-cod').value.trim(); if (t) guardado.push(t); $$('o-cod').value = ''; };
   $$('o-env').onclick = enviar; $$('o-cod').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); enviar(); } };
   setInterval(() => { if (guardado.length && mode === 'aventura' && !net.guest && meUnit()) { for (const t of guardado) cmd('codigo', t); guardado = []; } }, 500);
-  $$('o-reset').onclick = () => { Object.assign(OPT, { som: true, vol: 60, musica: true, musVol: 40, emoji: true, particulas: true, noite: true, botoes: 100 }); escalaBotoes(); show(); applySound(); refreshVisual(); try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } };
+  $$('o-reset').onclick = () => { Object.assign(OPT, { autoAtk: false, autoRev: false, autoDen: false, som: true, vol: 60, musica: true, musVol: 40, emoji: true, particulas: true, noite: true, botoes: 100 }); escalaBotoes(); show(); applySound(); refreshVisual(); try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } };
   escalaBotoes(); show();
   // o iPhone só libera o som no fim do toque, por isso vários eventos
   for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, () => { audio(); if (AC && AC.state !== 'running') AC.resume(); if (OPT.musica) startMusic(); }, { passive: true, capture: true });

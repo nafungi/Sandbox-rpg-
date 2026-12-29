@@ -203,16 +203,41 @@ function playerLive(u, i, sp) {
     else if (G.t >= u.puri.t) { u.puri = null; purificarArea(u); }
     else { if (G.t % 10 === 0) puff(u.x, u.y - .4, '#ffe98a', 3, .8); regen(u); return; }
   }
+  if (p.auto) autoTick(p, u, i);
   chase(p, u, i, s); regen(u);
   if (p.hold && !u.cd && !u.w) use1(p, u, v, i);
+}
+// corpo a corpo acerta o alvo e todos os inimigos colados
+function golpear(u, f, mul = 1) {
+  if (rangeOf(u) <= 2 && !isPrey(f.k)) for (const w of units.filter(w => w !== f && w.hp > 0 && !isPrey(w.k) && hostile(u, w) && dist(u.x, u.y, w.x, w.y) < 1.7)) strike(u, w, .8);
+  strike(u, f, mul);
+}
+// combate automático (p.auto: 1 ataque, 2 revide, 4 masmorra). Só age quando o jogador não está conduzindo
+function autoTick(p, u, i) {
+  if (u.moving || p.walk || p.hold || u.w > 0 || u.puri || u.hidden > G.t || (G.t + u.id) % 5) return;
+  const den = p.auto & 4 && u.y >= UY, atk = p.auto & 1 || den; let t = p.target && byId.get(p.target);
+  if (!t || t.hp <= 0 || dist(u.x, u.y, t.x, t.y) > 22) {
+    const reach = den ? 22 : 8; let best = reach; t = null;
+    for (const w of units) {
+      if (w.hp <= 0 || w === u || isPrey(w.k) || w.hidden > G.t || (w.y >= UY) !== (u.y >= UY) || !hostile(u, w) || !(atk || u.por && u.por[w.id] > G.t)) continue;
+      const d = dist(u.x, u.y, w.x, w.y); if (d < best) { best = d; t = w; }
+    }
+    p.target = t ? t.id : 0;
+  }
+  if (!t) {
+    if (den) { const c = around(u, i, j => obj[j] === OB.CHEST); if (c >= 0) openChest(p, u, c); }
+    return;
+  }
+  if ((G.t + u.id) % 20 || !u.cls || dist(u.x, u.y, t.x, t.y) > Math.max(2.5, rangeOf(u)) || u.wp === ESPADA) return;
+  for (let s = 2; s >= 0; s--) if (u.rank[s] && !((u.ccd[s] || 0) > G.t) && mpOf(u) >= CLASS_COST[s]) return useClass(p, u, s);
+  const n = (u.skills || []).findIndex(id => !((u.cds || {})[id] > G.t) && mpOf(u) >= SKILL_COST[SKILLS[id][1]]); if (n >= 0) useSkill(p, u, n);
 }
 function around(u, i, test) { let best = -1, bd = 1.9; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const x = X(i) + a, y = Y(i) + b; if (!inside(x, y)) continue; const j = at(x, y), d = Math.hypot(x + .5 - u.x, y + .5 - u.y); if (d < bd && test(j)) { bd = d; best = j; } } return best; }
 function use1(p, u, v, i) {
   const chest = around(u, i, j => obj[j] === OB.CHEST); if (chest >= 0) return openChest(p, u, chest);
   const f = near(u, Math.max(1.7, rangeOf(u)), w => hostile(u, w) && !(isPrey(w.k))) || near(u, Math.max(1.6, u.k === 1 ? 3 : 0), w => isPrey(w.k));
   if (f) {
-    if (rangeOf(u) <= 2 && !isPrey(f.k)) for (const w of units.filter(w => w !== f && w.hp > 0 && !isPrey(w.k) && hostile(u, w) && dist(u.x, u.y, w.x, w.y) < 1.7)) strike(u, w, .8);
-    return strike(u, f, isPrey(f.k) ? 1.5 : 1);
+    return golpear(u, f, isPrey(f.k) ? 1.5 : 1);
   }
   if (tainted(i)) { if (!u.puri) { u.puri = { t: G.t + PURI_T, x: u.x, y: u.y }; tell(p, 'Descorrompendo: fique parado por 5 segundos'); } return; }
   const work = (act, w, test) => { const j = around(u, i, test); if (j < 0) return false; if (u.carry) { p.gold += u.cn; u.carry = 0; u.cn = 0; } /* a carga anterior é paga, sem bloquear a ação */ u.act = act; u.w = w; u.tile = j; u.dir = X(j) + .5 < u.x ? 2 : 0; return true; };
@@ -243,6 +268,7 @@ function command(p, u, v, i, c, x) {
   if (c === 'vestir') return wearSkill(p, u, x);
   if (c === 'skill') return useSkill(p, u, x);
   if (c === 'alvo') return setTarget(p, u, x);
+  if (c === 'auto') { p.auto = x & 7; if (!p.auto) p.target = 0; return; }
   if (c === 'falar') return talk(p, u, byId.get(x));
   if (c === 'trono' || c === 'guerra' || c === 'paz' || c === 'romper' || c === 'pacto') return royal(p, u, c, x);
   if (c === 'equipar') return equip(p, u, x);

@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <script>
 // Versão deste arquivo. Ao publicar uma versão nova, mude aqui e em version.json (mesmo número).
-const VERSAO = '1.80';
+const VERSAO = '1.81';
 // Atualização automática: se version.json tiver outro número, recarrega com ?v=número (o celular busca o HTML novo).
 // Sem botão. Quem está numa versão sem esta checagem (ex.: 1.36) não é atualizado por este código.
 (function () {
@@ -71,6 +71,10 @@ const VERSAO = '1.80';
 <dialog id="opts" class="box"><form method="dialog"><button type="button" id="o-x" aria-label="Fechar">×</button><h2>Opções</h2>
   <div class="row"><input id="o-cod" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" aria-label="Texto"><button type="button" id="o-env">Enviar</button></div>
   <div class="pc"><h3>Teclado e mouse</h3><p><b>Andar</b> W A S D, setas ou clique · <b>Agir</b> Espaço ou J · <b>Mirar</b> T · <b>Classe</b> 1 2 3 · <b>Habilidades</b> Z X V B · <b>Especial</b> Q · <b>Heroica</b> R · <b>Falar</b> E · <b>Poção</b> P · <b>Personagem e mochila</b> I · <b>Construir</b> C · <b>Social</b> G · <b>Fechar</b> Esc · <b>Ao cair</b> Y vive, N fica</p></div>
+  <h3>Combate automático</h3>
+  <label class="chk"><input type="checkbox" id="o-aatk">Atacar monstros e usar habilidades</label>
+  <label class="chk"><input type="checkbox" id="o-arev">Revidar só quem atacar primeiro</label>
+  <label class="chk"><input type="checkbox" id="o-aden">Masmorra automática (lutar e abrir baús)</label>
   <h3>Som</h3>
   <label>Tamanho dos botões <input type="range" id="o-botoes" min="70" max="120" step="5"></label>
   <label class="chk"><input type="checkbox" id="o-som">Efeitos sonoros</label><label>Volume dos efeitos <input type="range" id="o-vol" min="0" max="100"></label>
