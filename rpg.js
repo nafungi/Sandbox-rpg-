@@ -50,7 +50,7 @@ function mythStrike(a, b) {
   else if (m === 'sol') { ring(b, col, 2.5, 24); boom([b], col, '#ffe98a'); ignite(at(b.x, b.y), 18); for (const w of others(2.5)) extra(w, atk * .6); }
   else if (m === 'vazio') { vfx('spin', b.x, b.y - .4, col, { r: 3, t: 34 }); for (const w of others(3.5)) { const x = (w.x + b.x) / 2, y = (w.y + b.y) / 2; if (walk(at(x, y), w.k)) { w.x = x; w.y = y; w.path = null; } extra(w, atk * .6); } }
 }
-const HEROIC = [['Escudo sagrado', 'Você e os aliados próximos ficam imunes por 5 segundos'], ['Salto élfico', 'Salta vários passos na direção em que anda'], ['Pele de pedra', 'Imune por 8 segundos'], ['Investida', 'Avança derrubando tudo pelo caminho']];
+const ESQUIVA = ['Esquiva', 'Avança rápido na direção em que anda, sem levar dano'];
 // recarga de cada poder do Deus, em segundos
 // o Rei do Mal espera muito mais pelas habilidades fortes (segundos)
 const EVIL_CD = { demonio: 90, burn: 45, dragao: 240, plague: 240, meteor: 180 };
@@ -75,18 +75,12 @@ function godCast(id, x, y) {
 function pay(u, n) { const p = u.pl && PL.get(u.pl); if (p) p.gold += n; }
 // grupo de jogadores: o ouro vai igual para todos os membros (não só para quem matou)
 function payGroup(u, n) { const team = u.party ? members(u.party).filter(w => w.pl && dist(u.x, u.y, w.x, w.y) < 16) : []; if (team.length > 1 && team.includes(u)) team.forEach(w => pay(w, n)); else pay(u, n); }
-// ---- habilidade heroica ----
+// ---- esquiva: dash curto na direção do controle de movimento, sem levar dano (substitui a heroica) ----
 function heroic(p, u) {
-  if (!u.hero) return tell(p, 'Só heróis têm habilidade heroica'); if (p.cd2 > 0) return; p.cd2 = 400; u.hit = G.t; const from = { x: u.x, y: u.y };
-  if (u.k === 0) for (const w of units) { if (w.k < 4 && dist(u.x, u.y, w.x, w.y) < 4 && !hostile(u, w)) { w.shield = G.t + 100; puff(w.x, w.y - .5, '#ffe98a', 5, .8); } }
-  else if (u.k === 2) { u.shield = G.t + 160; puff(u.x, u.y - .5, '#c9cedb', 12, 1); }
-  else {
-    let a = +p.x || 0, b = +p.y || 0; if (Math.hypot(a, b) < .2) a = u.dir ? -1 : 1; const m = Math.hypot(a, b); a /= m; b /= m; const hit = new Set();
-    for (let s = 0; s < (u.k === 1 ? 12 : 10); s++) {
-      const x = u.x + a * .5, y = u.y + b * .5; if (!inside(x, y) || !walk(at(x, y), u.k)) break; u.x = x; u.y = y; puff(x, y - .3, u.k === 1 ? '#8df0d0' : '#e8404f', 2);
-      if (u.k === 3) for (const w of units) if (!hit.has(w) && hostile(u, w) && Math.hypot(w.x - x, w.y - y) < 1.4) { hit.add(w); hurt(w, atkOf(u) * 1.5); if (w.hp <= 0) kill(u, w); }
-    }
-    if (u.k === 1) u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .25);
+  if (p.cd2 > 0 || u.frozen > G.t) return; p.cd2 = 60; u.shield = Math.max(u.shield || 0, G.t + 10); u.puri = null; const from = { x: u.x, y: u.y };
+  let a = +p.x || 0, b = +p.y || 0; if (Math.hypot(a, b) < .2) a = u.dir ? -1 : 1; const m = Math.hypot(a, b); a /= m; b /= m; if (Math.abs(a) > .1) u.dir = a < 0 ? 2 : 0; p.walk = null;
+  for (let s = 0; s < 8; s++) {
+    const x = u.x + a * .45, y = u.y + b * .45; if (!inside(x, y) || y < SH !== u.y < SH || !walk(at(x, y), u.k)) break; u.x = x; u.y = y; puff(x, y - .3, '#e8f8ff', 2);
   }
-  spellFx('h' + u.k, u, from, u.k === 0 ? units.filter(w => w.k < 4 && dist(u.x, u.y, w.x, w.y) < 4 && !hostile(u, w)) : []);
+  u.path = null; spellFx('h1', u, from, []);
 }

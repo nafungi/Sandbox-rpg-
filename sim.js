@@ -146,7 +146,24 @@ const scales = u => u.k > 3 && !u.ally && (u.wb || kind(u.k).g === 'monstro' || 
 const VILA_R = 9;
 const solto = u => u.k > 3 && !u.ally && !u.wb && !u.mal && !u.war && !u.wave && !u.den && !u.lair && !u.boss && !u.myth && u.y < SH;
 const barrado = (u, x, y) => { if (!isMon(u.k) && !isPred(u.k) || u.k === K.DRAGON || !solto(u)) return false; const v = vilNear(x, y, VILA_R); return !!v && dist(x, y, v.x, v.y) < dist(u.x, u.y, v.x, v.y); };
-function hurt(u, d) { if (u.shield > G.t || u.deus) return; if (scales(u)) d /= threat(u); if (u.myth) d /= 8; if (bravo(u)) d /= 1.5; if (u.marcha) d /= u.cerco === undefined ? 3 : 7; u.hp -= d; u.apanhou = G.t + 100; puff(u.x, u.y - .4, '#e8404f', 2); }
+// efeitos de combate: u.ef[id] = [até quando, força, quem aplicou]. Força = dano (ou cura) por segundo
+const EFEITOS = { sang: ['Sangramento', '#d81e3c'], ven: ['Veneno', '#6fd23a'], queim: ['Queimadura', '#ff8a1f'], gelo: ['Congelamento', '#8fe0ff'], atord: ['Atordoamento', '#ffe14a'], mald: ['Maldição', '#a04dff'], regen: ['Regeneração', '#5dffb0'] };
+const temEf = (u, id) => !!(u.ef && u.ef[id] && u.ef[id][0] > G.t);
+function aplica(u, id, secs, pow = 0, src = null) {
+  if (!u || u.hp <= 0 || id !== 'regen' && (u.shield > G.t || u.deus)) return;
+  if (u.boss || u.myth) secs = id === 'atord' || id === 'gelo' ? secs * .3 : secs * .6;
+  const e = (u.ef || (u.ef = {}))[id], on = e && e[0] > G.t;
+  u.ef[id] = [Math.max(on ? e[0] : 0, G.t + secs * 20 | 0), Math.max(on ? e[1] : 0, pow), src ? src.id : 0];
+  if (id === 'atord' || id === 'gelo') u.frozen = Math.max(u.frozen || 0, u.ef[id][0]);
+}
+function efeitos(u) { // uma vez por segundo
+  for (const id in u.ef) {
+    const [t, pow, src] = u.ef[id]; if (t <= G.t) { delete u.ef[id]; continue; }
+    if (id === 'regen') u.hp = Math.min(maxHp(u), u.hp + pow);
+    else if (id === 'sang' || id === 'ven' || id === 'queim') { hurt(u, pow); if (u.hp <= 0) { const a = byId.get(src); if (a && a.hp > 0) kill(a, u); return; } }
+  }
+}
+function hurt(u, d) { if (u.shield > G.t || u.deus) return; if (temEf(u, 'mald')) d *= 1.25; if (scales(u)) d /= threat(u); if (u.myth) d /= 8; if (bravo(u)) d /= 1.5; if (u.marcha) d /= u.cerco === undefined ? 3 : 7; u.hp -= d; u.apanhou = G.t + 100; puff(u.x, u.y - .4, '#e8404f', 2); }
 // onde está acontecendo alguma coisa: o território da vila (ou o ponto, no mato) fica vermelho por uns segundos
 const HOT = 200;
 function flare(i) {
@@ -155,6 +172,12 @@ function flare(i) {
 }
 // só conta luta que envolve gente: entre povos, ou contra monstros (caça e bichos não contam)
 function conflict(a, b) { if (b.k < 4 && (a.k < 4 || isMon(a.k)) || a.k < 4 && isMon(b.k)) flare(at(b.x, b.y)); }
+// o golpe básico pode deixar um efeito, conforme a classe ou o bicho
+const GOLPE_EF = { guerreiro: ['sang', .2], assassino: ['sang', .25], arqueiro: ['ven', .15], mago: ['queim', .15], necromante: ['mald', .15] };
+function golpeEf(a, b) {
+  const e = a.cls ? GOLPE_EF[a.cls] : a.k === K.SPIDER ? ['ven', .2] : a.k === K.DRAGON || a.k === K.DEMON ? ['queim', .25] : null;
+  if (e && rnd() < e[1]) aplica(b, e[0], 4, Math.min(atkOf(a) * .15, maxHp(b) * .03), a);
+}
 function strike(a, b, mul = 1) {
   if (b.evil && a.cerco !== undefined && b.hp < maxHp(b) * .3) { a.hit = G.t; a.cd = 9; return; }
   conflict(a, b); if (b.wb && a.pl) (b.hit_ = b.hit_ || {})[a.pl] = 1;
@@ -165,6 +188,7 @@ function strike(a, b, mul = 1) {
   if (b.k < 4 && rnd() < Math.min(.4, stat(b, 4) * .012)) { puff(b.x, b.y - .6, '#ffffff', 1); return; } // esquiva
   const def = b.k < 4 ? 10 / (10 + stat(b, 2) * .5 + ARMORS[b.ar || 0].def + (b.pl ? 4 : 0)) : 1; a.hidden = 0; hurt(b, atkOf(a) * (.6 + rnd() * .8) * def * mul); if (a.wp && WEAPONS[a.wp].myth) mythStrike(a, b);
   const br = kind(a.k).burn; if (br && rnd() < br) ignite(at(b.x, b.y), 22);
+  golpeEf(a, b);
   if (b.k < 4 && !b.pl && !b.foe && b.age >= ADULT) { b.foe = a.id; b.hunt = 40; } if (isPrey(b.k)) b.path = null, b.act = '';
   if (b.hp <= 0) kill(a, b);
 }
@@ -309,6 +333,7 @@ function live(u) {
   u.age += 1 / YEAR; u.hun += .22; if (u.cd > 0) u.cd--; if (u.deus || u.marcha || u.escolta) u.sick = u.hun = 0;
   if (!u.hero && !u.den && !u.lair && !u.wb && !u.escolta && !u.totem && !u.mal && !Q.water && u.age > Q.life * (.85 + (u.id % 10) * .04)) { u.hp = 0; u.old = 1; return; }
   if (fire[i] && !Q.burn) hurt(u, .5);
+  if (u.ef && (G.t + u.id) % 20 === 0) { efeitos(u); if (u.hp <= 0) return; }
   if (u.sick) { u.hp -= .022; if (--u.sick % 25 === 0) { const w = near(u, 1.6, w => w.k < 4 && !w.sick && !w.imm); if (w && rnd() < .22) { w.sick = 420; w.imm = 1; } puff(u.x, u.y - .7, '#a5d84f', 1); } }
   if (u.den || u.lair || Q.water) u.hun = 0;
   if (u.ttl && G.t > u.ttl) { u.hp = 0; return; }

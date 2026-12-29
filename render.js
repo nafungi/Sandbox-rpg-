@@ -214,6 +214,7 @@ function drawUnit(u) {
   if (u.boat && u.k < 4 && !under && ter[at(u.x, u.y)] <= 2) { const bob = frame >> 4 & 1, c = barcoSprite(u.k), top = f.height - 4; cx.drawImage(c, 0, 0, c.width, 6, x - (c.width >> 1) + (u.dir === 2 ? 6 : -6), y + bob - 10, c.width, 6); cx.drawImage(f, 0, 0, f.width, top, x - (f.width >> 1), y + bob - top - 1, f.width, top); cx.drawImage(c, 0, 6, c.width, c.height - 6, x - (c.width >> 1), y + bob - 2, c.width, c.height - 6); return; }
   if (u.k > 3 && kind(u.k).water) { cx.globalAlpha = .85; cx.drawImage(f, x - (w >> 1), y - h + 3); cx.globalAlpha = 1; cx.fillStyle = '#d3f3f6'; cx.fillRect(x - (w >> 1) - 1, y + 2, w + 2, 1); return; }
   if (u.frozen > G.t) { cx.fillStyle = 'rgba(160,225,255,.6)'; cx.fillRect(x - 6, y - 11, 12, 13); }
+  if (u.ef) { let n = 0; for (const id in u.ef) if (u.ef[id][0] > G.t) { cx.fillStyle = EFEITOS[id][1]; cx.fillRect(x - 5 + n++ * 3, y - h - 3, 2, 2); } }
   if (wet) { cx.drawImage(f, 0, 0, f.width, 6, x - (w >> 1), y - 5, w, 6); return; }
   cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 3, y, 7, 2);
   const lunge = u.hit && G.t - u.hit < 3 ? (u.dir ? -2 : 2) : 0;

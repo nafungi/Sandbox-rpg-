@@ -1,12 +1,12 @@
 // Classes do RPG: atributos, três habilidades que sobem de nível, armaduras e grupos. Números aqui.
 const CLASSES = { // mod: Vida, Força, Defesa, Inteligência, Agilidade, Carisma
-  guerreiro: { n: 'Guerreiro', d: 'Aguenta muito e bate de perto', mod: [4, 4, 3, 0, 0, 0], wp: 2, sk: [['Golpe giratório', 'Acerta todos ao redor', 5], ['Investida', 'Avança derrubando o que encontra', 9], ['Grito de guerra', 'Protege e enfurece o grupo', 25]] },
-  arqueiro: { n: 'Arqueiro', d: 'Ataca de longe e anda rápido', mod: [0, 1, 0, 0, 4, 0], wp: 3, range: 4.5, sk: [['Tiro certeiro', 'Flecha forte a longa distância', 5], ['Chuva de flechas', 'Acerta vários inimigos', 12], ['Armadilha', 'Prende quem estiver por perto', 18]] },
-  mago: { n: 'Mago', d: 'Magia poderosa, corpo frágil', mod: [-1, -2, 0, 6, 0, 0], wp: 9, range: 4.5, magic: 1, sk: [['Bola de fogo', 'Explode no alvo e em volta', 6], ['Nevasca', 'Congela e fere ao redor', 16], ['Meteoro arcano', 'Destrói todos os inimigos à vista', 40]] },
-  clerigo: { n: 'Clérigo', d: 'Cura e protege o grupo', mod: [2, 0, 2, 3, 0, 3], wp: 10, magic: 1, sk: [['Curar', 'Cura o aliado mais ferido', 5], ['Bênção', 'Escudo para os aliados', 18], ['Milagre', 'Cura todo o grupo de uma vez', 45]] },
-  necromante: { n: 'Necromante', d: 'Rouba vida e comanda mortos', mod: [1, -1, 0, 5, 0, -3], wp: 11, range: 3.5, magic: 1, sk: [['Drenar vida', 'Tira saúde do inimigo para você', 6], ['Erguer mortos', 'Esqueletos lutam por você', 30], ['Praga sombria', 'Fere todos ao redor e cura você', 28]] },
-  invocador: { n: 'Invocador', d: 'Luta com criaturas chamadas', mod: [1, -1, 0, 4, 0, 3], wp: 9, range: 3.5, magic: 1, sk: [['Chamar lobo', 'Um lobo negro luta ao seu lado', 20], ['Espíritos', 'Fantasmas atacam por você', 30], ['Chamar golem', 'Um golem gigante defende o grupo', 60]] },
-  assassino: { n: 'Assassino', d: 'Rápido, letal e difícil de ver', mod: [0, 3, -2, 0, 5, 0], wp: 8, sk: [['Golpe pelas costas', 'Surge atrás do inimigo', 6], ['Sumir nas sombras', 'Ninguém vê você por um tempo', 18], ['Execução', 'Acaba com um inimigo enfraquecido', 22]] }
+  guerreiro: { n: 'Guerreiro', d: 'Aguenta muito e bate de perto', mod: [4, 4, 3, 0, 0, 0], wp: 2, sk: [['Golpe giratório', 'Acerta todos ao redor', 2], ['Investida', 'Avança derrubando o que encontra', 3], ['Grito de guerra', 'Protege e enfurece o grupo', 5]] },
+  arqueiro: { n: 'Arqueiro', d: 'Ataca de longe e anda rápido', mod: [0, 1, 0, 0, 4, 0], wp: 3, range: 4.5, sk: [['Tiro certeiro', 'Flecha forte a longa distância', 2], ['Chuva de flechas', 'Acerta vários inimigos', 3], ['Armadilha', 'Prende quem estiver por perto', 4]] },
+  mago: { n: 'Mago', d: 'Magia poderosa, corpo frágil', mod: [-1, -2, 0, 6, 0, 0], wp: 9, range: 4.5, magic: 1, sk: [['Bola de fogo', 'Explode no alvo e em volta', 3], ['Nevasca', 'Congela e fere ao redor', 4], ['Meteoro arcano', 'Destrói todos os inimigos à vista', 5]] },
+  clerigo: { n: 'Clérigo', d: 'Cura e protege o grupo', mod: [2, 0, 2, 3, 0, 3], wp: 10, magic: 1, sk: [['Curar', 'Cura o aliado mais ferido', 3], ['Bênção', 'Escudo para os aliados', 4], ['Milagre', 'Cura todo o grupo de uma vez', 5]] },
+  necromante: { n: 'Necromante', d: 'Rouba vida e comanda mortos', mod: [1, -1, 0, 5, 0, -3], wp: 11, range: 3.5, magic: 1, sk: [['Drenar vida', 'Tira saúde do inimigo para você', 2], ['Erguer mortos', 'Esqueletos lutam por você', 5], ['Praga sombria', 'Fere todos ao redor e cura você', 4]] },
+  invocador: { n: 'Invocador', d: 'Luta com criaturas chamadas', mod: [1, -1, 0, 4, 0, 3], wp: 9, range: 3.5, magic: 1, sk: [['Chamar lobo', 'Um lobo negro luta ao seu lado', 4], ['Espíritos', 'Fantasmas atacam por você', 5], ['Chamar golem', 'Um golem gigante defende o grupo', 5]] },
+  assassino: { n: 'Assassino', d: 'Rápido, letal e difícil de ver', mod: [0, 3, -2, 0, 5, 0], wp: 8, sk: [['Golpe pelas costas', 'Surge atrás do inimigo', 2], ['Sumir nas sombras', 'Ninguém vê você por um tempo', 4], ['Execução', 'Acaba com um inimigo enfraquecido', 3]] }
 };
 const MAXRANK = 5, SLOT_LVL = [1, 5, 10];
 // a habilidade principal é sorteada na criação: ela vem liberada e as outras duas abrem depois, na ordem
@@ -72,24 +72,24 @@ function castClass(u, s) {
   let ok = true; const tg = [], from = { x: u.x, y: u.y }, mark = l => (tg.push(...l), l);
   if (c === 'guerreiro') {
     if (s === 0) ok = all(2.2, w => { hit(w, atk * 1.5); puff(w.x, w.y - .4, '#fff5d6', 6, 1); });
-    else if (s === 1) { const p = u.pl && PL.get(u.pl); let a = p ? +p.x || 0 : 0, b = p ? +p.y || 0 : 0; if (Math.hypot(a, b) < .2) a = u.dir ? -1 : 1; const q = Math.hypot(a, b), seen = new Set(); for (let n = 0; n < 8 + rank; n++) { const x = u.x + a / q * .5, y = u.y + b / q * .5; if (!inside(x, y) || !walk(at(x, y), u.k)) break; u.x = x; u.y = y; puff(x, y - .3, '#e8404f', 2); for (const w of units) if (!seen.has(w) && hostile(u, w) && Math.hypot(w.x - x, w.y - y) < 1.4) { seen.add(w); hit(w, atk * 1.7); w.frozen = G.t + 15; } } }
+    else if (s === 1) { const p = u.pl && PL.get(u.pl); let a = p ? +p.x || 0 : 0, b = p ? +p.y || 0 : 0; if (Math.hypot(a, b) < .2) a = u.dir ? -1 : 1; const q = Math.hypot(a, b), seen = new Set(); for (let n = 0; n < 8 + rank; n++) { const x = u.x + a / q * .5, y = u.y + b / q * .5; if (!inside(x, y) || !walk(at(x, y), u.k)) break; u.x = x; u.y = y; puff(x, y - .3, '#e8404f', 2); for (const w of units) if (!seen.has(w) && hostile(u, w) && Math.hypot(w.x - x, w.y - y) < 1.4) { seen.add(w); hit(w, atk * 1.7); aplica(w, 'atord', 1); w.frozen = G.t + 20; } } }
     else { mark(friends(5)).forEach(w => { w.shield = G.t + 40 + rank * 15; w.rage = G.t + 80 + rank * 20; puff(w.x, w.y - .5, '#ffb02e', 6, .8); }); }
   } else if (c === 'arqueiro') {
     if (s === 0) ok = one(8.5, w => { hit(w, atk * 2.4); });
     else if (s === 1) ok = all(8, w => { hit(w, atk * 1.2); }, 3 + rank);
     else ok = all(5, w => { w.frozen = G.t + 50 + rank * 14; puff(w.x, w.y, '#c9a15a', 8, .3); hit(w, atk * .5); });
   } else if (c === 'mago') {
-    if (s === 0) ok = one(7.5, w => { const x = w.x, y = w.y; for (const q of foes(12)) if (Math.hypot(q.x - x, q.y - y) < 1.8) hit(q, power * 1.4); if (y < SH) ignite(at(x, y), 20); puff(x, y - .4, '#ff8a2b', 14, 2); });
-    else if (s === 1) { ok = all(6, w => { w.frozen = G.t + 40 + rank * 10; hit(w, power * 1.2); }); if (ok) for (let n = 0; n < 40; n++) puff(u.x + rnd() * 12 - 6, u.y + rnd() * 10 - 5, '#ffffff', 1, .5); }
+    if (s === 0) ok = one(7.5, w => { const x = w.x, y = w.y; for (const q of foes(12)) if (Math.hypot(q.x - x, q.y - y) < 1.8) hit(q, power * 1.4); if (y < SH) ignite(at(x, y), 20); for (const q of foes(12)) if (Math.hypot(q.x - x, q.y - y) < 1.8) aplica(q, 'queim', 4, power * .15, u); puff(x, y - .4, '#ff8a2b', 14, 2); });
+    else if (s === 1) { ok = all(6, w => { aplica(w, 'gelo', (40 + rank * 10) / 20); w.frozen = G.t + 40 + rank * 10; hit(w, power * 1.2); }); if (ok) for (let n = 0; n < 40; n++) puff(u.x + rnd() * 12 - 6, u.y + rnd() * 10 - 5, '#ffffff', 1, .5); }
     else ok = all(10, w => { puff(w.x, w.y - .5, '#ff8a2b', 14, 2); if (w.y < SH) ignite(at(w.x, w.y), 20); hit(w, power * 3); G.shake = 10; });
   } else if (c === 'clerigo') {
-    if (s === 0) { if (reviver(u, 6, 1)) return true; const w = friends(6).filter(w => w.hp < maxHp(w) * .95).sort((a, b) => a.hp / maxHp(a) - b.hp / maxHp(b))[0]; if (!w) return false; tg.push(w); w.hp = Math.min(maxHp(w), w.hp + power * 2); w.sick = 0; puff(w.x, w.y - .5, '#8fe36a', 12, 1); gain(u, 2); }
+    if (s === 0) { if (reviver(u, 6, 1)) return true; const w = friends(6).filter(w => w.hp < maxHp(w) * .95).sort((a, b) => a.hp / maxHp(a) - b.hp / maxHp(b))[0]; if (!w) return false; tg.push(w); aplica(w, 'regen', 4, maxHp(w) * (.02 + .004 * rank), u); w.hp = Math.min(maxHp(w), w.hp + power * 2); w.sick = 0; puff(w.x, w.y - .5, '#8fe36a', 12, 1); gain(u, 2); }
     else if (s === 1) { mark(friends(6)).forEach(w => { w.shield = G.t + 40 + rank * 20; puff(w.x, w.y - .5, '#ffe98a', 6, .8); }); }
     else { const n = reviver(u, 8, 9), l = friends(8).filter(w => w.hp < maxHp(w) * .9); ok = n > 0 || l.length > 0; mark(l).forEach(w => { w.hp = Math.min(maxHp(w), w.hp + maxHp(w) * (.5 + .1 * rank)); w.sick = 0; w.hun = 0; puff(w.x, w.y - .5, '#ffffff', 10, 1); }); }
   } else if (c === 'necromante') {
     if (s === 0) ok = one(5.5, w => { u.hp = Math.min(maxHp(u), u.hp + power * .8); hit(w, power * 1.2); });
     else if (s === 1) ok = call(K.SKEL, 1 + rank, 25 + rank * 3);
-    else ok = all(5.5, w => { hit(w, power * 1.3); u.hp = Math.min(maxHp(u), u.hp + power * .4); puff(w.x, w.y - .5, '#a5d84f', 10, .8); });
+    else ok = all(5.5, w => { aplica(w, 'mald', 5); hit(w, power * 1.3); u.hp = Math.min(maxHp(u), u.hp + power * .4); puff(w.x, w.y - .5, '#a5d84f', 10, .8); });
   } else if (c === 'invocador') {
     ok = s === 0 ? call(K.BLACKWOLF, rank > 3 ? 2 : 1, 30) : s === 1 ? call(K.GHOST, 1 + (rank >> 1), 25) : call(K.GOLEM, 1, 20 + rank * 4);
   } else if (c === 'assassino') {
@@ -109,7 +109,7 @@ function useClass(p, u, s) {
   } if (!u.rank[s]) return tell(p, `Libere no nível ${needLevel(s, 1, u.main)} usando um ponto`); if ((u.ccd[s] || 0) > G.t) return;
   const A = CLASSES[u.cls].sk[s];
   if (!enough(p, u, CLASS_COST[s])) return;
-  const mp = mpOf(u); if (castClass(u, s)) u.mp = mp - CLASS_COST[s], quest(u, 'magia'), u.ccd[s] = G.t + A[2] * 20 * (1 - .07 * (u.rank[s] - 1)); else { u.ccd[s] = G.t + 10; tell(p, `${A[0]}: ninguém ao alcance`); }
+  const mp = mpOf(u); if (castClass(u, s)) u.mp = mp - CLASS_COST[s], quest(u, 'magia'), u.ccd[s] = G.t + Math.max(2, A[2] * (1 - .07 * (u.rank[s] - 1))) * 20; else { u.ccd[s] = G.t + 10; tell(p, `${A[0]}: ninguém ao alcance`); }
 }
 // ---- grupos ----
 const PARTY_MAX = 10; // jogadores e NPCs somados
@@ -134,4 +134,4 @@ function companion(u, i) {
   if (dist(u.x, u.y, lead.x, lead.y) > 2.5 && go(u, find(i, u.k, j => dist(X(j) + .5, Y(j) + .5, lead.x, lead.y) < 1.8, 700), 'seguir', 2)) return true;
   u.act = 'seguir'; u.w = 5; u.path = null; return true;
 }
-function companionCast(u) { if (!u.cls || u.pl || !u.party) return; for (const s of [2, 1, 0]) if (u.rank[s] && !((u.ccd || (u.ccd = [0, 0, 0]))[s] > G.t) && castClass(u, s)) { u.ccd[s] = G.t + CLASSES[u.cls].sk[s][2] * 30; return; } }
+function companionCast(u) { if (!u.cls || u.pl || !u.party) return; for (const s of [2, 1, 0]) if (u.rank[s] && !((u.ccd || (u.ccd = [0, 0, 0]))[s] > G.t) && castClass(u, s)) { u.ccd[s] = G.t + CLASSES[u.cls].sk[s][2] * 90; return; } }
