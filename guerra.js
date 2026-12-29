@@ -1,0 +1,202 @@
+// Fase 4: exércitos, totens de domínio, muralhas, invasões e guerras entre nações.
+// Tudo é opcional no save: campos ausentes valem o padrão, então jogos antigos abrem normalmente.
+const EXERCITO_MAX = 40, MURO_R = 7;
+const ehReal = w => monarcas.has(w.id) || reiMenor(w);
+const tropaDe = pid => units.filter(w => w.ex === pid && w.hp > 0);
+const donoDe = u => u.ex ? (PL.get(u.ex) && byId.get(PL.get(u.ex).uid)) : null;
+function alista(w, pid, u) { w.ex = pid; w.fol = u.id; w.folT = 1e12; w.raid = 0; w.trade = 0; w.marcha = 0; w.path = null; w.act = ''; }
+function solta(w) { delete w.ex; w.fol = 0; w.path = null; }
+// domínio sobre um povo: parte das vilas dele que o jogador administra
+function dominio(pid, u, r) {
+  const l = [...vils.values()].filter(v => v.r === r); if (!l.length) return 0;
+  return Math.round(l.filter(v => v.dono === pid || v.rei === u.id).length / l.length * 100) + (G.realms[r].king === u.id ? 100 : 0);
+}
+const DOMINIO_REI = 50, MISSOES_REI = 3;
+// x = id do morador * 10 + ação (1 alistar, 2 pedir tropas ao rei, 3 convocar o rei, 4 dispensar o exército)
+function tropaCmd(p, u, x) {
+  const a = x % 10;
+  if (a === 4) { const t = tropaDe(p.id); for (const w of t) solta(w); return tell(p, t.length ? 'Exército dispensado' : 'Você não tem exército'); }
+  const w = byId.get(Math.floor(x / 10)); if (!w || w.k > 3 || w.pl || w.hp <= 0) return;
+  if (dist(u.x, u.y, w.x, w.y) > 6) return tell(p, 'Chegue mais perto');
+  if (hostilNpc(w, u) || atWar(u.k, w.k)) return tell(p, `${w.n} não segue um inimigo`);
+  const tem = tropaDe(p.id).length;
+  if (a === 1) {
+    if (ehReal(w)) return tell(p, 'Reis e rainhas não se alistam'); if (w.age < ADULT) return tell(p, `${w.n} ainda é criança`); if (w.ex === p.id) return tell(p, 'Já está no seu exército');
+    if (tem >= EXERCITO_MAX) return tell(p, 'O exército está completo'); if (p.gold < 30) return tell(p, 'Alistar custa 30 de ouro');
+    p.gold -= 30; alista(w, p.id, u); quest(u, 'recruta'); return tell(p, `${w.n} entrou no seu exército (${tem + 1})`);
+  }
+  if (!ehReal(w)) return tell(p, 'Só um rei ou rainha manda tropas');
+  const r = w.k;
+  if (a === 3) {
+    if (dominio(p.id, u, r) < DOMINIO_REI) return tell(p, `O rei só marcha com você tendo ${DOMINIO_REI}% de domínio sobre os ${RACES[r].n} (hoje ${dominio(p.id, u, r)}%)`);
+    alista(w, p.id, u); return say(`${w.n} marcha ao lado de ${u.n}`, RACES[r].col);
+  }
+  if ((p.done || 0) < MISSOES_REI) return tell(p, `Cumpra ${MISSOES_REI} missões antes de pedir tropas (${p.done || 0})`);
+  if (repDe(p.id, r).c < 10 && r !== u.k) return tell(p, `Os ${RACES[r].n} ainda não confiam em você (confiança 10)`);
+  const q = G.mob || (G.mob = {}); if (G.t < (q[p.id + r] || 0)) return tell(p, 'As tropas ainda se recompõem. Volte depois');
+  const n = Math.min(8, EXERCITO_MAX - tem); if (n <= 0) return tell(p, 'O exército está completo');
+  q[p.id + r] = G.t + YEAR * 3;
+  const livres = units.filter(c => c.v === w.v && c.k === r && !c.pl && !c.ex && !c.party && !c.fol && !c.av && c.age >= ADULT && !ehReal(c) && c.id !== w.id).sort((a, b) => (b.job === 'soldado') - (a.job === 'soldado'));
+  for (let i = 0; i < n; i++) {
+    let c = livres.length > 4 ? livres.shift() : null;
+    if (!c) c = spawn(r, w.x | 0, w.y | 0, { v: w.v, age: ADULT + 4, st: rollStats(r), trait: 'corajoso' });
+    c.job = 'soldado'; byId.set(c.id, c); alista(c, p.id, u);
+  }
+  say(`${w.n} mobiliza ${n} soldados para ${u.n}`, RACES[r].col); return tell(p, `${n} soldados marcham com você`);
+}
+// ---- totens de domínio ----
+function totemDominio(x, y, id) {
+  let i = at(x, y); if (!walk(i, K.SKEL)) { const p = find(i, K.GHOST, j => walk(j, K.SKEL) && !obj[j], 120); if (p) i = p[p.length - 1]; }
+  const t = totem(X(i), Y(i)); t.dom = id; t.n = 'Totem de Domínio'; return t;
+}
+const totemDe = id => units.find(u => u.dom === id && u.hp > 0);
+// quem morre perto de um totem (gente ou bicho) volta como espectro
+function espectro(u) {
+  if (u.mal || u.totem || u.pl || isMon(u.k) || u.y >= SH) return;
+  const t = units.find(w => w.totem && w.hp > 0 && dist(w.x, w.y, u.x, u.y) < 10);
+  if (!t || units.filter(w => w.espec && w.hp > 0).length >= 12) return;
+  const s = spawn(K.GHOST, u.x | 0, u.y | 0, { mal: 1, espec: 1, tot: t.id, n: 'Espectro' }); puff(s.x, s.y - .6, '#c04dff', 8, 1);
+}
+// o Rei do Mal fica mais forte quando as tropas o atacam e ergue como espectro o soldado que mata
+function reiFuria(a, b) { if (b.evil && a.k < 4 && !a.pl) { if (!(b.furia > G.t)) event(`${b.n} se enfurece contra as tropas!`, '#c04dff'); b.furia = G.t + 300; } }
+function cavaleiroEspectro(a, b) {
+  if (!a.evil || b.k > 3 || b.pl || !(b.job === 'soldado' || b.soldado) || units.filter(w => w.espec && w.hp > 0).length >= 16) return;
+  spawn(K.GHOST, b.x | 0, b.y | 0, { mal: 1, espec: 1, n: 'Cavaleiro Espectro' }); puff(b.x, b.y - .6, '#c04dff', 10, 1);
+}
+// ---- orcs dominados: a cidade fica de pé e serve ao Rei do Mal ----
+const orcServo = i => { for (const v of vils.values()) if (v.serv && dist(X(i), Y(i), v.x, v.y) < 9) return true; return false; };
+function dominaOrcs(v) {
+  v.serv = 1; v.tot = totemDominio(v.x | 0, v.y | 0, v.id).id;
+  if (G.dark) G.dark.taken[v.id] = 1;
+  event(`Os orcs de ${v.n} agora servem ao Rei do Mal. Destrua o totem para libertá-los`, '#c04dff');
+}
+function libertaOrcs(v) {
+  delete v.serv; delete v.tot; if (G.dark) delete G.dark.taken[v.id]; v.livreAte = G.t + YEAR * 10;
+  for (const u of units) if (u.v === v.id && u.k === 3) u.mal = 0;
+  disc(v.x | 0, v.y | 0, 12, j => { if (tainted(j)) { ter[j] = TER.GRASS; obj[j] = 0; od[j] = rnd() * 250; redraw(X(j), Y(j), 1); } }); terrDirty = true;
+  event(`Os orcs de ${v.n} foram libertados`, '#8fd14f');
+  for (const [p, u] of herois()) if (dist(u.x, u.y, v.x, v.y) < 14) {
+    reputa(p.id, 3, 20); for (let r = 0; r < 3; r++) { reputa(p.id, r, -10, 0); shift(3, r, -5); }
+    premio(p, u, 120, 'Você libertou os orcs. Os outros povos desconfiam de você');
+  }
+}
+// uma batalha vencida conta como missão
+function premio(p, u, ouro, texto) { p.done = (p.done || 0) + 1; p.gold += ouro; gainSolo(u, 60 + u.lvl * 14); tell(p, `${texto} (+${ouro} de ouro, missão cumprida)`); }
+function dominioExtra() {
+  const E = G.evil;
+  if (E && G.t % 200 === 100) for (const v of vils.values()) if (v.r === 3 && !v.serv && !protegidas.has(v.id) && !(G.t < (v.livreAte || 0))) {
+    let n = 0; disc(v.x | 0, v.y | 0, 9, j => { if (tainted(j)) n++; }); if (n > 12) dominaOrcs(v);
+  }
+  for (const v of vils.values()) if (v.serv) {
+    if (!totemDe(v.id)) libertaOrcs(v);
+    else for (const u of units) if (u.v === v.id && u.k === 3 && !u.pl && !u.ex) u.mal = 1;
+  }
+  for (const t of [...(G.tomadas || [])]) {
+    if (!t.tot) { if (E) t.tot = totemDominio(t.x, t.y, t.id).id; continue; }
+    if (totemDe(t.id)) continue; // destruído o totem, a região é purificada
+    const perto = heroes().filter(h => dist(h.u.x, h.u.y, t.x, t.y) < 14);
+    retomaVila(t); for (const u of units) if (u.tot === t.tot) u.hp = 0;
+    for (const { p, u } of perto) { quest(u, 'retoma'); premio(p, u, 120, `Você retomou ${t.n}`); }
+  }
+}
+// ---- missão secreta: dez de cada povo e inimigo de todos ----
+const SECRETA = 10;
+function secreta(a, b) {
+  const p = a.pl && PL.get(a.pl); if (!p || p.sombrio || b.k > 3 || b.pl || b.mal) return;
+  const c = p.caca || (p.caca = [0, 0, 0, 0]); c[b.k]++;
+  if (c.every(n => n >= SECRETA) && [0, 1, 2, 3].every(r => repDe(p.id, r).c <= -50)) { p.sombrio = 1; a.sombrio = 1; p.done = (p.done || 0) + 1; tell(p, 'Missão secreta cumprida: o exército do mal aceita você. Os totens não o atacam mais'); event(`${a.n} se juntou ao Rei do Mal`, '#c04dff'); }
+}
+function guerraMorte(a, b) {
+  secreta(a, b); cavaleiroEspectro(a, b);
+  const d = donoDe(a), h = d || (a.pl ? a : null); if (!h) return;
+  const p = PL.get(h.pl); if (!p) return;
+  if (d && b.boss) premio(p, h, 80, 'Suas tropas derrubaram um chefe');
+  else if (b.k < 4 && atWar(h.k, b.k)) { p.batalha = (p.batalha || 0) + 1; if (p.batalha >= 5) { p.batalha = 0; premio(p, h, 90, 'Batalha vencida'); } }
+}
+// ---- cidades e muralhas ----
+const cidade = v => !!v && (v.r < 4 && G.realms[v.r].cap === v.id || !!G.central && G.central.v === v.id);
+const muroDe = v => Math.max(v.muro || 0, cidade(v) ? 1 : 0);
+const muroMax = v => 150 * muroDe(v);
+const muroVida = v => v.mhp === undefined ? muroMax(v) : Math.min(v.mhp, muroMax(v));
+// ---- invasões: primeiro a muralha, depois os moradores, por último os animais ----
+function invade(v, n, by) {
+  if (!v || G.inv || !G.evil && by !== 'guerra') return false;
+  let ok = 0;
+  for (let t = 0; t < 120 && ok < n; t++) {
+    const a = rnd() * 6.283, r = MURO_R + 3 + rnd() * 3, x = v.x + Math.cos(a) * r | 0, y = v.y + Math.sin(a) * r | 0;
+    if (!inside(x, y) || y >= SH || !walk(at(x, y), K.SKEL)) continue;
+    const u = spawn(ok % 6 === 5 ? K.OGRE : K.SKEL, x, y, { mal: 1, inv: v.id }); byId.set(u.id, u); ok++;
+  }
+  if (!ok) return false;
+  G.inv = { v: v.id, t: G.t + 3600, by }; event(`${v.n} está sendo invadida!`, '#ff6f91'); return true;
+}
+function invasor(u, i) {
+  const v = vils.get(u.inv); if (!v || u.rally && G.t < u.rally.t) return false; // ordem do rei vale mais
+  const d = dist(u.x, u.y, v.x + .5, v.y + .5);
+  if (muroDe(v) && muroVida(v) > 0 && d > MURO_R - .5) {
+    u.path = null; u.foe = 0;
+    if (d > MURO_R + .8) { if (stepTo(u, v.x + .5, v.y + .5, speedOf(u)) === null) return false; u.moving = true; return true; }
+    u.moving = false; u.act = 'atacar a muralha';
+    if ((G.t + u.id) % 20 === 0) { v.mhp = muroVida(v) - (u.k === K.OGRE ? 8 : 3); u.hit = G.t; puff(u.x, u.y - .4, '#c9bfa8', 4, .8); if (v.mhp <= 0) { v.mhp = 0; event(`A muralha de ${v.n} caiu!`, '#ff6f91'); } }
+    return true;
+  }
+  if ((G.t + u.id) % 10 === 0) { const gente = near(u, 9, w => w.k < 4 && !w.mal && w.hp > 0) || near(u, 9, w => w.k > 3 && !isMon(w.k) && w.hp > 0); u.foe = gente ? gente.id : 0; }
+  const f = u.foe && byId.get(u.foe);
+  if (f && f.hp > 0) { if (dist(u.x, u.y, f.x, f.y) < 1.4) { u.path = null; if (!u.cd) strike(u, f); return true; } return stepTo(u, f.x, f.y, speedOf(u)) !== null; }
+  if (d > 2) return stepTo(u, v.x + .5, v.y + .5, speedOf(u)) !== null;
+  return false;
+}
+function invasaoTick() {
+  const E = G.evil;
+  if (E && !G.dark && G.events && G.t % 3000 === 1500 && year() > 12 && (E.pc || 0) >= 8 && nightness() > 0) {
+    const l = [...vils.values()].filter(v => v.r < 4 && !v.serv).sort((a, b) => dist(a.x, a.y, E.x, E.y) - dist(b.x, b.y, E.x, E.y)), v = l[rnd() * Math.min(3, l.length) | 0];
+    if (v) { if (longe(v.x, v.y)) { v.mhp = Math.max(0, muroVida(v) - 80); ataqueLonge(v); } else invade(v, 6 + Math.min(8, E.pc / 8 | 0), 'ia'); }
+  }
+  if (G.t % 20 === 0) for (const v of vils.values()) if (v.mhp !== undefined && (!G.inv || G.inv.v !== v.id)) { v.mhp = Math.min(muroMax(v), v.mhp + 1); if (v.mhp >= muroMax(v)) delete v.mhp; }
+  const I = G.inv; if (!I || G.t % 20) return;
+  const v = vils.get(I.v), vivos = units.filter(u => u.inv === I.v && u.hp > 0);
+  if (!v || !vivos.length || G.t > I.t) {
+    if (v && !vivos.length) { event(`${v.n} resistiu à invasão`, '#8fd14f'); for (const [p, u] of herois()) if (dist(u.x, u.y, v.x, v.y) < 16 && !u.sombrio) { reputa(p.id, v.r, 8); premio(p, u, 100, `Você defendeu ${v.n}`); } }
+    for (const u of vivos) delete u.inv; G.inv = null; return;
+  }
+  // moradores: soldados e quem tem classe lutam; os outros correm para o centro
+  for (const w of units) if (w.v === v.id && !w.pl && !w.mal && w.hp > 0 && !w.party && !w.ex) {
+    const f = near(w, w.job === 'soldado' || w.cls ? 12 : 6, q => q.inv === v.id); if (!f) continue;
+    if (w.job === 'soldado' || w.cls) { w.foe = f.id; w.hunt = 60; } else { w.flee = 60; w.fx = v.x + .5; w.fy = v.y + .5; }
+  }
+}
+// ---- guerras entre nações longe do jogador: resolvidas por conta ----
+const forcaVila = v => units.reduce((s, u) => s + (u.v === v.id && u.age >= ADULT ? (u.job === 'soldado' ? 2 : 1) : 0), 0) + muroDe(v) * 3;
+function batalhaLonge() {
+  const guerras = Object.keys(G.war); if (!guerras.length) return;
+  const [a, b] = pick(guerras).split('-').map(Number), de = pick([[a, b], [b, a]]);
+  const atacantes = [...vils.values()].filter(v => v.r === de[0] && !v.serv && longe(v.x, v.y)); if (!atacantes.length) return;
+  const A = pick(atacantes), alvos = [...vils.values()].filter(v => v.r === de[1] && !v.serv && longe(v.x, v.y) && dist(v.x, v.y, A.x, A.y) < 75); if (!alvos.length) return;
+  const B = alvos.reduce((m, v) => dist(v.x, v.y, A.x, A.y) < dist(m.x, m.y, A.x, A.y) ? v : m);
+  const fa = forcaVila(A) * (.6 + rnd()), fb = forcaVila(B) * (.8 + rnd()), perdedor = fa > fb ? B : A;
+  const civis = units.filter(u => u.v === perdedor.id && !u.pl && !u.party && !u.fol && !u.av && !ehReal(u));
+  for (let n = 1 + (rnd() * 3 | 0); n > 0 && civis.length > 4; n--) civis.splice(rnd() * civis.length | 0, 1)[0].hp = 0;
+  if (perdedor === A) return marca(A.x, A.y, `Os soldados de ${A.n} voltaram derrotados`);
+  B.food *= .7; B.wood *= .7; B.mhp = Math.max(0, muroVida(B) - 90);
+  let casas = 2; disc(B.x | 0, B.y | 0, 6, j => { if (casas > 0 && obj[j] === OB.HOUSE && own[j] === B.id && rnd() < .2) { obj[j] = OB.RUIN; casas--; redraw(X(j), Y(j), 1); } });
+  if (!protegidas.has(B.id) && !B.dono && fa > fb * 1.6 && civis.length <= 10) {
+    const r = A.r, antes = RACES[B.r].n; for (const u of civis) u.v = 0; B.r = r; B.rei = 0;
+    for (let n = 0; n < 4; n++) spawn(r, B.x, B.y, { v: B.id, age: ADULT + 3, st: rollStats(r), trait: pick(Object.keys(TRAITS)) });
+    disc(B.x | 0, B.y | 0, 9, j => { if (own[j] === B.id && obj[j] === OB.HOUSE) od[j] = (od[j] & ~7) | r; }); terrDirty = true; redraw(B.x, B.y, 10);
+    event(`Os ${RACES[r].n} conquistaram ${B.n} dos ${antes}`, RACES[r].col);
+  } else event(`Batalha em ${B.n}: ${RACES[A.r].n} vencem`, RACES[A.r].col);
+  marca(B.x, B.y, `Houve uma batalha em ${B.n}`, 20 + (rnd() * 40 | 0));
+}
+function guerraTick() {
+  if (G.t % 20 === 0) {
+    for (const [p, u] of herois()) {
+      u.sombrio = p.sombrio || 0;
+      if (p.sombrio) for (const w of units) if (w.mal && !w.totem && !w.wb && !w.escolta && !w.inv && dist(w.x, w.y, u.x, u.y) < 8) w.rally = { x: u.x | 0, y: u.y | 0, t: G.t + 100 }; // as tropas do mal seguem você
+      const alvo = near(u, 8, q => hostile(u, q) && (isMon(q.k) || q.k < 4));
+      for (const w of units) if (w.ex === p.id && w.hp > 0) { if (u.y < SH && dist(w.x, w.y, u.x, u.y) > 30) { w.x = u.x; w.y = u.y; w.path = null; } if (w.fol !== u.id) alista(w, p.id, u); else if (alvo && hostile(w, alvo)) { w.foe = alvo.id; w.hunt = 60; } }
+    }
+    dominioExtra();
+  }
+  invasaoTick();
+  if (G.events && G.t % 900 === 450 && year() > 14) batalhaLonge();
+}

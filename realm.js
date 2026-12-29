@@ -104,7 +104,9 @@ function royal(p, u, c, x) {
   if (c === 'trono' && (x === 1 || u.k === 0)) return tell(p, 'O trono dos Humanos é de Pedro e Gabrielle');
   if (c === 'trono') {
     if (isKing(u)) return; if (u.lvl < CLAIM_LVL) return tell(p, `Pede nível ${CLAIM_LVL} para disputar o trono`); if (G.t < (p.claim || 0)) return tell(p, 'Espere um pouco antes de tentar de novo'); p.claim = G.t + 600;
-    if (rnd() > claimChance(u)) return tell(p, 'O povo ficou com o rei atual'); G.realms[u.k].king = u.id; say(`${u.n} assume o trono dos ${RACES[u.k].n}`, RACES[u.k].col); return tell(p, 'Agora você é o rei');
+    const forte = units.reduce((m, w) => w !== u && w.k === u.k && w.hp > 0 && (w.lvl || 1) >= (m ? m.lvl || 1 : 0) ? w : m, null);
+    if (forte && (forte.lvl || 1) >= u.lvl) return tell(p, `Só o campeão mais forte dos ${RACES[u.k].n} reina: supere ${forte.n} (nível ${forte.lvl || 1})`);
+    G.realms[u.k].king = u.id; say(`${u.n}, o campeão mais forte, assume o trono dos ${RACES[u.k].n}`, RACES[u.k].col); return tell(p, 'Agora você é o rei');
   }
   const r = x - 1; if (!pairOk(u.k, r)) return; if (!isKing(u)) return tell(p, 'Só o rei decide isso');
   if (c === 'guerra' && !atWar(u.k, r)) { declare(u.k, r); say(`O rei ${u.n} declara guerra: ${RACES[u.k].n} contra ${RACES[r].n}`, '#ff6f91'); }
@@ -249,7 +251,8 @@ function tomaVila(v) {
   const t = { id: v.id, x: v.x | 0, y: v.y | 0, n: v.n, r: v.r }; L.push(t);
   for (const p of PL.values()) { const u = byId.get(p.uid); if ((u ? u.v : p.home) === v.id) { p.exilio = 1; tell(p, `${v.n}, a sua vila, foi dominada. Quando cair, você pode nascer em outro povo`); } }
   for (let n = 0; n < 6; n++) { const x = t.x + (rnd() * 7 - 3 | 0), y = t.y + (rnd() * 5 - 2 | 0); spawn(pick([K.SKEL, K.SKEL, K.BLACKWOLF, K.DEMON]), x, y, { guarda: t.id, home: [t.x, t.y] }); }
-  event(`O Rei do Mal dominou ${t.n}! Mate os monstros de lá para retomar a vila`, '#c04dff');
+  t.tot = totemDominio(t.x, t.y, t.id).id;
+  event(`O Rei do Mal dominou ${t.n}! Destrua o totem para retomar a vila`, '#c04dff');
 }
 function retomaVila(t) {
   G.tomadas.splice(G.tomadas.indexOf(t), 1); const E = G.evil;
@@ -271,7 +274,7 @@ function dominioTick() {
 }
 // reis e rainhas só saem do reino para a guerra ou para a marcha
 function ficaNoReino(u, i) {
-  if (u.pl || u.raid || u.marcha || !monarcas.has(u.id)) return false;
+  if (u.pl || u.raid || u.marcha || u.ex || !monarcas.has(u.id)) return false;
   u.fol = 0; u.trade = 0; const v = vils.get(u.v); if (!v || dist(u.x, u.y, v.x, v.y) <= REINO_R) return false;
   u.foe = 0; return !(u.act === 'voltar' && u.path) && go(u, find(i, u.k, j => dist(X(j), Y(j), v.x, v.y) < 4, N), 'voltar');
 }

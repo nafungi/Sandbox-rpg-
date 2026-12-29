@@ -10,6 +10,10 @@
       itens.push(note(`${RACES[w.k].n}: ${nomeRep(r.c)} (confiança ${Math.round(r.c)}, medo ${Math.round(r.f)})`));
       if (m) itens.push(note(`Com você: confiança ${Math.round(m.c)}${m.f ? `, medo ${Math.round(m.f)}` : ''}`));
       itens.push(bt('Presentear', cmdN(3)), bt(`Trocar (${MATS[trocaDe(w)[0]()][0]})`, cmdN(6)), bt('Chamar p/ grupo', cmdN(4)), bt('Recrutar', cmdN(7)));
+      const tr = a => () => { cmd('tropa', w.id * 10 + a); chave = ''; }, exer = tropaDe(pid).length;
+      if (ehReal(w)) itens.push(bt('Pedir tropas', tr(2)), bt(`Convocar o rei (domínio ${dominio(pid, u, w.k)}%)`, tr(3), dominio(pid, u, w.k) < DOMINIO_REI));
+      else itens.push(bt('Alistar no exército (30)', tr(1), w.ex === pid));
+      if (exer) itens.push(note(`Seu exército: ${exer}`), bt('Dispensar exército', tr(4)));
       if (u.mate !== w.id) { itens.push(bt('Casar', cmdN(5), !podeCasar(m))); if (!podeCasar(m)) itens.push(note(faltaCasar(m))); }
     } else if (u && v && administra(pid, u, v)) {
       const c = a => () => { cmd('cidade', v.id * 10 + a); chave = ''; }, g = units.filter(q => q.v === v.id && q.job === 'soldado').length;
