@@ -145,7 +145,7 @@ function escavar(p, u) {
 }
 
 // ---- masmorras variáveis e lendárias (estende fillDen, deep.js) ----
-const ARMADILHA = 20, ALAVANCA = 21 /* 21..23 */, LIGADA = 24, SELO = 25, INSCRICAO = 26;
+const ARMADILHA = 26, ALAVANCA = 27 /* 27..29 */, LIGADA = 30, SELO = 31, INSCRICAO = 32; // 20..25 são as pontes
 const LENDAS = [
   ['Cripta do Rei Sem Nome', 'SKEL', 'O Rei Sem Nome', 'sombras'], ['Covil da Mãe Tecelã', 'SPIDER', 'A Mãe Tecelã', 'vampira'],
   ['Forja Afundada', 'GOLEM', 'O Primeiro Golem', 'guardiao'], ['Ninho das Cinzas', 'DRAGON', 'Cinzavelha', 'dragao'],
@@ -338,7 +338,7 @@ function avCmd(p, u, x) {
   if (c === 'portal') return portal(p, u);
 }
 
-// desenhos das peças de masmorra (ids 20 a 26, depois dos enfeites de mapas.js)
+// desenhos das peças de masmorra (ids 26 a 32, depois dos enfeites e das pontes de mapas.js)
 function fase6Sprites() {
   const esp = spr(['.a..a..a.', '.a..a..a.', 'aaa.a.aaa', 'bbbbbbbbb'], { a: '#c9cedb', b: '#4a4258' });
   const alav = n => spr(['..r.....', '...a....', '....a...', '.bbbbbb.', '.b' + 'y.'.repeat(n).padEnd(6, 'b').slice(0, 4) + 'bb.', '.bbbbbb.'], { r: '#e8404f', a: '#8a5a30', b: '#6f6a85', y: '#ffd23f' });

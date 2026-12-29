@@ -150,11 +150,11 @@ function invasaoTick() {
   const E = G.evil;
   if (E && !G.dark && G.events && G.t % 3000 === 1500 && year() > 12 && (E.pc || 0) >= 8 && nightness() > 0) {
     const l = [...vils.values()].filter(v => v.r < 4 && !v.serv).sort((a, b) => dist(a.x, a.y, E.x, E.y) - dist(b.x, b.y, E.x, E.y)), v = l[rnd() * Math.min(3, l.length) | 0];
-    if (v) { if (longe(v.x, v.y)) { v.mhp = Math.max(0, muroVida(v) - 80); ataqueLonge(v); } else invade(v, 6 + Math.min(8, E.pc / 8 | 0), 'ia'); }
+    if (v) { if (longe(v.x, v.y) && !heroiDentro(v)) { v.mhp = Math.max(0, muroVida(v) - 80); ataqueLonge(v); } else invade(v, 6 + Math.min(8, E.pc / 8 | 0), 'ia'); }
   }
   if (G.t % 20 === 0) for (const v of vils.values()) if (v.mhp !== undefined && (!G.inv || G.inv.v !== v.id)) { v.mhp = Math.min(muroMax(v), v.mhp + 1); if (v.mhp >= muroMax(v)) delete v.mhp; }
   const I = G.inv; if (!I || G.t % 20) return;
-  const v = vils.get(I.v), vivos = units.filter(u => u.inv === I.v && u.hp > 0);
+  const v = vils.get(I.v), vivos = units.filter(u => (u.inv === I.v || u.invd === I.v) && u.hp > 0);
   if (!v || !vivos.length || G.t > I.t) {
     if (v && !vivos.length) { event(`${v.n} resistiu à invasão`, '#8fd14f'); for (const [p, u] of herois()) if (dist(u.x, u.y, v.x, v.y) < 16 && !u.sombrio) { reputa(p.id, v.r, 8); premio(p, u, 100, `Você defendeu ${v.n}`); } }
     for (const u of vivos) delete u.inv; G.inv = null; return;
