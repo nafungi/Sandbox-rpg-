@@ -557,8 +557,10 @@ $('modo').replaceChildren(...Object.entries(MODES).map(([k, M]) => new Option(M[
 $('j-new').onclick = () => { joining = false; menu(); }; $('j-in').onclick = () => { joining = true; menu(); }; $('shape').onchange = menu;
 $('s-solo').onclick = () => { inicioTela(false); play = 'aventura'; menu(); };
 $('s-multi').onclick = () => { inicioTela(false); play = 'amigo'; menu(); };
+$('s-criar').onclick = () => { inicioTela(false); play = 'criar'; menu(); };
+$('s-cont').onclick = () => { inicioTela(false); play = 'aventura'; if (temSalvo) $('shape').value = 'atual'; menu(); };
 $('voltar').onclick = () => inicioTela(true);
-function inicioTela(on) { $('form').classList.toggle('inicio', on); $('voltar').hidden = on; }
+function inicioTela(on) { $('form').classList.toggle('inicio', on); $('dlg').classList.toggle('capa', on); $('voltar').hidden = on; }
 function openMenu() { onlyOne('menu'); inicioTela(!comecou && !net.room && !joining); document.body.classList.toggle('semjogo', !comecou && !net.room); $('diff').value = G.diff ?? 1; if (!$('seed').value) $('seed').value = randSeed(); menu(); if (!$('dlg').open) { $('dlg').show(); $('shade').hidden = false; } }
 bindOptions();
 // o Safari ignora user-scalable=no: barra o zoom da página aqui
