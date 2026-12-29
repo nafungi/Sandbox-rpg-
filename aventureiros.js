@@ -72,7 +72,7 @@ function avChest(u, n, d, i) {
 function avDen(u, i) {
   const n = X(i) / SLOT | 0, d = G.dens[n]; if (!d) return false;
   const boss = units.find(w => w.den === n + 1 && w.boss && w.hp > 0);
-  let chest = -1; for (let y = UY; y < H && chest < 0; y++) for (let x = n * SLOT; x < (n + 1) * SLOT; x++) if (obj[at(x, y)] === OB.CHEST) { chest = at(x, y); break; }
+  let chest = -1; for (let y = UY; y < MY && chest < 0; y++) for (let x = n * SLOT; x < (n + 1) * SLOT; x++) if (obj[at(x, y)] === OB.CHEST) { chest = at(x, y); break; }
   const flee = u.hp < maxHp(u) * .4;
   if (!flee && boss) { if (dist(u.x, u.y, boss.x, boss.y) < 7) { u.foe = boss.id; u.hunt = 80; return true; } if (avWalk(u, i, at(boss.x, boss.y), 'explorar', 5, 6000)) return true; }
   if (!flee && !boss && chest >= 0 && !heroiLaDentro(n)) { if (dist(u.x, u.y, X(chest) + .5, Y(chest) + .5) < 2.2) { avChest(u, n, d, chest); return true; } if (avWalk(u, i, chest, 'explorar', 2, 6000)) return true; }
@@ -95,7 +95,7 @@ function avThink(u, i) {
       u.act = 'seguir'; u.w = 6; u.path = null; return;
     }
   }
-  if (i >= W * UY) { if (avDen(u, i)) return; const v = vils.get(u.v); if (v) { u.x = v.x + .5; u.y = v.y + .5; u.path = null; } return; }
+  if (i >= W * UY && i < W * MY) { if (avDen(u, i)) return; const v = vils.get(u.v); if (v) { u.x = v.x + .5; u.y = v.y + .5; u.path = null; } return; }
   if (i >= W * SH) return void wander(u, 3);
   const v = vils.get(u.v) || [...vils.values()][0]; if (!v) return void wander(u, 6); u.v = v.id;
   if (u.hp < maxHp(u) * .6) u.goal = 'vila';

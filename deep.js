@@ -30,14 +30,14 @@ function fillLairs() {
 }
 // ---- subterrâneo ----
 const SLOT = W / 4;
-function carve(x, y, w, h) { for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) if (inside(a, b) && b > UY && b < H - 1) { const i = at(a, b); ter[i] = TER.CAVE; } }
+function carve(x, y, w, h) { for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) if (inside(a, b) && b > UY && b < MY - 1) { const i = at(a, b); ter[i] = TER.CAVE; } }
 function fillDen(d, n) {
   const x0 = n * SLOT; units = units.filter(u => u.den !== n + 1);
-  for (let y = UY; y < H; y++) for (let x = x0; x < x0 + SLOT; x++) { const i = at(x, y); ter[i] = TER.ROCKU; obj[i] = 0; od[i] = rnd() * 250; fire[i] = 0; own[i] = 0; }
+  for (let y = UY; y < MY; y++) for (let x = x0; x < x0 + SLOT; x++) { const i = at(x, y); ter[i] = TER.ROCKU; obj[i] = 0; od[i] = rnd() * 250; fire[i] = 0; own[i] = 0; }
   const lvl = d.lvl + 1, mid = 2 + (rnd() * 2 | 0), set = lvl > 1 ? pick(DEN_MOBS) : DEN_MOBS[n % 4], chefe = lvl > 1 ? pick(DEN_BOSS) : DEN_BOSS[n % 4];
   const rooms = [{ x: x0 + 6 + (rnd() * 18 | 0), y: UY + 3, w: 10, h: 8 }];
   for (let r = 1; r <= mid; r++) { const w = 9 + (rnd() * 8 | 0), h = 7 + (rnd() * 4 | 0); rooms.push({ x: x0 + 3 + (rnd() * (SLOT - 6 - w) | 0), y: UY + 3 + Math.round(r * 36 / mid), w, h }); }
-  rooms.push({ x: x0 + 8 + (rnd() * 8 | 0), y: H - 14, w: 17, h: 11 });
+  rooms.push({ x: x0 + 8 + (rnd() * 8 | 0), y: MY - 14, w: 17, h: 11 });
   rooms.forEach((r, k) => { carve(r.x, r.y, r.w, r.h); if (!k) return; const p = rooms[k - 1], ax = p.x + (p.w >> 1), ay = p.y + (p.h >> 1), bx = r.x + (r.w >> 1), by = r.y + (r.h >> 1); carve(Math.min(ax, bx) - 1, ay - 1, Math.abs(bx - ax) + 3, 3); carve(bx - 1, Math.min(ay, by) - 1, 3, Math.abs(by - ay) + 3); });
   const extras = []; // salas laterais, ligadas à sala da mesma altura
   for (let a = rnd() * 3 | 0; a > 0; a--) { const p = rooms[1 + (rnd() * mid | 0)], w = 7 + (rnd() * 5 | 0), x = p.x > x0 + SLOT / 2 ? x0 + 3 + (rnd() * 8 | 0) : x0 + SLOT - 4 - w - (rnd() * 8 | 0), r = { x, y: p.y, w, h: 7 }; carve(r.x, r.y, r.w, r.h); carve(Math.min(x, p.x) + 3, p.y + 2, Math.abs(x - p.x), 3); extras.push(r); }
@@ -51,10 +51,10 @@ function fillDen(d, n) {
   const boss = mob(chefe, f, { boss: 1 }); forte(boss); if (boss) { boss.x = cxx + .5; boss.y = cyy - 2.5; boss.home = [cxx, cyy - 3]; }
   denOut(n); d.full = true; d.lvl++; redraw(x0 + SLOT / 2, UY + 32, 34);
 }
-const heroiLaDentro = n => units.some(w => w.pl && w.hp > 0 && w.y >= UY && (w.x / SLOT | 0) === n);
+const heroiLaDentro = n => units.some(w => w.pl && w.hp > 0 && w.y >= UY && w.y < MY && (w.x / SLOT | 0) === n);
 // saída no fim: na sala do baú, ao lado das tochas (vale também para mundos já salvos)
 function denOut(n) {
-  const y = H - 5, x0 = n * SLOT, xs = [];
+  const y = MY - 5, x0 = n * SLOT, xs = [];
   for (let x = x0; x < x0 + SLOT; x++) if (obj[at(x, y)] === OB.TORCH) xs.push(x);
   if (xs.length < 2) return;
   const i = at((xs[0] + xs[xs.length - 1] >> 1) + 6, y); if (ter[i] !== TER.CAVE || obj[i] === OB.EXIT || obj[i] === OB.CHEST) return;
@@ -62,7 +62,7 @@ function denOut(n) {
 }
 function makeDens() {
   G.dens = [];
-  for (let y = SH; y < H; y++) for (let x = 0; x < W; x++) { const i = at(x, y); ter[i] = y < SH + 8 ? TER.ABYSS : TER.ROCKU; obj[i] = 0; od[i] = 0; own[i] = 0; fire[i] = 0; }
+  for (let y = SH; y < MY; y++) for (let x = 0; x < W; x++) { const i = at(x, y); ter[i] = y < SH + 8 ? TER.ABYSS : TER.ROCKU; obj[i] = 0; od[i] = 0; own[i] = 0; fire[i] = 0; }
   for (let n = 0; n < 4; n++) {
     let spot = -1; for (let a = 0; a < 3000 && spot < 0; a++) { const i = surfaceSpot([5, 4, 7, 6, 3, 12, 13], 50); if (i < 0) continue; const x = X(i), y = Y(i); if (x < 4 || y < 4 || x > W - 5 || y > SH - 6 || own[i] && a < 2500 || vilNear(x, y, a < 1500 ? 14 : 8) || G.dens.some(d => dist(d.x, d.y, x, y) < (a < 1500 ? 34 : 14))) continue; spot = i; }
     if (spot < 0) continue; const d = { x: X(spot), y: Y(spot), lvl: 0, full: false, back: 0 };
@@ -109,7 +109,7 @@ function teleport(u, x, y) {
 }
 function gate(p, u) {
   if (roomOf(u)) { if (G.t >= (u.gate || 0) && u.y >= ROOM_Y + ROOM_H - 1) exitHouse(p, u); return; }
-  if (G.t < (u.gate || 0)) return; const i = at(u.x, u.y), o = obj[i]; if (o !== OB.STAIRS && o !== OB.EXIT) return;
+  if (G.t < (u.gate || 0)) return; const i = at(u.x, u.y), o = obj[i]; if (o === OB.PORTAL) return passaMapa(p, u, i); if (o !== OB.STAIRS && o !== OB.EXIT) return;
   const n = o === OB.STAIRS ? G.dens.findIndex(d => at(d.x, d.y) === i) : X(i) / SLOT | 0, d = G.dens[n]; if (!d) return; u.gate = G.t + 30;
   if (o === OB.STAIRS) { if (!d.full && !heroiLaDentro(n)) fillDen(d, n); teleport(u, d.ux, d.uy + 2); tell(p, `Você desce: ${DEN_NAME[n]}, nível ${d.lvl}`); }
   else { teleport(u, d.x, d.y + 1); tell(p, 'Você volta à superfície'); if (!d.full && !heroiLaDentro(n)) fillDen(d, n); } // saqueada: já se refaz, diferente e mais forte

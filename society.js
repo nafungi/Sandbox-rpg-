@@ -240,7 +240,7 @@ function newWorld(seed, shape, peopled = true, events = true) {
   if (shape === 'saga') { G.saga = { ch: 0 }; paintSaga(); peopled = true; }
   G.roads = {}; if (!G.saga) makeBiomes();
   G.nextEvil = 1e9; if (peopled) { G.events = false; if (G.saga) sagaPopulate(); else populate(); for (let n = 0; n < 720; n++) tick(); G.events = events; fx = []; bigFx = []; }
-  makeDens(); fillLairs(); index(); G.repaint = null;
+  makeDens(); fillLairs(); makeMaps(); index(); G.repaint = null;
   if (peopled) developAll();
   fillOres(); index(); centralTick(true); G.nextEvil = 0; if (G.saga) awaken(...SAGA.castle); else awaken();
 }
@@ -249,13 +249,13 @@ const pack = a => { let s = '', c = 1; for (let i = 1; i <= a.length; i++) if (a
 const unpack = (s, a) => { let i = 0; for (const p of s.split(',')) if (p) { const [v, c] = p.split(':'), n = c ? parseInt(c, 36) : 1; a.fill(parseInt(v, 36), i, i + n); i += n; } if (i !== a.length) throw Error('save'); };
 function dump() {
   const fora = [...PL.values()].filter(p => p.peer && p.key), fichas = { ...G.fichas }, corpos = new Set(fora.map(p => p.uid)), ids = new Set(fora.map(p => p.id)); for (const p of fora) fichas[p.key] = fichaDe(p);
-  return { v: 4, W, G: { ...G, repaint: null, shake: 0, fichas, corpos: (G.corpos || []).filter(c => !ids.has(c.pid)) }, ter: pack(ter), obj: pack(obj), od: pack(od), own: pack(own), haz, pl: [...PL.values()].filter(p => !p.peer).map(p => ({ ...p, q: [], x: 0, y: 0, hold: 0 })), vils: [...vils.values()], units: units.filter(u => !corpos.has(u.id)).map(u => ({ ...u, x: +u.x.toFixed(2), y: +u.y.toFixed(2), age: +u.age.toFixed(2), hp: +u.hp.toFixed(1), hun: Math.round(u.hun), path: null, act: '', foe: 0, flee: 0 })) }; }
+  return { v: 4, W, H, G: { ...G, repaint: null, shake: 0, fichas, corpos: (G.corpos || []).filter(c => !ids.has(c.pid)) }, ter: pack(ter), obj: pack(obj), od: pack(od), own: pack(own), haz, pl: [...PL.values()].filter(p => !p.peer).map(p => ({ ...p, q: [], x: 0, y: 0, hold: 0 })), vils: [...vils.values()], units: units.filter(u => !corpos.has(u.id)).map(u => ({ ...u, x: +u.x.toFixed(2), y: +u.y.toFixed(2), age: +u.age.toFixed(2), hp: +u.hp.toFixed(1), hun: Math.round(u.hun), path: null, act: '', foe: 0, flee: 0 })) }; }
 // salvos antigos têm 160 colunas: copiam para a grade nova (as colunas a mais ficam como abismo)
 const load = (s, a, OW, rows) => { const old = new a.constructor(OW * rows); unpack(s, old); a.fill(0); for (let y = 0; y < rows; y++) for (let x = 0; x < OW && x < W; x++) a[y * W + x] = old[y * OW + x]; };
 function restore(d) {
   if (!d || ![1, 2, 3, 4].includes(d.v)) return false;
   const OW = d.v === 4 ? d.W : 160;
-  for (const [s, a] of [[d.ter, ter], [d.obj, obj], [d.od, od], [d.own, own]]) load(s, a, OW, d.v >= 3 ? H : SH); fire.fill(0); burning.clear(); Object.assign(G, society(), d.G); units = d.units; vils = new Map(d.vils.map(v => [v.id, v])); fx = []; bigFx = []; haz = d.haz || []; PL.clear(); for (const p of d.pl || []) PL.set(p.id, p); terrDirty = true;
+  for (const [s, a] of [[d.ter, ter], [d.obj, obj], [d.od, od], [d.own, own]]) load(s, a, OW, d.H || (d.v >= 3 ? MY : SH)); fire.fill(0); delete G.mapas; burning.clear(); Object.assign(G, society(), d.G); units = d.units; vils = new Map(d.vils.map(v => [v.id, v])); fx = []; bigFx = []; haz = d.haz || []; PL.clear(); for (const p of d.pl || []) PL.set(p.id, p); terrDirty = true;
   if (d.v === 1) { // mundo do primeiro rascunho: completa o que não existia
     G.home = { 0: 1, 1: 1, 2: 1, 3: 1, wild: 1 }; G.nextEv = year() + 5; const lv = eraOf(); G.realms.forEach(q => q.lvl = lv);
     for (const u of units) if (u.k < 4) { Object.assign(u, { st: rollStats(u.k), trait: pick(Object.keys(TRAITS)), lvl: 1, xp: 0, pts: 0, mate: 0, mix: -1 }); u.hp = maxHp(u); } else u.n = kind(u.k).sg;
@@ -266,5 +266,5 @@ function restore(d) {
     for (let i = 0; i < W * SH; i++) if (obj[i] >= OB.WALL && obj[i] <= OB.FLOOR) obj[i] = 0; units = units.filter(u => !u.den);
     makeBiomes(); makeDens(); fillLairs();
   }
-  if (!oreCount()[0]) fillOres(); index(); if (!d.G.roads) { G.roads = {}; developAll(); } return true;
+  if (!G.mapas) makeMaps(); if (!oreCount()[0]) fillOres(); index(); if (!d.G.roads) { G.roads = {}; developAll(); } return true;
 }

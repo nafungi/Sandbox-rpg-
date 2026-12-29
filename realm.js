@@ -2,11 +2,11 @@
 const ORE = [['Minério de ferro', 10], ['Prata', 22], ['Pepita de ouro', 45], ['Mithril', 90]], ORE0 = MATS.length;
 MATS.push(...ORE, ['Ferramenta de ofício', 10]);
 const ORES_UP = 90, ORES_DOWN = 60, ORE_TIME = 30;
-const oreCount = () => { let a = 0, b = 0; for (let i = 0; i < N; i++) if (obj[i] === OB.ORE) i >= W * UY ? b++ : a++; return [a, b]; };
+const oreCount = () => { let a = 0, b = 0; for (let i = 0; i < N; i++) if (obj[i] === OB.ORE) i < W * SH ? a++ : i >= W * UY && i < W * MY ? b++ : 0; return [a, b]; };
 function addOres(n, deep) {
   const rocky = i => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = X(i) + dx, y = Y(i) + dy; if (inside(x, y) && ter[at(x, y)] >= 8 && ter[at(x, y)] <= 10) return true; } return false; };
   for (let tries = 0; n > 0 && tries < 40000; tries++) {
-    const i = deep ? W * UY + (rnd() * (N - W * UY) | 0) : rnd() * W * SH | 0; if (obj[i] || own[i] || (deep ? ter[i] !== TER.CAVE : !(ter[i] >= 3 && ter[i] <= 8 && rocky(i)))) continue;
+    const i = deep ? W * UY + (rnd() * W * (MY - UY) | 0) : rnd() * W * SH | 0; if (obj[i] || own[i] || (deep ? ter[i] !== TER.CAVE : !(ter[i] >= 3 && ter[i] <= 8 && rocky(i)))) continue;
     const r = rnd(); od[i] = deep ? (r < .3 ? 0 : r < .6 ? 1 : r < .85 ? 2 : 3) : (r < .65 ? 0 : r < .92 ? 1 : 2); obj[i] = OB.ORE; n--;
   }
 }
