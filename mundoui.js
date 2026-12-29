@@ -26,9 +26,10 @@
   setInterval(tick, 300);
   // casa própria: botões junto dos do interior
   setInterval(() => {
-    const u = mode === 'aventura' && meUnit(), box = $('roomacts'); if (!u || $('inside').hidden || box.querySelector('.casab')) return;
+    const u = mode === 'aventura' && meUnit(), box = $('roomacts'); if (!u || $('inside').hidden) return;
+    const mv = box.querySelector('#casa6'); if (mv) { mv.textContent = (roomOf(u) || {}).held != null ? 'Soltar móvel' : 'Mover móvel'; return; }
     const r = roomOf(u); if (!r || r.k !== 'casa' || !u.pl) return;
-    for (const [t, a] of [['Guardar no baú', 1], ['Pegar do baú', 2], ['Oficina', 3], ['Horta', 4], ['Convidar morador', 5]]) { const b = bt(t, () => cmd('casa', a)); b.className = 'casab'; box.insertBefore(b, box.lastChild); }
+    for (const [t, a] of [['Guardar no baú', 1], ['Pegar do baú', 2], ['Oficina', 3], ['Horta', 4], ['Convidar morador', 5], ['Mover móvel', 6], ['Arrumar como antes', 7]]) { const b = bt(t, () => cmd('casa', a)); b.className = 'casab'; b.id = 'casa' + a; box.insertBefore(b, box.lastChild); }
   }, 300);
 })();
 // seta em volta do herói apontando para quem vai pagar uma missão cumprida

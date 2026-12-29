@@ -354,7 +354,9 @@ function drawHouse(r) {
     else { R(x + 1, 6, 8, 7, '#e8e0cc'); R(x + 2, 8, 2, 2, ink); R(x + 6, 8, 2, 2, ink); R(x + 3, 13, 4, 3, '#e8e0cc'); R(x - 2, 4, 3, 3, '#e8e0cc'); R(x + 9, 4, 3, 3, '#e8e0cc'); }
   }
   const st = myRoom();
-  for (const [k, gx, gy, gw, gh] of LAYOUT[r.k]) {
+  const moveis = layoutDe(r), u_ = r.held != null && meUnit(); // o móvel na mão acompanha o herói, mostrando onde vai cair
+  for (const [n_, [k, gx0, gy0, gw, gh]] of moveis.entries()) {
+    const [gx, gy] = u_ && n_ === r.held ? destino(r, u_, gw, gh) : [gx0, gy0];
     const x = gx * T, y = gy * T, w = gw * T, h = gh * T;
     if (k === 'rug') { R(x, y, w, h, D.rug); R(x + 2, y + 2, w - 4, h - 4, '#ffffff33'); R(x + 5, y + 5, w - 10, h - 10, D.rug); }
     else if (k === 'table') { R(x, y - 2, w, h, wd); R(x, y + h - 3, w, 3, wd2); R(x + 4, y - 4, 3, 3, '#ffd23f'); R(x + w - 7, y - 3, 3, 2, '#e8404f'); }
