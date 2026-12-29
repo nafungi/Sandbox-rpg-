@@ -59,9 +59,9 @@ const LOADK = { food: 2, wood: 1, stone: 3 };
 function trader(u, v, i) {
   const t = vils.get(u.trade); if (!t || atWar(v.r, t.r) || G.t > u.tradeT) { v[u.good[0]] += u.good[1]; u.trade = 0; return wander(u); }
   if (dist(u.x, u.y, t.x, t.y) > 3.2) return go(u, find(i, u.k, j => dist(X(j), Y(j), t.x, t.y) < 3, N), 'comerciar', 12) || (u.trade = 0, wander(u));
-  deal(u, v, t, u.good[0], u.good[1]); u.trade = 0;
+  comercio(u, v, t, u.good[0], u.good[1]); u.trade = 0;
 }
-function deal(u, v, t, good, n) {
+function comercio(u, v, t, good, n) {
   t[good] += n; const back = ['food', 'wood', 'stone'].filter(g => g !== good).sort((a, b) => t[b] - t[a])[0], m = Math.min(n, Math.max(0, Math.floor(t[back] / 2)));
   t[back] -= m; if (m) { u.carry = LOADK[back]; u.cn = m; } v.gold += 3; t.gold += 3; G.trades++;
   shift(v.r, t.r, 1 + u.st[5] * .08); gain(u, 8); quest(u, 'troca'); puff(u.x, u.y - .8, '#ffd23f', 6, .8); u.act = 'negociar'; u.w = 30; u.path = null;

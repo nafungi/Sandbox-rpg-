@@ -40,16 +40,7 @@ function embodyHero(p) {
   const u = spawn(r, X(i), Y(i), { ...p.hero, st: [...p.hero.st], age: 22, v: v ? v.id : 0, hero: 1, pl: p.id }); u.shield = G.t + 80; outfit(p, u); p.uid = u.id; p.lives++; p.home = u.v; byId.set(u.id, u);
   if (!u.known && (!u.skills || !u.skills.length)) u.skills = [p.special || rollSkill(1)]; knownOf(u); u.skills = [...(u.skills || [])]; u.cds = {}; puff(u.x, u.y - .5, '#ffffff', 16, 1); tell(p, p.lives > 1 ? `${u.n} renasce${mainText(p, u)}` : `Você é ${u.n}, herói dos ${RACES[r].n}${mainText(p, u)}`);
 }
-function embody(p, chosen) {
-  return embodyHero(p);
-  let c = chosen ? [chosen] : units.filter(u => u.k === p.race && !u.pl && u.hp > 0 && u.age >= ADULT && u.age < RACES[p.race].life * .55);
-  if (!c.length) c = units.filter(u => u.k === p.race && !u.pl && u.hp > 0);
-  if (!c.length) { tell(p, 'Seu povo foi extinto. Sobreviventes estão a caminho'); survivors(p.race); p.wait = 40; return; }
-  const sc = u => (u.par === p.last || u.par2 === p.last ? 100 : 0) + (u.v && u.v === p.home ? 20 : 0) - u.age / RACES[p.race].life * 10 + u.lvl + rnd() * 3;
-  const u = c.reduce((a, b) => sc(b) > sc(a) ? b : a), heir = p.last && (u.par === p.last || u.par2 === p.last);
-  Object.assign(u, { pl: p.id, raid: 0, trade: 0, fol: 0, foe: 0, flee: 0, path: null, act: '', w: 0, sick: 0, age: Math.max(u.age, ADULT) }); u.pts += p.legacy; p.legacy = 0; u.skills = u.skills || [u.sk || rollSkill(1)]; if (!p.lives && p.special) u.skills = [p.special]; u.cds = {}; outfit(p, u); p.uid = u.id; p.race = u.k; p.lives++; p.home = u.v; u.hp = maxHp(u); byId.set(u.id, u);
-  puff(u.x, u.y - .5, '#ffffff', 12, 1); tell(p, `Você é ${u.n}, ${RACES[u.k].sg.toLowerCase()} de ${Math.floor(u.age)} anos${heir ? '. O sangue da família continua' : ''}${mainText(p, u)}`);
-}
+function embody(p) { return embodyHero(p); }
 function buried(u) {
   if (u.wb) bossDown(u);
   if (u.k < 4 && G.realms[u.k].king === u.id && G.realms[u.k].lvl) say(`Morre ${u.n}, líder dos ${RACES[u.k].n}`, '#c9bfd6');
@@ -338,7 +329,7 @@ function command(p, u, v, i, c, x) {
   }
   const w = p.npc ? p.npc : c === 'aliar' && x ? envoy(u, x - 1) : c === 'casar' && playerNear(u) || person(u); if (!w) return tell(p, 'Ninguém por perto para conversar'); const o = vils.get(w.v), charm = u.st[5] * .02 + (w.trait === 'bondoso' ? .15 : 0) - (w.trait === 'agressivo' ? .15 : 0); if (u.cd) return; u.cd = 12;
   if (c === 'presentear') {
-    if (!v) return tell(p, 'Você precisa de uma vila'); if (v !== o && o && v.food >= 8) { v.food -= 8; deal(u, v, o, 'food', 8); return tell(p, `Troca feita com ${o.n}. ${POVO(o.r).n} gostam mais do seu povo`); }
+    if (!v) return tell(p, 'Você precisa de uma vila'); if (v !== o && o && v.food >= 8) { v.food -= 8; comercio(u, v, o, 'food', 8); return tell(p, `Troca feita com ${o.n}. ${POVO(o.r).n} gostam mais do seu povo`); }
     if (v.food < 3) return tell(p, 'A vila está sem comida para presentear'); v.food -= 3; w.hun = 0; w.like = (w.like || 0) + .25; memoria(w, p.id, 15, -25, 'presente').pr++; shift(u.k, w.k, 2); gain(u, 4); quest(u, 'presente'); emote(w, '😊'); puff(w.x, w.y - .7, '#ff7aa8', 4, .8); return tell(p, `${w.n} agradece o presente`);
   }
   if (c === 'recrutar') {

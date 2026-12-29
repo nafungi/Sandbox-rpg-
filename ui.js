@@ -672,6 +672,7 @@ const reshape = () => { if (/INPUT/.test(document.activeElement && document.acti
 addEventListener('orientationchange', () => setTimeout(reshape, 350)); addEventListener('focusout', () => setTimeout(reshape, 100)); if (window.visualViewport) visualViewport.addEventListener('resize', reshape); document.addEventListener('visibilitychange', () => document.hidden && save()); addEventListener('pagehide', save); setInterval(save, 20000);
 let acc = 0, prev = 0, n = 0;
 function loop(t) {
+  if (t - prev < 13) return void requestAnimationFrame(loop); // telas de 120 Hz: desenha e anima no máximo ~72 vezes por segundo
   const dt = Math.min(100, t - prev); prev = t; const busy = !$('dlg').open;
   if (keys.size && mode !== 'aventura') { const m = dt * .5 * dpr / cam.s; if (keys.has('arrowleft') || keys.has('a')) cam.x -= m; if (keys.has('arrowright') || keys.has('d')) cam.x += m; if (keys.has('arrowup') || keys.has('w')) cam.y -= m; if (keys.has('arrowdown') || keys.has('s')) cam.y += m; }
   const u = mode === 'aventura' && meUnit();
