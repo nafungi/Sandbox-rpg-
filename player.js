@@ -210,7 +210,10 @@ function around(u, i, test) { let best = -1, bd = 1.9; for (let b = -2; b <= 2; 
 function use1(p, u, v, i) {
   const chest = around(u, i, j => obj[j] === OB.CHEST); if (chest >= 0) return openChest(p, u, chest);
   const f = near(u, Math.max(1.7, rangeOf(u)), w => hostile(u, w) && !(isPrey(w.k))) || near(u, Math.max(1.6, u.k === 1 ? 3 : 0), w => isPrey(w.k));
-  if (f) return strike(u, f, isPrey(f.k) ? 1.5 : 1);
+  if (f) {
+    if (rangeOf(u) <= 2 && !isPrey(f.k)) for (const w of units.filter(w => w !== f && w.hp > 0 && !isPrey(w.k) && hostile(u, w) && dist(u.x, u.y, w.x, w.y) < 1.7)) strike(u, w, .8);
+    return strike(u, f, isPrey(f.k) ? 1.5 : 1);
+  }
   if (tainted(i)) { if (!u.puri) { u.puri = { t: G.t + PURI_T, x: u.x, y: u.y }; tell(p, 'Descorrompendo: fique parado por 5 segundos'); } return; }
   const work = (act, w, test) => { const j = around(u, i, test); if (j < 0) return false; if (u.carry) { p.gold += u.cn; u.carry = 0; u.cn = 0; } /* a carga anterior é paga, sem bloquear a ação */ u.act = act; u.w = w; u.tile = j; u.dir = X(j) + .5 < u.x ? 2 : 0; return true; };
   // quem está numa missão de madeira corta a árvore antes de colher a moita do lado

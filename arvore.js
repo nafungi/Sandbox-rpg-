@@ -69,7 +69,8 @@ function castTree(u, id) {
   const tg = [], from = { x: u.x, y: u.y };
   const hit = (w, d) => {
     if (!tg.includes(w)) tg.push(w); conflict(u, w);
-    if (el === 'fogo' && w.y < SH) ignite(at(w.x, w.y), 15); else if (el === 'gelo') w.frozen = G.t + (30 + n.row * 10) * g; else if (el === 'veneno' && w.k < 4) w.sick = Math.max(w.sick || 0, 60 * g); else if (el === 'sangue') u.hp = Math.min(maxHp(u), u.hp + d * .35);
+    if (el === 'fogo') { if (w.y < SH) ignite(at(w.x, w.y), 15); aplica(w, 'queim', 3 * g, Math.min(dmg * .12, maxHp(w) * .04), u); } else if (el === 'gelo') w.frozen = G.t + (30 + n.row * 10) * g; else if (el === 'veneno') aplica(w, 'ven', 3 * g, Math.min(dmg * .12, maxHp(w) * .04), u); else if (el === 'sangue') u.hp = Math.min(maxHp(u), u.hp + d * .35);
+    if (el === 'sangue') aplica(w, 'sang', 3 * g, Math.min(dmg * .1, maxHp(w) * .03), u);
     hurt(w, d); if (w.hp <= 0) kill(u, w);
   };
   const list = (r, d, max = 99) => { const l = foes(r).slice(0, max); l.forEach(w => hit(w, d)); return l.length > 0; };
