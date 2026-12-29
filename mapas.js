@@ -239,6 +239,21 @@ function riosEPontes() {
     for (const [a, b] of passos) redraw(a, b, 3);
     feitos++;
   }
+  consertaPontes(); terrDirty = true;
+}
+// toda ponte precisa de duas margens alcançáveis a pé: abre passagem na montanha ou, se não der, tira a ponte
+function consertaPontes() {
+  G.mapas.pontes = 2;
+  const ponte = i => obj[i] === OB.DECO && od[i] >= DC.PONTE && od[i] < DC.PONTE + 6;
+  const amplo = i => { const visto = new Set([i]), fila = [i]; for (let k = 0; k < fila.length && fila.length < 150; k++) for (let d = 0; d < 4; d++) { const x = X(fila[k]) + DX[d], y = Y(fila[k]) + DY[d], j = at(x, y); if (inside(x, y) && y < SH && !visto.has(j) && !ponte(j) && walk(j, 0)) { visto.add(j); fila.push(j); } } return fila.length >= 150; };
+  const margem = (x, y, dx, dy) => { const ini = at(x, y); for (let s = 0; s < 14; s++, x += dx, y += dy) { const j = at(x, y); if (!inside(x, y) || y >= SH || ter[j] <= 2 || ponte(j)) return false; if (!walk(j, 0)) { ter[j] = TER.SAND; obj[j] = 0; redraw(x, y, 1); } if (walk(ini, 0) && amplo(ini)) return true; } return false; };
+  for (let i = 0; i < W * SH; i++) {
+    if (!ponte(i)) continue;
+    const dx = (od[i] - DC.PONTE) & 1 ? 0 : 1, dy = 1 - dx, x = X(i), y = Y(i), outro = at(x + dx, y + dy);
+    if (!ponte(outro)) continue;
+    if (margem(x - dx, y - dy, -dx, -dy) && margem(x + 2 * dx, y + 2 * dy, dx, dy)) continue;
+    for (const j of [i, outro]) { ter[j] = TER.SHOAL; obj[j] = 0; redraw(X(j), Y(j), 1); }
+  }
   terrDirty = true;
 }
 // ---- quem vive em cada mapa ----

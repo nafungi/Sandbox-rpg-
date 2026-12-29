@@ -278,5 +278,5 @@ function restore(d) {
     for (let i = 0; i < W * SH; i++) if (obj[i] >= OB.WALL && obj[i] <= OB.FLOOR) obj[i] = 0; units = units.filter(u => !u.den);
     makeBiomes(); makeDens(); fillLairs();
   }
-  if (!G.mapas) makeMaps(); else { if (!(G.mapas.v >= 2)) mapasV2(G.mapas); if (G.mapas.v < 3) { montaMapa(1, G.mapas); G.mapas.v = 3; } if (G.mapas.v < 4) { montaMapa(0, G.mapas); ruinaPorta(G.mapas.porta[0]); G.mapas.v = 4; } if (!G.mapas.rios) riosEPontes(); if (!G.mapas.sai[8]) montaMapa(8, G.mapas); } if (!oreCount()[0]) fillOres(); index(); if (!d.G.roads) { G.roads = {}; developAll(); } return true;
+  if (!G.mapas) makeMaps(); else { if (!(G.mapas.v >= 2)) mapasV2(G.mapas); if (G.mapas.v < 3) { montaMapa(1, G.mapas); G.mapas.v = 3; } if (G.mapas.v < 4) { montaMapa(0, G.mapas); ruinaPorta(G.mapas.porta[0]); G.mapas.v = 4; } if (!G.mapas.rios) riosEPontes(); else if (G.mapas.pontes !== 2) consertaPontes(); if (!G.mapas.sai[8]) montaMapa(8, G.mapas); } if (!oreCount()[0]) fillOres(); index(); if (!d.G.roads) { G.roads = {}; developAll(); } return true;
 }
