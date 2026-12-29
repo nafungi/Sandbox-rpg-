@@ -1,8 +1,8 @@
 // Fase 5: mapas independentes (ilha, floresta mágica, anões, Reino Alto, cidades), mini-chefes e trilhas de mineração.
 // Cada mapa ocupa um bloco MW x MH abaixo do subsolo. Os moradores só existem enquanto há um herói dentro.
 // Não usa a tela fora de drawDeco, então também roda em Node.
-const MW = 80, MH = 48, NMAPAS = 8;
-const MAPAS = ['Ilha das Brumas', 'Bosque dos Espinhos', 'Reino sob a Montanha', 'Reino Alto', 'Cidade dos Humanos', 'Cidade dos Elfos', 'Cidade dos Anões', 'Cidade dos Orcs'];
+const MW = 80, MH = 48, NMAPAS = 9;
+const MAPAS = ['Ilha das Brumas', 'Bosque dos Espinhos', 'Reino sob a Montanha', 'Reino Alto', 'Cidade dos Humanos', 'Cidade dos Elfos', 'Cidade dos Anões', 'Cidade dos Orcs', 'Salão das Divindades'];
 const regAt = (x, y) => y < MY ? -1 : ((y - MY) / MH | 0) * 4 + (x / MW | 0);
 const regX = n => n % 4 * MW, regY = n => MY + (n >> 2) * MH;
 const camadaDe = (x, y) => y >= MY ? 3 + regAt(x, y) : y >= UY ? 1 : y >= SH ? 2 : 0;
@@ -21,7 +21,7 @@ function montaMapa(n, M) {
   const set = (x, y, t) => { if (x > 0 && y > 0 && x < MW - 1 && y < MH - 1) { const i = at(x0 + x, y0 + y); ter[i] = t; obj[i] = 0; od[i] = R() * 250; } };
   const put = (x, y, o, d) => { if (x < 0 || y < 0 || x >= MW || y >= MH) return; const i = at(x0 + x, y0 + y); if (walk(i, 0) || o === OB.DECO) { obj[i] = o; od[i] = d === undefined ? R() * 250 : d; } };
   const deco = (x, y, id) => put(x, y, OB.DECO, id);
-  const fundo = [TER.SEA, TER.PEAK, TER.ROCKU, TER.ABYSS][n] ?? TER.ROCKU;
+  const fundo = [TER.SEA, TER.PEAK, TER.ROCKU, TER.ABYSS][n] ?? (n === 8 ? TER.ABYSS : TER.ROCKU);
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const i = at(x0 + x, y0 + y); ter[i] = fundo; obj[i] = 0; od[i] = R() * 250; own[i] = 0; fire[i] = 0; }
   const bolha = (cx_, cy_, rx, ry, t, ruido = .3) => { for (let y = cy_ - ry - 3; y <= cy_ + ry + 3; y++) for (let x = cx_ - rx - 3; x <= cx_ + rx + 3; x++) if (Math.hypot((x - cx_) / rx, (y - cy_) / ry) < 1 + (noise(x / 4, y / 4, 500 + n) - .5) * ruido * 2) set(x, y, t); };
   const reta = (x1, y1, x2, y2, t, l = 1) => { const k = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)) || 1; for (let s = 0; s <= k; s++) { const x = Math.round(x1 + (x2 - x1) * s / k), y = Math.round(y1 + (y2 - y1) * s / k); for (let b = -l; b <= l; b++) for (let a = -l; a <= l; a++) set(x + a, y + b, t); } };
@@ -53,6 +53,10 @@ function montaMapa(n, M) {
     deco(22, 20, DC.CASTELO0 + 1); deco(16, 28, DC.PILAR); deco(28, 28, DC.PILAR); put(22, 29, OB.WELL); deco(27, 25, DC.LOJA); deco(66, 34, DC.NINHO); deco(61, 39, DC.NINHO);
     espalha(30, OB.PINE, undefined, [TER.SNOW]); espalha(20, OB.FLOWER, undefined, [TER.GRASS]); espalha(14, OB.CRYSTAL, undefined, [TER.SNOW]); espalha(10, OB.BUSH, 3, [TER.GRASS]);
     entra = [22, 37]; sai = [22, 39];
+  } else if (n === 8) { // dimensão das divindades: três estátuas e inscrições; o resto fica para depois
+    bolha(40, 24, 15, 11, TER.SNOW, .1); bolha(40, 24, 11, 7, TER.CAVE, .1); reta(40, 24, 40, 40, TER.CAVE, 1);
+    for (const x of [33, 40, 47]) deco(x, 19, DC.ESTATUA); for (const x of [32, 48]) for (const y of [24, 29]) deco(x, y, DC.PILAR);
+    for (const x of [35, 45]) deco(x, 23, INSCRICAO); espalha(14, OB.CRYSTAL, undefined, [TER.SNOW]); entra = [40, 36]; sai = [40, 40];
   } else { // cidade de um povo: muralha, castelo ao norte, ruas, casas, lojas e praça
     const r = n - 4, chao = [TER.GRASS, TER.WOODS, TER.DRY, TER.DRY][r], rua = [TER.DRY, TER.GRASS, TER.GRAVE, TER.SAND][r];
     for (let y = 5; y < 44; y++) for (let x = 14; x < 66; x++) set(x, y, r === 1 && noise(x / 5, y / 5, 9) < .55 ? TER.GRASS : chao);
@@ -196,7 +200,7 @@ function popula(n) {
     for (const [x, y] of [[52, 14], [58, 16], [50, 33], [62, 34]]) bando(n, K.HARPIA, 2, x, y);
     bando(n, K.GRIFO, 2, 55, 12);
     if (vivo('dragao')) chefe(n, K.DRAGON, 64, 36, 'Dragão Ancião', 2.4, { anciao: 1 });
-  } else {
+  } else if (n < 8) {
     const r = n - 4; moradores(n, r, [[36, 13, 'soldado'], [44, 13, 'soldado'], [37, 41, 'soldado'], [43, 41, 'soldado'], [31, 24, 'artesao'], [49, 24, 'artesao'], [24, 20], [56, 20], [24, 30, 'campones'], [56, 30, 'campones'], [36, 27], [44, 31, 'mago'], [30, 36, 'lenhador'], [50, 14, 'mineiro']]);
     bando(n, [K.HEN, K.HARE, K.SHEEP, K.WOLF][r], r === 3 ? 0 : 3, 22, 38);
   }
@@ -209,8 +213,8 @@ function esvazia(ativos) { const antes = units.length; units = units.filter(u =>
 function passaMapa(p, u, i) {
   const M = G.mapas; if (!M) return; u.gate = G.t + 40;
   if (u.y >= MY) {
-    const n = regAt(u.x, u.y), j = M.porta[n];
-    if (j === undefined) { const v = vils.values().next().value; if (v) teleport(u, v.x, v.y); } else teleport(u, X(j), Y(j) + (walk(at(X(j), Y(j) + 1), u.k) ? 1 : 0));
+    const n = regAt(u.x, u.y), j = M.porta[n], volta = n === 8 && p.ad && p.ad.volta;
+    if (volta) teleport(u, volta[0], volta[1]); else if (j === undefined) { const v = vils.values().next().value; if (v) teleport(u, v.x, v.y); } else teleport(u, X(j), Y(j) + (walk(at(X(j), Y(j) + 1), u.k) ? 1 : 0));
     u.gate = G.t + 40; esvazia(heroisEm()); return tell(p, 'Você volta ao mundo');
   }
   const n = M.porta.indexOf(i); if (n < 0) return; const [x, y] = M.sai[n];
@@ -293,7 +297,7 @@ function decoSprites() {
   const ninho = spr(['...e..e.....', '..eee.eee...', 't.eeeteeet.t', 'tttttttttttt', '.tttttttttt.'], { e: '#f2e6c0', t: '#8a5a30' });
   const estatua = spr(['..aa..', '.aaaa.', '..aa..', 'aaaaaa', '.aaaa.', '.a..a.', 'bbbbbb'], { a: '#9aa0b2', b: '#5b5f74' });
   return [cogu('#e8404f', '#f2b8a0'), cogu('#8f52c8', '#d79bff'), spr(['.rr.', 'rwrr', '.bb.'], { r: '#e8404f', w: '#fff5e4', b: '#e8dcc0' }), espinho, flor, arvore, bruxa,
-    ...[0, 1, 2, 3].map(r => S.build[r][2]), ...[0, 1, 2, 3].map(r => S.castle[r]), S.shop, S.square, pilar, ninho, estatua, ...artePontes()];
+    ...[0, 1, 2, 3].map(r => S.build[r][2]), ...[0, 1, 2, 3].map(r => S.castle[r]), S.shop, S.square, pilar, ninho, estatua, ...artePontes(), ...fase6Sprites()];
 }
 // pontes (8x8): madeira, pedra e corda, cada uma deitada (rio N-S) e em pé (rio L-O)
 function artePontes() {
@@ -304,7 +308,7 @@ function artePontes() {
     ['c..c..c.', 'cccccccc', 'm.mm.mm.', 'm.mm.mm.', 'm.mm.mm.', 'm.mm.mm.', 'cccccccc', 'c..c..c.']].flatMap(r => [spr(r, P, false), spr(em(r), P, false)]);
 }
 function drawDeco(i, x, y) {
-  if (od[i] >= DC.PONTE) { const s_ = (decoArt || (decoArt = decoSprites()))[od[i]]; cx.fillStyle = '#2f8bbd'; cx.fillRect(x * T, y * T, T, T); if (s_) cx.drawImage(s_, x * T, y * T); return; }
+  if (od[i] >= DC.PONTE && od[i] < DC.PONTE + 6) { const s_ = (decoArt || (decoArt = decoSprites()))[od[i]]; cx.fillStyle = '#2f8bbd'; cx.fillRect(x * T, y * T, T, T); if (s_) cx.drawImage(s_, x * T, y * T); return; }
   const d = od[i], s = (decoArt || (decoArt = decoSprites()))[d]; if (!s) return;
   const solto_ = d === DC.ESPINHO, px = x * T + 4 - (s.width >> 1), py = y * T + 8 - s.height;
   if (!solto_) { cx.fillStyle = 'rgba(30,20,60,.22)'; cx.fillRect(px + 1, py + s.height - 2, s.width - 2, 2); }

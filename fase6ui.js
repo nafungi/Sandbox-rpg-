@@ -1,0 +1,72 @@
+// Tela da Fase 6: painel Aventuras, desenho das montarias, seta do tesouro e taberneiro.
+function aventurasPane(p, u) {
+  const a = p.ad || {}, rows = [], bot = (t, x, off, on) => { const b = el('button', 'wide' + (on ? ' on' : ''), t); b.type = 'button'; b.disabled = !!off; b.onclick = () => { cmd('av', x); bagKey = ''; }; return b; };
+  rows.push(head(`Relíquias (até ${REL_MAX} equipadas)`));
+  const rel = a.rel || [];
+  if (!rel.length) rows.push(note('Nenhuma ainda. Vêm de masmorras lendárias, chefes, tesouros e ruínas.'));
+  for (const id of rel) { const on = (a.eq || []).includes(id); rows.push(bot(`${on ? '★ ' : ''}${RELIQUIAS[id][0]}: ${RELIQUIAS[id][2]}`, 'rel:' + id, false, on)); }
+  for (const [id, r] of Object.entries(RECEITAS)) if (!rel.includes(id)) rows.push(bot(`Forjar ${RELIQUIAS[id][0]}: ${r.ouro} ouro, ${r.m.map(([n, q]) => `${q} ${n}`).join(', ')}`, 'forjar:' + id, !ferreiroPerto(u)));
+  rows.push(head('Montarias'));
+  for (const [id, nome, , res, preco, desc] of MONTARIAS) {
+    const tem = temMont(p, id), pode = preco && (id !== 'grifo' || p.alto >= 6);
+    rows.push(tem ? bot(`${a.ride === id ? 'Desmontar' : 'Montar'} ${nome} (afinidade ${afinMont(p, id)}, resistência ${Math.round(res * 100)}%). ${desc}`, 'montar:' + id, false, a.ride === id)
+      : bot(`${nome}${pode ? `: ${preco} ouro` : ''}. ${desc}`, 'comprar:' + id, !pode));
+  }
+  rows.push(head('Tesouros e arqueologia'), note(a.mapa !== undefined ? 'Você tem um mapa: siga a seta vermelha.' : 'Sem mapa do tesouro.'));
+  rows.push(a.mapa !== undefined ? bot('Cavar', 'cavar', !noX(p, u)) : bot('Comprar mapa do tesouro (250)', 'mapa'), bot('Entregar artefatos a um mago', 'artefatos', !mageNear(u)));
+  const cr = a.cron || [];
+  rows.push(head(`Crônicas dos Veladores (${cr.length}/${CRONICAS.length})`), ...(cr.length ? cr.map(i => note(CRONICAS[i])) : [note('Procure inscrições, estátuas, ruínas e masmorras.')]));
+  rows.push(head('Títulos e conquistas'));
+  let secretas = 0;
+  for (const [id, f] of Object.entries(FEITOS)) {
+    const tem = temFeito(p, id); if (!tem && f[5]) { secretas++; continue; }
+    rows.push(tem ? bot(`${a.tit === id ? '★ ' : ''}${f[0]}${f[4] ? `: ${f[4]}` : ''}`, 'titulo:' + id, false, a.tit === id) : note(`${f[0]}: ${f[1]} (${Math.min(f[3], (a.n || {})[f[2]] || 0)}/${f[3]})`));
+  }
+  if (secretas) rows.push(note(`${secretas} conquistas secretas por descobrir.`));
+  rows.push(head('Pets: raridade e poder no nível 5'), ...Object.keys(a && p.pets || {}).filter(t => PET_TIPOS[t]).map(t => note(`${PET_TIPOS[t][0]} (${PET_RARO[t] || 'comum'}, nível ${petNv(p, t)}): ${petNv(p, t) >= 5 ? '' : 'no nível 5, '}${PET_DOM[t] || ''}`)));
+  return rows;
+}
+// montaria desenhada por baixo do herói
+let montArt = null;
+function montSprites() {
+  const q = (pal, linhas) => { const a = spr(linhas, pal); return [a, flip(a)]; };
+  const corpo = ['..........hh.', '.........hhhh', '.........hheh', 'm.......mhhnn', 'mmhhhhhhmhh..', '.mhhsssshhh..', '..hhhhhhhhh..', '..h.h...h.h..', '..k.k...k.k..'];
+  return [
+    q({ h: '#a8713f', m: '#3d2414', e: '#241626', n: '#d9a877', s: '#e8404f', k: '#241626' }, corpo),
+    q({ h: '#6f7590', m: '#4a4f68', e: '#ffd23f', n: '#c9cedb', s: '#8a5a30', k: '#2c2f40' }, corpo),
+    q({ h: '#6b4429', m: '#6b4429', e: '#241626', n: '#d99a68', s: '#4a7ac0', k: '#3d2414' }, ['.........h.h.', '.........hhhh', '.........hehh', '..hhhhhhhhhnn', '.hhhsssshhhh.', 'hhhhsssshhhh.', '.hhhhhhhhhh..', '.hh.hh..hh.h.', '.kk.kk..kk.k.']),
+    q({ h: '#d9a441', w: '#fff5e4', m: '#a8713f', e: '#241626', n: '#ffd23f', s: '#7b33b5', k: '#8a5a30' }, ['..ww......ww.', '..wwww...wwww', '...wwww..wwew', 'm...wwwwhwwnn', 'mmhhhwwhhhh..', '.mhhsssshhh..', '..hhhhhhhhh..', '..h.h...h.h..', '..k.k...k.k..']),
+    q({ h: '#c23a3a', w: '#7a1f2e', m: '#8f2a2a', e: '#ffd23f', n: '#f2b8a0', s: '#3b2d54', k: '#3d1420' }, ['ww........h.h', 'wwww.....hhhh', '.wwwww...hheh', 'm..wwwww.hhnn', 'mmhhhwwhhhh..', '.mmhsssshhh..', '..hhnnnnhhh..', '..h.h...h.h..', '..k.k...k.k..']),
+    q({ h: '#bfe8ff', m: '#8fd0ff', e: '#241626', n: '#ffffff', s: '#8dff9a', k: '#5a7ab0', a: '#fff5a8' }, ['........a.a..', '.........aaa.', '.........hheh', 'm.......mhhnn', 'mmhhhhhhmhh..', '.mhhsssshhh..', '..hhhhhhhhh..', '..h.h...h.h..', '..k.k...k.k..'])
+  ];
+}
+function drawMontado(u) {
+  const esq = u.dir === 2, s = (montArt || (montArt = montSprites()))[u.mt - 1][esq ? 1 : 0], voa = u.mt === 4 || u.mt === 5;
+  const x = Math.round(u.x * T), y = Math.round(u.y * T), passo_ = u.moving ? frame >> 3 & 1 : 0, alto = voa ? 4 + (frame >> 4 & 1) : 0;
+  cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 6, y + 1, 13, 2);
+  const mt = u.mt; u.mt = 0; cx.save(); cx.translate(0, -5 - alto - passo_); drawUnit(u); cx.restore(); u.mt = mt;
+  cx.drawImage(s, x - (s.width >> 1), y - s.height + 3 - alto - passo_);
+}
+// marcas por cima dos bonecos: relíquias brilham, terra sombria corrompe os monstros
+function fase6Marcas(u, x, y, h) {
+  if (u.rel) u.rel.forEach((id, n) => { const q = (frame / 50 + n / 2) % 1; cx.globalAlpha = 1 - q; cx.fillStyle = RELIQUIAS[id][1]; cx.fillRect(Math.round(x + Math.sin(frame / 20 + n * 3) * 6), Math.round(y - q * h - 2), 1, 1); cx.globalAlpha = 1; });
+  if (u.k > 3 && isMon(u.k) && ter[at(u.x, u.y)] === TER.DARK && u.y < SH) { cx.fillStyle = '#c04dff'; const q = (frame / 30 + u.id * .37) % 1; cx.globalAlpha = 1 - q; cx.fillRect(x - 4 + (u.id % 8), Math.round(y - q * h), 2, 2); cx.globalAlpha = 1; cx.fillStyle = '#ff4a5e'; cx.fillRect(x - 2, y - h + 4, 1, 1); cx.fillRect(x + 1, y - h + 4, 1, 1); }
+}
+function setaTesouro() {
+  const u = mode === 'aventura' && meUnit(), p = u && (net.guest ? net.p : PL.get('eu')), i = p && p.ad && p.ad.mapa; if (i === undefined || i === null || u.y >= SH) return;
+  const x = X(i) + .5, y = Y(i) + .5, d = Math.hypot(x - u.x, y - u.y);
+  if (d < 14) { cx.strokeStyle = '#e8404f'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x * T - 4, y * T - 4); cx.lineTo(x * T + 4, y * T + 4); cx.moveTo(x * T + 4, y * T - 4); cx.lineTo(x * T - 4, y * T + 4); cx.stroke(); }
+  if (d < 3) return;
+  cx.save(); cx.translate(u.x * T, u.y * T - 6); cx.rotate(Math.atan2(y - u.y, x - u.x)); cx.translate(22, 0);
+  cx.fillStyle = OUT; cx.beginPath(); cx.moveTo(8, 0); cx.lineTo(-2, -6); cx.lineTo(-2, 6); cx.fill(); cx.fillStyle = '#e8404f'; cx.beginPath(); cx.moveTo(6, 0); cx.lineTo(-1, -4); cx.lineTo(-1, 4); cx.fill(); cx.restore();
+}
+// o taberneiro recebe a chave roxa
+{
+  const fala = FIXOS.tab.fala;
+  FIXOS.tab.fala = function () {
+    const [t, acoes] = fala.call(this), p = net.guest ? net.p : PL.get('eu'); if (!p || virado()) return [t, acoes];
+    const chave_ = (p.bag || []).some(q => q.t === 'm' && q.i === CHAVE), aberto = p.ad && p.ad.portal;
+    if (!chave_ && !aberto) return [t, acoes];
+    return [t, [...acoes, [aberto ? 'Atravessar o portal' : 'Entregar a chave roxa', () => { gorilaAte = performance.now() + 3000; conversa = ''; cmd('av', 'portal'); }]]];
+  };
+}

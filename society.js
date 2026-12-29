@@ -191,6 +191,7 @@ function monster(u, i) {
   }
   if (u.wave) { const h = heroes().sort((a, b) => dist(u.x, u.y, a.u.x, a.u.y) - dist(u.x, u.y, b.u.x, b.u.y))[0]; if (h) { const t = at(h.u.x, h.u.y); if (go(u, find(i, u.k, j => j === t, 3000), 'rondar', 5)) return; } return wander(u, 5); }
   if (u.wb) { const v = vilNear(u.x, u.y, 400); if (v && dist(u.x, u.y, v.x, v.y) > 4 && go(u, find(i, u.k, j => dist(X(j), Y(j), v.x, v.y) < 3, N), 'rondar', 10)) return; return wander(u, 5); }
+  if (comporta(u, i)) return;
   const home = u.home || u.lair && G.lairs[u.lair - 1] && [G.lairs[u.lair - 1].x, G.lairs[u.lair - 1].y];
   if (!u.home && !u.lair && solto(u) && (isMon(u.k) || isPred(u.k))) { const v = vilNear(u.x, u.y, VILA_R); if (v) { const x = u.x + (u.x - v.x || 1) * 3, y = u.y + (u.y - v.y) * 3; u.moving = true; u.path = null; if (stepTo(u, Math.max(1, Math.min(W - 2, x)), Math.max(1, Math.min(SH - 2, y)), speedOf(u)) !== null) return; } }
   if (home) { if (dist(u.x, u.y, home[0], home[1]) > (u.den ? 7 : 9)) return go(u, find(i, u.k, j => dist(X(j), Y(j), home[0], home[1]) < 3, 2000), 'voltar', 5) || wander(u, 4); return wander(u, u.den ? 3 : 5); }
@@ -266,5 +267,5 @@ function restore(d) {
     for (let i = 0; i < W * SH; i++) if (obj[i] >= OB.WALL && obj[i] <= OB.FLOOR) obj[i] = 0; units = units.filter(u => !u.den);
     makeBiomes(); makeDens(); fillLairs();
   }
-  if (!G.mapas) makeMaps(); else if (!G.mapas.rios) riosEPontes(); if (!oreCount()[0]) fillOres(); index(); if (!d.G.roads) { G.roads = {}; developAll(); } return true;
+  if (!G.mapas) makeMaps(); else { if (!G.mapas.rios) riosEPontes(); if (!G.mapas.sai[8]) montaMapa(8, G.mapas); } if (!oreCount()[0]) fillOres(); index(); if (!d.G.roads) { G.roads = {}; developAll(); } return true;
 }

@@ -49,7 +49,7 @@ function fillDen(d, n) {
   const forte = u => { if (!u) return; u.pow = Math.min(3, 1 + (lvl - 1) * .2); u.hp = maxHp(u); }, q = 3 + Math.min(4, lvl >> 1);
   for (const r of [...rooms.slice(1, -1), ...extras]) for (let a = 0; a < q; a++) forte(mob(set[a % 2], r));
   const boss = mob(chefe, f, { boss: 1 }); forte(boss); if (boss) { boss.x = cxx + .5; boss.y = cyy - 2.5; boss.home = [cxx, cyy - 3]; }
-  denOut(n); d.full = true; d.lvl++; redraw(x0 + SLOT / 2, UY + 32, 34);
+  d.lvl++; masmorraNova(d, n, rooms, extras); denOut(n); d.full = true; redraw(x0 + SLOT / 2, UY + 32, 34);
 }
 const heroiLaDentro = n => units.some(w => w.pl && w.hp > 0 && w.y >= UY && w.y < MY && (w.x / SLOT | 0) === n);
 // saída no fim: na sala do baú, ao lado das tochas (vale também para mundos já salvos)
@@ -91,6 +91,7 @@ function shareChest(p, u, team, gold, xp, loot, den) {
 function openChest(p, u, i) {
   const n = X(i) / SLOT | 0, d = G.dens[n]; if (!d) return;
   if (units.some(w => w.den === n + 1 && w.boss && w.hp > 0)) { u.cd = 20; return tell(p, 'O baú está selado. Derrote o chefe da masmorra'); }
+  if (masmorraTrancada(p, u, n)) return;
   const gold = Math.round((60 + d.lvl * 30 + (rnd() * 40 | 0)) * (1 + u.lvl / 15)), xp = 40 + n * 30 + Math.round(xpNeed(u.lvl) * .15), wp = n === 3 ? 7 : n === 2 || d.lvl > 1 ? 6 : n + 3; obj[i] = 0; d.full = false; d.back = year() + 15;
   const ar = n === 3 ? 6 : [2, 4, 5, 3][n], got = [], loot = [['w', rnd() < .25 ? pick(MYTHS) : wp], ['a', ar]];
   const team = u.party ? [u, ...units.filter(w => w !== u && w.pl && PL.get(w.pl) && w.hp > 0 && w.party === u.party && dist(w.x, w.y, u.x, u.y) < 16)] : [u];
@@ -100,6 +101,7 @@ function openChest(p, u, i) {
     p.gold += gold; for (const [t, id] of loot) { if (gainGear(p, u, t, id)) got.push(itemName({ t, i: id })); else p.gold += sellPrice({ t, i: id }); }
     gain(u, xp); tell(p, got.length ? `Baú: ${gold} de ouro, ${got.join(' e ')}` : `Baú: ${gold} de ouro. Mochila cheia, o resto virou ouro`);
   }
+  masmorraPremio(p, u, n, team);
   for (const w of team) { const q = PL.get(w.pl); if (q && addItem(q, 'm', PERG)) tell(q, 'Você achou um pergaminho. Leve a um mago'); } puff(X(i) + .5, Y(i), '#ffd23f', 24, 2);
 }
 // ---- passagens ----
@@ -111,7 +113,7 @@ function gate(p, u) {
   if (roomOf(u)) { if (G.t >= (u.gate || 0) && u.y >= ROOM_Y + ROOM_H - 1) exitHouse(p, u); return; }
   if (G.t < (u.gate || 0)) return; const i = at(u.x, u.y), o = obj[i]; if (o === OB.PORTAL) return passaMapa(p, u, i); if (o !== OB.STAIRS && o !== OB.EXIT) return;
   const n = o === OB.STAIRS ? G.dens.findIndex(d => at(d.x, d.y) === i) : X(i) / SLOT | 0, d = G.dens[n]; if (!d) return; u.gate = G.t + 30;
-  if (o === OB.STAIRS) { if (!d.full && !heroiLaDentro(n)) fillDen(d, n); teleport(u, d.ux, d.uy + 2); tell(p, `Você desce: ${DEN_NAME[n]}, nível ${d.lvl}`); }
+  if (o === OB.STAIRS) { if (!d.full && !heroiLaDentro(n)) fillDen(d, n); teleport(u, d.ux, d.uy + 2); masmorraEntra(p, u, n); }
   else { teleport(u, d.x, d.y + 1); tell(p, 'Você volta à superfície'); if (!d.full && !heroiLaDentro(n)) fillDen(d, n); } // saqueada: já se refaz, diferente e mais forte
 }
 

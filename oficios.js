@@ -12,11 +12,12 @@ function ofGanha(p, id, xp = 1) {
 const sorte = (p, id) => rnd() < ofNv(p, id) * .05;
 function ofColeta(u, act) { // chamado quando o herói termina de cortar, colher, minerar ou extrair
   const p = PL.get(u.pl); if (!p) return;
+  coleta6(p, u, act);
   if (act === 'cortar') { ofGanha(p, 'lenhador'); if (sorte(p, 'lenhador')) addItem(p, 'm', COGU); }
   else if (act === 'minerar' || act === 'extrair') {
     ofGanha(p, 'minerador'); if (sorte(p, 'minerador')) addItem(p, 'm', ORE0);
     let ruina = false; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (inside(u.x + a, u.y + b)) { const o = obj[at(u.x + a | 0, u.y + b | 0)]; if (o === OB.BONES || o === OB.RUIN || o === OB.TOMB) ruina = true; }
-    if (ruina) { ofGanha(p, 'arqueologo', 2); if (rnd() < .06 + ofNv(p, 'arqueologo') * .02) { const g = 40 + ofNv(p, 'arqueologo') * 25; p.gold += g; tell(p, `Relíquia antiga encontrada: ${g} de ouro`); } }
+    if (ruina) { arqueologia(p, u); ofGanha(p, 'arqueologo', 2); if (rnd() < .06 + ofNv(p, 'arqueologo') * .02) { const g = 40 + ofNv(p, 'arqueologo') * 25; p.gold += g; tell(p, `Relíquia antiga encontrada: ${g} de ouro`); } }
   }
 }
 const ofCaca = (p, b) => { if (!p || !isPrey(b.k) && !isPred(b.k)) return; ofGanha(p, 'cacador', 2); if (sorte(p, 'cacador')) addItem(p, 'm', 0); };
