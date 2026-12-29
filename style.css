@@ -438,3 +438,6 @@ html [data-mode=aventura] #social .act{width:80px;flex:none}
 body.movendo #hud button{touch-action:none!important;outline:2px dashed #ffe14a}#o-mover{width:100%}
 /* espírito: o aviso fica no alto, sem cobrir o mapa */
 #morte.espirito{top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:14px}
+#card .mundo { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+#card .mundo p { flex-basis: 100%; margin: 0; font-size: 12px; opacity: .8; }
+#card { max-height: 72vh; overflow-y: auto; }

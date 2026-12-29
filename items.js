@@ -82,17 +82,17 @@ function shopNear(u, r = SHOP_R) { const q = roomOf(u); if (q) { const v = (q.k 
 const needShop = p => tell(p, 'Vá até a barraca da loja numa vila amiga');
 function buy(p, u, t, i) {
   const v = shopNear(u); if (!v) return needShop(p);
-  const price = t === 'p' ? POTION : t === 'j' ? JEWELRY[i].price : ((t === 'w' ? WEAPONS : ARMORS)[i] || {}).price; if (!price) return;
+  const base = t === 'p' ? POTION : t === 'j' ? JEWELRY[i].price : ((t === 'w' ? WEAPONS : ARMORS)[i] || {}).price; if (!base) return; const price = Math.round(base * fatorCompra(v, u));
   if (!sells(v, t, i)) return tell(p, 'Esta loja não vende isso. Procure a vila de outro povo');
   if (p.gold < price) return tell(p, `Faltam ${Math.ceil(price - p.gold)} de ouro`);
   if (!(t === 'p' ? addItem(p, 'p', 0) : t === 'j' ? addItem(p, 'j', i) : gainGear(p, u, t, i, true))) return tell(p, 'Mochila cheia. Venda algo antes');
   p.gold -= price; v.gold += price; tell(p, `Comprado: ${itemName({ t, i })}`);
 }
 function sell(p, u, k) {
-  const it = bagOf(p)[k]; if (!it) return; const s = compraMais(u); if (!shopNear(u) && !(it.t === 'm' && s.has(it.i))) return needShop(p); const g = precoVenda(s, it); p.gold += g; quest(u, 'venda', g); tell(p, `Vendido: ${itemName(it)} por ${g} de ouro`); takeOne(p, k);
+  const it = bagOf(p)[k]; if (!it) return; const s = compraMais(u); if (!shopNear(u) && !(it.t === 'm' && s.has(it.i))) return needShop(p); const g = precoVenda(s, it); if (it.t === 'm') vendeu(it.i, 1); p.gold += g; quest(u, 'venda', g); tell(p, `Vendido: ${itemName(it)} por ${g} de ouro`); takeOne(p, k);
 }
 function sellLoot(p, u) {
-  const s = compraMais(u), loja = shopNear(u); if (!loja && !s.size) return needShop(p); let g = 0; p.bag = bagOf(p).filter(it => { if (it.t !== 'm' || it.i === PERG || !loja && !s.has(it.i)) return true; g += precoVenda(s, it) * it.n; return false; }); p.gold += g; if (g) quest(u, 'venda', g); tell(p, g ? `Materiais vendidos por ${g} de ouro` : 'Não há materiais para vender');
+  const s = compraMais(u), loja = shopNear(u); if (!loja && !s.size) return needShop(p); let g = 0; p.bag = bagOf(p).filter(it => { if (it.t !== 'm' || it.i === PERG || !loja && !s.has(it.i)) return true; g += precoVenda(s, it) * it.n; vendeu(it.i, it.n); return false; }); p.gold += g; if (g) quest(u, 'venda', g); tell(p, g ? `Materiais vendidos por ${g} de ouro` : 'Não há materiais para vender');
 }
 // ---- mana (magia) e energia (físico): as habilidades gastam e o tempo repõe ----
 const usesMana = u => !!(u.cls && CLASSES[u.cls].magic);

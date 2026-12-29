@@ -1,7 +1,7 @@
 // Personagem encarnado: movimento, ações, missões, morte e renascimento.
 const PL = new Map();
 function tell(p, text) { if (!p) return; p.n = (p.n || 0) + 1; p.msg = text; }
-function quest(u, k, n = 1) { if (u.pl) misAdd(k, n); const p = u.pl && PL.get(u.pl); if (p) mainAdd(p, k, n), provaAdd(p, k, n); if (!p || !p.quest || p.quest.k !== k) return; p.quest.c += n; if (p.quest.c >= p.quest.m) { p.done = (p.done || 0) + 1; const prize = p.quest.pay || 25; p.gold += prize; newQuest(p); tell(p, `Missão cumprida! +${prize} de ouro. Nova: ${p.quest.t}`); gain(u, 16 + u.lvl * 14); } }
+function quest(u, k, n = 1) { if (u.pl) misAdd(k, n); const p = u.pl && PL.get(u.pl); if (p) mainAdd(p, k, n), provaAdd(p, k, n), mundoFeito(p, u, k, n); if (!p || !p.quest || p.quest.k !== k) return; p.quest.c += n; if (p.quest.c >= p.quest.m) { p.done = (p.done || 0) + 1; const prize = p.quest.pay || 25; p.gold += prize; newQuest(p); tell(p, `Missão cumprida! +${prize} de ouro. Nova: ${p.quest.t}`); gain(u, 16 + u.lvl * 14); } }
 function addPlayer(id, name, race, peer = '', style = 'linhagem', cls = 'guerreiro', special = null) { const p = { style, cls: CLASSES[cls] ? cls : 'guerreiro', party: '', inv: null, gold: 20, cd2: 0, special: null, hero: null, id, name: String(name || 'Jogador').slice(0, 16), race, uid: 0, x: 0, y: 0, hold: 0, q: [], score: 0, lives: 0, legacy: 0, wait: 0, cd: 0, last: 0, home: 0, peer }; p.special = SKILLS[special] ? special : null; newQuest(p); PL.set(id, p); embody(p); return p; }
 // ficha do convidado: fica salva no mundo do anfitrião e volta quando o mesmo aparelho entra de novo
 function fichaDe(p) {
@@ -263,6 +263,9 @@ function codigo(p, u, x) { if (p !== PL.get('eu')) return; const f = CODIGOS[Str
 function command(p, u, v, i, c, x) {
   if (c === 'nome') return rename(p, x);
   if (c === 'codigo') return codigo(p, u, x);
+  if (c === 'npc') return npcCmd(p, u, x);
+  if (c === 'cidade') return cidadeCmd(p, u, x);
+  if (c === 'casa') return casaCmd(p, u, x);
   if (c === 'ir') return goTo(p, u, x);
   if (c === 'aprender') return learnNode(p, u, x);
   if (c === 'nivelar') return upNode(p, u, x);
@@ -305,17 +308,17 @@ function command(p, u, v, i, c, x) {
   if (c === 'ponto') { if (u.pts > 0 && x >= 0 && x < 6) { u.pts--; u.st[x]++; if (!x) u.hp += 1.6; } return; }
   if (c === 'especial') { if (p.cd > 0) return; p.cd = 240; return special(p, u); }
   if (c === 'construir') {
-    if (!v) { if (buildable(i) && !own[i] && !vilNear(u.x, u.y, 13)) { found(u); return tell(p, 'Você fundou uma vila'); } return tell(p, 'Afaste-se de outras vilas para fundar a sua'); }
+    if (!v) { if (buildable(i) && !own[i] && !vilNear(u.x, u.y, 13)) { found(u); const nv = vilNear(u.x, u.y, 4); if (nv) { nv.dono = p.id; nv.hum = 60; } return tell(p, 'Você fundou uma vila'); } return tell(p, 'Afaste-se de outras vilas para fundar a sua'); }
     const goal = topLevel(v), h = around(u, i, j => obj[j] === OB.HOUSE && own[j] === v.id && od[j] >> 3 < goal);
     if (h >= 0) { if (v.wood < 6 || v.stone < 4) return tell(p, 'Melhorar a casa pede 6 de madeira e 4 de pedra na vila'); v.wood -= 6; v.stone -= 4; u.act = 'melhorar'; u.w = 30; u.tile = h; return; }
     if (own[i] !== v.id && own[i] || dist(u.x, u.y, v.x, v.y) > 14) return tell(p, 'Construa perto da sua vila'); if (!buildable(i)) return tell(p, 'Não dá para construir aqui');
     if (roomy(i)) { if (v.wood < 5) return tell(p, 'A vila precisa de 5 de madeira'); v.wood -= 5; u.act = 'construir'; } else if (ter[i] !== 3) u.act = 'plantar'; else return tell(p, 'Muito perto de outra casa');
     u.w = 30; u.tile = i; return;
   }
-  const w = c === 'aliar' && x ? envoy(u, x - 1) : c === 'casar' && playerNear(u) || person(u); if (!w) return tell(p, 'Ninguém por perto para conversar'); const o = vils.get(w.v), charm = u.st[5] * .02 + (w.trait === 'bondoso' ? .15 : 0) - (w.trait === 'agressivo' ? .15 : 0); if (u.cd) return; u.cd = 12;
+  const w = p.npc ? p.npc : c === 'aliar' && x ? envoy(u, x - 1) : c === 'casar' && playerNear(u) || person(u); if (!w) return tell(p, 'Ninguém por perto para conversar'); const o = vils.get(w.v), charm = u.st[5] * .02 + (w.trait === 'bondoso' ? .15 : 0) - (w.trait === 'agressivo' ? .15 : 0); if (u.cd) return; u.cd = 12;
   if (c === 'presentear') {
     if (!v) return tell(p, 'Você precisa de uma vila'); if (v !== o && o && v.food >= 8) { v.food -= 8; deal(u, v, o, 'food', 8); return tell(p, `Troca feita com ${o.n}. ${POVO(o.r).n} gostam mais do seu povo`); }
-    if (v.food < 3) return tell(p, 'A vila está sem comida para presentear'); v.food -= 3; w.hun = 0; w.like = (w.like || 0) + .25; shift(u.k, w.k, 2); gain(u, 4); quest(u, 'presente'); emote(w, '😊'); puff(w.x, w.y - .7, '#ff7aa8', 4, .8); return tell(p, `${w.n} agradece o presente`);
+    if (v.food < 3) return tell(p, 'A vila está sem comida para presentear'); v.food -= 3; w.hun = 0; w.like = (w.like || 0) + .25; memoria(w, p.id, 15, -25, 'presente').pr++; shift(u.k, w.k, 2); gain(u, 4); quest(u, 'presente'); emote(w, '😊'); puff(w.x, w.y - .7, '#ff7aa8', 4, .8); return tell(p, `${w.n} agradece o presente`);
   }
   if (c === 'recrutar') {
     if (w.pl) return tell(p, 'Essa pessoa já tem dono do próprio destino'); if (w.age < ADULT) return tell(p, `${w.n} ainda é criança`); if (units.filter(q => q.fol === u.id).length >= 2 + (u.st[5] / 4 | 0)) return tell(p, 'Seu carisma não segura mais gente');
@@ -323,7 +326,7 @@ function command(p, u, v, i, c, x) {
   }
   if (c === 'casar') {
     if (u.mate && byId.has(u.mate)) return tell(p, 'Você já é casado'); if (w.mate && byId.has(w.mate) || w.age < ADULT) return tell(p, `${w.n} não está disponível`); if (w.id === u.par || w.id === u.par2 || w.par === u.id || w.par2 === u.id || u.par && w.par === u.par) return tell(p, 'Vocês são da mesma família'); if (w.pl) return askPlayer(p, u, w, 'casar');
-    if (rnd() < .2 + charm + (w.like || 0) + (w.trait === 'romantico' ? .25 : 0) - (w.k !== u.k ? .15 : 0)) { marry(u, w); quest(u, 'casar'); gain(u, 15); return tell(p, `${w.n} aceitou! Os filhos podem herdar sua história`); } w.like = (w.like || 0) - .05; emote(w, '😅'); return tell(p, `${w.n} recusou. Um presente ajuda`);
+    if (podeCasar(memDe(w, p.id))) { marry(u, w); quest(u, 'casar'); gain(u, 15); return tell(p, `${w.n} aceitou! Os filhos podem herdar sua história`); } emote(w, '😅'); return tell(p, faltaCasar(memDe(w, p.id)));
   }
   if (c === 'aliar') {
     if (w.k === u.k) return tell(p, 'Procure alguém de outro povo'); if (allied(u.k, w.k)) return tell(p, 'Os povos já são aliados'); const r = relOf(u.k, w.k), boss = G.realms[u.k].king === u.id || G.realms[w.k].king === w.id;

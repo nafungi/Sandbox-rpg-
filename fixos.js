@@ -88,8 +88,8 @@ function drawFixo(u) {
   const f = u.fixo === 'luiz' ? fixoSprites().luiz : npcSprite(u.fixo), x = Math.round(u.x * T), y = Math.round(u.y * T);
   cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 3, y, 7, 2); cx.drawImage(f, x - (f.width >> 1), y - f.height + 2);
   nomeFixo(FIXOS[u.fixo].n, x, y - f.height);
-  if (mode === 'aventura' && meUnit() && chamaAtencao(u.fixo)) { // ponto de interrogação leve sobre ele
-    cx.globalAlpha = .85; cx.font = 'bold 10px sans-serif'; const q = y - f.height - 6 + ((frame >> 4) & 1); cx.fillStyle = OUT; cx.fillText('?', x + 1, q + 1); cx.fillStyle = '#ffd23f'; cx.fillText('?', x, q); cx.globalAlpha = 1;
+  if (mode === 'aventura' && meUnit() && chamaAtencao(u.fixo)) { // exclamação: há missão para aceitar ou receber
+    cx.globalAlpha = .85; cx.font = 'bold 10px sans-serif'; const q = y - f.height - 6 + ((frame >> 4) & 1); cx.fillStyle = OUT; cx.fillText('!', x + 1, q + 1); cx.fillStyle = '#ffd23f'; cx.fillText('!', x, q); cx.globalAlpha = 1;
   }
 }
 // o taberneiro fica atrás do balcão de toda taberna
