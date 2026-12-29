@@ -172,7 +172,7 @@ function draw() {
   for (const u of units) if (u.puri && andar(u.y) === under) { const x = Math.round(u.x * T), y = Math.round(u.y * T) - 18, k = Math.max(0, Math.min(1, 1 - (u.puri.t - G.t) / PURI_T)); cx.fillStyle = OUT; cx.fillRect(x - 10, y, 20, 4); cx.fillStyle = '#ffe98a'; cx.fillRect(x - 9, y + 1, 18 * k, 2); }
   for (const q of net.guest ? [net.p] : PL.values()) if (q && q.dead === 2 && q.sp && andar(q.sp.y) === under) { const f = S.unit[q.race || 0][0], x = Math.round(q.sp.x * T), y = Math.round(q.sp.y * T) - (frame >> 4) % 2; cx.globalAlpha = .25; cx.fillStyle = '#bfeaff'; cx.fillRect(x - 6, y - f.height, 12, f.height + 2); cx.globalAlpha = .55; cx.drawImage(f, x - (f.width >> 1), y - f.height + 1); cx.globalAlpha = 1; }
   for (const u of units) if (u.bencao > G.t) { cx.fillStyle = '#ff4a5e'; const x = u.x * T | 0, y = (u.y * T | 0) - 15 - (frame >> 3) % 2; cx.fillRect(x - 1, y - 2, 2, 6); cx.fillRect(x - 3, y, 6, 2); }
-  drawTarget(); if (typeof setaMissao === 'function') setaMissao();
+  drawTarget(); if (typeof setaMissao === 'function') setaMissao(); if (typeof setaTesouro === 'function') setaTesouro();
   nightTint(); labels(v); bubbles(v);
 }
 const JOB_HAT = j => ({ campones: 'straw', mago: 'hat', soldado: 'soldier', mineiro: 'miner', artesao: 'cap', cacador: 'straw' })[j];
@@ -226,6 +226,7 @@ const COROAS = [
 ];
 const coroas = [], coroa = r => coroas[r] || (coroas[r] = spr(...COROAS[r < 4 ? r : 0]));
 function drawUnit(u) {
+  if (u.mt && !u.fixo && !u.corpo && typeof drawMontado === 'function') return drawMontado(u);
   if (u.corpo) return drawCorpo(u.corpo);
   if (u.fixo) return drawFixo(u);
   if (!under && !u.swim && !u.boat && typeof papelReal === 'function' && papelReal(u)) return drawReal(u);
@@ -249,6 +250,7 @@ function drawUnit(u) {
   cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 3, y, 7, 2);
   const lunge = u.hit && G.t - u.hit < 3 ? (u.dir ? -2 : 2) : 0;
   if (u.hidden > G.t) cx.globalAlpha = .4; else if (u.k === K.GHOST) cx.globalAlpha = .7; if (u.k < 4 && !baby) lookBack(cx, u, x + lunge, y, u.dir === 2); cx.drawImage(f, x - (w >> 1) + lunge, y - h + 2, w, h); if (u.k < 4 && !baby) lookFront(cx, u, x + lunge, y, u.dir === 2); cx.globalAlpha = 1;
+  if (typeof fase6Marcas === 'function') fase6Marcas(u, x, y, h);
   const A = u.k < 4 && u.ar ? ARMORS[u.ar] : null; if (A && A.helm) cx.drawImage(S.helm[A.helm], x - 4 + lunge, y - h + 1 - (A.helm === 'hat' || A.helm === 'dragon' ? 3 : 1));
   if (u.wp && S.wp[u.wp]) { const s = S.wp[u.wp], left = u.dir === 2, lift = u.hit && G.t - u.hit < 4 ? 3 : 0; cx.save(); cx.translate(x + (left ? -4 : 4) + lunge, y - 4 - lift); if (left) cx.scale(-1, 1); cx.drawImage(s, -1, -(s.height >> 1) - 1); cx.restore(); }
   if (u.nk && !baby) { cx.fillStyle = JEWELRY[u.nk - 1].col; cx.fillRect(x - 2, y - h + 9, 4, 1); }

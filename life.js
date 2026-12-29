@@ -78,7 +78,7 @@ function chatter() {
 function talk(p, u, w) {
   if (!w || w === u || w.k > 3 || w.pl) return; if (dist(u.x, u.y, w.x, w.y) > 4) return tell(p, 'Chegue mais perto para conversar');
   const [e, how] = mood(w, u); w.dir = u.x < w.x ? 2 : 0; if (w.act !== 'dormir') { w.path = null; w.act = 'conversar'; w.w = 40; }
-  const hostile_ = e === '😠' || hostilNpc(w, u); bubble_(w, `${e} ${falaMemoria(w, u) || (hostile_ ? 'Não tenho nada para falar com você' : lineOf(w))}`, 240); tell(p, `Humor de ${w.n}: ${how}`);
+  const hostile_ = e === '😠' || hostilNpc(w, u); bubble_(w, `${e} ${falaTitulo(p, w) || falaMemoria(w, u) || (hostile_ ? 'Não tenho nada para falar com você' : lineOf(w))}`, 240); tell(p, `Humor de ${w.n}: ${how}`);
   if (!hostile_ && G.t >= (w.talked || 0)) { w.talked = G.t + YEAR; w.like = Math.min(.5, (w.like || 0) + .03); }
 }
 

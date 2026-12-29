@@ -181,7 +181,7 @@ function playerLive(u, i, sp) {
   if (!u.cls) outfit(p, u);
   gate(p, u); i = at(u.x, u.y);
   if (u.frozen > G.t) return;
-  const v = vils.get(u.v), dry = walk(i, u.k), swim = !dry && i < W * SH && ter[i] <= 2; let s = sp * 1.7 * (u.carry ? .9 : 1); if (!swim) u.boat = 0; else if (!u.boat && pertoDoBarco(u)) { u.boat = 1; tell(p, 'Você pegou um barco'); } if (!dry) { s *= u.boat ? 1.3 : swim ? .55 : .4; if (!u.boat && (!swim || ter[i] === 0)) u.hp -= .04; } u.swim = swim;
+  const v = vils.get(u.v), dry = walk(i, u.k), swim = !dry && i < W * SH && ter[i] <= 2; let s = sp * 1.7 * (u.carry ? .9 : 1) * fase6Vel(p, u); if (!swim) u.boat = 0; else if (!u.boat && pertoDoBarco(u)) { u.boat = 1; tell(p, 'Você pegou um barco'); } if (!dry && !passaVoando(u, u.x, u.y)) { s *= u.boat ? 1.3 : swim ? .55 : .4; if (!u.boat && (!swim || ter[i] === 0)) u.hp -= .04; } u.swim = swim;
   let a = +p.x || 0, b = +p.y || 0; if (Math.hypot(a, b) > .15 || p.hold) p.walk = null;
   else if (p.walk) { // caminha até o ponto tocado
     const t = p.walk[0], dx = X(t) + .5 - u.x, dy = Y(t) + .5 - u.y, d = Math.hypot(dx, dy);
@@ -191,7 +191,7 @@ function playerLive(u, i, sp) {
   if (u.moving) {
     if (u.lie) { u.lie = false; p.bed = null; } // andar é levantar da cama
     a *= s / Math.max(1, m); b *= s / Math.max(1, m); if (u.w > 0) { u.w = 0; u.act = ''; } if (Math.abs(a) > .01) u.dir = a < 0 ? 2 : 0;
-    const ok = (x, y) => inside(x, y) && y < SH === u.y < SH && (walk(at(x, y), u.k) || !dry || y < SH && ter[at(x, y)] <= 2); /* nadando não se sai da superfície */ if (ok(u.x + a, u.y)) u.x += a; if (ok(u.x, u.y + b)) u.y += b;
+    const ok = (x, y) => inside(x, y) && y < SH === u.y < SH && (walk(at(x, y), u.k) || passaVoando(u, x, y) || !dry || y < SH && ter[at(x, y)] <= 2); /* nadando não se sai da superfície */ if (ok(u.x + a, u.y)) u.x += a; if (ok(u.x, u.y + b)) u.y += b;
   }
   if (!v) { const w = vilNear(u.x, u.y, 4, u.k); if (w) { u.v = w.id; tell(p, `Você agora mora em ${w.n}`); } }
   else if (u.carry && (dist(u.x, u.y, v.x + .5, v.y + .5) < 2.6 || obj[i] === OB.HOUSE && own[i] === v.id || roomOf(u))) { u.act = 'entregar'; p.gold += u.cn; arrive(u); puff(u.x, u.y - .7, '#8fd14f', 3); }
@@ -235,6 +235,7 @@ function autoTick(p, u, i) {
 }
 function around(u, i, test) { let best = -1, bd = 1.9; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const x = X(i) + a, y = Y(i) + b; if (!inside(x, y)) continue; const j = at(x, y), d = Math.hypot(x + .5 - u.x, y + .5 - u.y); if (d < bd && test(j)) { bd = d; best = j; } } return best; }
 function use1(p, u, v, i) {
+  if (escavar(p, u)) return;
   const chest = around(u, i, j => obj[j] === OB.CHEST); if (chest >= 0) return openChest(p, u, chest);
   const f = near(u, Math.max(1.7, rangeOf(u)), w => hostile(u, w) && !(isPrey(w.k))) || near(u, Math.max(1.6, u.k === 1 ? 3 : 0), w => isPrey(w.k));
   if (f) {
@@ -285,6 +286,7 @@ function command(p, u, v, i, c, x) {
   if (c === 'forjar') return forjar(p, u, x);
   if (c === 'encantar') return encantar(p, u, x);
   if (c === 'pet') return petCmd(p, u, x);
+  if (c === 'av') return avCmd(p, u, x);
   if (c === 'ordem') { if (ORDENS[x]) p.ordem = x; return; }
   if (c === 'magoq') return missaoMago(p, u);
   if (c === 'aprendermago') return aprenderMago(p, u, x);
