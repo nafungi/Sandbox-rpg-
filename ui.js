@@ -102,6 +102,43 @@ function autoSync() { // manda ao jogo o combate automático escolhido nas Opç�
   const u = meUnit(), bits = (OPT.autoAtk ? 1 : 0) | (OPT.autoRev ? 2 : 0) | (OPT.autoDen ? 4 : 0), k = u ? u.id + ':' + bits : '';
   if (k && k !== autoEnviado) { autoEnviado = k; cmd('auto', bits); }
 }
+// ---- botão Missões: missões aceitas e eventos do mapa. Tocar liga a seta até o local; ela some ao chegar perto ----
+const estiloMissoes = document.createElement('style'); estiloMissoes.textContent = `#missbtn{min-height:32px;padding:2px 10px;font-size:16px;color:var(--ink)}#missoes{position:fixed;left:13px;top:92px;width:290px;max-height:60vh;overflow:auto;padding:12px;z-index:5}#missoes header{display:flex;gap:10px;align-items:center;justify-content:space-between}#missoes h2{margin:0;font-size:22px;font-weight:400}#missoes h3{margin:10px 0 4px;font-size:17px;font-weight:400;color:var(--soft)}.misrow{display:grid;gap:2px;padding:6px 0;border-top:1px dashed var(--soft)}.misrow b{font-weight:400;font-size:16px}.misrow small{font-size:14px;color:var(--soft)}.misrow button{justify-self:start;min-height:30px;padding:2px 10px;font-size:15px}`; document.head.append(estiloMissoes);
+let seta = null, missKey = '';
+const setaXY = () => { if (!seta) return null; if (seta.uid) { const u = byId.get(seta.uid); return u && u.hp > 0 ? [u.x, u.y] : null; } return [seta.x, seta.y]; };
+function clearSeta() { if (!seta) return; const t = setaXY(), me = meUnit(); if (!t) return void (seta = null); if (me && Math.hypot(t[0] - me.x, t[1] - me.y) < 4) { seta = null; toast('Você chegou ao local'); } }
+function missList() {
+  const me = meUnit(), p = net.guest ? net.p : PL.get('eu'), lvl = me ? me.lvl : 1, rows = [];
+  if (!p) return rows;
+  const sp = i => i >= 0 ? [X(i) + .5, Y(i) + .5] : null, S = (net.guest ? net.p && net.p.side : G.side && G.side.eu) || {}, main = mainInfo();
+  if (main.on && main.q) { const g = NPCS.find(n => !n.q && n.r === (me ? me.k : 0)); rows.push({ key: 'main', n: `Principal: ${main.q[2]} (${Math.floor(main.c)} de ${main.q[1]})`, gold: 60 + main.i * 30, xp: 40 + lvl * 14, pos: g ? sp(npcSpot(g.id)) : null }); }
+  for (const n of NPCS) { const st = n.q && S[n.id]; if (st && st.on) { const q = n.q[st.i]; rows.push({ key: 'side' + n.id, n: `${n.n}: ${q[2]} (${Math.floor(st.c)} de ${q[1]})`, gold: 30 + st.i * 25, xp: 25 + lvl * 8, pos: sp(npcSpot(n.id)) }); } }
+  if (p.quest) rows.push({ key: 'pessoal', n: `${p.quest.t} (${Math.floor(p.quest.c)} de ${p.quest.m})`, gold: p.quest.pay || 25, xp: 16 + lvl * 14, pos: null });
+  const b = worldBoss(); if (b) rows.push({ key: 'boss', evento: 1, uid: b.id, n: `Derrotem ${WBOSS[b.k].n}`, gold: BOSS_GOLD, xp: Math.round(BOSS_XP * 1.2), pos: [b.x, b.y] });
+  const m = G.mis; if (m && m.k !== 'chefe') rows.push({ key: 'evento', evento: 1, n: `${m.t} (${Math.min(Math.floor(m.c), m.m)} de ${m.m})`, gold: m.pay, xp: Math.round((120 + lvl * 20) * 1.2 / Math.sqrt(Math.max(1, heroes().length))), pos: m.at || null });
+  return rows;
+}
+function setSeta(r) {
+  if (seta && seta.key === r.key && !r.evento) seta = null;
+  else { seta = { key: r.key, uid: r.uid || 0, x: r.pos[0], y: r.pos[1] }; if (r.evento) toast('Você está participando. Siga a seta até o local'); }
+  renderMissoes(true);
+}
+function renderMissoes(force) {
+  const rows = missList(), sig = JSON.stringify([rows.map(r => [r.key, r.n, r.gold, r.xp, !!r.pos, r.evento]), seta && seta.key]);
+  if (!force && sig === missKey) return; missKey = sig;
+  const box = $('mislist'), nodes = [], el = (tag, txt, cls) => Object.assign(document.createElement(tag), { textContent: txt, className: cls || '' });
+  const sec = (titulo, lista, vazio) => { nodes.push(el('h3', titulo)); if (!lista.length) nodes.push(el('p', vazio)); for (const r of lista) { const li = el('div', '', 'misrow'), b = document.createElement('button'); b.type = 'button'; li.append(el('b', r.n), el('small', `Ganha +${r.gold} de ouro e ${r.xp} de XP${r.key === 'boss' ? ' (dividido entre os heróis)' : ''}`));
+    if (!r.pos) { b.textContent = 'Sem local no mapa'; b.disabled = true; }
+    else if (r.evento) { b.textContent = 'Participar'; b.onclick = () => setSeta(r); }
+    else { const on = !!seta && seta.key === r.key; b.textContent = on ? 'Esconder seta' : 'Mostrar seta'; b.setAttribute('aria-pressed', on); b.onclick = () => setSeta(r); }
+    li.append(b); nodes.push(li); } }
+  sec('Suas missões', rows.filter(r => !r.evento), 'Nenhuma missão aceita. Fale com um general ou morador para aceitar uma.');
+  sec('Eventos no mapa', rows.filter(r => r.evento), 'Nenhum evento acontecendo agora.');
+  box.replaceChildren(...nodes);
+}
+$('missbtn').onclick = () => { const abrir = $('missoes').hidden; onlyOne('miss'); $('missoes').hidden = !abrir; if (abrir) renderMissoes(true); };
+$('missx').onclick = () => { $('missoes').hidden = true; };
+setInterval(() => { clearSeta(); if (!$('missoes').hidden) renderMissoes(); }, 300);
 function panels() {
   autoSync();
   kingCard();
@@ -157,6 +194,7 @@ $('ptoggle').onclick = () => { const o = document.body.classList.toggle('open');
 // um painel por vez: abrir um fecha os outros
 function onlyOne(keep) {
   if (keep !== 'shop') $('shop').hidden = true;
+  if (keep !== 'miss') $('missoes').hidden = true;
   if (keep !== 'diplo') $('diplo').hidden = true;
   if (keep !== 'pets') $('pets').hidden = true;
   if (keep !== 'social') $('social').hidden = true;

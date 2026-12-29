@@ -195,7 +195,7 @@ function draw() {
   for (const u of units) if (u.puri && andar(u.y) === under) { const x = Math.round(u.x * T), y = Math.round(u.y * T) - 18, k = Math.max(0, Math.min(1, 1 - (u.puri.t - G.t) / PURI_T)); cx.fillStyle = OUT; cx.fillRect(x - 10, y, 20, 4); cx.fillStyle = '#ffe98a'; cx.fillRect(x - 9, y + 1, 18 * k, 2); }
   for (const q of net.guest ? [net.p] : PL.values()) if (q && q.dead === 2 && q.sp && andar(q.sp.y) === under) { const f = S.unit[q.race || 0][0], x = Math.round(q.sp.x * T), y = Math.round(q.sp.y * T) - (frame >> 4) % 2; cx.globalAlpha = .25; cx.fillStyle = '#bfeaff'; cx.fillRect(x - 6, y - f.height, 12, f.height + 2); cx.globalAlpha = .55; cx.drawImage(f, x - (f.width >> 1), y - f.height + 1); cx.globalAlpha = 1; }
   for (const u of units) if (u.bencao > G.t) { cx.fillStyle = '#ff4a5e'; const x = u.x * T | 0, y = (u.y * T | 0) - 15 - (frame >> 3) % 2; cx.fillRect(x - 1, y - 2, 2, 6); cx.fillRect(x - 3, y, 6, 2); }
-  drawTarget(); if (typeof setaMissao === 'function') setaMissao(); if (typeof setaTesouro === 'function') setaTesouro();
+  drawTarget(); drawSeta(); if (typeof setaMissao === 'function') setaMissao(); if (typeof setaTesouro === 'function') setaTesouro();
   nightTint(); labels(v); bubbles(v);
 }
 const JOB_HAT = j => ({ campones: 'straw', mago: 'hat', soldado: 'soldier', mineiro: 'miner', artesao: 'cap', cacador: 'straw' })[j];
@@ -306,6 +306,17 @@ function stepFx() { for (const f of [...fx]) { if (f.k === 'v') { f.t--; stepSpe
 function drawTarget() {
   const p = mode === 'aventura' && (net.guest ? net.p : PL.get('eu')), t = p && p.target && byId.get(p.target); if (!t || t.hp <= 0) return; const x = Math.round(t.x * T), y = Math.round(t.y * T) - 4, r = 7 + (frame >> 4 & 1); cx.fillStyle = '#ff2f4a';
   for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { cx.fillRect(x + a * r - (a > 0 ? 3 : 0), y + b * r, 4, 1); cx.fillRect(x + a * r, y + b * r - (b > 0 ? 3 : 0), 1, 4); }
+}
+// seta do botão Missões: aponta o local (ou o chefe); na borda da tela quando o local está fora dela
+function drawSeta() {
+  const t = seta && setaXY(); if (!t) return; const v = view(), W = cv.width / dpr, H = cv.height / dpr, m = 40;
+  const tx = (t[0] * T * v.s + v.ox) / dpr, ty = (t[1] * T * v.s + v.oy) / dpr, fora = tx < m || tx > W - m || ty < m || ty > H - m;
+  let ax = tx, ay = ty - 16, ang = Math.PI / 2;
+  if (fora) { const dx = tx - W / 2, dy = ty - H / 2, k = Math.min((W / 2 - m) / Math.abs(dx || 1e-6), (H / 2 - m) / Math.abs(dy || 1e-6)); ang = Math.atan2(dy, dx); ax = W / 2 + dx * k; ay = H / 2 + dy * k; }
+  const bob = Math.sin(frame / 6) * 3;
+  cx.save(); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.translate(ax, ay); cx.rotate(ang); cx.translate(bob, 0);
+  const tri = (g, w) => { cx.beginPath(); cx.moveTo(14 + w, 0); cx.lineTo(-6 - w, -9 - w); cx.lineTo(-2, 0); cx.lineTo(-6 - w, 9 + w); cx.closePath(); cx.fillStyle = g; cx.fill(); };
+  tri('#1b1024', 3); tri('#ffe14a', 0); cx.restore();
 }
 let boxes = [];
 // a noite escurece um pouco o mapa
