@@ -252,10 +252,10 @@ function liveRows(p, u) {
 // poções: o mago vende; a alquimia fabrica em qualquer lugar
 MAT_ICON[ERVA] = ['drop', '#5fae45']; MAT_ICON[COGU] = ['bag', '#d9694f']; MAT_ICON[PERG] = ['pelt', '#f4e3b0'];
 let alqOpen = false;
-function potionBox(k, lines, label, fn, off, id) { const d = itemDetail({ t: 'p', i: k }, lines, [[label, fn, off, id]]); d.id = 'box-' + id; d.className = 'ivbox'; return d; }
+function potionBox(k, lines, label, fn, off, id) { const d = itemDetail({ t: 'p', i: k }, lines, [[label, fn, off, id]]); d.prepend(iconEl(iconOf('potion', POCOES[k].col), 32)); d.id = 'box-' + id; d.className = 'ivbox'; return d; }
 const mageShop = p => [...mageLessons(p, meUnit()), head('Poções do mago'), ...POCOES.map((P, k) => potionBox(k, [`${P.price} de ouro`], 'Comprar', () => { cmd('pmago', k); bagKey = ''; }, p.gold < P.price, 'pm' + k))];
 function alchemy(p) {
-  const t = el('button', 'wide', alqOpen ? 'Fechar alquimia' : 'Alquimia: fabricar poções'); t.type = 'button'; t.id = 'alq'; t.onclick = () => { alqOpen = !alqOpen; bagKey = ''; hud(); };
+  const t = el('button', 'wide', alqOpen ? 'Fechar alquimia' : 'Alquimia: fabricar poções'); t.type = 'button'; t.id = 'alq'; t.prepend(iconEl(iconOf('potion', '#c07bff'), 22), ' '); t.onclick = () => { alqOpen = !alqOpen; bagKey = ''; hud(); };
   return [t, ...(alqOpen ? POCOES.map((P, k) => potionBox(k, [`Pede: ${P.rec.map(([m, n]) => `${n} ${MATS[m][0]} (você tem ${countMat(p, m)})`).join(', ')}`], 'Fabricar', () => { cmd('fabricar', k); bagKey = ''; }, !canCraft(p, k), 'fab' + k)) : [])];
 }
 function inventory(p, u, have, near) {
@@ -536,6 +536,13 @@ function teclaPC(k) {
   else return false;
   return true;
 }
+// o navegador só gera "click" para o primeiro dedo: com outro dedo segurando (andar, agir), o toque vira clique aqui
+{ const toques = new Map(); let feito = null;
+  addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' || e.isPrimary) return; const b = e.target.closest && e.target.closest('button'); if (b && b.id !== 'tool-a-agir') toques.set(e.pointerId, [b, e.clientX, e.clientY]); }, true);
+  addEventListener('pointerup', e => { const t = toques.get(e.pointerId); if (!t) return; toques.delete(e.pointerId); const [b, x, y] = t; if (b.disabled || Math.hypot(e.clientX - x, e.clientY - y) > 24) return; b.click(); feito = [b, performance.now()]; });
+  addEventListener('pointercancel', e => toques.delete(e.pointerId), true);
+  // se o navegador também gerar o clique, ele não conta duas vezes
+  addEventListener('click', e => { if (e.isTrusted && feito && performance.now() - feito[1] < 500 && e.target.closest('button') === feito[0]) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); }
 const keys = new Set(); addEventListener('keydown', e => {
   if ($('dlg').open || /INPUT|SELECT/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
   if (mode === 'aventura' && !e.ctrlKey && !e.metaKey && teclaPC(k)) { e.preventDefault(); return; }

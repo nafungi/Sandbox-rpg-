@@ -1,6 +1,8 @@
 // Tela da Fase 6: painel Aventuras, desenho das montarias, seta do tesouro e taberneiro.
 function aventurasPane(p, u) {
   const a = p.ad || {}, rows = [], bot = (t, x, off, on) => { const b = el('button', 'wide' + (on ? ' on' : ''), t); b.type = 'button'; b.disabled = !!off; b.onclick = () => { cmd('av', x); bagKey = ''; }; return b; };
+  // ícone da montaria no botão (o desenho não é quadrado)
+  const comIcone = (b, id) => { const s = (montArt || (montArt = montSprites()))[montaria(id)][0], c = iconEl(s, 34); c.style.height = 34 * s.height / s.width + 'px'; c.style.verticalAlign = 'middle'; c.style.marginRight = '6px'; b.prepend(c); return b; };
   rows.push(head(`Relíquias (até ${REL_MAX} equipadas)`));
   const rel = a.rel || [];
   if (!rel.length) rows.push(note('Nenhuma ainda. Vêm de masmorras lendárias, chefes, tesouros e ruínas.'));
@@ -9,8 +11,8 @@ function aventurasPane(p, u) {
   rows.push(head('Montarias'));
   for (const [id, nome, , res, preco, desc] of MONTARIAS) {
     const tem = temMont(p, id), pode = preco && (id !== 'grifo' || p.alto >= 6);
-    rows.push(tem ? bot(`${a.ride === id ? 'Desmontar' : 'Montar'} ${nome} (afinidade ${afinMont(p, id)}, resistência ${Math.round(res * 100)}%). ${desc}`, 'montar:' + id, false, a.ride === id)
-      : bot(`${nome}${pode ? `: ${preco} ouro` : ''}. ${desc}`, 'comprar:' + id, !pode));
+    rows.push(comIcone(tem ? bot(`${a.ride === id ? 'Desmontar' : 'Montar'} ${nome} (afinidade ${afinMont(p, id)}, resistência ${Math.round(res * 100)}%). ${desc}`, 'montar:' + id, false, a.ride === id)
+      : bot(`${nome}${pode ? `: ${preco} ouro` : ''}. ${desc}`, 'comprar:' + id, !pode), id));
   }
   rows.push(head('Tesouros e arqueologia'), note(a.mapa !== undefined ? 'Você tem um mapa: siga a seta vermelha.' : 'Sem mapa do tesouro.'));
   rows.push(a.mapa !== undefined ? bot('Cavar', 'cavar', !noX(p, u)) : bot('Comprar mapa do tesouro (250)', 'mapa'), bot('Entregar artefatos a um mago', 'artefatos', !mageNear(u)));

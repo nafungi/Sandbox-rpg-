@@ -445,3 +445,5 @@ body.movendo #hud button{touch-action:none!important;outline:2px dashed #ffe14a}
 #card .mundo p { flex-basis: 100%; margin: 0; font-size: 12px; opacity: .8; }
 #card { max-height: 72vh; overflow-y: auto; }
 #inside .casab { font-size: 11px; padding: 3px 6px; min-height: 30px; }
+/* dois dedos: os botões do jogo não viram gesto de rolagem */
+html body[data-mode=aventura] #dock button{touch-action:none}
