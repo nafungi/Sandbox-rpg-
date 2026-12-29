@@ -396,3 +396,19 @@ body[data-mode=deus] #reihud{display:block;width:fit-content;max-width:100%;marg
 #hudcfg,#hudcam{flex:none;min-height:38px;padding:2px 8px}
 body[data-mode=aventura] #freecam{display:none!important}
 #top:has(#cfgpanel:not([hidden])){z-index:8}
+
+/* celular em pé na Aventura: botões do topo em grade, sem sobrepor a ficha/vida/missão */
+html.w500:not(.deitado) [data-mode=aventura] #top{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;left:8px;right:8px;top:8px;max-width:none}
+html.w500:not(.deitado) [data-mode=aventura] #top>*{min-width:0;min-height:42px;margin:0;font-size:15px;padding:4px 6px}
+html.w500:not(.deitado) [data-mode=aventura] #top #freecam{grid-column:1/-1}
+html.w500:not(.deitado) [data-mode=aventura] #top #share:empty{display:none}
+html.w500:not(.deitado) [data-mode=aventura] #hud{padding-top:112px;box-sizing:border-box}
+html.w500:not(.deitado) [data-mode=aventura] #card{top:236px;max-height:calc(100% - 470px)}
+html.w500:not(.deitado) [data-mode=aventura] #toast{top:236px}
+html.w500:not(.deitado) [data-mode=aventura] #missao{top:236px}
+html.w500:not(.deitado) [data-mode=aventura] #missao:not([hidden])~#toast{top:272px}
+html.w500:not(.deitado) [data-mode=aventura] #hud>#quick{top:110px}
+html.w500:not(.deitado) [data-mode=aventura] #hud>.vit{top:156px}
+html.w500:not(.deitado) [data-mode=aventura] #hud>#team{top:188px}
+html.w500:not(.deitado) [data-mode=aventura] #hudcfg{display:none}
+html.w500:not(.deitado) [data-mode=aventura] #hudcam{position:fixed;left:8px;right:8px;top:56px;width:auto;pointer-events:auto;z-index:1}
