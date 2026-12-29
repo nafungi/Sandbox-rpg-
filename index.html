@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <script>
 // Versão deste arquivo. Ao publicar uma versão nova, mude aqui e em version.json (mesmo número).
-const VERSAO = '1.98';
+const VERSAO = '1.99';
 // Atualização automática: se version.json tiver outro número, recarrega com ?v=número (o celular busca o HTML novo).
 // Sem botão. Quem está numa versão sem esta checagem (ex.: 1.36) não é atualizado por este código.
 (function () {
@@ -22,7 +22,7 @@ const VERSAO = '1.98';
 <meta name="claude:search" content="Jogo sandbox em pixel art, visto de cima, que mistura simulador de deus como WorldBox com RPG de aventura. Humanos, elfos, anões e orcs fundam vilas, trocam, casam, formam alianças e evoluem de era a cada 100 anos. A pessoa molda o mundo como criadora, encarna um personagem ou entra num RPG com até quatro heróis e um jogador Deus por código de sala, com sete classes, grupos entre povos, armaduras, poderes sorteados, ouro, armas, masmorras subterrâneas, biomas sombrios, dragões e eventos aleatórios.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&display=swap">
-<link rel="stylesheet" href="style.css"></head><body>
+<link rel="stylesheet" href="style.css"><style>.pet{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #0002}.pet small{display:block;opacity:.7}</style></head><body>
 <div id="app">
 <canvas id="game" aria-label="Mapa do mundo"></canvas>
 <div id="top">
@@ -43,6 +43,7 @@ const VERSAO = '1.98';
 <section id="kingcard" class="box" hidden><header><b>Ficha do Rei do Mal</b><button id="kclose" type="button" aria-label="Fechar">×</button></header><div id="krow"></div></section>
 <section id="card" class="box" hidden><header><span id="cpic"></span><div><h2 id="cname"></h2><div id="csub"></div></div><button id="cclose" aria-label="Fechar">×</button></header><div id="crow"></div><p id="cpts"></p><div id="cstats" class="stats"></div><label id="ctrait">Personalidade<select id="trait"></select></label><button id="cpower">Dar poder aleatório</button><button id="cbody">Encarnar</button><button id="ctalk" hidden>Conversar</button><button id="cattack" hidden>Atacar</button></section>
 <section id="shop" class="box" hidden><header><div class="seg" role="group" aria-label="Painel"><button type="button" id="tab-bag">Inventário</button><button type="button" id="tab-shop">Loja</button><button type="button" id="tab-tree">Árvore</button></div><button type="button" id="copt" onclick="document.getElementById('popt').click()">Opções</button><button id="shopx" aria-label="Fechar">×</button></header><p id="money"></p><div id="wares"></div><div id="cme" hidden><button id="cleave">Sair do corpo</button><button id="cmenu">Menu do jogo</button></div></section>
+<section id="pets" class="box" hidden><header><h2>Pets e companheiros</h2><button id="petx" type="button" aria-label="Fechar">×</button></header><div id="petrows"></div></section>
 <section id="diplo" class="box" hidden><header><h2>Alianças e guerra</h2><button id="diplox" aria-label="Fechar">×</button></header><div id="drows"></div></section>
 <div id="missao" role="status" hidden></div>
 <button type="button" id="enter" class="box" hidden></button>
