@@ -130,8 +130,23 @@ function anoNasCidades() {
 const casaDe = i => (G.casas || (G.casas = {}))[i] || (G.casas[i] = { bau: {}, oficina: 0, horta: 0 });
 const minhaCasa = (p, u) => { const r = roomOf(u); return r && r.k === 'casa' && (G.myHouses || {})[r.i] === p.id ? r : null; };
 const oficinaEmCasa = u => { const r = u.pl && roomOf(u); return !!r && r.k === 'casa' && !!((G.casas || {})[r.i] || {}).oficina; };
+// onde o móvel cai: logo acima do herói, dentro das paredes
+const destino = (r, u, w, h) => [limita(Math.round(u.x - roomX(r.slot) - w / 2), 1, ROOM_W - 1 - w), limita(Math.floor(u.y - ROOM_Y) - h, 1, ROOM_H - 1 - h)];
+const cruza = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+function moveMovel(p, u, r) {
+  const L = layoutDe(r), hx = u.x - roomX(r.slot), hy = u.y - ROOM_Y;
+  if (r.held == null) {
+    let n = -1, bd = 2.5; L.forEach(([k, x, y, w, h], i) => { const d = Math.hypot(Math.max(x - hx, 0, hx - x - w), Math.max(y - hy, 0, hy - y - h)) + (k === 'rug' ? 1.5 : 0); if (d < bd) { bd = d; n = i; } });
+    if (n < 0) return tell(p, 'Chegue perto de um móvel'); p.bed = null; u.lie = false; r.held = n; return tell(p, 'Ande até o lugar e toque em Soltar móvel');
+  }
+  const [k, , , w, h] = L[r.held], [x, y] = destino(r, u, w, h), novo = [x, y, w, h];
+  if (k !== 'rug' && (L.some((m, i) => i !== r.held && m[0] !== 'rug' && cruza(novo, m.slice(1, 5))) || cruza(novo, [8, ROOM_H - 3, 2, 3]) || cruza(novo, [hx - .1, hy - .1, .2, .2]))) return tell(p, 'Não cabe aí');
+  r.mov[r.held] = [x, y]; r.held = null; buildRoom(r.slot, r); tell(p, 'Móvel no lugar');
+}
 function casaCmd(p, u, x) {
   const r = minhaCasa(p, u); if (!r) return tell(p, 'Entre numa casa sua'); const c = casaDe(r.i); bagOf(p);
+  if (x === 6) return moveMovel(p, u, r);
+  if (x === 7) { for (const k in r.mov) delete r.mov[k]; r.held = null; buildRoom(r.slot, r); return tell(p, 'Móveis de volta ao lugar'); }
   if (x === 1) { let n = 0; p.bag = p.bag.filter(it => { if (it.t !== 'm' || it.i === PERG) return true; c.bau[it.i] = (c.bau[it.i] || 0) + it.n; n += it.n; return false; }); return tell(p, n ? `${n} materiais guardados no baú` : 'Não há materiais na mochila'); }
   if (x === 2) { let n = 0; for (const i in c.bau) while (c.bau[i] > 0 && addItem(p, 'm', +i)) { c.bau[i]--; n++; } return tell(p, n ? `${n} materiais retirados do baú` : 'Baú vazio ou mochila cheia'); }
   if (x === 3 && !c.oficina) { if (p.gold < 150 || countMat(p, ORE0) < 5) return tell(p, 'Pede 150 de ouro e 5 de ferro'); for (let q = 0; q < 5; q++) takeOne(p, p.bag.findIndex(it => it.t === 'm' && it.i === ORE0)); p.gold -= 150; c.oficina = 1; return tell(p, 'Oficina montada: agora dá para forjar em casa'); }
