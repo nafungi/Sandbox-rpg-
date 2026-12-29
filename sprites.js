@@ -99,7 +99,7 @@ function buildSprites() {
   S.unit = [
     walker(['..hhhh..', '..hhss..', '..hese..', '..cccc..', '.sccccs.', '..cbbc..'], '..p..p..', '...pp...', { h: '#7a4526', s: '#f2c08d', e: '#2a1a2e', c: '#3d7fd6', b: '#f1d36b', p: '#3a3150' }),
     walker(['..hhhh..', '..hhss..', '.shese..', '..hsss..', '..cccc..', '.scgccs.', '..cccc..'], '..p..p..', '...pp...', { h: '#f6e08a', s: '#fbdcb8', e: '#1f4a3a', c: '#2f9e6b', g: '#c9f27b', p: '#6b4a2b' }),
-    walker(['..mmmm..', '.mMmmmm.', '.hseseh.', '.hhhhhh.', '.chhhhc.'], '.bb..bb.', '..bbbb..', { m: '#9aa3b5', M: '#dfe6f0', h: '#d9662b', s: '#eab083', e: '#2a1a2e', c: '#7d4a8c', b: '#4a2f22' }),
+    walker(['..mmmm..', '.mMMmmm.', '.sesess.', '.shnhhs.', '.chhhhc.'], '.bb..bb.', '..bbbb..', { m: '#9aa3b5', M: '#f0f4fa', h: '#e06d2e', s: '#f2bf94', n: '#c98a5e', e: '#2a1a2e', c: '#7d4a8c', b: '#4a2f22' }),
     walker(['..ssss..', '.sssese.', '..stst..', '.ssccss.', 'ssccccss', 's.cccc.s'], '..p..p..', '...pp...', { s: '#7fae3f', e: '#d6203a', t: '#fff5d6', c: '#6e3a2a', p: '#3b2320' }),
     walker(['..wwwww.', '.wwWwwff', '.wwwwwfe', '..wwwww.'], '..f...f.', '...f.f..', { w: '#f7f2e6', W: '#ffffff', f: '#4b3f52', e: '#ffffff' }),
     walker(['......g.', 'g....ggg', '.gggggeg', '..ggGg..'], '..g..g..', '...gg...', { g: '#6c7286', G: '#9aa1b5', e: '#ffd23f' })
@@ -140,6 +140,7 @@ function buildSprites() {
     walker(['.ss.........', 's..s........', '...s........', '...ss.....c.', '....ssssss.c', 'c..ssesesscc', 'cc.ssssssss.', '.cc.s.s.s...'], '..s.s.s.s...', '.s.s.s.s....', { s: '#c9782b', e: '#14101c', c: '#e8a04a' }),
     walker(['..hwwwwh..', '.hwwwwwwh.', '..wkwwkw..', '.wwwwwwww.', 'wwwwmmwwww', 'wwwwwwwwww', 'ww.wwww.ww', '...wwww...'], '..ww..ww..', '...wwww...', { h: '#8a7a60', w: '#e8f4ff', k: '#1a3050', m: '#7a3040' }),
     walker(['..kkkkkk....', '.kkkkkkkkk..', 'kkbbbbbbbbbb.', 'bbbbbbbbbebb', 'bbbbbbbbbbbpp', 'bbbBBbbbbbww.', '.bbbbbbbbb..'], '.bb....bb...', '..bb..bb....', { k: '#3a2418', b: '#8a5a3a', B: '#6a4228', e: '#ff3b4e', p: '#c98a7a', w: '#fff5d6' }));
+  S.unit.push(walker(['..kkkk....', '.kkkkkkk..', 'kkkekkkkek.', 'kkkkkkkkkkk', '.kkkkkkkkk.', '.k.k.k.k.k.'], 'k.k.k.k.k.k', '.k.k.k.k.k.', { k: '#3d4f9a', e: '#ffe14a' })); // Kraken (K.KRAKEN)
   // armaduras: cada uma é uma roupa diferente por cima do corpo de cada povo
   S.gear = [0, 1, 2, 3].map(k => ARMORS.map((A, n) => n ? dress(k, n) : S.unit[k]));
   S.quiver = spr(['w.w', 'rwr', '.kk', '.kk', '.kk'], { w: '#fff5d6', r: '#e8404f', k: '#8a5a30' });

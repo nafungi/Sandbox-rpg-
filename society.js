@@ -126,8 +126,19 @@ function beasts() {
   const c = {}; for (const u of units) if (u.k > 3) c[u.k] = (c[u.k] || 0) + 1;
   for (const k of [4, 5, 6, 7, 8, 9, 10, K.FISH]) {
     const B = kind(k), n = c[k] || 0; if (n < 3) { if (G.home.wild) herd(k, k === K.BEAR ? 1 : 3); continue; }
-    for (const u of units) if (u.k === k && c[k] < B.max && u.age > .8 && u.hun < 90 && rnd() < (B.g === 'pred' ? .1 : .32)) { spawn(k, u.x | 0, u.y | 0, { age: 0, pasto: u.pasto }); c[k]++; }
+    for (const u of units) if (u.k === k && c[k] < B.max && u.age > .8 && u.hun < 90 && rnd() < (B.g === 'pred' ? .1 : .32)) {
+      const p = filhoLivre(k, u.x | 0, u.y | 0); if (!p) continue; spawn(k, p[0], p[1], { age: 0, pasto: u.pasto }); c[k]++;
+    }
   }
+}
+// filhote nasce num lugar vago perto do pai (não empilhado), e só se não há muitos do mesmo bicho por perto
+function filhoLivre(k, x, y) {
+  if (units.filter(w => w.k === k && w.hp > 0 && dist(w.x, w.y, x, y) < 5).length >= 4) return null;
+  for (let a = 0; a < 12; a++) {
+    const nx = x + (rnd() * 7 - 3 | 0), ny = y + (rnd() * 7 - 3 | 0);
+    if (inside(nx, ny) && walk(at(nx, ny), k) && !units.some(w => w.hp > 0 && dist(w.x, w.y, nx, ny) < 1.5)) return [nx, ny];
+  }
+  return null;
 }
 // ---- eventos aleatórios ----
 function event(text, col = '#ff6f61') { say(text, col); G.ev = { n: (G.ev ? G.ev.n : 0) + 1, text }; }

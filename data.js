@@ -44,9 +44,10 @@ const BEASTS = [
   { sg: 'Ente', pl: 'entes', g: 'monstro', life: 40, hp: 420, atk: 11, sp: 0.04, xp: 160 },
   { sg: 'Escorpião gigante', pl: 'escorpiões gigantes', g: 'monstro', life: 40, hp: 260, atk: 10, sp: 0.09, xp: 135 },
   { sg: 'Ieti', pl: 'ietis', g: 'monstro', life: 40, hp: 300, atk: 12, sp: 0.07, xp: 150 },
-  { sg: 'Javali colossal', pl: 'javalis colossais', g: 'monstro', life: 40, hp: 230, atk: 9, sp: 0.11, xp: 110 }
+  { sg: 'Javali colossal', pl: 'javalis colossais', g: 'monstro', life: 40, hp: 230, atk: 9, sp: 0.11, xp: 110 },
+  { sg: 'Kraken', pl: 'krakens', g: 'monstro', life: 60, hp: 420, atk: 12, sp: 0.09, xp: 160, water: 1, range: 2.6 }
 ];
-const K = { SHEEP: 4, WOLF: 5, COW: 6, HEN: 7, HARE: 8, DEER: 9, BEAR: 10, SKEL: 11, SLIME: 12, OGRE: 13, DEMON: 14, DRAGON: 15, GHOST: 16, SPIDER: 17, BLACKWOLF: 18, SHARK: 19, SERPENT: 20, FISH: 21, BAT: 22, GOLEM: 23, FADA: 24, GOBLIN: 25, BRUXA: 26, CAVALEIRO: 27, SOBERANO: 28, HARPIA: 29, GRIFO: 30, SAPO: 31, CAVFANTASMA: 32, LOBOG: 33, COGUMELO: 34, ENTE: 35, ESCORPIAO: 36, YETI: 37, JAVALI: 38 };
+const K = { SHEEP: 4, WOLF: 5, COW: 6, HEN: 7, HARE: 8, DEER: 9, BEAR: 10, SKEL: 11, SLIME: 12, OGRE: 13, DEMON: 14, DRAGON: 15, GHOST: 16, SPIDER: 17, BLACKWOLF: 18, SHARK: 19, SERPENT: 20, FISH: 21, BAT: 22, GOLEM: 23, FADA: 24, GOBLIN: 25, BRUXA: 26, CAVALEIRO: 27, SOBERANO: 28, HARPIA: 29, GRIFO: 30, SAPO: 31, CAVFANTASMA: 32, LOBOG: 33, COGUMELO: 34, ENTE: 35, ESCORPIAO: 36, YETI: 37, JAVALI: 38, KRAKEN: 39 };
 const kind = k => k < 4 ? RACES[k] : BEASTS[k - 4], isMon = k => k > 3 && BEASTS[k - 4].g === 'monstro', isPred = k => k === 5 || k === 10, isPrey = k => k > 3 && BEASTS[k - 4].g === 'presa';
 const TRAITS = {
   corajoso: ['Corajoso', 'Bate mais forte e nunca foge'], medroso: ['Medroso', 'Foge quando está ferido'],
