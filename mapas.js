@@ -10,7 +10,7 @@ const DC = { COGU: 0, COGU2: 1, COGUP: 2, ESPINHO: 3, FLORM: 4, ARVORE: 5, BRUXA
 
 // ---- montagem ----
 function makeMaps() {
-  const M = G.mapas = { porta: [], sai: [], trilhas: [], mini: {}, noite: 0, v: 2 };
+  const M = G.mapas = { porta: [], sai: [], trilhas: [], mini: {}, noite: 0, v: 3 };
   units = units.filter(u => u.y < MY);
   for (const n of [0, 1, 2, 3, 8]) montaMapa(n, M);
   for (let n = 0; n < 4; n++) portaSuperficie(n, M);
@@ -32,10 +32,10 @@ function montaMapa(n, M) {
     espalha(150, OB.DARKTREE, undefined, [TER.GRASS, TER.WOODS]); espalha(30, OB.REED, undefined, [TER.SWAMP]); espalha(25, OB.TOMB, undefined, [TER.GRAVE]); espalha(14, OB.BONES, undefined, [TER.GRAVE, TER.GRASS]); espalha(8, OB.DECO, DC.ESTATUA, [TER.GRASS]); espalha(12, OB.BUSH, 3, [TER.GRASS]);
     deco(69, 18, DC.ESTATUA); deco(69, 27, DC.ESTATUA); entra = [9, 24]; sai = [7, 24];
   } else if (n === 1) { // floresta da bruxa: o bloco inteiro é mata fechada, com clareiras; casa da bruxa ao norte
-    for (let y = 1; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) set(x, y, x < 4 || x > MW - 5 || y < 4 || y > MH - 5 ? TER.PEAK : TER.WOODS);
+    for (let y = 1; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) set(x, y, x < 2 || x > MW - 3 || y < 2 || y > MH - 3 ? TER.PEAK : TER.WOODS);
     for (const [x, y, a, b] of [[40, 24, 10, 7], [40, 11, 8, 5], [29, 28, 7, 5], [52, 18, 6, 5], [19, 14, 7, 4], [62, 33, 7, 5], [16, 34, 6, 4], [64, 11, 6, 4]]) bolha(x, y, a, b, TER.GRASS, .2);
     bolha(52, 33, 5, 3, TER.SHOAL, .1); reta(40, 43, 40, 11, TER.DRY, 0); reta(40, 24, 19, 14, TER.DRY, 0); reta(40, 24, 62, 33, TER.DRY, 0);
-    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if ((x < 4 || x > MW - 5 || y < 4 || y > MH - 5) && R() < .8) deco(x, y, DC.ARVORE);
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if ((x < 2 || x > MW - 3 || y < 2 || y > MH - 3) && R() < .35) deco(x, y, DC.ARVORE);
     espalha(330, OB.OAK, undefined, [TER.WOODS]); espalha(170, OB.PINE, undefined, [TER.WOODS]); espalha(90, OB.DARKTREE, undefined, [TER.WOODS]); espalha(45, OB.DECO, DC.ARVORE, [TER.WOODS]);
     espalha(40, OB.DECO, DC.COGU, [TER.WOODS, TER.GRASS]); espalha(40, OB.DECO, DC.COGU2, [TER.WOODS]); espalha(120, OB.DECO, DC.COGUP, [TER.GRASS, TER.WOODS]); espalha(90, OB.DECO, DC.FLORM, [TER.GRASS]); espalha(25, OB.BUSH, 3, [TER.GRASS]);
     for (let y = 9; y < 44; y++) for (let a = -1; a <= 1; a++) obj[at(x0 + 40 + a, y0 + y)] = 0;
