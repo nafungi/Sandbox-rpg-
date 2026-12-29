@@ -73,7 +73,7 @@ function spawn(k, x, y, o = {}) {
 function vilName(r) { const R = POVO(r); let n, g = 0; do { const a = pick(R.a), b = pick(R.b); n = r === 0 || r === FREE ? a + ' ' + b : a + b; } while (g++ < 12 && [...vils.values()].some(v => v.n === n)); return n; }
 function found(u, r = u.k) {
   const i = at(u.x, u.y), v = { id: G.nextV++, r, n: vilName(r), x: X(i), y: Y(i), food: 14, wood: 8, stone: 0, gold: 5, cap: 0, arms: 0, houses: 0, pop: 1, born: year(), next: G.t + 500 + rnd() * 400, trade: G.t + 300 + rnd() * 500, block: [] };
-  vils.set(v.id, v); obj[i] = OB.CAMP; od[i] = u.k; claim(v, i, 5); u.v = v.id;
+  vils.set(v.id, v); if (typeof limpaMontes === 'function') limpaMontes(v); obj[i] = OB.CAMP; od[i] = u.k; claim(v, i, 5); u.v = v.id;
   say(r === FREE ? `Os povos fundam a cidade livre de ${v.n}` : `${RACES[u.k].n} fundam ${v.n}`, POVO(r).col); return v;
 }
 function claim(v, i, r) {
