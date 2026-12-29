@@ -6,11 +6,11 @@ const MAPAS = ['Ilha das Brumas', 'Floresta da Bruxa', 'Reino sob a Montanha', '
 const regAt = (x, y) => y < MY ? -1 : ((y - MY) / MH | 0) * 4 + (x / MW | 0);
 const regX = n => n % 4 * MW, regY = n => MY + (n >> 2) * MH;
 const camadaDe = (x, y) => y >= MY ? 3 + regAt(x, y) : y >= UY ? 1 : y >= SH ? 2 : 0;
-const DC = { COGU: 0, COGU2: 1, COGUP: 2, ESPINHO: 3, FLORM: 4, ARVORE: 5, BRUXA: 6, CASA0: 7, CASTELO0: 11, LOJA: 15, FONTE: 16, PILAR: 17, NINHO: 18, ESTATUA: 19, PONTE: 20 };
+const DC = { COGU: 0, COGU2: 1, COGUP: 2, ESPINHO: 3, FLORM: 4, ARVORE: 5, BRUXA: 6, CASA0: 7, CASTELO0: 11, LOJA: 15, FONTE: 16, PILAR: 17, NINHO: 18, ESTATUA: 19, PONTE: 20, PAREDE: 33, ARCOQ: 34, CASAQ: 35, TORREQ: 36, COLUNA: 37, ENTULHO: 38, CASTELOQ: 39, LAJE: 40 }; // 26..32 são da fase6
 
 // ---- montagem ----
 function makeMaps() {
-  const M = G.mapas = { porta: [], sai: [], trilhas: [], mini: {}, noite: 0, v: 3 };
+  const M = G.mapas = { porta: [], sai: [], trilhas: [], mini: {}, noite: 0, v: 4 };
   units = units.filter(u => u.y < MY);
   for (const n of [0, 1, 2, 3, 8]) montaMapa(n, M);
   for (let n = 0; n < 4; n++) portaSuperficie(n, M);
@@ -30,7 +30,7 @@ function montaMapa(n, M) {
   if (n === 0) { // ilha: costa sombria, pântanos, ruínas e o trono do Rei Afogado no leste
     bolha(40, 24, 34, 20, TER.SAND); bolha(40, 24, 31, 17, TER.GRASS); bolha(27, 17, 9, 6, TER.SWAMP); bolha(50, 31, 10, 6, TER.WOODS); bolha(64, 22, 8, 8, TER.GRAVE, .15); reta(8, 24, 64, 22, TER.DRY, 0);
     espalha(150, OB.DARKTREE, undefined, [TER.GRASS, TER.WOODS]); espalha(30, OB.REED, undefined, [TER.SWAMP]); espalha(25, OB.TOMB, undefined, [TER.GRAVE]); espalha(14, OB.BONES, undefined, [TER.GRAVE, TER.GRASS]); espalha(8, OB.DECO, DC.ESTATUA, [TER.GRASS]); espalha(12, OB.BUSH, 3, [TER.GRASS]);
-    deco(69, 18, DC.ESTATUA); deco(69, 27, DC.ESTATUA); entra = [9, 24]; sai = [7, 24];
+    reinoCaido(x0, y0, R, set, put); deco(69, 18, DC.ESTATUA); deco(69, 27, DC.ESTATUA); entra = [9, 24]; sai = [7, 24];
   } else if (n === 1) { // floresta da bruxa: o bloco inteiro é mata fechada, com clareiras; casa da bruxa ao norte
     for (let y = 1; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) set(x, y, x < 2 || x > MW - 3 || y < 2 || y > MH - 3 ? TER.PEAK : TER.WOODS);
     for (const [x, y, a, b] of [[40, 24, 10, 7], [40, 11, 8, 5], [29, 28, 7, 5], [52, 18, 6, 5], [19, 14, 7, 4], [62, 33, 7, 5], [16, 34, 6, 4], [64, 11, 6, 4]]) bolha(x, y, a, b, TER.GRASS, .2);
@@ -69,6 +69,29 @@ function montaMapa(n, M) {
   const s = at(x0 + sai[0], y0 + sai[1]); obj[s] = OB.PORTAL; od[s] = 8 + n;
   M.sai[n] = [x0 + entra[0], y0 + entra[1]];
 }
+// o reino que caiu em volta do trono do Rei Afogado: castelo, avenida, muralha rachada e bairros em ruínas
+function reinoCaido(x0, y0, R, set, put) {
+  const terra = (x, y) => [TER.GRASS, TER.WOODS, TER.SWAMP, TER.GRAVE, TER.DRY, TER.SAND, TER.CAVE].includes(ter[at(x0 + x, y0 + y)]);
+  const piso = (x, y, p) => { if (terra(x, y) && R() < p) { set(x, y, TER.DRY); put(x, y, OB.DECO, DC.LAJE + (R() < .3)); } }; // calçamento antigo
+  const ruina = (x, y, id) => { if (terra(x, y)) put(x, y, OB.DECO, id); };
+  for (let y = -6; y <= 6; y++) for (let x = -8; x <= 8; x++) if (Math.hypot(x / 8, y / 6) < 1) piso(64 + x, 23 + y, .92); // pátio do trono
+  for (let x = 10; x < 57; x++) for (let a = -1; a <= 1; a++) piso(x, Math.round(24 - (x - 9) / 28) + a, a ? .45 : .9); // avenida real
+  for (const [cx_, cy_] of [[21, 19], [31, 30], [34, 17], [44, 15], [47, 31]]) { // bairros
+    for (let y = -3; y <= 3; y++) for (let x = -5; x <= 5; x++) if (terra(cx_ + x, cy_ + y)) { const j = at(x0 + cx_ + x, y0 + cy_ + y); obj[j] = 0; piso(cx_ + x, cy_ + y, .35); }
+    for (const [x, y, id] of [[-3, -2, DC.CASAQ], [2, -2, DC.CASAQ], [-1, 2, DC.CASAQ], [4, 1, DC.PAREDE], [-5, 0, DC.PAREDE], [3, 3, DC.ARCOQ], [0, -3, DC.COLUNA], [-4, 3, DC.ENTULHO], [1, 0, DC.ENTULHO], [5, -2, DC.ENTULHO]]) ruina(cx_ + x, cy_ + y, id);
+  }
+  for (let y = 9; y <= 39; y += 2) if ((y < 20 || y > 26) && R() < .8) ruina(55, y, R() < .75 ? DC.PAREDE : DC.ENTULHO); // muralha
+  ruina(55, 19, DC.TORREQ); ruina(55, 27, DC.TORREQ);
+  for (let x = 37; x <= 53; x += 4) for (const s of [-3, 3]) ruina(x, 23 + s, R() < .6 ? DC.COLUNA : DC.ENTULHO);
+  for (const [x, y, id] of [[65, 18, DC.CASTELOQ], [59, 17, DC.TORREQ], [71, 20, DC.TORREQ], [60, 28, DC.ARCOQ], [68, 29, DC.PAREDE], [58, 20, DC.COLUNA], [58, 27, DC.COLUNA]]) ruina(x, y, id);
+  for (let k = 0; k < 45; k++) ruina(12 + (R() * 60 | 0), 9 + (R() * 30 | 0), R() < .8 ? DC.ENTULHO : DC.PAREDE);
+}
+// entulho em volta do castelo destruído que leva à ilha
+function ruinaPorta(i) {
+  if (i === undefined) return;
+  disc(X(i), Y(i), 4, j => { const d = dist(X(j), Y(j), X(i), Y(i)); if (d < 2.5 || ter[j] < 3 || obj[j] && obj[j] !== OB.DARKTREE || rnd() > .4) return; obj[j] = OB.DECO; od[j] = pick([DC.ENTULHO, DC.ENTULHO, DC.PAREDE, DC.COLUNA]); });
+  redraw(X(i), Y(i), 6);
+}
 // ---- entradas na superfície ----
 const chaoLivre = i => { const x = X(i), y = Y(i); return x > 4 && y > 4 && x < W - 5 && y < SH - 6 && ter[i] >= 3 && ter[i] <= 7 && obj[i] !== OB.CAMP && obj[i] !== OB.HOUSE && obj[i] !== OB.STAIRS && !own[i] && !vilNear(x, y, 14) && !(G.mapas.porta || []).some(p => p !== undefined && dist(x, y, X(p), Y(p)) < 30); };
 function achaTile(test, tries = 6000) { for (let n = 0; n < tries; n++) { const i = rnd() * W * SH | 0; if (chaoLivre(i) && test(i)) return i; } return -1; }
@@ -94,7 +117,7 @@ function portaSuperficie(n, M) {
   }
   if (i < 0) return;
   if (n > 1) limpaVolta(i, 1);
-  obj[i] = OB.PORTAL; od[i] = n; M.porta[n] = i; redraw(X(i), Y(i), 6);
+  obj[i] = OB.PORTAL; od[i] = n; M.porta[n] = i; if (!n) ruinaPorta(i); redraw(X(i), Y(i), 6);
 }
 function mataDaBruxa(i) {
   const cxx = X(i), cyy = Y(i);
@@ -345,6 +368,7 @@ let decoArt = null;
 const portaArt = {};
 function estrutura(k) {
   if (portaArt[k]) return portaArt[k];
+  if (!k) return portaArt[k] = casteloRuina(true);
   const c = document.createElement('canvas'); c.width = 24; c.height = 28; const g = c.getContext('2d'), b = (col, x, y, w, h) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
   const bloco = (col, x, y, w, h) => { b(OUT, x - 1, y - 1, w + 2, h + 2); b(col, x, y, w, h); b('rgba(255,255,255,.25)', x, y, w, 1); };
   if (k === 2 || k === 10) { // portão de pedra dos anões
@@ -361,6 +385,38 @@ function estrutura(k) {
   return portaArt[k] = c;
 }
 function drawPorta(i, x, y) { const k = od[i] & 31; if (k === 1) return; const s = estrutura(k); cx.drawImage(s, x * T + 4 - (s.width >> 1), y * T + 8 - s.height); }
+// ruínas do reino caído: pedra quebrada, musgo e entulho
+function tela(w, h, pinta) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), b = (col, x, y, l, a) => { g.fillStyle = col; g.fillRect(x, y, l, a); };
+  // parede com o topo quebrado: cada faixa de 2px termina numa altura própria
+  const muro = (x, base, alturas) => alturas.forEach((a, n) => { const px = x + n * 2; b(OUT, px - 1, base - a - 1, 4, a + 2); }) || alturas.forEach((a, n) => { const px = x + n * 2; b('#8f95a8', px, base - a, 2, a); b('#c3c8d6', px, base - a, 2, 1); for (let y = base - 4; y > base - a; y -= 4) b('#6a6f84', px, y, 2, 1); if (n % 3 === 1) b('#3f9a57', px, base - a + 1, 1, 3); });
+  const pedra = (x, y, l = 3) => { b(OUT, x - 1, y - 1, l + 2, 4); b('#8f95a8', x, y, l, 2); b('#c3c8d6', x, y, l - 1, 1); };
+  pinta(b, muro, pedra); return c;
+}
+function casteloRuina(brilho) {
+  return tela(48, 40, (b, muro, pedra) => {
+    muro(4, 37, [30, 32, 27, 29, 22]); muro(34, 37, [13, 17, 12, 19, 15]); // torre em pé e torre caída
+    muro(14, 37, [18, 16, 19, 12, 9, 14, 13, 8, 11, 7]);
+    b(OUT, 18, 25, 12, 12); b(OUT, 20, 22, 8, 3); b(brilho ? '#2a8f96' : '#1c1018', 20, 25, 8, 12); if (brilho) { b('#6fe0d0', 22, 27, 4, 9); b('#dffff8', 23, 30, 2, 4); }
+    b(OUT, 7, 14, 3, 5); b(OUT, 7, 25, 3, 5); b(OUT, 40, 27, 3, 4);
+    b('#4a3a5a', 12, 9, 1, 14); b('#2f7a8a', 13, 10, 5, 5); b('#2f7a8a', 13, 15, 2, 3); b('#ffd23f', 14, 11, 2, 2); // estandarte rasgado
+    for (const [x, y, l] of [[2, 36, 4], [13, 37, 3], [31, 36, 5], [42, 37, 3], [27, 38, 3], [38, 34, 3]]) pedra(x, y, l);
+  });
+}
+function artesRuina() {
+  return [
+    tela(14, 14, (b, muro, pedra) => { muro(2, 12, [9, 11, 7, 8, 4]); pedra(10, 11); }),
+    tela(18, 18, (b, muro, pedra) => { muro(2, 16, [13, 15]); muro(12, 16, [9, 7]); b(OUT, 5, 2, 6, 5); b('#8f95a8', 4, 3, 6, 3); b('#c3c8d6', 4, 3, 6, 1); pedra(8, 14); }),
+    tela(20, 18, (b, muro, pedra) => { muro(2, 16, [12, 14, 9, 6, 5, 7, 10, 6]); b('#1c1018', 8, 12, 4, 4); b('#7a4a30', 3, 3, 7, 2); b('#7a4a30', 8, 5, 3, 2); pedra(14, 15); }),
+    tela(14, 28, (b, muro, pedra) => { muro(3, 26, [21, 24, 18, 14]); b(OUT, 5, 9, 2, 4); pedra(1, 25); pedra(9, 26); }),
+    tela(10, 16, (b, muro, pedra) => { pedra(1, 13, 7); muro(3, 13, [10, 7]); pedra(6, 14); }),
+    tela(12, 8, (b, muro, pedra) => { pedra(2, 5, 4); pedra(7, 5); pedra(4, 2); }),
+    casteloRuina(false), ...[0, 1].map(v => tela(8, 8, b => {
+      b('#8d8894', 0, 0, 8, 8); b('#a9a4ae', 0, 0, 7, 3); b('#a9a4ae', 0, 4, 3, 3); b('#a9a4ae', 4, 4, 4, 3);
+      if (v) { b('#5c8a4a', 0, 3, 3, 1); b('#5c8a4a', 5, 6, 2, 2); b('#6a6672', 4, 1, 1, 3); }
+    }))
+  ];
+}
 // castelo do centro da cidade, na cor de cada povo
 const castelos = [];
 function casteloCidade(r) {
@@ -406,7 +462,7 @@ function decoSprites() {
   const ninho = spr(['...e..e.....', '..eee.eee...', 't.eeeteeet.t', 'tttttttttttt', '.tttttttttt.'], { e: '#f2e6c0', t: '#8a5a30' });
   const estatua = spr(['..aa..', '.aaaa.', '..aa..', 'aaaaaa', '.aaaa.', '.a..a.', 'bbbbbb'], { a: '#9aa0b2', b: '#5b5f74' });
   return [cogu('#e8404f', '#f2b8a0'), cogu('#8f52c8', '#d79bff'), spr(['.rr.', 'rwrr', '.bb.'], { r: '#e8404f', w: '#fff5e4', b: '#e8dcc0' }), espinho, flor, arvore, bruxa,
-    ...[0, 1, 2, 3].map(r => S.build[r][1]), ...[0, 1, 2, 3].map(r => S.castle[r]), S.shop, S.square, pilar, ninho, estatua, ...artePontes(), ...fase6Sprites()];
+    ...[0, 1, 2, 3].map(r => S.build[r][1]), ...[0, 1, 2, 3].map(r => S.castle[r]), S.shop, S.square, pilar, ninho, estatua, ...artePontes(), ...fase6Sprites(), ...artesRuina()];
 }
 // pontes (8x8): madeira, pedra e corda, cada uma deitada (rio N-S) e em pé (rio L-O)
 function artePontes() {
@@ -419,6 +475,7 @@ function artePontes() {
 function drawDeco(i, x, y) {
   if (od[i] >= DC.PONTE && od[i] < DC.PONTE + 6) { const s_ = (decoArt || (decoArt = decoSprites()))[od[i]]; cx.fillStyle = '#2f8bbd'; cx.fillRect(x * T, y * T, T, T); if (s_) cx.drawImage(s_, x * T, y * T); return; }
   const d = od[i], s = (decoArt || (decoArt = decoSprites()))[d]; if (!s) return;
+  if (d === DC.LAJE || d === DC.LAJE + 1) { cx.drawImage(s, x * T, y * T); return; }
   const solto_ = d === DC.ESPINHO, px = x * T + 4 - (s.width >> 1), py = y * T + 8 - s.height;
   if (!solto_) { cx.fillStyle = 'rgba(30,20,60,.22)'; cx.fillRect(px + 1, py + s.height - 2, s.width - 2, 2); }
   cx.drawImage(s, px, py);
