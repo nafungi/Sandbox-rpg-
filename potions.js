@@ -16,7 +16,7 @@ function mageNear(u) {
   return units.some(w => w.job === 'mago' && !w.pl && w.k < 4 && w !== u && w.hp > 0 && dist(u.x, u.y, w.x, w.y) < 4.5 && !hostile(u, w));
 }
 function buyMage(p, u, k) {
-  const P = POCOES[k]; if (!P) return; if (!mageNear(u)) return tell(p, 'Chegue perto de um mago ou entre num hospital');
+  const P = POCOES[k]; if (!P) return; if (!mageNear(u) && !ofNpcPerto(u, 'alquimista')) return tell(p, 'Chegue perto de um mago, de um alquimista ou entre num hospital');
   if (p.gold < P.price) return tell(p, `Faltam ${Math.ceil(P.price - p.gold)} de ouro`);
   if (!addItem(p, 'p', k)) return tell(p, 'Mochila cheia. Venda algo antes');
   p.gold -= P.price; tell(p, `Comprado: ${P.n}`);

@@ -305,6 +305,7 @@ function command(p, u, v, i, c, x) {
   if (c === 'pet') return petCmd(p, u, x);
   if (c === 'av') return avCmd(p, u, x);
   if (c === 'ordem') { if (ORDENS[x]) p.ordem = x; return; }
+  if (c === 'oficio') return escolheOficio(p, x);
   if (c === 'magoq') return missaoMago(p, u);
   if (c === 'aprendermago') return aprenderMago(p, u, x);
   if (c === 'fabricar') return fabricar(p, u, x);
