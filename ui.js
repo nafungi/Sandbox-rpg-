@@ -161,9 +161,9 @@ const CTX_ICON = { sword: () => iconOf('sword', '#e8eef7'), axe: () => iconOf('a
 function ctxIcon(u) {
   const i = at(u.x | 0, u.y | 0);
   if (near(u, Math.max(1.7, rangeOf(u)), w => hostile(u, w) && !isPrey(w.k))) return 'sword';
+  if (tainted(i)) return 'star';
   if (around(u, i, j => isTree(obj[j]) || obj[j] === OB.DARKTREE) >= 0) return 'axe';
   if (around(u, i, j => obj[j] === OB.ROCK || obj[j] === OB.CRYSTAL || obj[j] === OB.ORE) >= 0) return 'pick';
-  if (ter[i] === TER.DARK && od[i] === TAINT) return 'star';
   return 'act';
 }
 let missOn = false; // painel de missões aberto pelo botão Missões
@@ -267,7 +267,8 @@ function inventory(p, u, have, near) {
     if (p.ask && p.ask.kind === 'troca') { const b = el('button', 'wide', `Dar em troca de ${itemName(p.ask.it)}`); b.type = 'button'; b.id = 'swap'; b.onclick = () => { cmd('trocar', k); chosen = null; bagKey = ''; }; rows.push(b); }
   }
   if (near && have.some(it => it.t === 'm')) { const b = el('button', 'wide', `Vender todos os materiais por ${have.reduce((g, it) => g + (it.t === 'm' ? sellPrice(it) * it.n : 0), 0)}`); b.type = 'button'; b.id = 'sellall'; b.onclick = () => cmd('vendertudo'); rows.push(b); }
-  rows.push(...alchemy(p), head('Habilidades equipadas (até 4)'), skillList(u));
+  const camp = el('button', 'wide', `Montar acampamento (${CAMP_PRICE} de ouro)`); camp.type = 'button'; camp.id = 'camp'; camp.disabled = p.gold < CAMP_PRICE; camp.onclick = () => { cmd('acampar'); bagKey = ''; };
+  rows.push(camp, ...alchemy(p), head('Habilidades equipadas (até 4)'), skillList(u));
   const tb = el('button', 'wide', u.cls && treePoints(u) > 0 ? `Árvore de habilidades (${treePoints(u)} pontos)` : 'Árvore de habilidades'); tb.type = 'button'; tb.id = 'opentree'; tb.onclick = () => openPane('tree'); rows.push(tb);
   const live = el('div', 'ivlive'); live.id = 'ivlive'; rows.push(head('Ficha'), live);
   return rows;
@@ -629,6 +630,7 @@ function loop(t) {
       // centra o herói na parte do mapa que o painel não cobre
       const side = 0, dy = 0; cam.pad = cam.padx = 0; cam.x = u.x * T + side; cam.y = u.y * T + dy; } }
   }
+  if (mode === 'aventura' && !u) { const q = meInfo(); if (q && q.dead === 2 && q.sp) { const deep = q.sp.y >= UY ? 1 : q.sp.y >= SH ? 2 : 0; if (deep !== under) showLayer(deep); if (!livre) { cam.pad = cam.padx = 0; cam.x = q.sp.x * T; cam.y = q.sp.y * T; } } }
   if (mode === 'deus' && kingLock) { const k = units.find(w => w.wb && w.k === K.GHOST); if (k) { if (under) showLayer(0); cam.x = k.x * T; cam.y = k.y * T; } }
   if (net.guest) { acc += dt; while (acc >= 50) { acc -= 50; guestTick(); } }
   else if ((busy || net.host) && speed) { acc += dt * speed; const t0 = performance.now(); while (acc >= 50) { acc -= 50; tick(); if (performance.now() - t0 > 22) { acc = 0; break; } } }

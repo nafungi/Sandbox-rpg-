@@ -35,6 +35,7 @@ const mainText = (p, u) => p.prog ? '' : `. Habilidade principal: ${CLASSES[u.cl
 function embodyHero(p) {
   const r = p.race, v = G.saga && !p.lives && vils.get(G.saga.home) || vils.get(G.realms[r].cap) || [...vils.values()].find(v => v.r === r) || vils.get(p.home);
   let i = v ? find(at(v.x, v.y), r, j => walk(j, r) && !obj[j] && !fire[j], 200) : null; i = i ? i[i.length - 1] : goodSpot(RACES[r], false); if (i < 0) i = randomSpot([3, 4, 5, 6]);
+  if (p.lives) { const s = respawnSpot(p, r); if (s >= 0) i = s; }
   if (!p.hero) p.hero = { n: p.name, st: RACES[r].st.map(x => x + 4), trait: 'corajoso', lvl: 1, xp: 0, pts: 2 };
   const u = spawn(r, X(i), Y(i), { ...p.hero, st: [...p.hero.st], age: 22, v: v ? v.id : 0, hero: 1, pl: p.id }); u.shield = G.t + 80; outfit(p, u); p.uid = u.id; p.lives++; p.home = u.v; byId.set(u.id, u);
   if (!u.known && (!u.skills || !u.skills.length)) u.skills = [p.special || rollSkill(1)]; knownOf(u); u.skills = [...(u.skills || [])]; u.cds = {}; puff(u.x, u.y - .5, '#ffffff', 16, 1); tell(p, p.lives > 1 ? `${u.n} renasce${mainText(p, u)}` : `Você é ${u.n}, herói dos ${RACES[r].n}${mainText(p, u)}`);
@@ -52,8 +53,8 @@ function embody(p, chosen) {
 function buried(u) {
   if (u.wb) bossDown(u);
   if (u.k < 4 && G.realms[u.k].king === u.id && G.realms[u.k].lvl) say(`Morre ${u.n}, líder dos ${RACES[u.k].n}`, '#c9bfd6');
-  const p = u.pl && PL.get(u.pl); if (!p) return; outOfRound(p); p.uid = 0; p.last = u.id; p.prog = p.style === 'heroi' ? { cls: u.cls, main: u.main, rank: u.rank, cp: u.cp } : null;
-  if (u.hero) { p.hero = { classed: 1, n: u.n, st: u.st, skills: u.skills, known: u.known, trait: u.trait, lvl: u.lvl, xp: u.xp, pts: u.pts }; p.home = u.v; }
+  const p = u.pl && PL.get(u.pl); if (!p) return; outOfRound(p); p.uid = 0; p.last = u.id; p.prog = u.cls ? { cls: u.cls, main: u.main, rank: u.rank, cp: u.cp } : p.prog; u.puri = null;
+  if (u.hero) { p.hero = { classed: 1, n: u.n, st: u.st, skills: u.skills, known: u.known, srk: u.srk, trait: u.trait, lvl: u.lvl, xp: u.xp, pts: u.pts }; p.home = u.v; }
   else { p.home = u.v; p.legacy = u.lvl - 1 + u.pts; }
   // o corpo fica no lugar até o jogador escolher viver de novo, ou alguém o reviver
   p.dead = 1; G.corpos = (G.corpos || []).filter(c => c.pid !== p.id); G.corpos.push({ pid: p.id, x: u.x, y: u.y, k: u.k, mix: u.mix, n: u.n, u });
@@ -62,21 +63,49 @@ function buried(u) {
 // vila do herói dominada, ou o povo dele extinto: ele pode nascer em outro povo
 const semPovo = r => ![...vils.values()].some(v => v.r === r) && !units.some(u => u.k === r && !u.pl && u.hp > 0);
 const racasPara = p => p.exilio || semPovo(p.race) ? [0, 1, 2, 3].filter(r => r !== p.race && [...vils.values()].some(v => v.r === r)) : [];
-// x: 1 viver de novo (como antes: renasce ou assume outro), 0 ficar morto ali, 2 + povo nasce nesse povo
+// x: 1 viver de novo (como antes: renasce ou assume outro), 0 continuar como espírito, 2 + povo nasce nesse povo
 function viver(p, x) {
   if (!p.dead) return; if (!x) { p.dead = 2; return; }
   if (p.out) return tell(p, 'Você está fora até a rodada acabar');
   if (x > 1) { const r = x - 2; if (!racasPara(p).includes(r)) return; p.race = r; p.home = 0; p.last = 0; }
   p.exilio = 0;
-  p.dead = 0; p.wait = 1; G.corpos = (G.corpos || []).filter(c => c.pid !== p.id); if (p.prog || p.style === 'heroi') { p.gold = Math.floor(p.gold * .8); tell(p, 'Um quinto do ouro ficou para trás'); }
+  p.dead = 0; p.wait = 1; G.corpos = (G.corpos || []).filter(c => c.pid !== p.id); p.sp = null;
+}
+// espírito: anda pelo mapa sem ser atacado; longe demais do corpo vira um espectro do mal
+const AVISO_ESPIRITO = 30, LIMITE_ESPIRITO = 45;
+function spiritTick(p) {
+  const c = (G.corpos || []).find(c => c.pid === p.id); if (!c) { p.sp = null; return; }
+  const s = p.sp || (p.sp = { x: c.x, y: c.y }); let a = +p.x || 0, b = +p.y || 0; const m = Math.hypot(a, b);
+  if (m > .15) { a *= .22 / Math.max(1, m); b *= .22 / Math.max(1, m); const x = s.x + a, y = s.y + b; if (inside(x, y) && (y >= SH) === (c.y >= SH) && (y >= UY) === (c.y >= UY)) { s.x = x; s.y = y; } }
+  const d = dist(s.x, s.y, c.x, c.y);
+  if (d > LIMITE_ESPIRITO) {
+    const g = spawn(K.GHOST, s.x | 0, s.y | 0, { n: `Espectro de ${c.n || 'um herói'}`, pow: 1.6 }); if (g) { g.hp = maxHp(g); puff(g.x, g.y - .5, '#8dff9a', 20, 1.2); }
+    G.corpos = G.corpos.filter(w => w !== c); p.sp = null; p.dead = 1; tell(p, 'Você se afastou demais do corpo e virou um espectro do mal. Escolha viver de novo');
+  } else if (d > AVISO_ESPIRITO) { if (!s.warn) { s.warn = 1; tell(p, 'Volte: longe demais do corpo você vira um espectro do mal'); } } else s.warn = 0;
+}
+// acampamento do jogador: vale como ponto de renascimento 10 vezes
+const CAMP_PRICE = 50, CAMP_USES = 10;
+function acampar(p, u) {
+  const i = at(u.x | 0, u.y | 0); if (u.y >= SH || roomOf(u) || obj[i] || !walk(i, u.k) || ter[i] <= 2) return tell(p, 'Monte o acampamento em chão livre, na superfície');
+  if (p.gold < CAMP_PRICE) return tell(p, `Faltam ${Math.ceil(CAMP_PRICE - p.gold)} de ouro`);
+  const dono = p.key || p.id, id = `${dono}:${G.t}`; p.gold -= CAMP_PRICE;
+  G.camps = (G.camps || []).filter(c => c.dono !== dono); G.camps.push({ id, dono, x: (u.x | 0) + .5, y: (u.y | 0) + .5, n: CAMP_USES });
+  p.rp = { t: 'camp', id }; tell(p, `Acampamento montado: você renasce aqui (${CAMP_USES} vezes)`);
+}
+// onde renascer: acampamento ou hospital escolhido; -1 usa a vila, como sempre
+function respawnSpot(p, r) {
+  const q = p.rp; if (!q) return -1; let i = -1;
+  if (q.t === 'camp') { const c = (G.camps || []).find(c => c.id === q.id); if (c) { i = at(c.x | 0, c.y | 0); if (--c.n <= 0) { G.camps = G.camps.filter(w => w !== c); p.rp = null; tell(p, 'O acampamento se desfez no último renascimento'); } return i; } }
+  else if (obj[q.i] === OB.HOSPITAL) { const path = find(q.i, r, j => walk(j, r) && !obj[j] && !fire[j], 200); if (path) return path[path.length - 1]; return -1; }
+  p.rp = null; tell(p, 'Seu ponto de renascimento não existe mais'); return -1;
 }
 // magias de cura e reviver: quem estava caído levanta no mesmo lugar, com o que tinha. Devolve quantos levantaram
 function reviver(by, r, max) {
   let n = 0;
   for (const c of [...(G.corpos || [])]) {
-    const p = PL.get(c.pid), u = c.u; if (n >= max || !p || p.uid || dist(by.x, by.y, c.x, c.y) > r || hostile(by, u)) continue;
+    const p = PL.get(c.pid), u = c.u; if (n >= max || !p || p.uid || dist(by.x, by.y, c.x, c.y) > r && !(p.sp && dist(by.x, by.y, p.sp.x, p.sp.y) <= r) || hostile(by, u)) continue;
     Object.assign(u, { x: c.x, y: c.y, pl: p.id, foe: 0, flee: 0, path: null, act: '', w: 0, sick: 0, hun: 0, shield: G.t + 60 }); if (u.old) { u.old = 0; u.age = Math.min(u.age, 30); } u.hp = maxHp(u) * .4;
-    units.push(u); byId.set(u.id, u); p.uid = u.id; p.dead = 0; p.out = 0; p.legacy = 0; n++; G.corpos = G.corpos.filter(w => w !== c);
+    units.push(u); byId.set(u.id, u); p.uid = u.id; p.dead = 0; p.sp = null; p.out = 0; p.legacy = 0; n++; G.corpos = G.corpos.filter(w => w !== c);
     puff(u.x, u.y - .5, '#fff5c0', 20, 1.2); tell(p, `${by.n || 'Alguém'} trouxe você de volta`);
   }
   return n;
@@ -87,8 +116,9 @@ function players() {
     if (p.cd > 0) p.cd--; if (p.cd2 > 0) p.cd2--;
     if (!p.uid && p.dead) {
       while (p.q.length) { const [c, x] = p.q.shift(); if (c === 'viver') viver(p, x); }
+      if (p.dead === 2) spiritTick(p);
       const c = p.dead === 2 && G.t % 40 === 0 && (G.corpos || []).find(c => c.pid === p.id);
-      if (c) { const h = units.find(w => !w.pl && w.cls === 'clerigo' && w.hp > 0 && dist(w.x, w.y, c.x, c.y) < 5 && !hostile(w, c.u)); if (h) reviver(h, 5, 1); }
+      if (c) { const h = units.find(w => !w.pl && w.cls === 'clerigo' && w.hp > 0 && (dist(w.x, w.y, c.x, c.y) < 5 || p.sp && dist(w.x, w.y, p.sp.x, p.sp.y) < 5) && !hostile(w, c.u)); if (h) reviver(h, 5, 1); }
       continue;
     }
     if (!p.uid && !p.out && --p.wait <= 0) embody(p);
@@ -168,6 +198,11 @@ function playerLive(u, i, sp) {
   if (u.w > 0 && u.act) { u.w -= 1 + u.st[3] * .04; if (u.w <= 0) { const t = u.tile, q = [u.x, u.y]; u.x = X(t) + .5; u.y = Y(t) + .5; if (u.act === 'extrair') extract(p, u, t); else { if (u.act === 'plantar') quest(u, 'planta'); arrive(u); } [u.x, u.y] = q; u.act = ''; } else return; }
   while (p.q.length) { const [c, x] = p.q.shift(); command(p, u, v, i, c, x); }
   p.lx = u.x; p.ly = u.y;
+  if (u.puri) { // andar ou apanhar interrompe
+    if (Math.hypot(u.x - u.puri.x, u.y - u.puri.y) > .3 || u.apanhou > G.t) { u.puri = null; tell(p, 'Descorrupção interrompida'); }
+    else if (G.t >= u.puri.t) { u.puri = null; purificarArea(u); }
+    else { if (G.t % 10 === 0) puff(u.x, u.y - .4, '#ffe98a', 3, .8); regen(u); return; }
+  }
   chase(p, u, i, s); regen(u);
   if (p.hold && !u.cd && !u.w) use1(p, u, v, i);
 }
@@ -176,6 +211,7 @@ function use1(p, u, v, i) {
   const chest = around(u, i, j => obj[j] === OB.CHEST); if (chest >= 0) return openChest(p, u, chest);
   const f = near(u, Math.max(1.7, rangeOf(u)), w => hostile(u, w) && !(isPrey(w.k))) || near(u, Math.max(1.6, u.k === 1 ? 3 : 0), w => isPrey(w.k));
   if (f) return strike(u, f, isPrey(f.k) ? 1.5 : 1);
+  if (tainted(i)) { if (!u.puri) { u.puri = { t: G.t + PURI_T, x: u.x, y: u.y }; tell(p, 'Descorrompendo: fique parado por 5 segundos'); } return; }
   const work = (act, w, test) => { const j = around(u, i, test); if (j < 0) return false; if (u.carry) { p.gold += u.cn; u.carry = 0; u.cn = 0; } /* a carga anterior é paga, sem bloquear a ação */ u.act = act; u.w = w; u.tile = j; u.dir = X(j) + .5 < u.x ? 2 : 0; return true; };
   // quem está numa missão de madeira corta a árvore antes de colher a moita do lado
   const wood = (G.mis && G.mis.k === 'madeira' || p.quest && p.quest.k === 'madeira');
@@ -213,6 +249,7 @@ function command(p, u, v, i, c, x) {
   if (c === 'usar') return drink(p, u, x);
   if (c === 'pmago') return buyMage(p, u, x);
   if (c === 'fabricar') return fabricar(p, u, x);
+  if (c === 'acampar') return acampar(p, u);
   if (c === 'pocao') return buy(p, u, 'p', 0);
   if (c === 'classe') return useClass(p, u, x);
   if (c === 'subir') return upgrade(p, u, x);

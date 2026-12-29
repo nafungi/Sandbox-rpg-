@@ -7,7 +7,7 @@ function roomButtons(u, st, r) {
   const acts = [], go = a => () => cmd('sala', a * 1000000), add = (id, label, fn) => { const b = el('button', '', label); b.type = 'button'; b.id = id; b.onclick = fn; acts.push(b); };
   for (const a of spotNear(u, r)) {
     if (a === 1) add('rdrink', `Beber ${innOf(vils.get(r.v)).drink} (5)`, go(1));
-    if (a === 2) add('rheal', 'Curar (15)', go(2));
+    if (a === 2) { add('rheal', 'Curar (15)', go(2)); add('rrest', 'Renascer aqui', go(10)); }
     if (a === 3) add('rtalk', r.k === 'taverna' ? 'Ouvir boatos' : 'Conversar', go(3));
     if (a === 6) add('rsnack', 'Fazer um lanche', go(6));
     if (a === 9 && shopNear(u)) add('rshop', 'Ver o que vende', () => openPane('shop'));

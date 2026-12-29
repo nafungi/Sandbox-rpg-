@@ -137,6 +137,11 @@ function draw() {
     cx.strokeStyle = '#e08bff'; cx.fillStyle = 'rgba(192,77,255,.16)'; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(c[0] * T, c[1] * T, P.r * T, 0, 7); cx.fill(); cx.stroke();
     for (const u of units) if (u.mal && !u.wb && !u.escolta && !u.totem && dist(u.x, u.y, c[0], c[1]) <= P.r) cx.strokeRect(u.x * T - 6, u.y * T - 11, 12, 13);
   }
+  // acampamentos (com os renascimentos que restam), descorrupção em andamento e espíritos
+  const andar = y => y >= UY ? 1 : y >= SH ? 2 : 0;
+  if (!under) for (const c of G.camps || []) { const x = Math.round(c.x * T), y = Math.round(c.y * T) + 3; cx.fillStyle = OUT; for (let k = 0; k < 8; k++) cx.fillRect(x - k - 2, y - 9 + k, 2 * k + 4, 2); cx.fillStyle = '#c9784a'; for (let k = 0; k < 7; k++) cx.fillRect(x - k - 1, y - 8 + k, 2 * k + 2, 1); cx.fillStyle = '#3a2440'; cx.fillRect(x - 2, y - 5, 4, 4); cx.font = '7px monospace'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText(`${c.n}/${CAMP_USES}`, x + 1, y - 11); cx.fillStyle = '#fff'; cx.fillText(`${c.n}/${CAMP_USES}`, x, y - 12); cx.textAlign = 'left'; }
+  for (const u of units) if (u.puri && andar(u.y) === under) { const x = Math.round(u.x * T), y = Math.round(u.y * T) - 18, k = Math.max(0, Math.min(1, 1 - (u.puri.t - G.t) / PURI_T)); cx.fillStyle = OUT; cx.fillRect(x - 10, y, 20, 4); cx.fillStyle = '#ffe98a'; cx.fillRect(x - 9, y + 1, 18 * k, 2); }
+  for (const q of net.guest ? [net.p] : PL.values()) if (q && q.dead === 2 && q.sp && andar(q.sp.y) === under) { const f = S.unit[q.race || 0][0], x = Math.round(q.sp.x * T), y = Math.round(q.sp.y * T) - (frame >> 4) % 2; cx.globalAlpha = .25; cx.fillStyle = '#bfeaff'; cx.fillRect(x - 6, y - f.height, 12, f.height + 2); cx.globalAlpha = .55; cx.drawImage(f, x - (f.width >> 1), y - f.height + 1); cx.globalAlpha = 1; }
   for (const u of units) if (u.bencao > G.t) { cx.fillStyle = '#ff4a5e'; const x = u.x * T | 0, y = (u.y * T | 0) - 15 - (frame >> 3) % 2; cx.fillRect(x - 1, y - 2, 2, 6); cx.fillRect(x - 3, y, 6, 2); }
   drawTarget();
   nightTint(); labels(v); bubbles(v);
