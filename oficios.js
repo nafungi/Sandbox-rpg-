@@ -4,12 +4,31 @@ const OFICIOS = {
   cozinheiro: ['Cozinheiro', 'Cozinhar: o ensopado dura mais'], alquimista: ['Alquimista', 'Fabricar: chance de poção em dobro'], ferreiro: ['Ferreiro', 'Forjar: libera forjas mais altas'],
   encantador: ['Encantador', 'Encantar: efeito da arma mais frequente'], arqueologo: ['Arqueólogo', 'Minerar perto de ossos e ruínas: acha relíquias']
 };
-const ofNv = (p, id) => Math.min(10, Math.sqrt(((p.prof && p.prof[id]) || 0) / 4) | 0);
+// ícones de pixel de cada ofício (mesma paleta do PIX_COR)
+Object.assign(PIX, {
+  lenhador: ['...kkk....', '..kwwwk...', '.kwwwwk...', 'kkwwwwk...', 'knnwwk....', '.knn.k....', '..knn.....', '...nn.....', '..nn......', '..n.......'],
+  minerador: ['..kkkkkk..', '.kGGGGGGk.', 'kG......Gk', 'k...nn...k', '...nn.....', '...nn.....', '...nn.....', '...nn.....', '...nn.....', '...nn.....'],
+  cacador: ['.....nn...', '...nn.n...', '..n...n..w', '.n....n..w', 'n.....n..w', '.n....n..w', '..n...n..w', '...nn.n...', '.....nn...', '..........'],
+  cozinheiro: ['.w..w..w..', '..w..w..w.', '..kkkkkk..', '.kkkkkkkk.', 'kkkkkkkkkk', 'kGGGGGGGGk', 'kGGGGGGGGk', 'kGGGGGGGGk', '.kkkkkkkk.', '..k....k..'],
+  alquimista: ['....kk....', '....kk....', '...kwk....', '..kbbk....', '.kbbbbk...', 'kbwbbbbk..', 'kbbbbbbk..', 'kbbbbbbk..', '.kbbbbk...', '..kkkk....'],
+  ferreiro: ['..........', 'kkkkkkkkkk', 'kyyyyyyyyk', '.kkkkkkkk.', '...kkkk...', '...kyyk...', '..kkkkkk..', '.kkkkkkkk.', 'kkkkkkkkkk', '..........'],
+  encantador: ['....bb....', '...bbbb...', 'bbbbbbbbbb', '.bbbbbbbb.', '..bbbbbb..', '...bbbb...', '..bb..bb..', '.bb....bb.', 'bb......bb', '..........'],
+  arqueologo: ['..gggggg..', '.gggggggg.', '.gkkggkkg.', '.gkkggkkg.', '..gggggg..', '..ggkkgg..', '...gGgg...', '...g..g...', '..........', '..........']
+});
+const ofNv = (p, id) =>Math.min(10, Math.sqrt(((p.prof && p.prof[id]) || 0) / 4) | 0);
+const ofEscolhido = (p, id) => (p.ofs || []).includes(id);
 function ofGanha(p, id, xp = 1) {
+  if (!ofEscolhido(p, id)) return; // só sobe o ofício que o jogador escolheu
   const a = ofNv(p, id); (p.prof || (p.prof = {}))[id] = (p.prof[id] || 0) + xp; const n = ofNv(p, id);
   if (n > a) tell(p, `${OFICIOS[id][0]} subiu para o nível ${n}`);
 }
 const sorte = (p, id) => rnd() < ofNv(p, id) * .05;
+function escolheOficio(p, id) { // até 3 ao mesmo tempo; tocar de novo solta o ofício
+  if (!OFICIOS[id]) return; p.ofs = p.ofs || [];
+  if (ofEscolhido(p, id)) { p.ofs = p.ofs.filter(x => x !== id); return tell(p, `${OFICIOS[id][0]} solto`); }
+  if (p.ofs.length >= 3) return tell(p, 'Já tem 3 ofícios. Solte um antes');
+  p.ofs.push(id); tell(p, `${OFICIOS[id][0]} escolhido`);
+}
 function ofColeta(u, act) { // chamado quando o herói termina de cortar, colher, minerar ou extrair
   const p = PL.get(u.pl); if (!p) return;
   coleta6(p, u, act);
@@ -34,7 +53,9 @@ const forjaNv = (p, t, i) => (p && p.forja && p.forja[t + i]) || 0;
 const forjaArma = u => { const p = u.pl && PL.get(u.pl); return p ? 1 + .08 * forjaNv(p, 'w', u.wp || 0) : 1; };
 const forjaDef = u => { const p = u.pl && PL.get(u.pl); return p ? 1 - .04 * forjaNv(p, 'a', u.ar || 0) : 1; };
 const forjaCusto = n => ({ ouro: 100 * n, ferro: 2 * n, mithril: n > 3 ? 1 : 0 });
-const ferreiroPerto = u => compraMais(u).has(ORE0) || oficinaEmCasa(u);
+// morador da vila com ofício (u.of, sorteado em life.js): dá o serviço do ofício se estiver perto
+const ofNpcPerto = (u, id) => units.find(w => w.of === id && !w.pl && w.k < 4 && w !== u && w.hp > 0 && dist(u.x, u.y, w.x, w.y) < 4.5 && !hostile(u, w));
+const ferreiroPerto = u => compraMais(u).has(ORE0) || oficinaEmCasa(u) || !!ofNpcPerto(u, 'ferreiro');
 function forjar(p, u, x) { // 0 = arma, 1 = armadura
   const t = x ? 'a' : 'w', i = (x ? u.ar : u.wp) || 0; if (!i) return tell(p, 'Nada equipado para forjar');
   if (!ferreiroPerto(u)) return tell(p, 'Procure um construtor ou uma ferraria');
@@ -48,7 +69,7 @@ function forjar(p, u, x) { // 0 = arma, 1 = armadura
 // ---- encantamento: o golpe básico ganha um efeito; custa essências ----
 const ENCANTOS = [['queim', 'Fogo'], ['ven', 'Veneno'], ['sang', 'Corte']];
 function encantar(p, u, k) {
-  if (!ENCANTOS[k]) return; if (!mageNear(u)) return tell(p, 'Chegue perto de um mago'); bagOf(p);
+  if (!ENCANTOS[k]) return; if (!mageNear(u) && !ofNpcPerto(u, 'encantador')) return tell(p, 'Chegue perto de um mago ou de um encantador'); bagOf(p);
   if (countMat(p, 4) < 2 || p.gold < 150) return tell(p, 'Pede 2 essências fantasma e 150 de ouro');
   for (let q = 0; q < 2; q++) takeOne(p, p.bag.findIndex(it => it.t === 'm' && it.i === 4));
   p.gold -= 150; p.encanto = ENCANTOS[k][0]; ofGanha(p, 'encantador', 6); tell(p, `Arma encantada: ${ENCANTOS[k][1]}`);
@@ -112,10 +133,11 @@ function oficiosPane(p, u) {
   const rows = [head('Forja')], perto = ferreiroPerto(u);
   for (const [x, t, i] of [[0, 'w', u.wp || 0], [1, 'a', u.ar || 0]]) if (i) { const n = forjaNv(p, t, i), c = forjaCusto(n + 1); rows.push(bot(n >= FORJA_MAX ? `${itemName({ t, i })} +${n} (máximo)` : `${itemName({ t, i })} +${n} → +${n + 1}: ${c.ouro} ouro, ${c.ferro} ferro${c.mithril ? ', 1 mithril' : ''}`, 'forja' + x, n >= FORJA_MAX || !perto, () => cmd('forjar', x))); }
   if (!perto) rows.push(note('Para forjar, chegue perto de um construtor ou entre numa ferraria.'));
-  rows.push(head(`Encantar arma (2 essências, 150 ouro)${p.encanto ? ': ' + ENCANTOS.find(e => e[0] === p.encanto)[1] : ''}`), el('div', 'sklist', ...ENCANTOS.map(([id, n], k) => bot(n, 'enc' + k, !mageNear(u), () => cmd('encantar', k), 'skchip' + (p.encanto === id ? ' on' : '')))));
+  rows.push(head(`Encantar arma (2 essências, 150 ouro)${p.encanto ? ': ' + ENCANTOS.find(e => e[0] === p.encanto)[1] : ''}`), el('div', 'sklist', ...ENCANTOS.map(([id, n], k) => bot(n, 'enc' + k, !mageNear(u) && !ofNpcPerto(u, 'encantador'), () => cmd('encantar', k), 'skchip' + (p.encanto === id ? ' on' : '')))));
   rows.push(head('Pets'), ...Object.entries(PET_TIPOS).filter(([t, q]) => q[2] || (p.pets || {})[t] !== undefined).map(([t, [n, , preco, d]]) => { const tem = (p.pets || {})[t] !== undefined; return bot(`${n}${tem ? `, nível ${petNv(p, t)}` : ''}: ${d}. ${p.pet === t ? 'Guardar' : tem ? 'Chamar' : `Comprar por ${preco} (caçador)`}`, 'pet-' + t, !tem && (!oficialPerto(u, 'cacador') || p.gold < preco), () => cmd('pet', t)); }));
   rows.push(head('Companheiros'), el('div', 'sklist', ...Object.entries(ORDENS).map(([id, n]) => bot(n, 'ord-' + id, false, () => cmd('ordem', id), 'skchip' + ((p.ordem || 'lutar') === id ? ' on' : '')))));
   const c = u.party ? companhia(u) : []; rows.push(note(c.length ? c.map(w => `${w.n}: afinidade ${afinNv(w)}`).join(' · ') : 'Ninguém no grupo por perto.'));
-  rows.push(head('Ofícios'), ...Object.entries(OFICIOS).map(([id, [n, d]]) => el('div', 'ivbox', el('b', '', `${n}: nível ${ofNv(p, id)}`), el('small', '', d))));
+  rows.push(head(`Ofícios: escolha até 3 (${(p.ofs || []).length}/3)`), el('div', 'sklist', ...Object.entries(OFICIOS).map(([id, [n, d]]) => { const b = el('button', 'skchip' + (ofEscolhido(p, id) ? ' on' : ''), pixIcon(id), el('span', '', `${n} ${ofNv(p, id)}`)); b.type = 'button'; b.id = 'of-' + id; b.title = d; b.onclick = () => { cmd('oficio', id); bagKey = ''; }; return b; })));
+  rows.push(note('Só sobe de nível o ofício escolhido. Tocar de novo solta. O progresso fica guardado.'));
   return rows;
 }

@@ -15,6 +15,12 @@ function professions(v) {
     let need = Math.max(job === 'soldado' ? 3 : 0, Math.ceil(adults.length * part)) - adults.filter(u => u.job === job).length;
     for (const u of adults) { if (need <= 0) break; if (!u.job) { u.job = job; need--; chronicle(u, `Virou ${JOB_NAME[job].toLowerCase()} em ${v.n}`); } }
   }
+  // moradores com ofício (ver oficios.js, ofNpcPerto): cada um aparece em metade das vilas
+  for (const id of ['ferreiro', 'alquimista', 'cozinheiro', 'encantador', 'arqueologo']) {
+    if (rnd() > .5 || adults.some(u => u.of === id)) continue;
+    const c = adults.filter(u => !u.of && u.job !== 'soldado'); if (!c.length) continue;
+    const u = pick(c); u.of = id; chronicle(u, `É ${OFICIOS[id][0].toLowerCase()} em ${v.n}`);
+  }
 }
 // ---- rotina: trabalho, almoço, trabalho, conversa e sono ----
 const clock = () => (G.t % DAY) / DAY;
