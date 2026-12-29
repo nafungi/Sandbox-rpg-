@@ -149,6 +149,7 @@ $('ptoggle').onclick = () => { const o = document.body.classList.toggle('open');
 function onlyOne(keep) {
   if (keep !== 'shop') $('shop').hidden = true;
   if (keep !== 'diplo') $('diplo').hidden = true;
+  if (keep !== 'pets') $('pets').hidden = true;
   if (keep !== 'social') $('social').hidden = true;
   if (keep !== 'king') $('kingcard').hidden = true;
   for (const c of ['hab', 'cfg']) if (keep !== c) document.body.classList.remove(c);
@@ -157,7 +158,7 @@ function onlyOne(keep) {
 }
 
 // ---- aventura ----
-const ACTS = [['agir', 'Agir', 'act', 'Espaço'], ['missoes', 'Missões', 'shield', 'M'],['heroica', 'Esquiva', 'haste', 'R'], ['loja', 'Inventário', 'bag', 'L'], ['construir', 'Construir', 'build', 'C'], ['social', 'Social', 'recruit', 'G']];
+const ACTS = [['agir', 'Agir', 'act', 'Espaço'], ['missoes', 'Missões', 'shield', 'M'],['heroica', 'Esquiva', 'haste', 'R'], ['loja', 'Inventário', 'bag', 'L'], ['arvore', 'Árvore', iconOf('star', '#fff0b0'), 'K'], ['pets', 'Pets', iconOf('wolf', '#8a7fc0'), 'P'], ['construir', 'Construir', 'build', 'C'], ['social', 'Social', 'recruit', 'G']];
 const SOCIAL = [['grupo', 'Grupo', 'ally', '8'], ['presentear', 'Presentear', 'gift', '4'], ['recrutar', 'Recrutar', 'recruit', '5'], ['casar', 'Casar', 'heart', '6'], ['aliar', 'Alianças', 'ally', '7'], ['rei', 'Rei', 'crown', '9']];
 $('skills').replaceChildren(...[0, 1, 2, 3].map(n => { const b = document.createElement('button'); b.id = 'sk' + n; b.append(document.createElement('i'), document.createElement('b'), document.createElement('small')); b.onclick = () => cmd('skill', n); return b; }));
 function skillBar(u) { [0, 1, 2, 3].forEach(n => { const b = $('sk' + n), id = u && u.wp !== ESPADA && u.skills && u.skills[n], S_ = id && SKILLS[id], left = id ? Math.ceil((((u.cds || {})[id] || 0) - G.t) / 20) : 0; b.disabled = !S_ || left > 0; b.hidden = !S_; b.className = S_ ? 't' + S_[1] : ''; if (S_) setIcon(b.firstChild, id, skillIcon(id)); b.children[1].textContent = S_ ? S_[0] : 'Vazio'; b.lastChild.textContent = !S_ ? 'suba de nível' : left > 0 ? left + ' s' : TIER[S_[1]]; b.title = S_ ? `${S_[3]} (${'ZXVB'[n]})` : ''; }); }
@@ -176,12 +177,24 @@ function ctxIcon(u) {
   return 'act';
 }
 let missOn = false; // painel de missões aberto pelo botão Missões
-const actBtn = ([id, n, i, kk]) => { const b = toolBtn({ id: 'a-' + id, n, i: id === 'missoes' ? iconOf('shield', '#c9a25a') : id === 'heroica' ? iconOf('dash', '#bfe9ff') : S.icon[i] || S[i] }); b.title = `${n} (${kk})`; b.className = 'act'; b.removeAttribute('aria-pressed'); if (id === 'agir') { b.onclick = e => { if (!e.detail) cmd('agir'); }; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); input.hold = 1; cmd('agir'); }; b.onpointerup = b.onpointercancel = () => input.hold = 0; } else b.onclick = () => id === 'aliar' || id === 'rei' ? diplomacyOpen() : id === 'loja' ? ($('shop').hidden ? openPane(meUnit() && (shopNear(meUnit()) || mageNear(meUnit())) ? 'shop' : 'bag') : shop(false)) : id === 'social' ? social_() : id === 'missoes' ? (missOn = !missOn, panels()) : cmd(id); return b; };
+const actBtn = ([id, n, i, kk]) => { const b = toolBtn({ id: 'a-' + id, n, i: typeof i !== 'string' ? i : id === 'missoes' ? iconOf('shield', '#c9a25a') : id === 'heroica' ? iconOf('dash', '#bfe9ff') : S.icon[i] || S[i] }); b.title = `${n} (${kk})`; b.className = 'act'; b.removeAttribute('aria-pressed'); if (id === 'agir') { b.onclick = e => { if (!e.detail) cmd('agir'); }; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); input.hold = 1; cmd('agir'); }; b.onpointerup = b.onpointercancel = () => input.hold = 0; } else b.onclick = () => id === 'aliar' || id === 'rei' ? diplomacyOpen() : id === 'loja' ? ($('shop').hidden ? openPane(meUnit() && (shopNear(meUnit()) || mageNear(meUnit())) ? 'shop' : 'bag') : shop(false)) : id === 'social' ? social_() : id === 'pets' ? petsOpen() : id === 'arvore' ? ($('shop').hidden || pane !== 'tree' ? openPane('tree') : shop(false)) : id === 'missoes' ? (missOn = !missOn, panels()) : cmd(id); return b; };
 $('acts').replaceChildren(...ACTS.map(actBtn)); $('social').replaceChildren(...SOCIAL.map(actBtn));
 function social_() { $('social').hidden = !$('social').hidden; if (!$('social').hidden) onlyOne('social'); }
 $('cls').replaceChildren(...[0, 1, 2].map(n => { const d = document.createElement('div'), b = document.createElement('button'), up = document.createElement('button'); b.id = 'cl' + n; b.append(document.createElement('i'), document.createElement('b'), document.createElement('small')); b.onclick = () => cmd('classe', n); up.id = 'up' + n; up.className = 'up'; up.textContent = '+'; up.setAttribute('aria-label', 'Subir habilidade ' + (n + 1)); up.onclick = () => cmd('subir', n); d.append(b, up); return d; }));
 function classBar(u) { const C = u && u.cls && CLASSES[u.cls]; $('cls').hidden = !C; if (!C) return; if (u.wp === ESPADA) return [0, 1, 2].forEach(n => { const b = $('cl' + n), left = Math.ceil(((u.ccd[n] || 0) - G.t) / 20); b.disabled = left > 0; setIcon(b.firstChild, 'esp' + n, iconOf(...[['skull', '#e8e0cc'], ['ghost', '#c23bff'], ['fire', '#ff4a5e']][n])); b.children[1].textContent = INVOCA[n][0]; b.lastChild.textContent = left > 0 ? left + ' s' : 'invocar'; b.title = `Invocar: ${INVOCA[n][0]} (${n + 1})`; $('up' + n).hidden = true; }); [0, 1, 2].forEach(n => { const b = $('cl' + n), r = u.rank[n], left = Math.ceil(((u.ccd[n] || 0) - G.t) / 20); b.disabled = !r || left > 0; setIcon(b.firstChild, u.cls + n, skillIcon(u.cls + n)); b.children[1].textContent = (n === (u.main || 0) ? '★ ' : '') + C.sk[n][0]; b.lastChild.textContent = !r ? `nível ${needLevel(n, 1, u.main)}` : left > 0 ? left + ' s' : 'grau ' + r; b.title = `${C.sk[n][1]} (${n + 1})`; $('up' + n).hidden = !(u.cp > 0 && r < MAXRANK && u.lvl >= needLevel(n, r + 1, u.main)); }); }
 function shop(open = $('shop').hidden) { $('shop').hidden = !open; if (open) { onlyOne('shop'); hud(); } }
+// ---- pets: animais invocados e companheiros que seguem você ----
+const PET_KIND = { [K.SHEEP]: ['Ovelha', 'pelt', '#f2efe6'], [K.WOLF]: ['Lobo', 'wolf', '#9a9aa8'], [K.COW]: ['Vaca', 'pelt', '#8a5a3c'], [K.HEN]: ['Galinha', 'drop', '#f5d36a'], [K.HARE]: ['Lebre', 'pelt', '#c9b79a'], [K.DEER]: ['Veado', 'pelt', '#b5825a'], [K.BEAR]: ['Urso', 'pelt', '#6b4a2e'], [K.SKEL]: ['Esqueleto', 'skull', '#e8e0cc'], [K.SLIME]: ['Gosma', 'drop', '#8fd14f'], [K.OGRE]: ['Ogro', 'rock', '#8aa06a'], [K.DEMON]: ['Demônio', 'skull', '#e0324a'], [K.DRAGON]: ['Dragão', 'fire', '#e8404f'], [K.GHOST]: ['Fantasma', 'ghost', '#bfeaff'], [K.SPIDER]: ['Aranha', 'web', '#f0f0f0'], [K.BLACKWOLF]: ['Lobo sombrio', 'wolf', '#3a3450'], [K.SHARK]: ['Tubarão', 'fang', '#9fb8c8'], [K.SERPENT]: ['Serpente', 'drop', '#3fc0a8'], [K.FISH]: ['Peixe', 'drop', '#7fb8e8'], [K.BAT]: ['Morcego', 'spin', '#6a5a8a'], [K.GOLEM]: ['Golem', 'golem', '#b8a68a'] };
+let petKey = '';
+function petsOpen(open = $('pets').hidden) { $('pets').hidden = !open; petKey = ''; if (open) { onlyOne('pets'); petsPanel(meUnit()); } }
+$('petx').onclick = () => petsOpen(false);
+function petsPanel(u) {
+  if ($('pets').hidden || !u) return;
+  const mine = units.filter(w => w.hp > 0 && (w.ally === u.id || w.fol === u.id));
+  const key = JSON.stringify(mine.map(w => [w.id, Math.round(w.hp), w.ally === u.id ? Math.ceil((w.ttl - G.t) / 20) : 0])); if (key === petKey) return; petKey = key;
+  const rows = mine.length ? mine.map(w => { const info = PET_KIND[w.k] || ['Criatura', 'star', '#ffffff'], sum = w.ally === u.id, left = Math.max(0, Math.ceil((w.ttl - G.t) / 20)); return el('div', 'pet', iconEl(iconOf(info[1], info[2]), 26), el('div', '', el('b', '', w.fol === u.id ? (w.n || 'Companheiro') : info[0]), el('small', '', `Vida ${Math.max(1, Math.round(w.hp))} de ${Math.round(maxHp(w))}${sum ? ` · some em ${left} s` : ' · segue você'}`))); }) : [note('Nenhum pet agora. Use a habilidade Invocar, ou recrute alguém pelo botão Social, para ter companheiros.')];
+  $('petrows').replaceChildren(...rows);
+}
 // ---- painel de alianças ----
 let diploKey = '';
 function diplomacyOpen(open = $('diplo').hidden) { $('diplo').hidden = !open; if (open) { onlyOne('diplo'); diploKey = ''; diploPanel(meUnit()); } }
@@ -278,8 +291,7 @@ function inventory(p, u, have, near) {
   const sm = compraMais(u), vende = have.filter(it => it.t === 'm' && it.i !== PERG && (near || sm.has(it.i)));
   if (vende.length) { const b = el('button', 'wide', `Vender todos os materiais por ${vende.reduce((g, it) => g + precoVenda(sm, it) * it.n, 0)}`); b.type = 'button'; b.id = 'sellall'; b.onclick = () => cmd('vendertudo'); rows.push(b); }
   const camp = el('button', 'wide', `Montar acampamento (${CAMP_PRICE} de ouro)`); camp.type = 'button'; camp.id = 'camp'; camp.disabled = p.gold < CAMP_PRICE; camp.onclick = () => { cmd('acampar'); bagKey = ''; };
-  rows.push(camp, ...alchemy(p), head('Habilidades equipadas (até 4)'), skillList(u));
-  const tb = el('button', 'wide', u.cls && treePoints(u) > 0 ? `Árvore de habilidades (${treePoints(u)} pontos)` : 'Árvore de habilidades'); tb.type = 'button'; tb.id = 'opentree'; tb.onclick = () => openPane('tree'); rows.push(tb);
+  rows.push(camp, ...alchemy(p));
   const of_ = el('button', 'wide', 'Ofícios, forja, pets e companheiros'); of_.type = 'button'; of_.id = 'openof'; of_.onclick = () => openPane('oficios'); rows.push(of_);
   const av_ = el('button', 'wide', 'Aventuras: relíquias, montarias, tesouros e títulos'); av_.type = 'button'; av_.id = 'openav'; av_.onclick = () => openPane('aventuras'); rows.push(av_);
   const live = el('div', 'ivlive'); live.id = 'ivlive'; rows.push(head('Ficha'), live);
@@ -375,7 +387,7 @@ function hud() {
   const w = (i, v) => $(i).style.width = Math.max(0, Math.min(100, v)) + '%'; w('bhp', u ? u.hp / maxHp(u) * 100 : 0); w('bmp', u ? mpOf(u) / maxMp(u) * 100 : 0); w('bxp', u ? u.xp / xpNeed(u.lvl) * 100 : 0); $('nvl').textContent = u ? 'Nível ' + u.lvl : ''; $('xpbar').setAttribute('aria-label', u ? `Experiência, nível ${u.lvl}` : 'Experiência'); $('vida').setAttribute('aria-label', u ? `Vida ${Math.round(u.hp)} de ${Math.round(maxHp(u))}` : 'Vida'); $('mana').setAttribute('aria-label', u && usesMana(u) ? 'Mana' : 'Energia'); $('bmp').className = u && usesMana(u) ? 'mana' : 'energia';
   const pots = potsOf(p, mainPot), pk = mainPot + ':' + pots; if ($('qpot').dataset.k !== pk) { $('qpot').dataset.k = pk; $('qpot').replaceChildren(iconEl(iconOf('potion', POCOES[mainPot].col), 22), ` ×${pots}`); $('qpot').title = POCOES[mainPot].n + ' (segure para escolher)'; }
   $('tool-a-heroica').hidden = !u; const h = $('tool-a-heroica'); h.disabled = p.cd2 > 0; h.lastChild.textContent = p.cd2 > 0 ? Math.ceil(p.cd2 / 20) + ' s' : 'Esquiva'; h.title = `${ESQUIVA[1]} (R)`;
-  { const wp = (u && u.wp) || 0, txt = `${Math.floor(p.gold || 0)} de ouro`, k = wp + txt; if ($('purse').dataset.k !== k) { $('purse').dataset.k = k; $('purse').replaceChildren(iconEl(itemIcon({ t: 'w', i: wp }), 20), txt); $('purse').title = `Arma: ${WEAPONS[wp].n}`; } } diploPanel(u); bag(p, u); classBar(u); $('team').replaceChildren(...(p.team || []).map(([n, c, hp]) => { const d = document.createElement('span'), i = document.createElement('i'); d.textContent = `${n}${CLASSES[c] ? ', ' + CLASSES[c].n.toLowerCase() : ''} `; i.style.width = hp * .4 + 'px'; d.append(i); return d; }));
+  { const wp = (u && u.wp) || 0, txt = `${Math.floor(p.gold || 0)} de ouro`, k = wp + txt; if ($('purse').dataset.k !== k) { $('purse').dataset.k = k; $('purse').replaceChildren(iconEl(itemIcon({ t: 'w', i: wp }), 20), txt); $('purse').title = `Arma: ${WEAPONS[wp].n}`; } } diploPanel(u); petsPanel(u); bag(p, u); classBar(u); $('team').replaceChildren(...(p.team || []).map(([n, c, hp]) => { const d = document.createElement('span'), i = document.createElement('i'); d.textContent = `${n}${CLASSES[c] ? ', ' + CLASSES[c].n.toLowerCase() : ''} `; i.style.width = hp * .4 + 'px'; d.append(i); return d; }));
   skillBar(u); $('tool-a-loja').lastChild.textContent = u && (shopNear(u) || mageNear(u)) ? 'Loja' : 'Mochila';
   const e = $('tool-a-especial'); if (e) { e.disabled = p.cd > 0; e.lastChild.textContent = p.cd > 0 ? Math.ceil(p.cd / 20) + ' s' : 'Especial'; if (u) e.title = `${RACES[u.k].sk}: ${RACES[u.k].skd} (Q)`; }
 }
