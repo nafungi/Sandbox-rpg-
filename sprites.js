@@ -50,22 +50,28 @@ function vilBuilding(kind, race) {
   const body = vbody(kind, race, W0, wh).map(r => r.join(''));
   return spr([...top, ...body], { ...ROOF[race], w: VB_WALL[race], W: VB_WALL_E[race], S: '#9aa0b2', y: '#ffe27a', d: '#4a2a22', k: '#3a2a20', c: '#ff3b4e', o: '#ff7a1f', f: RACES[race].col, b: '#e8dcc0' });
 }
+// casa de cada povo, com formato próprio; níveis maiores juntam anexos
+const CASAS = [
+  // humanos: enxaimel, telhado de duas águas e chaminé
+  ['...........kk...', '.......rr..kk...', '.....rrRRrrkk...', '...rrrRRrrrrr...', '.rrrrrrrrrrrrrr.', 'rrrrrrrrrrrrrrrr', '.kwwwwwkkwwwwwk.', '.kwyywkwwkwyywk.', '.kwyykwwwwkyywk.', '.kkkkkkkkkkkkkk.', '.kwwwkddddkwwwk.', '.kwwwkddddkwwwk.', '.kwwwkddddkwwwk.'],
+  // elfos: casa-árvore alta, copa redonda e janelas em arco
+  ['......tt......', '....tttttt....', '..ttttTTtttt..', '.tttTTttttTTt.', 'tttttttttttttt', '.TTttTTTTttTT.', '...twwwwwwt...', '....wwyywW....', '....wyyyyW....', '.t..wwwwwW..t.', '.tt.wwwwwW.tt.', '..t.wwddwW.t..', '...twddddWt...', '....wddddW....', '...TTddddTT...'],
+  // anões: casa baixa escavada na rocha, porta redonda e forja
+  ['............kk....', '...sssssssssskks..', '..sSsssSssssSkkss.', '.ssssSssssSsssssss', 'gggggggggggggggggg', 'GsSssSssSssSssSssG', 'sssyssddddddssyss.', 'sSyysddddddddsyySs', 'ssssddddkkddddssss', 'SssSddddddddddSssS', 'sssSddddddddddSsss'],
+  // orcs: tenda de couro com estacas, presas e caveira
+  ['..k.........k...', '...k.......k....', '....k.....k.....', '.....nnnnnn.....', '....nnnNNnnn....', '...nnnbbbbNnn...', '..nnnbkbbkbNnn..', '..nNNnbbbbnNNn..', '.nnnnnnbbnnnnnn.', '.nnmnnddddnnmnn.', 'bnnnnddddddnnnnb', 'bbnnnddddddnnnbb', '.bbnddddddddnbb.']];
+const CASA_PAL = [{ r: '#d9503f', R: '#f27a5e', w: '#fbe9c6', k: '#6b4a2b', y: '#ffe27a', d: '#5a3222' },
+  { t: '#3cc2a0', T: '#1f8f83', w: '#f3f6df', W: '#bccba4', y: '#ffe27a', d: '#5a3222' },
+  { s: '#a8aec0', S: '#848aa0', g: '#7d4a8c', G: '#a56bb5', k: '#4a4f63', y: '#ffb02e', d: '#4a2f22' },
+  { n: '#b5764a', N: '#8c5236', b: '#fff5d6', k: '#54301f', m: '#d6203a', d: '#2f1a1c' }];
 function building(race, lvl) {
-  const w = [0, 14, 17, 20, 28][lvl], h = [0, 13, 18, 24, 28][lvl], g = Array.from({ length: h }, () => Array(w).fill('.')), put = (x, y, c) => { if (y >= 0 && y < h && x >= 0 && x < w) g[y][x] = c; };
-  const wall = (x, y, a, b) => { for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) put(x + i, y + j, i >= a - 2 ? 'W' : (i * 3 + j * 5) % 11 === 0 ? 'W' : 'w'); };
-  const win = (x, y) => { put(x, y, 'y'); put(x, y + 1, 'y'); }, door = (x, y) => { for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) put(x + i, y + j, 'd'); };
-  const roof = (x, y, a, b) => { // base em y, largura a, altura b; a forma muda com o povo
-    if (race === 2) { for (let j = 0; j < Math.min(b, 4); j++) for (let i = -1; i <= a; i++) if (j < 3 || i % 3 !== 1) put(x + i, y - j, j === 1 && i % 4 === 0 ? 'R' : 'r'); return; }
-    for (let j = 0; j < b; j++) { const t = race === 1 ? Math.pow(j / b, .7) : j / b, m = Math.round((a / 2 + 1) * t); for (let i = -1 + m; i <= a - m; i++) put(x + i, y - j, i < a / 2 - 1 && (i + j) % 3 === 0 ? 'R' : 'r'); }
-    if (race === 3) { put(x - 1, y - b + 1, 'b'); put(x + a, y - b + 1, 'b'); put(x + (a >> 1), y - b, 'b'); put(x + (a >> 1) - 1, y - b - 1, 'b'); }
-  };
-  const flag = (x, y) => { for (let j = 0; j < 4; j++) put(x, y + j, 'k'); for (const [a, b] of [[1, 0], [2, 0], [3, 0], [1, 1], [2, 1]]) put(x + a, y + b, 'f'); };
-  const gem = (x, y) => { put(x, y - 1, 'g'); put(x - 1, y, 'g'); put(x, y, 'x'); put(x + 1, y, 'g'); put(x, y + 1, 'g'); };
-  if (lvl === 1) { wall(1, 6, 12, 7); roof(1, 6, 12, 6); win(3, 8); win(10, 8); door(6, 9); }
-  if (lvl === 2) { wall(1, 7, 6, 11); roof(1, 7, 6, 5); wall(6, 10, 10, 8); roof(7, 10, 8, 5); win(3, 9); win(3, 13); win(8, 12); win(13, 12); door(10, 14); flag(4, 0); }
-  if (lvl === 3) { wall(1, 11, 5, 13); wall(14, 11, 5, 13); roof(1, 11, 5, 5); roof(14, 11, 5, 5); wall(6, 10, 8, 14); roof(6, 10, 8, 7); win(3, 14); win(16, 14); win(7, 13); win(12, 13); door(9, 20); gem(10, 2); }
-  if (lvl === 4) { wall(1, 11, 7, 17); wall(20, 11, 7, 17); roof(1, 11, 7, 6); roof(20, 11, 7, 6); wall(8, 14, 12, 14); for (let i = 8; i < 20; i += 3) { put(i, 13, 'w'); put(i + 1, 13, 'W'); } wall(11, 8, 6, 8); roof(11, 8, 6, 5); win(4, 14); win(23, 14); win(4, 19); win(23, 19); win(13, 10); win(10, 17); win(17, 17); door(12, 24); door(13, 24); flag(14, 0); flag(4, 2); flag(23, 2); }
-  return spr(g.map(r => r.join('')), { ...ROOF[race], y: '#ffe27a', d: '#4a2a22', k: '#54301f', f: RACES[race].col, b: '#fff5d6', x: '#ffffff' });
+  const casa = spr(CASAS[race], CASA_PAL[race]); if (lvl < 2) return casa;
+  const anexo = S.house[race], partes = lvl === 2 ? [anexo, casa] : lvl === 3 ? [anexo, casa, anexo] : [casa, casa, casa];
+  const passo = p => p.width - 4, c = document.createElement('canvas');
+  c.width = partes.reduce((a, p) => a + passo(p), 4); c.height = casa.height + 3; const g = c.getContext('2d');
+  let x = 0; const pos = partes.map((p, i) => { const q = [p, x, c.height - p.height - (lvl === 4 && i === 1 ? 0 : p === casa ? 2 : 0)]; x += passo(p); return q; });
+  for (const q of [...pos].sort((a, b) => a[2] + a[0].height - b[2] - b[0].height)) g.drawImage(...q);
+  return c;
 }
 const S = {};
 const DRESS = [null, // cor principal, cor de detalhe, cor das botas

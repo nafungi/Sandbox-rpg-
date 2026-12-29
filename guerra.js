@@ -118,6 +118,34 @@ const cidade = v => !!v && (v.r < 4 && G.realms[v.r].cap === v.id || !!G.central
 const muroDe = v => Math.max(v.muro || 0, cidade(v) ? 1 : 0);
 const muroMax = v => 150 * muroDe(v);
 const muroVida = v => v.mhp === undefined ? muroMax(v) : Math.min(v.mhp, muroMax(v));
+// muralha redonda de pé barra monstros e tropas do mal (o Rei do Mal e a guarda dele passam)
+const centroMuro = v => [(v.x | 0) + .5, (v.y | 0) + .5];
+const intruso = u => (u.mal || isMon(u.k)) && u.k !== K.DRAGON && !u.pl && !u.ally && !u.evil && !u.escolta && !u.totem && !u.deus && !u.myth && u.y < SH;
+function muroEm(x, y, folga) {
+  for (const v of vils.values()) { if (!muroDe(v) || muroVida(v) <= 0) continue; const [a, b] = centroMuro(v), R = muroR(v) + folga; if (Math.abs(x - a) <= R && Math.abs(y - b) <= R && Math.hypot(x - a, y - b) <= R) return v; }
+  return null;
+}
+function danoMuro(u, v) {
+  if ((G.t + u.id) % 20) return;
+  v.mhp = muroVida(v) - (u.k === K.OGRE ? 8 : 3); u.hit = G.t; puff(u.x, u.y - .4, '#c9bfa8', 4, .8);
+  if (v.mhp <= 0) { v.mhp = 0; v.caiu = G.t + 2400; event(`A muralha de ${v.n} caiu!`, '#ff6f91'); }
+}
+function barraMuro(u, nx, ny) {
+  if (!intruso(u)) return false;
+  for (const v of vils.values()) {
+    if (!muroDe(v) || muroVida(v) <= 0) continue; const [a, b] = centroMuro(v), R = muroR(v) + .5; if (Math.abs(nx - a) > R || Math.abs(ny - b) > R) continue;
+    const d = Math.hypot(nx - a, ny - b); if (d > R || d >= Math.hypot(u.x - a, u.y - b)) continue; // sair pode
+    if (u.mal) { u.act = 'atacar a muralha'; danoMuro(u, v); }
+    return true;
+  }
+  return false;
+}
+// quem nasceu ou pulou para dentro volta para fora
+function expulsaMuro(u) {
+  if (!intruso(u)) return; const v = muroEm(u.x, u.y, 0); if (!v) return;
+  const [a, b] = centroMuro(v), g = Math.atan2(u.y - b, u.x - a);
+  for (let n = 0; n < 16; n++) { const t = g + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * .4, x = a + Math.cos(t) * (muroR(v) + 1.5), y = b + Math.sin(t) * (muroR(v) + 1.5); if (inside(x, y) && y < SH && walk(at(x, y), u.k)) { u.x = x; u.y = y; u.path = null; u.foe = 0; return; } }
+}
 // ---- invasões: primeiro a muralha, depois os moradores, por último os animais ----
 function invade(v, n, by) {
   if (!v || G.inv || !G.evil && by !== 'guerra') return false;
@@ -132,12 +160,11 @@ function invade(v, n, by) {
 }
 function invasor(u, i) {
   const v = vils.get(u.inv); if (!v || u.rally && G.t < u.rally.t) return false; // ordem do rei vale mais
-  const d = dist(u.x, u.y, v.x + .5, v.y + .5);
-  if (muroDe(v) && muroVida(v) > 0 && d > muroR(v) - .5) {
+  const [cmx, cmy] = centroMuro(v), d = Math.hypot(u.x - cmx, u.y - cmy);
+  if (muroDe(v) && muroVida(v) > 0 && d > muroR(v)) {
     u.path = null; u.foe = 0;
-    if (d > muroR(v) + .8) { if (stepTo(u, v.x + .5, v.y + .5, speedOf(u)) === null) return false; u.moving = true; return true; }
-    u.moving = false; u.act = 'atacar a muralha';
-    if ((G.t + u.id) % 20 === 0) { v.mhp = muroVida(v) - (u.k === K.OGRE ? 8 : 3); u.hit = G.t; puff(u.x, u.y - .4, '#c9bfa8', 4, .8); if (v.mhp <= 0) { v.mhp = 0; event(`A muralha de ${v.n} caiu!`, '#ff6f91'); } }
+    if (d > muroR(v) + 1.6) { if (stepTo(u, cmx, cmy, speedOf(u)) === null) return false; u.moving = true; return true; }
+    u.moving = false; u.act = 'atacar a muralha'; danoMuro(u, v);
     return true;
   }
   if ((G.t + u.id) % 10 === 0) { const gente = near(u, 9, w => w.k < 4 && !w.mal && w.hp > 0) || near(u, 9, w => w.k > 3 && !isMon(w.k) && w.hp > 0); u.foe = gente ? gente.id : 0; }
@@ -152,7 +179,7 @@ function invasaoTick() {
     const l = [...vils.values()].filter(v => v.r < 4 && !v.serv).sort((a, b) => dist(a.x, a.y, E.x, E.y) - dist(b.x, b.y, E.x, E.y)), v = l[rnd() * Math.min(3, l.length) | 0];
     if (v) { if (longe(v.x, v.y)) { v.mhp = Math.max(0, muroVida(v) - 80); ataqueLonge(v); } else invade(v, 6 + Math.min(8, E.pc / 8 | 0), 'ia'); }
   }
-  if (G.t % 20 === 0) for (const v of vils.values()) if (v.mhp !== undefined && (!G.inv || G.inv.v !== v.id)) { v.mhp = Math.min(muroMax(v), v.mhp + 1); if (v.mhp >= muroMax(v)) delete v.mhp; }
+  if (G.t % 20 === 0) for (const v of vils.values()) if (v.mhp !== undefined && !(v.caiu > G.t) && (!G.inv || G.inv.v !== v.id)) { v.mhp = Math.min(muroMax(v), v.mhp + 1); if (v.mhp >= muroMax(v)) delete v.mhp; }
   const I = G.inv; if (!I || G.t % 20) return;
   const v = vils.get(I.v), vivos = units.filter(u => (u.inv === I.v || u.invd === I.v) && u.hp > 0);
   if (!v || !vivos.length || G.t > I.t) {
