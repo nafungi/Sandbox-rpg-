@@ -143,7 +143,7 @@ function draw() {
   for (const u of units) if (u.puri && andar(u.y) === under) { const x = Math.round(u.x * T), y = Math.round(u.y * T) - 18, k = Math.max(0, Math.min(1, 1 - (u.puri.t - G.t) / PURI_T)); cx.fillStyle = OUT; cx.fillRect(x - 10, y, 20, 4); cx.fillStyle = '#ffe98a'; cx.fillRect(x - 9, y + 1, 18 * k, 2); }
   for (const q of net.guest ? [net.p] : PL.values()) if (q && q.dead === 2 && q.sp && andar(q.sp.y) === under) { const f = S.unit[q.race || 0][0], x = Math.round(q.sp.x * T), y = Math.round(q.sp.y * T) - (frame >> 4) % 2; cx.globalAlpha = .25; cx.fillStyle = '#bfeaff'; cx.fillRect(x - 6, y - f.height, 12, f.height + 2); cx.globalAlpha = .55; cx.drawImage(f, x - (f.width >> 1), y - f.height + 1); cx.globalAlpha = 1; }
   for (const u of units) if (u.bencao > G.t) { cx.fillStyle = '#ff4a5e'; const x = u.x * T | 0, y = (u.y * T | 0) - 15 - (frame >> 3) % 2; cx.fillRect(x - 1, y - 2, 2, 6); cx.fillRect(x - 3, y, 6, 2); }
-  drawTarget();
+  drawTarget(); if (typeof setaMissao === 'function') setaMissao();
   nightTint(); labels(v); bubbles(v);
 }
 const JOB_HAT = j => ({ campones: 'straw', mago: 'hat', soldado: 'soldier', mineiro: 'miner', artesao: 'cap', cacador: 'straw' })[j];
@@ -228,6 +228,7 @@ function drawUnit(u) {
   if (M) { cx.fillStyle = M; cx.globalAlpha = .22 + .1 * Math.sin(frame / 8); cx.fillRect(x - 6, y - h + 1, 12, h); cx.globalAlpha = 1; for (let n = 0; n < 5; n++) { const q = (frame / 40 + n / 5) % 1; cx.globalAlpha = 1 - q; cx.fillRect(Math.round(x + Math.sin(n * 2.4 + frame / 23) * 7), Math.round(y - q * (h + 6)), 1, 2); } cx.globalAlpha = 1; }
   if (u.party && u.pl !== meId()) { cx.fillStyle = '#8df0d0'; cx.fillRect(x - 2, y + 3, 4, 1); }
   if (u.job && JOB_HAT(u.job) && !baby && !(A && A.helm)) cx.drawImage(S[JOB_HAT(u.job)], x - (S[JOB_HAT(u.job)].width >> 1), y - h - (u.job === 'mago' ? 1 : 0)); else if (u.k < 4 && (G.realms[u.k].king === u.id || G.realms[u.k].queen === u.id || isRoyal(u) || reiMenor(u))) cx.drawImage(coroa(u.k), x - (coroa(u.k).width >> 1), y - h - (G.realms[u.k].queen === u.id ? 0 : 2));
+  if (u.m && !u.pl) { const me_ = meUnit(); if (me_ && u.mate !== me_.id && podeCasar(memDe(u, me_.pl))) { cx.font = 'bold 9px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText('!', x + 1, y - h - 3); cx.fillStyle = '#ff7aa8'; cx.fillText('!', x, y - h - 4); } }
   if (u.pl) { const m = Math.round(Math.sin(frame / 12)); cx.fillStyle = OUT; cx.fillRect(x - 4, y - h - 9 + m, 8, 3); cx.fillRect(x - 3, y - h - 6 + m, 6, 1); cx.fillRect(x - 2, y - h - 5 + m, 4, 1); cx.fillStyle = u.pl === meId() ? '#ffffff' : '#ff6f61'; cx.fillRect(x - 3, y - h - 8 + m, 6, 1); cx.fillRect(x - 2, y - h - 7 + m, 4, 1); cx.fillRect(x - 1, y - h - 6 + m, 2, 1); }
   if (u.w > 0 && u.pl) { cx.fillStyle = OUT; cx.fillRect(x - 5, y + 3, 10, 2); cx.fillStyle = '#ffe14a'; cx.fillRect(x - 5, y + 3, Math.max(1, 10 - u.w / 3 | 0), 1); }
   if (u.carry) { cx.fillStyle = OUT; cx.fillRect(x - 3, y - h - 1, 6, 4); cx.fillStyle = LOAD[u.carry]; cx.fillRect(x - 2, y - h, 4, 2); }

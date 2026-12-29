@@ -90,6 +90,7 @@ function hostile(u, w) {
   if (w.hp <= 0 || u === w || w.hidden > G.t) return false;
   if ((u.y >= SH && u.y < UY) !== (w.y >= SH && w.y < UY)) return false; // dentro dos prédios ninguém de fora alcança
   if (u.party && u.party === w.party) return false;
+  if (procurado(u, w) || procurado(w, u)) return true;
   // invocações contam como o dono: nada de fogo amigo no grupo
   const du = u.ally && byId.get(u.ally) || u, dw = w.ally && byId.get(w.ally) || w; if (du === dw || du.party && du.party === dw.party) return false;
   const eu = u.mal && u.k < 4, ew = w.mal && w.k < 4; // orcs do mal são aliados dos monstros
@@ -181,7 +182,7 @@ function golpeEf(a, b) {
 }
 function strike(a, b, mul = 1) {
   if (b.evil && a.cerco !== undefined && b.hp < maxHp(b) * .3) { a.hit = G.t; a.cd = 9; return; }
-  conflict(a, b); if (b.wb && a.pl) (b.hit_ = b.hit_ || {})[a.pl] = 1;
+  conflict(a, b); mundoGolpe(a, b); if (b.wb && a.pl) (b.hit_ = b.hit_ || {})[a.pl] = 1;
   const R = rangeOf(a), far = dist(a.x, a.y, b.x, b.y) > 1.3;
   if (far) big({ k: 'z', x: a.x, y: a.y - .4, x2: b.x, y2: b.y - .4, t: 6, m: 6, c: arcane(a) || a.feit || a.totem ? 1 : a.k === 15 ? 2 : 0 });
   if (a.pl && b.k < 4 && !b.pl) { b.anger = G.t + YEAR * 3; emote(b, '😠'); }
@@ -214,7 +215,7 @@ function kill(a, b) {
   a.kills = (a.kills || 0) + 1; a.foe = 0;
   if (a.pl) b.porPL = 1; else if (b.evil) return; // só um jogador derruba o Rei do Mal
   if (b.myth) mythDown(b);
-  afinAbate(a);
+  afinAbate(a); mundoMorte(a, b);
   if (a.k < 4 && isMon(b.k)) { if (!a.pl) misAdd('monstro'); if (b.horda) misAdd('horda'); }
   if (a.pl) { if (isMon(b.k)) magoAbate(PL.get(a.pl)); ofCaca(PL.get(a.pl), b); petAbate(a); dropLoot(a, b); lootGear(a, b); blood(a, b); if (b.boss) { quest(a, 'chefe'); gain(a, xpNeed(a.lvl) * .2); } if (isPrey(b.k) || isPred(b.k)) quest(a, 'caca'); }
   if (b.k < 4 || isMon(b.k)) { if (a.k < 4) { chronicle(a, b.k < 4 ? `Venceu ${b.n} em combate` : `Matou um ${kind(b.k).sg.toLowerCase()}`); } for (const w of units) if (w !== a && w.k < 4 && !w.pl && dist(w.x, w.y, b.x, b.y) < 4) emote(w, b.k < 4 ? '😨' : '😄', .4); }
@@ -351,7 +352,7 @@ function voar(u, sp) {
   u.x = Math.max(1, Math.min(W - 2, u.x + dx / n * v)); u.y = Math.max(1, Math.min(SH - 2, u.y + dy / n * v)); u.dir = dx < 0 ? 2 : 0;
 }
 function live(u) {
-  const Q = kind(u.k), sp = speedOf(u), i = at(u.x, u.y);
+  const Q = kind(u.k), sp = speedOf(u) * passo(u), i = at(u.x, u.y);
   if (u.k < 4 && u.rg) { const R_ = JEWELRY[u.rg - 1]; if (R_.sumir && !u.foe) u.hidden = G.t + 2; if (R_.cura && u.hp > 0) u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .002 * R_.cura); if (R_.idade) u.age -= (1 - R_.idade) / YEAR; if (R_.cansaco) u.hun = Math.max(0, u.hun - .2); }
   u.age += 1 / YEAR; u.hun += .22; if (u.cd > 0) u.cd--; if (u.deus || u.marcha || u.escolta) u.sick = u.hun = 0;
   if (!u.hero && !u.den && !u.lair && !u.wb && !u.escolta && !u.totem && !u.mal && !Q.water && u.age > Q.life * (.85 + (u.id % 10) * .04)) { u.hp = 0; u.old = 1; return; }
@@ -459,7 +460,7 @@ function tick() {
   for (const v of vils.values()) { repovoa(v); if (!v.pop && !protegidas.has(v.id)) endVillage(v); else { develop(v); village(v); } }
   if (G.t % YEAR === 0) { newYear(); evYear(); }
   bossTick(); modeTick(); evilTick(); marchaTick(); cercoTick(); reisMenores(); dominioTick(); sagaTick(); centralTick(); mythTick(); noturnos();
-  nature(); fires(); hazards(); players(); chatter(); affects(); avTick();
+  nature(); fires(); hazards(); players(); chatter(); affects(); avTick(); mundoTick();
   for (const f of fx) if (f.k === 'm' && --f.t === 0) impact(f.x, f.y, f.god);
 }
 function endVillage(v) {

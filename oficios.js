@@ -33,7 +33,7 @@ const forjaNv = (p, t, i) => (p && p.forja && p.forja[t + i]) || 0;
 const forjaArma = u => { const p = u.pl && PL.get(u.pl); return p ? 1 + .08 * forjaNv(p, 'w', u.wp || 0) : 1; };
 const forjaDef = u => { const p = u.pl && PL.get(u.pl); return p ? 1 - .04 * forjaNv(p, 'a', u.ar || 0) : 1; };
 const forjaCusto = n => ({ ouro: 100 * n, ferro: 2 * n, mithril: n > 3 ? 1 : 0 });
-const ferreiroPerto = u => compraMais(u).has(ORE0);
+const ferreiroPerto = u => compraMais(u).has(ORE0) || oficinaEmCasa(u);
 function forjar(p, u, x) { // 0 = arma, 1 = armadura
   const t = x ? 'a' : 'w', i = (x ? u.ar : u.wp) || 0; if (!i) return tell(p, 'Nada equipado para forjar');
   if (!ferreiroPerto(u)) return tell(p, 'Procure um construtor ou uma ferraria');

@@ -10,7 +10,7 @@ function compraMais(u) { // materiais que alguém por perto paga melhor
   if (q && q.k === 'ferraria' || oficialPerto(u, 'artesao')) COMPRADOR.ferreiro.forEach(i => s.add(i));
   return s;
 }
-const precoVenda = (s, it) => it.t === 'm' && s.has(it.i) ? Math.round(sellPrice(it) * ALTA) : sellPrice(it);
+const precoVenda = (s, it) => it.t === 'm' ? Math.max(1, Math.round(sellPrice(it) * (s.has(it.i) ? ALTA : 1) * mercado(it.i))) : sellPrice(it);
 // povo do mago que está atendendo (o do hospital é o da vila)
 function povoMago(u) { const q = roomOf(u), v = q && vils.get(q.v), w = oficialPerto(u, 'mago'); return v ? v.r % 4 : w ? w.k : u.k; }
 // cada povo ensina um quarto das habilidades especiais

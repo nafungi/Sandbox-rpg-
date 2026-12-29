@@ -116,7 +116,7 @@ const PARTY_MAX = 10; // jogadores e NPCs somados
 const members = key => units.filter(w => w.party === key && w.hp > 0);
 function leaveParty(u) { u.party = ''; u.fol = 0; }
 function groupAction(p, u) {
-  const w = playerNear(u) || near(u, 2.6, w => w.k < 4 && !w.ally && !w.den && w.hp > 0); if (!w) return tell(p, 'Chegue perto de alguém para chamar para o grupo');
+  const w = p.npc || playerNear(u) || near(u, 2.6, w => w.k < 4 && !w.ally && !w.den && w.hp > 0); if (!w) return tell(p, 'Chegue perto de alguém para chamar para o grupo');
   if (u.party && w.party === u.party) { if (u.party !== p.id) { p.party = ''; u.party = ''; return tell(p, 'Você saiu do grupo'); } if (w.pl) { const q = PL.get(w.pl); if (q) { q.party = ''; tell(q, 'Você foi removido do grupo'); } } leaveParty(w); return tell(p, `${w.n} saiu do grupo`); }
   if (w.pl) return askPlayer(p, u, w, 'grupo');
   const key = u.party || p.id; if (members(key).length >= PARTY_MAX) return tell(p, 'O grupo está cheio'); if (w.age < ADULT) return tell(p, `${w.n} ainda é criança`); if (w.party && !(w.av && w.party.startsWith('av:'))) return tell(p, `${w.n} já está em outro grupo`);

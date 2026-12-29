@@ -31,6 +31,7 @@ function homeOf(u, v) {
 }
 const goNear = (u, i, j, r, act, w) => dist(u.x, u.y, X(j) + .5, Y(j) + .5) <= r ? (u.act = act, u.w = w, u.path = null, true) : go(u, find(i, u.k, t => dist(X(t), Y(t), X(j), Y(j)) <= r, 2500), act, w);
 function routine(u, v, i) {
+  if (temeHeroi(u)) return true;
   // quem é pacato foge do perigo em vez de lutar
   if (peaceful(u)) { const m = near(u, 4, w => isMon(w.k) && hostile(u, w) || w.raid && atWar(u.k, w.k)); if (m) { u.flee = 40; u.fx = u.x + (u.x - m.x) * 5; u.fy = u.y + (u.y - m.y) * 5; emote(u, '😨', .3); return true; } }
   if (u.job === 'soldado') {
@@ -77,7 +78,7 @@ function chatter() {
 function talk(p, u, w) {
   if (!w || w === u || w.k > 3 || w.pl) return; if (dist(u.x, u.y, w.x, w.y) > 4) return tell(p, 'Chegue mais perto para conversar');
   const [e, how] = mood(w, u); w.dir = u.x < w.x ? 2 : 0; if (w.act !== 'dormir') { w.path = null; w.act = 'conversar'; w.w = 40; }
-  const hostile_ = e === '😠'; bubble_(w, `${e} ${hostile_ ? 'Não tenho nada para falar com você' : lineOf(w)}`, 240); tell(p, `Humor de ${w.n}: ${how}`);
+  const hostile_ = e === '😠' || hostilNpc(w, u); bubble_(w, `${e} ${falaMemoria(w, u) || (hostile_ ? 'Não tenho nada para falar com você' : lineOf(w))}`, 240); tell(p, `Humor de ${w.n}: ${how}`);
   if (!hostile_ && G.t >= (w.talked || 0)) { w.talked = G.t + YEAR; w.like = Math.min(.5, (w.like || 0) + .03); }
 }
 
