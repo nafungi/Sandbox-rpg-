@@ -200,7 +200,7 @@ function riosEPontes() {
       const px = Math.abs(ey), py = Math.abs(ex), estilo = DC.PONTE + pontes % 3 * 2 + (ex ? 1 : 0);
       for (const n of [0, 1]) { const j = at(a + px * n, b + py * n); ter[j] = TER.SAND; obj[j] = OB.DECO; od[j] = estilo; }
       for (const n of [-1, 2]) { const j = at(a + px * n, b + py * n); if (ter[j] < 3 || ter[j] === TER.HILL || ter[j] === TER.PEAK) ter[j] = TER.SAND; obj[j] = 0; }
-      ultima = k; pontes++;
+      ultima = k; pontes++; break; // uma ponte por rio: antes saíam várias lado a lado
     }
     for (const [a, b] of passos) redraw(a, b, 3);
     feitos++;
