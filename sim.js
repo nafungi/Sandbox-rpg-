@@ -176,6 +176,8 @@ function purificar(a) {
   let n = 0; disc(a.x | 0, a.y | 0, 2, j => { if (n < 2 && ter[j] === TER.DARK && od[j] === TAINT) { n++; ter[j] = TER.GRASS; obj[j] = 0; od[j] = rnd() * 250; redraw(X(j), Y(j), 1); } });
   if (n) { terrDirty = true; puff(a.x, a.y - .5, '#ffe98a', 6, 1); if (a.pl && PL.get(a.pl)) tell(PL.get(a.pl), 'Você purificou a terra corrompida'); }
 }
+// quem fica parado dentro da terra corrompida também a purifica (2 casas a cada 40 ticks, como as tropas em marcha)
+function purificarParado(a) { if ((G.t + a.id) % 40 === 0) purificar(a); }
 function kill(a, b) {
   if (a.ally) { a.foe = 0; a = byId.get(a.ally) || a; }
   a.kills = (a.kills || 0) + 1; a.foe = 0;
@@ -314,7 +316,7 @@ function live(u) {
   if (u.foe && !u.pl && (G.t + u.id) % 25 === 0 && !(u.cdT > G.t)) { const s = u.sk || Q.sk; if (s && cast(u, s)) u.cdT = G.t + SKILLS[s][2] * 40; }
   if (u.party && !u.pl && (G.t + u.id) % 20 === 0) companionCast(u);
   if (u.champ && u.foe && (G.t + u.id) % 20 === 0) champCast(u);
-  if (u.pl) return playerLive(u, i, sp);
+  if (u.pl) { purificarParado(u); return playerLive(u, i, sp); }
   if (u.k < 4 && navega(u, sp)) return;
   if (!walk(i, u.k)) { // caiu na água ou ficou preso na rocha
     if (!u.deus) u.hp -= .12; u.moving = true; let best = -1, bd = 99;
