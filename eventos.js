@@ -59,7 +59,7 @@ function newMission() {
 function horde(k, n) {
   if (!vils.size) return; const v = someVil(), i = nearVil(14); if (i < 0) return;
   for (let a = 0; a < n; a++) spawn(k, X(i), Y(i), { horda: 1 });
-  if (!G.mis) G.mis = { k: 'horda', t: `Defendam ${v.n} da horda de ${kind(k).pl}`, c: 0, m: n, end: year() + 20, pay: 100 };
+  if (!G.mis) G.mis = { k: 'horda', t: `Defendam ${v.n} da horda de ${kind(k).pl}`, c: 0, m: n, end: year() + 20, pay: 100, at: [X(i) + .5, Y(i) + .5] };
   event(`Uma horda de ${kind(k).pl} ataca ${v.n}!`, '#ff6f91');
 }
 // ---- catástrofes ----
