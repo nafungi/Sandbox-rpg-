@@ -412,3 +412,6 @@ html.w500:not(.deitado) [data-mode=aventura] #hud>.vit{top:156px}
 html.w500:not(.deitado) [data-mode=aventura] #hud>#team{top:188px}
 html.w500:not(.deitado) [data-mode=aventura] #hudcfg{display:none}
 html.w500:not(.deitado) [data-mode=aventura] #hudcam{position:fixed;left:8px;right:8px;top:56px;width:auto;pointer-events:auto;z-index:1}
+/* Fase 1 HUD: ouro discreto sob a XP, indicação no botão Social, botão de missões */
+#hud .vit #purse,html [data-mode=aventura] #hud .vit #purse{font-size:12px!important;margin:0!important;padding:0!important;background:none!important;box-shadow:none!important;justify-self:end;opacity:.85}
+#tool-a-social{position:relative}#tool-a-social::after{content:'↔';position:absolute;top:1px;right:4px;font-size:11px;opacity:.85;pointer-events:none}
