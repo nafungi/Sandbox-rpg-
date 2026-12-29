@@ -90,6 +90,20 @@ function objSprite(o, i) {
     case OB.TOMB: return S.tomb[k % 2]; case OB.DARKTREE: return S.dark[k % 2]; case OB.REED: return S.reed; case OB.CRYSTAL: return S.crystal[k % 2]; case OB.HOUSE: return S.build[(k & 7) % 4][Math.min(3, k >> 3)]; case OB.CAMP: { const v = vils.get(own[i]); if (!v) return S.camp; if (G.central && G.central.v === v.id) return S.castle[0]; if (v.r === FREE) return S.square; const q = G.realms[v.r]; return q.cap === v.id ? S.castle[v.r] : q.lvl ? S.square : S.camp; } default: return S.ruin;
   }
 }
+// muralha em volta das cidades: quadrado com torres e um portão em cada lado; caída, vira entulho
+function drawMuro(cx_, cy_, n, vida, y) {
+  const dy = y - cy_; if (Math.abs(dy) > MURO_R) return;
+  const alto = 6 + n * 2, borda = Math.abs(dy) === MURO_R;
+  for (let dx = -MURO_R; dx <= MURO_R; dx += borda ? 1 : 2 * MURO_R) {
+    const x = cx_ + dx; if (!inside(x, y) || ter[at(x, y)] <= 2 || (borda ? Math.abs(dx) : Math.abs(dy)) <= 1) continue;
+    const torre = Math.abs(dx) === MURO_R && borda || (borda ? Math.abs(dx) : Math.abs(dy)) === 2, px = x * T, base = (y + 1) * T, h = torre ? alto + 5 : alto;
+    if (vida <= 0 || vida < .5 && (x * 7 + y * 3) % 3 === 0) { cx.fillStyle = OUT; cx.fillRect(px + 1, base - 3, 6, 3); cx.fillStyle = '#8d86a0'; cx.fillRect(px + 2, base - 4, 2, 2); cx.fillRect(px + 5, base - 2, 2, 2); continue; }
+    cx.fillStyle = OUT; cx.fillRect(px, base - h - 1, T, h + 1);
+    cx.fillStyle = n > 2 ? '#c9c4d8' : n > 1 ? '#aaa3bd' : '#8d86a0'; cx.fillRect(px, base - h, T, h - 1);
+    cx.fillStyle = '#e8e4f2'; cx.fillRect(px + 1, base - h - 2, 2, 2); cx.fillRect(px + 5, base - h - 2, 2, 2);
+    cx.fillStyle = 'rgba(30,20,60,.35)'; cx.fillRect(px, base - (h >> 1), T, 1); cx.fillRect(px + 4, base - (h >> 1), 1, h >> 1);
+  }
+}
 const LOAD = [, '#b5763f', '#ff4f6d', '#c9cedb'];
 let hover = null, sel = null;
 function draw() {
@@ -110,6 +124,7 @@ function draw() {
   const stalls = new Map(); for (const v of under ? [] : vils.values()) { for (const [i, s] of [[shopSpot(v), S.shop], [tavernSpot(v), S.tavern]]) if (i >= 0) { const y = Y(i); (stalls.get(y) || stalls.set(y, []).get(y)).push([X(i), i, s]); } }
   if (under !== 2) for (const c of G.corpos || []) if (c.x >= x0 - 1 && c.x <= x1 + 2 && rows[c.y | 0]) rows[c.y | 0].push({ corpo: c, x: c.x, y: c.y });
   if (!under && typeof fixosNoMapa === 'function') for (const u of fixosNoMapa()) if (u.x >= x0 - 1 && u.x <= x1 + 2) (rows[u.y | 0] || []).push(u);
+  const muros = under ? [] : [...vils.values()].filter(v => muroDe(v)).map(v => [v, muroDe(v), muroVida(v) / muroMax(v)]);
   for (let y = y0; y <= y1; y++) {
     if (under === 2) { if (rows[y]) { rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) drawUnit(u); } continue; }
     for (let x = x0; x <= x1; x++) { const o = obj[y * W + x]; if (o === OB.FARM) cx.drawImage(S.farm[Math.min(3, od[y * W + x] / 67 | 0)], x * T, y * T + 1); else if (o === OB.ROAD) drawRoad(x, y); }
@@ -121,6 +136,7 @@ function draw() {
       }
       if (fire[i]) cx.drawImage(S.fire[(frame + x * 5 >> 3) % 2], x * T, y * T);
     }
+    for (const [v, n, vida] of muros) drawMuro(v.x | 0, v.y | 0, n, vida, y);
     for (const [x, i, s] of stalls.get(y) || []) cx.drawImage(s, x * T - 4, y * T - 4);
     rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) drawUnit(u);
   }

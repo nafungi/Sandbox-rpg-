@@ -112,13 +112,14 @@ function useClass(p, u, s) {
   const mp = mpOf(u); if (castClass(u, s)) u.mp = mp - CLASS_COST[s], quest(u, 'magia'), u.ccd[s] = G.t + Math.max(2, A[2] * (1 - .07 * (u.rank[s] - 1))) * 20; else { u.ccd[s] = G.t + 10; tell(p, `${A[0]}: ninguém ao alcance`); }
 }
 // ---- grupos ----
-const PARTY_MAX = 10; // jogadores e NPCs somados
+const PARTY_MAX = 5; // jogadores e NPCs somados
 const members = key => units.filter(w => w.party === key && w.hp > 0);
 function leaveParty(u) { u.party = ''; u.fol = 0; }
 function groupAction(p, u) {
   const w = p.npc || playerNear(u) || near(u, 2.6, w => w.k < 4 && !w.ally && !w.den && w.hp > 0); if (!w) return tell(p, 'Chegue perto de alguém para chamar para o grupo');
   if (u.party && w.party === u.party) { if (u.party !== p.id) { p.party = ''; u.party = ''; return tell(p, 'Você saiu do grupo'); } if (w.pl) { const q = PL.get(w.pl); if (q) { q.party = ''; tell(q, 'Você foi removido do grupo'); } } leaveParty(w); return tell(p, `${w.n} saiu do grupo`); }
   if (w.pl) return askPlayer(p, u, w, 'grupo');
+  if (ehReal(w)) return tell(p, 'Reis e rainhas não entram em grupos'); if (w.ex) return tell(p, `${w.n} já está num exército`);
   const key = u.party || p.id; if (members(key).length >= PARTY_MAX) return tell(p, 'O grupo está cheio'); if (w.age < ADULT) return tell(p, `${w.n} ainda é criança`); if (w.party && !(w.av && w.party.startsWith('av:'))) return tell(p, `${w.n} já está em outro grupo`);
   if (rnd() > .35 + stat(u, 5) * .03 + (w.like || 0) + (w.av ? .3 : 0) + (w.k === u.k ? .15 : 0)) return tell(p, `${w.n} recusou. Um presente ajuda`);
   const duo = w.av && w.party ? members(w.party).filter(q => q !== w) : [];

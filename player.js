@@ -265,6 +265,7 @@ function command(p, u, v, i, c, x) {
   if (c === 'codigo') return codigo(p, u, x);
   if (c === 'npc') return npcCmd(p, u, x);
   if (c === 'cidade') return cidadeCmd(p, u, x);
+  if (c === 'tropa') return tropaCmd(p, u, x);
   if (c === 'casa') return casaCmd(p, u, x);
   if (c === 'ir') return goTo(p, u, x);
   if (c === 'aprender') return learnNode(p, u, x);
@@ -321,7 +322,7 @@ function command(p, u, v, i, c, x) {
     if (v.food < 3) return tell(p, 'A vila está sem comida para presentear'); v.food -= 3; w.hun = 0; w.like = (w.like || 0) + .25; memoria(w, p.id, 15, -25, 'presente').pr++; shift(u.k, w.k, 2); gain(u, 4); quest(u, 'presente'); emote(w, '😊'); puff(w.x, w.y - .7, '#ff7aa8', 4, .8); return tell(p, `${w.n} agradece o presente`);
   }
   if (c === 'recrutar') {
-    if (w.pl) return tell(p, 'Essa pessoa já tem dono do próprio destino'); if (w.age < ADULT) return tell(p, `${w.n} ainda é criança`); if (units.filter(q => q.fol === u.id).length >= 2 + (u.st[5] / 4 | 0)) return tell(p, 'Seu carisma não segura mais gente');
+    if (w.pl) return tell(p, 'Essa pessoa já tem dono do próprio destino'); if (ehReal(w)) return tell(p, 'Reis e rainhas não seguem recrutadores'); if (w.age < ADULT) return tell(p, `${w.n} ainda é criança`); if (units.filter(q => q.fol === u.id && !q.ex).length >= 2 + (u.st[5] / 4 | 0)) return tell(p, 'Seu carisma não segura mais gente');
     if (rnd() < .3 + charm + (w.like || 0) + (w.k === u.k ? .2 : -.1)) { w.fol = u.id; w.folT = G.t + YEAR * 8; w.path = null; w.act = ''; w.raid = 0; gain(u, 5); quest(u, 'recruta'); emote(w, '🤝'); return tell(p, `${w.n} agora segue você`); } emote(w, '🙅'); return tell(p, `${w.n} não quis ir. Tente um presente`);
   }
   if (c === 'casar') {
