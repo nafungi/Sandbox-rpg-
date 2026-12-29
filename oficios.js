@@ -2,7 +2,8 @@
 const OFICIOS = {
   lenhador: ['Lenhador', 'Cortar árvores: chance de cogumelo a mais'], minerador: ['Minerador', 'Minerar: chance de minério a mais'], cacador: ['Caçador', 'Caçar bichos: chance de pele a mais'],
   cozinheiro: ['Cozinheiro', 'Cozinhar: o ensopado dura mais'], alquimista: ['Alquimista', 'Fabricar: chance de poção em dobro'], ferreiro: ['Ferreiro', 'Forjar: libera forjas mais altas'],
-  encantador: ['Encantador', 'Encantar: efeito da arma mais frequente'], arqueologo: ['Arqueólogo', 'Minerar perto de ossos e ruínas: acha relíquias']
+  encantador: ['Encantador', 'Encantar: efeito da arma mais frequente'], arqueologo: ['Arqueólogo', 'Minerar perto de ossos e ruínas: acha relíquias'],
+  mago: ['Mago', 'Fabricar poções: aprende magia e a arma ganha mais dano de magia']
 };
 // ícones de pixel de cada ofício (mesma paleta do PIX_COR)
 Object.assign(PIX, {
@@ -13,6 +14,7 @@ Object.assign(PIX, {
   alquimista: ['....kk....', '....kk....', '...kwk....', '..kbbk....', '.kbbbbk...', 'kbwbbbbk..', 'kbbbbbbk..', 'kbbbbbbk..', '.kbbbbk...', '..kkkk....'],
   ferreiro: ['..........', 'kkkkkkkkkk', 'kyyyyyyyyk', '.kkkkkkkk.', '...kkkk...', '...kyyk...', '..kkkkkk..', '.kkkkkkkk.', 'kkkkkkkkkk', '..........'],
   encantador: ['....bb....', '...bbbb...', 'bbbbbbbbbb', '.bbbbbbbb.', '..bbbbbb..', '...bbbb...', '..bb..bb..', '.bb....bb.', 'bb......bb', '..........'],
+  mago: ['....bb....', '...bwwb...', '...bbbb...', '....nn....', '....nn....', '....nn....', '....nn....', '....nn....', '....nn....', '....nn....'],
   arqueologo: ['..gggggg..', '.gggggggg.', '.gkkggkkg.', '.gkkggkkg.', '..gggggg..', '..ggkkgg..', '...gGgg...', '...g..g...', '..........', '..........']
 });
 const ofNv = (p, id) =>Math.min(10, Math.sqrt(((p.prof && p.prof[id]) || 0) / 4) | 0);
@@ -44,6 +46,7 @@ const ofCaca = (p, b) => { if (!p || !isPrey(b.k) && !isPred(b.k)) return; ofGan
 const ENSOPADO = POCOES.push({ n: 'Ensopado', col: '#c9803a', price: 30, d: 'Recupera um quarto da vida e dá regeneração', rec: [[ERVA, 2], [COGU, 2]] }) - 1;
 function cozinhaBebe(p, u) { u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .25); u.pregen = G.t + 300 + ofNv(p, 'cozinheiro') * 60; }
 function ofFabricou(p, k) {
+  ofGanha(p, 'mago', 1);
   const id = k === ENSOPADO ? 'cozinheiro' : 'alquimista'; ofGanha(p, id, 2);
   if (id === 'alquimista' && sorte(p, id) && addItem(p, 'p', k)) tell(p, 'Saíram duas poções');
 }

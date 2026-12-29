@@ -13,7 +13,7 @@ const canCraft = (p, k) => !!POCOES[k] && POCOES[k].rec.every(([m, n]) => countM
 // o mago vende: perto de um mago amigo ou dentro do hospital
 function mageNear(u) {
   const q = roomOf(u); if (q) return q.k === 'hospital';
-  return units.some(w => w.job === 'mago' && !w.pl && w.k < 4 && w !== u && w.hp > 0 && dist(u.x, u.y, w.x, w.y) < 4.5 && !hostile(u, w));
+  return units.some(w => (w.job === 'mago' || w.of === 'mago') && !w.pl && w.k < 4 && w !== u && w.hp > 0 && dist(u.x, u.y, w.x, w.y) < 4.5 && !hostile(u, w));
 }
 function buyMage(p, u, k) {
   const P = POCOES[k]; if (!P) return; if (!mageNear(u) && !ofNpcPerto(u, 'alquimista')) return tell(p, 'Chegue perto de um mago, de um alquimista ou entre num hospital');
