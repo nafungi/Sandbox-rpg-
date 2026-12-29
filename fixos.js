@@ -104,13 +104,14 @@ function drawCorpo(c) {
   cx.fillStyle = 'rgba(30,20,60,.3)'; cx.fillRect(x - 7, y, 14, 2); cx.save(); cx.translate(x, y - (f.width >> 1) + 2); cx.rotate(-Math.PI / 2); cx.globalAlpha = .85; cx.drawImage(f, -(f.width >> 1), -(f.height >> 1)); cx.restore(); nomeFixo(c.n, x, y - f.width);
 }
 // a pergunta de quando o herói morre
-const morte = el('div', 'box'), pergunta = el('p', ''), sim = el('button', '', 'Viver'), nao = el('button', '', 'Ficar morto');
+const morte = el('div', 'box'), pergunta = el('p', ''), sim = el('button', '', 'Viver'), nao = el('button', '', 'Continuar como espírito');
 const povos = el('div', ''); let povosK = '';
 morte.id = 'morte'; morte.hidden = true; sim.type = nao.type = 'button'; morte.append(pergunta, sim, nao, povos); $('app').append(morte);
 sim.onclick = () => cmd('viver', 1); nao.onclick = () => cmd('viver', 0);
 function morteTick() {
   const p = mode === 'aventura' && meInfo(), d = p && !meUnit() && p.dead; morte.hidden = !d; if (!d) return;
-  pergunta.textContent = p.out ? 'Você caiu e fica de fora até a rodada acabar.' : d === 1 ? 'Você quer viver?' : 'Você está caído. Uma cura ou magia de reviver pode levantar você aqui.';
+  pergunta.textContent = p.out ? 'Você caiu e fica de fora até a rodada acabar.' : d === 1 ? 'Você quer viver?' : 'Você é um espírito. Ande até onde quiser, mas não longe do corpo. Uma magia de reviver levanta você.';
+  morte.classList.toggle('espirito', d === 2);
   sim.hidden = !!p.out; nao.hidden = d !== 1 || !!p.out;
   const l = p.out ? [] : net.guest ? p.troca || [] : racasPara(PL.get('eu')), k = l.join();
   if (k !== povosK) { povosK = k; povos.replaceChildren(...(l.length ? [el('p', '', 'Ou nasça em outro povo:')] : []), ...l.map(r => { const b = el('button', '', RACES[r].n); b.type = 'button'; b.onclick = () => cmd('viver', 2 + r); return b; })); }

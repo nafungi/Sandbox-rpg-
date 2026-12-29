@@ -436,3 +436,5 @@ html [data-mode=aventura] #social{flex-direction:row;flex-wrap:nowrap;align-item
 html [data-mode=aventura] #social .act{width:80px;flex:none}
 #movebar{position:absolute;left:50%;top:40%;transform:translateX(-50%);z-index:20;display:flex;gap:8px;align-items:center;white-space:nowrap;padding:8px;pointer-events:auto}#movebar[hidden]{display:none}
 body.movendo #hud button{touch-action:none!important;outline:2px dashed #ffe14a}#o-mover{width:100%}
+/* espírito: o aviso fica no alto, sem cobrir o mapa */
+#morte.espirito{top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:14px}

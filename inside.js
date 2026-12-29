@@ -89,6 +89,7 @@ function roomAct(p, u, x) {
   const a = x / 1000000 | 0, r = roomOf(u);
   if (a === 7) { const here = !r && placeNear(u, roomState(p).homes); if (!here || here.i !== x % 1000000) return tell(p, 'Chegue mais perto do prédio'); return enterHouse(p, u, here); }
   if (!r) return; if (a === 8) return exitHouse(p, u);
+  if (a === 10) { if (r.k !== 'hospital' || !spotNear(u, r).includes(2)) return tell(p, 'Chegue mais perto do balcão'); p.rp = { t: 'hosp', i: r.i }; return tell(p, 'Você passa a renascer neste hospital'); }
   if (!spotNear(u, r).includes(a)) return tell(p, 'Chegue mais perto');
   const i = r.i, pay = g => p.gold >= g ? (p.gold -= g, true) : (tell(p, `Faltam ${Math.ceil(g - p.gold)} de ouro`), false);
   const heal = f => { u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * f); puff(u.x, u.y - .7, '#8fd14f', 8); };
