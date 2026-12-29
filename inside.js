@@ -47,19 +47,21 @@ const LAYOUT = {
   celeiro: [['hay', 2, 3, 3, 2, 1, [6]], ['hay', 13, 3, 3, 2, 1], ['hay', 2, 8, 2, 2, 1], ['crate', 13, 8, 2, 2, 1], ['barrel', 6, 3, 1, 1, 1], ['barrel', 7, 3, 1, 1, 1], ['rack', 9, 1, 4, 2, 0]],
   casa: [['bed', 2, 4, 4, 3, 1, [4, 5]], ['wardrobe', 7, 1, 2, 3, 0], ['fireplace', 12, 1, 3, 2, 0], ['table', 11, 6, 3, 1, 1], ['chair', 10, 6, 1, 1, 0], ['chair', 14, 6, 1, 1, 0], ['crib', 3, 9, 2, 1, 1], ['shelf', 2, 1, 3, 2, 0], ['plant', 15, 10, 1, 1, 1], ['rug', 8, 8, 5, 3, 0]]
 };
+// planta da sala: na casa, os móveis que o dono mudou de lugar ficam em r.mov
+const layoutDe = r => r.mov ? LAYOUT[r.k].map((m, n) => r.mov[n] ? [m[0], ...r.mov[n], ...m.slice(3)] : m) : LAYOUT[r.k];
 const roomX = slot => 1 + slot * ROOM_GAP;
 const roomOf = u => u && u.y >= SH && u.y < UY && G.rooms ? G.rooms[Math.floor((u.x - 1) / ROOM_GAP)] || null : null;
 function buildRoom(slot, r) {
   const x0 = roomX(slot);
   for (let y = 0; y < ROOM_H; y++) for (let x = 0; x < ROOM_W; x++) { const i = at(x0 + x, ROOM_Y + y); ter[i] = x > 0 && x < ROOM_W - 1 && y > 2 && y < ROOM_H - 1 ? TER.CAVE : TER.ROCKU; obj[i] = 0; fire[i] = 0; own[i] = 0; }
   for (const x of [8, 9]) ter[at(x0 + x, ROOM_Y + ROOM_H - 1)] = TER.CAVE; // porta
-  for (const [, x, y, w, h, solid] of LAYOUT[r.k]) if (solid) for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) ter[at(x0 + a, ROOM_Y + b)] = TER.ROCKU;
+  for (const [, x, y, w, h, solid] of layoutDe(r)) if (solid) for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) ter[at(x0 + a, ROOM_Y + b)] = TER.ROCKU;
   redraw(x0 + 9, ROOM_Y + 6, 12);
 }
 // ação disponível: a do móvel que está ao alcance
 function spotNear(u, r) {
   const x0 = roomX(r.slot);
-  for (const [, x, y, w, h, , acts] of LAYOUT[r.k]) if (acts && u.x > x0 + x - 1.6 && u.x < x0 + x + w + 1.6 && u.y > ROOM_Y + y - 1 && u.y < ROOM_Y + y + h + 1.8) return acts;
+  for (const [, x, y, w, h, , acts] of layoutDe(r)) if (acts && u.x > x0 + x - 1.6 && u.x < x0 + x + w + 1.6 && u.y > ROOM_Y + y - 1 && u.y < ROOM_Y + y + h + 1.8) return acts;
   return [];
 }
 function enterHouse(p, u, here) {
@@ -68,6 +70,7 @@ function enterHouse(p, u, here) {
   if (slot < 0) for (let n = 0; n < SLOTS && slot < 0; n++) if (!units.some(w => w.pl && roomOf(w) && roomOf(w) === G.rooms[n])) slot = n;
   if (slot < 0) return tell(p, 'Está cheio demais agora');
   if (!G.rooms[slot] || G.rooms[slot].i !== here.i || G.rooms[slot].k !== here.k) { G.rooms[slot] = { slot, k: here.k, i: here.i, v: here.v ? here.v.id : 0, r: here.v ? here.v.r : 4 }; buildRoom(slot, G.rooms[slot]); }
+  if (here.k === 'casa') { const R_ = G.rooms[slot], c = casaDe(here.i); R_.mov = c.mov || (c.mov = {}); R_.held = null; buildRoom(slot, R_); }
   p.back = [u.x | 0, u.y | 0]; const mate = here.k === 'casa' && u.mate && byId.get(u.mate);
   const bring = mate && !mate.pl && dist(mate.x, mate.y, u.x, u.y) < 14 ? mate : null; if (bring) bring.back = [bring.x | 0, bring.y | 0];
   teleport(u, roomX(slot) + 8, ROOM_Y + ROOM_H - 3); if (bring) { bring.x = roomX(slot) + 9.5; bring.y = ROOM_Y + 8.5; bring.path = null; bring.act = ''; bring.w = 600; }
@@ -98,10 +101,10 @@ function roomAct(p, u, x) {
   if (a === 3) return tell(p, pick(RUMORS));
   if (a === 6) { if (u.snack > G.t) return tell(p, 'Você acabou de comer'); u.snack = G.t + 600; heal(.15); return tell(p, 'Um lanche do celeiro'); }
   if (a === 4) { // deitar: o corpo vai para a cama (sem corpo em pé); levantar: sai para o lado
-    const x0 = roomX(r.slot), w = bedMate(p, u, i), lie = !lying(p, i);
+    const x0 = roomX(r.slot), w = bedMate(p, u, i), lie = !lying(p, i), [, bx, by] = layoutDe(r)[0], cama = x0 + bx, pe = ROOM_Y + by; // a cama é o primeiro móvel da casa
     p.bed = lie ? { i, t: G.t + 2400 } : null; u.lie = lie; u.path = null; u.act = ''; u.w = 0;
-    if (lie) { heal(.25); u.x = x0 + 3.5; u.y = ROOM_Y + 5.5; } else { u.x = x0 + 9.5; u.y = ROOM_Y + 8.5; }
-    if (w && !w.pl) { w.lie = lie; w.path = null; w.act = ''; w.w = 0; if (lie) { w.x = x0 + 4.5; w.y = ROOM_Y + 5.5; } else { w.x = x0 + 10.5; w.y = ROOM_Y + 8.5; } }
+    if (lie) { heal(.25); u.x = cama + 1.5; u.y = pe + 1.5; } else { u.x = x0 + 9.5; u.y = ROOM_Y + 8.5; }
+    if (w && !w.pl) { w.lie = lie; w.path = null; w.act = ''; w.w = 0; if (lie) { w.x = cama + 2.5; w.y = pe + 1.5; } else { w.x = x0 + 10.5; w.y = ROOM_Y + 8.5; } }
     return;
   }
   if (a === 5 && lying(p, i)) {
