@@ -263,18 +263,24 @@ const CODIGOS = {
   NIVEL: (p, u) => { const alvo = u.lvl + 10; u.sharing = 1; for (let n = 0; n < 200 && u.lvl < alvo; n++) gain(u, xpNeed(u.lvl) / 3); u.sharing = 0; u.hp = maxHp(u); return `Nível ${u.lvl}`; },
   IMORTAL: (p, u) => { u.deus = u.deus ? 0 : 1; u.hp = maxHp(u); return u.deus ? 'Imortal ligado' : 'Imortal desligado'; }
 };
-// "tpa" digitado 3 vezes seguidas: teleporta o herói para um lugar aberto da superfície
-function tpaSpot(u) { for (let n = 0; n < 4000; n++) { const i = rnd() * W * SH | 0; if (walk(i, u.k) && !obj[i] && !fire[i]) return i; } return -1; }
+// "tpa" liga e desliga o teletransporte (3 toques na tela no lugar desejado)
 function codigo(p, u, x) {
   if (p !== PL.get('eu')) return;
   const c = String(x).trim().toUpperCase();
-  if (c !== 'TPA') p.tpa = 0;
-  else if ((p.tpa = (p.tpa || 0) + 1) >= 3) { p.tpa = 0; const i = tpaSpot(u); if (i >= 0) { teleport(u, X(i), Y(i)); tell(p, 'Teleportado'); } return; }
+  if (c === 'TPA') { p.tpaOk = !p.tpaOk; return tell(p, p.tpaOk ? 'Teletransporte ligado: toque 3 vezes no lugar' : 'Teletransporte desligado'); }
   const f = CODIGOS[c]; if (f) tell(p, f(p, u));
+}
+// 3 toques no mesmo ponto da superfície (com "tpa" ligado): o herói vai para lá
+function teleTap(p, u, i) {
+  if (!p || !p.tpaOk || !u) return; i = +i;
+  if (!(i >= 0 && i < W * SH)) return;
+  if (!walk(i, u.k) || obj[i] || fire[i]) return tell(p, 'Não dá para ir aí');
+  teleport(u, X(i), Y(i)); tell(p, 'Teleportado');
 }
 function command(p, u, v, i, c, x) {
   if (c === 'nome') return rename(p, x);
   if (c === 'codigo') return codigo(p, u, x);
+  if (c === 'tele') return teleTap(p, u, x);
   if (c === 'npc') return npcCmd(p, u, x);
   if (c === 'cidade') return cidadeCmd(p, u, x);
   if (c === 'tropa') return tropaCmd(p, u, x);

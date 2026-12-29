@@ -467,10 +467,18 @@ setInterval(() => { if (!online.disabled) onlineBar(); }, 500);
 
 // ---- toque e mouse ----
 const ptr = new Map(); let painting = false, last = null, moved = 0, pinch = null, holdAt = null, wait = null;
+// 3 toques seguidos no mesmo ponto (até 1,5 s entre eles): pede teletransporte ao servidor, que confere o "tpa"
+let tap3 = { i: -1, n: 0, t: 0 };
+function tripleTap(x, y) {
+  const i = at(x, y), now = performance.now();
+  if (tap3.i === i && now - tap3.t < 1500) tap3.n++; else tap3 = { i, n: 1, t: 0 };
+  tap3.t = now;
+  if (tap3.n === 3) { tap3.n = 0; cmd('tele', i); }
+}
 function use(e) { const [a, b] = toWorld(...pos(e)), x = Math.floor(a), y = Math.floor(b); if (!inside(x, y)) return;
   if (mode === 'deus') { if (!last) { if (tool.id === 'marchar') marchaToque(x, y); else godUse(tool.id, x, y); last = [x, y]; } return; }
   holdAt = [x, y];
-  if (!last) { tool.f(x, y); last = [x, y]; return; }
+  if (!last) { if (mode === 'aventura' && !under) tripleTap(x, y); tool.f(x, y); last = [x, y]; return; }
   const d = Math.max(Math.abs(x - last[0]), Math.abs(y - last[1])); if (d < tool.gap) return; const n = Math.floor(d / tool.gap), l = last; for (let k = 1; k <= n; k++) tool.f(Math.round(l[0] + (x - l[0]) * k / n), Math.round(l[1] + (y - l[1]) * k / n)); last = [x, y]; }
 function pickAt(e) {
   const [px, py] = pos(e), b = boxes.find(o => px >= o.x && px <= o.x + o.w && py >= o.y && py <= o.y + 20); if (b) { sel = { v: b.v }; onlyOne('card'); return card(); }
