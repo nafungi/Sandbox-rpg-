@@ -1,7 +1,7 @@
 // Prédios: o botão "Entrar", e os botões do móvel que está ao alcance quando você está lá dentro.
 let roomKey = '';
 const myRoom = () => (net.guest ? (net.p && net.p.room) : roomState(PL.get('eu'))) || { homes: [] };
-const ROOM_NAME = { loja: 'Loja', hospital: 'Hospital', ferraria: 'Ferraria', celeiro: 'Celeiro', casa: 'Sua casa' };
+const ROOM_NAME = { loja: 'Loja', hospital: 'Hospital e mago', ferraria: 'Ferraria', celeiro: 'Celeiro', casa: 'Sua casa' };
 const roomTitle = (k, v) => k === 'taverna' ? innOf(v).pub : k === 'loja' ? (STOCK[v && v.r] || { n: 'Loja da cidade' }).n : ROOM_NAME[k];
 function roomButtons(u, st, r) {
   const acts = [], go = a => () => cmd('sala', a * 1000000), add = (id, label, fn) => { const b = el('button', '', label); b.type = 'button'; b.id = id; b.onclick = fn; acts.push(b); };
