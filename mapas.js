@@ -14,7 +14,7 @@ function makeMaps() {
   units = units.filter(u => u.y < MY);
   for (const n of [0, 1, 2, 3, 8]) montaMapa(n, M);
   for (let n = 0; n < 4; n++) portaSuperficie(n, M);
-  trilhasMineracao(M); riosEPontes(); cidadeTick(); terrDirty = true;
+  trilhasMineracao(M); passagensMontanha(); riosEPontes(); cidadeTick(); terrDirty = true;
 }
 function montaMapa(n, M) {
   const x0 = regX(n), y0 = regY(n), R = rng(hashStr(G.seed + ':mapa' + n));
@@ -216,6 +216,20 @@ function trilhasMineracao(M) {
     if (!best) continue; let cx_ = x, cy_ = y;
     for (let s = 0; s < 11; s++) { cx_ += dx + (dy && rnd() < .3 ? pick([-1, 1]) : 0); cy_ += dy + (dx && rnd() < .3 ? pick([-1, 1]) : 0); if (!inside(cx_, cy_) || cy_ >= SH - 1) break; for (const [a, b] of [[0, 0], [dy, dx]]) { const j = at(cx_ + a, cy_ + b); if (ter[j] >= 8 && ter[j] <= 9) { ter[j] = TER.DRY; obj[j] = 0; od[j] = rnd() * 250; } } }
     M.trilhas.push([x, y, cx_, cy_]); minerio(cx_, cy_); redraw(cx_, cy_, 14); redraw(x, y, 14);
+  }
+}
+// locais para subir nas montanhas: corredores retos de 2 a 12 tiles de montanha, de um lado ao outro da serra
+function passagensMontanha() {
+  const monte = j => ter[j] === TER.HILL || ter[j] === TER.PEAK;
+  for (let t = 0, feitas = 0; t < 6000 && feitas < 4; t++) {
+    const i = rnd() * W * SH | 0, x = X(i), y = Y(i);
+    if (x < 6 || y < 6 || x > W - 7 || y > SH - 7 || !(ter[i] >= 4 && ter[i] <= 7) || vilNear(x, y, 14)) continue;
+    const [a, b] = pick([[1, 0], [-1, 0], [0, 1], [0, -1]]);
+    let s = 1; while (s < 16 && monte(at(x + a * s, y + b * s))) s++;
+    const n = s - 1; if (n < 2 || n > 12 || s >= 16) continue;
+    const fim = at(x + a * s, y + b * s); if (!(ter[fim] >= 3 && ter[fim] <= 7)) continue;
+    for (let k = 1; k < s; k++) { const j = at(x + a * k, y + b * k); if (fire[j]) continue; ter[j] = TER.DRY; obj[j] = 0; od[j] = rnd() * 250; }
+    redraw(x + a * (s >> 1), y + b * (s >> 1), 14); feitas++;
   }
 }
 function minerio(x, y) { let q = 0; disc(x, y, 2, j => { if (q < 4 && ter[j] === TER.DRY && !obj[j] && rnd() < .5) { obj[j] = OB.ORE; od[j] = pick([2, 2, 3]); q++; } }); }
