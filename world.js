@@ -1,9 +1,10 @@
 // Geração do mundo. Não usa a tela, então também roda fora do navegador.
 // superfície nas linhas 0..SH-1; o subterrâneo começa em UY, com uma faixa de separação
-const W = 320, SH = 112, UY = 128, H = UY + 64, N = W * H;
+// abaixo do subsolo (MY) ficam os mapas independentes (mapas.js)
+const W = 320, SH = 112, UY = 128, MY = UY + 64, H = MY + 96, N = W * H;
 const TER = { ABYSS: 0, SEA: 1, SHOAL: 2, SAND: 3, DRY: 4, GRASS: 5, WOODS: 6, SNOW: 7, HILL: 8, PEAK: 9, ROCKU: 10, CAVE: 11, GRAVE: 12, DARK: 13, SWAMP: 14 };
 const TNAME = ['Mar profundo', 'Mar', 'Águas rasas', 'Areia', 'Savana', 'Campo', 'Mata', 'Neve', 'Montanha', 'Pico', 'Rocha', 'Caverna', 'Cemitério', 'Floresta negra', 'Pântano'];
-const OB = { NONE: 0, OAK: 1, PINE: 2, PALM: 3, CACTUS: 4, BUSH: 5, ROCK: 6, FLOWER: 7, FARM: 8, HOUSE: 9, CAMP: 10, RUIN: 11, WALL: 12, CHEST: 13, TORCH: 14, FLOOR: 15, STAIRS: 16, EXIT: 17, TOMB: 18, DARKTREE: 19, WEB: 20, REED: 21, CRYSTAL: 22, BONES: 23, ORE: 24, HOSPITAL: 25, BARN: 26, SMITHY: 27, WELL: 28, ROAD: 29 };
+const OB = { NONE: 0, OAK: 1, PINE: 2, PALM: 3, CACTUS: 4, BUSH: 5, ROCK: 6, FLOWER: 7, FARM: 8, HOUSE: 9, CAMP: 10, RUIN: 11, WALL: 12, CHEST: 13, TORCH: 14, FLOOR: 15, STAIRS: 16, EXIT: 17, TOMB: 18, DARKTREE: 19, WEB: 20, REED: 21, CRYSTAL: 22, BONES: 23, ORE: 24, HOSPITAL: 25, BARN: 26, SMITHY: 27, WELL: 28, ROAD: 29, PORTAL: 30, DECO: 31 };
 const ter = new Uint8Array(N), obj = new Uint8Array(N), od = new Uint8Array(N), fire = new Uint8Array(N), own = new Int16Array(N);
 const isTree = o => o >= 1 && o <= 3;
 const G = { t: 0, seed: '', name: '', shape: 'continente', nextU: 1, nextV: 1, war: {}, log: [] };
@@ -65,4 +66,4 @@ function growWild(i, r, k, clump) {
 const pick = (a, r = Math.random) => a[Math.floor(r() * a.length)];
 const cap = s => s[0].toUpperCase() + s.slice(1);
 function worldName(r) { return cap(pick(['var', 'el', 'tor', 'mira', 'bru', 'cala', 'nor', 'ara', 'ipê', 'zan'], r) + pick(['dor', 'lua', 'mar', 'vale', 'thas', 'rion', 'guar', 'nira'], r)); }
-if (typeof module !== 'undefined') Object.assign(globalThis, { W, H, SH, UY, N, TER, TNAME, OB, ter, obj, od, fire, own, isTree, G, generate, growWild, pick, cap, rng, h2, noise, hashStr });
+if (typeof module !== 'undefined') Object.assign(globalThis, { W, H, SH, UY, MY, N, TER, TNAME, OB, ter, obj, od, fire, own, isTree, G, generate, growWild, pick, cap, rng, h2, noise, hashStr });

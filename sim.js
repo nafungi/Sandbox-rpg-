@@ -6,7 +6,7 @@ const rnd = Math.random, year = () => Math.floor(G.t / YEAR) + 1;
 const X = i => i % W, Y = i => i / W | 0, at = (x, y) => (y | 0) * W + (x | 0), inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 const dist = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
 const walk = (i, k) => {
-  const t = ter[i]; if (i >= W * SH) return t === TER.CAVE;
+  const t = ter[i]; if (i >= W * SH) return i < W * MY ? t === TER.CAVE : t === TER.SAND || t === TER.DRY || t === TER.GRASS || t === TER.WOODS || t === TER.SNOW || t === TER.CAVE || t >= TER.GRAVE;
   const B = k > 3 && BEASTS[k - 4]; if (B) { if (B.water) return t <= 2; if (B.fly) return true; }
   return t >= 3 && t <= 7 || t >= TER.GRAVE || k === 2 && t === 8;
 };
@@ -217,7 +217,7 @@ function kill(a, b) {
   a.kills = (a.kills || 0) + 1; a.foe = 0;
   if (a.pl) b.porPL = 1; else if (b.evil) return; // só um jogador derruba o Rei do Mal
   if (b.myth) mythDown(b);
-  afinAbate(a); mundoMorte(a, b); guerraMorte(a, b);
+  afinAbate(a); mundoMorte(a, b); guerraMorte(a, b); mapasMorte(a, b);
   if (a.k < 4 && isMon(b.k)) { if (!a.pl) misAdd('monstro'); if (b.horda) misAdd('horda'); }
   if (a.pl) { if (isMon(b.k)) magoAbate(PL.get(a.pl)); ofCaca(PL.get(a.pl), b); petAbate(a); dropLoot(a, b); lootGear(a, b); blood(a, b); if (b.boss) { quest(a, 'chefe'); gain(a, xpNeed(a.lvl) * .2); } if (isPrey(b.k) || isPred(b.k)) quest(a, 'caca'); }
   if (b.k < 4 || isMon(b.k)) { if (a.k < 4) { chronicle(a, b.k < 4 ? `Venceu ${b.n} em combate` : `Matou um ${kind(b.k).sg.toLowerCase()}`); } for (const w of units) if (w !== a && w.k < 4 && !w.pl && dist(w.x, w.y, b.x, b.y) < 4) emote(w, b.k < 4 ? '😨' : '😄', .4); }
@@ -261,7 +261,8 @@ function think(u) {
   if (u.av) return avThink(u, i);
   if (u.k < 4 && (marchar(u, i) || ficaNoReino(u, i))) return;
   if (u.ally) { const o = byId.get(u.ally); if (o && dist(u.x, u.y, o.x, o.y) > 2.5 && go(u, find(i, u.k, j => dist(X(j) + .5, Y(j) + .5, o.x, o.y) < 2, 500), 'seguir', 2)) return; u.act = 'seguir'; u.w = 6; u.path = null; return; }
-  if (u.k < 4 && i >= W * UY && !u.fol) { const v = vils.get(u.v) || vils.values().next().value; if (v) { u.x = v.x + .5; u.y = v.y + .5; u.path = null; } return; }
+  if (u.reg && !u.ally && !isMon(u.k)) return regThink(u);
+  if (u.k < 4 && i >= W * UY && i < W * MY && !u.fol) { const v = vils.get(u.v) || vils.values().next().value; if (v) { u.x = v.x + .5; u.y = v.y + .5; u.path = null; } return; }
   if (u.mal && u.k < 4) { u.hun = 0; return raider(u, i); }
   if (isMon(u.k)) return monster(u, i);
   if (u.k > 3) {
@@ -324,7 +325,7 @@ function arrive(u) {
   if (a === 'cortar' || a === 'colher' || a === 'minerar' || a === 'plantar') gain(u, 1.2);
   if (u.pl && typeof coletaPocao === 'function') { coletaPocao(u, a); ofColeta(u, a); }
   if (a === 'cortar' && (isTree(obj[i]) || obj[i] === OB.DARKTREE)) { obj[i] = 0; if (u.k === 1 && rnd() < .7) { const j = i + pick([1, -1, W, -W]); if (j > 0 && j < N && ter[j] >= 5 && ter[j] <= 7 && !obj[j]) { obj[j] = ter[j] === 7 ? OB.PINE : OB.OAK; od[j] = rnd() * 250; } } const got = 3 + smart; u.cn = (u.pl && u.carry === 1 ? u.cn : 0) + got; u.carry = 1; quest(u, 'madeira', got); puff(u.x, u.y, '#8fd14f', 4); }
-  else if (a === 'colher') { if (obj[i] === OB.BUSH && od[i]) { od[i]--; u.carry = 2; u.cn = 3 + smart; quest(u, 'comida', u.cn); } else if (obj[i] === OB.FARM && od[i] >= 200) { od[i] = 0; u.carry = 2; u.cn = 5 + smart; quest(u, 'comida', u.cn); } }
+  else if (a === 'colher') { if (obj[i] === OB.BUSH && od[i]) { od[i]--; u.carry = 2; u.cn = 3 + smart; quest(u, 'comida', u.cn); if (u.pl) u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .08); } else if (obj[i] === OB.FARM && od[i] >= 200) { od[i] = 0; u.carry = 2; u.cn = 5 + smart; quest(u, 'comida', u.cn); } }
   else if (a === 'minerar') { u.carry = 3; u.cn = (u.k === 2 ? 4 : 2) + smart; quest(u, 'pedra', u.cn); if (obj[i] === OB.ROCK && rnd() < .3) obj[i] = 0; puff(u.x, u.y, '#c9cedb', 4); }
   else if (a === 'cultivar' && obj[i] === OB.FARM) { od[i] = Math.min(255, od[i] + 40); puff(u.x, u.y, '#8fd14f', 2); }
   else if (a === 'plantar' && buildable(i)) { obj[i] = OB.FARM; od[i] = 0; }
@@ -358,15 +359,15 @@ function live(u) {
   const Q = kind(u.k), sp = speedOf(u) * passo(u), i = at(u.x, u.y);
   if (u.k < 4 && u.rg) { const R_ = JEWELRY[u.rg - 1]; if (R_.sumir && !u.foe) u.hidden = G.t + 2; if (R_.cura && u.hp > 0) u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .002 * R_.cura); if (R_.idade) u.age -= (1 - R_.idade) / YEAR; if (R_.cansaco) u.hun = Math.max(0, u.hun - .2); }
   u.age += 1 / YEAR; u.hun += .22; if (u.cd > 0) u.cd--; if (u.deus || u.marcha || u.escolta) u.sick = u.hun = 0;
-  if (!u.hero && !u.den && !u.lair && !u.wb && !u.escolta && !u.totem && !u.mal && !Q.water && u.age > Q.life * (.85 + (u.id % 10) * .04)) { u.hp = 0; u.old = 1; return; }
+  if (!u.hero && !u.den && !u.reg && !u.lair && !u.wb && !u.escolta && !u.totem && !u.mal && !Q.water && u.age > Q.life * (.85 + (u.id % 10) * .04)) { u.hp = 0; u.old = 1; return; }
   if (fire[i] && !Q.burn) hurt(u, .5);
   if (u.ef && (G.t + u.id) % 20 === 0) { efeitos(u); if (u.hp <= 0) return; }
   if (u.sick) { u.hp -= .022; if (--u.sick % 25 === 0) { const w = near(u, 1.6, w => w.k < 4 && !w.sick && !w.imm); if (w && rnd() < .22) { w.sick = 420; w.imm = 1; } puff(u.x, u.y - .7, '#a5d84f', 1); } }
-  if (u.den || u.lair || Q.water) u.hun = 0;
+  if (u.den || u.lair || u.reg || Q.water) u.hun = 0;
   if (u.ttl && G.t > u.ttl) { u.hp = 0; return; }
   // monstro dentro do domínio do Rei do Mal se cura (1,5% por segundo) se não apanha há 5 s
   if (u.k >= 4 && !u.totem && G.evil && ter[i] === TER.DARK && !(u.apanhou > G.t) && u.hp > 0 && u.hp < maxHp(u)) u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .00075);
-  if ((u.boss || u.wb && !u.evil) && (G.t + u.id) % 10 === 0) chefeFase(u);
+  if ((u.boss && !u.bruxa || u.wb && !u.evil) && (G.t + u.id) % 10 === 0) chefeFase(u);
   if (u.frozen > G.t) { u.moving = false; return; }
   if (u.voa) return voar(u, sp);
   if (u.totem) return totemLive(u);
@@ -463,7 +464,7 @@ function tick() {
   for (const v of vils.values()) { repovoa(v); if (!v.pop && !protegidas.has(v.id)) endVillage(v); else { develop(v); village(v); } }
   if (G.t % YEAR === 0) { newYear(); evYear(); }
   bossTick(); modeTick(); evilTick(); marchaTick(); cercoTick(); reisMenores(); dominioTick(); sagaTick(); centralTick(); mythTick(); noturnos();
-  nature(); fires(); hazards(); players(); chatter(); affects(); avTick(); mundoTick(); guerraTick();
+  nature(); fires(); hazards(); players(); chatter(); affects(); avTick(); mundoTick(); guerraTick(); mapasTick();
   for (const f of fx) if (f.k === 'm' && --f.t === 0) impact(f.x, f.y, f.god);
 }
 function endVillage(v) {

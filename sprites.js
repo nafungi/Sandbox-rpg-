@@ -124,6 +124,22 @@ function buildSprites() {
     walker(['........', 'o..ooo..', 'oooooeo.', 'o..ooo..'], '........', '........', { o: '#ff9a4a', e: '#14101c' }),
     walker(['m......m', 'mm.kk.mm', 'mmmrkrmm', 'm.mkkm.m'], '...kk...', '........', { m: '#6a4a86', k: '#2b2038', r: '#ff3b4e' }),
     walker(['....ssss....', '...sseses...', '...sssssss..', 'sssSsssssSss', 'ss.ssccss.ss', 'ss.sscsss.ss', 'sS.ssssss.Ss', '...ssSsss...'], '...ss..ss...', '....sss.....', { s: '#8d8a9e', S: '#6c6980', c: '#6fe0d0', e: '#ffd23f' }));
+  S.unit.push( // criaturas dos mapas novos, na ordem de K.FADA..K.JAVALI
+    walker(['w......w', 'ww.pp.ww', 'wwwsswww', '.w.pp.w.', '...pp...'], '........', '...p....', { w: '#c9f4ff', p: '#ff8ad0', s: '#fbdcb8' }),
+    walker(['g.....g.', 'gg.ggg.g', '.ggeger.', '..gggg..', '..bbbbk.', '.gbbbb.k'], '..g..g..', '...gg...', { g: '#8fae3f', e: '#ffe14a', r: '#ffe14a', b: '#6e3a2a', k: '#c9ced8' }),
+    walker(['....kk.....', '...kkkk....', '..kkkkkk...', 'kkkkkkkkkk.', '...gege....', '...gggg..y.', '..pppppp.b.', '.ppppppppb.', '.pp.pp.pp..'], '...p..p....', '....pp.....', { k: '#4b2f5e', g: '#9fce7a', e: '#c04dff', p: '#3a2050', y: '#8dff5a', b: '#7a4a2a' }),
+    walker(['...rr...', '..aaaa..', '..akak..', '..aaaa.s', 'caaaaaas', 'caaaaa.s', 'c.aaaa..'], '..a..a..', '...aa...', { r: '#c8283c', a: '#4a4f66', k: '#7fffd0', c: '#3a1a3e', s: '#9fe8d8' }),
+    walker(['.y.y.y.y..', '.yyyyyyy..', '..gggggg..', '..gegegg..', '..gggggg.t', 'ttggggggtt', 'ttttcctt.t', '.ttttttt.t', '.ttttttt.t'], '..tt..tt..', '...tttt...', { y: '#d8c060', g: '#8fd0b8', e: '#ffffff', t: '#1f5a5a', c: '#ffd23f' }),
+    walker(['w........w', 'ww..hh..ww', 'wwwhsshwww', '.wwwsswww.', '..w.bb.w..', '....bb....'], '...y..y...', '....yy....', { w: '#b08d6f', h: '#4a2f22', s: '#f2c08d', b: '#8a5a7a', y: '#ffb81f' }),
+    walker(['.ww.....ww.', '.www...hhh.', '..www..heyy', '...wwwhhhy.', 'tbbbbbbbh..', 't.bbbbbb...'], '..y....y...', '...y..y....', { w: '#f7f2e6', h: '#fff8ea', e: '#1a1020', y: '#ffb81f', b: '#c08a3a', t: '#8a5a30' }),
+    walker(['....ee..ee..', '...ekke.ekk.', '..gggggggggg', '.ggGggggGggg', 'gggggggggggg', 'ggyyyyyyyygg', '.gyrrrrrryg.'], 'gg.gg..gg.gg', '.gg.g..g.gg.', { e: '#ffe14a', k: '#14101c', g: '#4f9a3f', G: '#2f6a2a', y: '#d8e07a', r: '#b0303c' }),
+    walker(['....bb.....', '...aaaa....', '...akak....', '..caaaacs..', '.cc.aa..s..', '..bbbbbbsb.', '.bbbbbbbbbb', '.b.b..b.b..'], '.b.....b...', '..b...b....', { a: '#cfe8ff', k: '#3a5a78', c: '#6a8ab0', s: '#ffffff', b: '#8aa0c0' }),
+    walker(['.........k.k', 'k.......kkkk', 'kk.....kkkek', '.kkkkkkkkkkw', '..kkKKKkkk..', '..kk....kk..'], '..k......k..', '...k....k...', { k: '#4a4f60', K: '#7a8098', e: '#ffd23f', w: '#fff5e4' }),
+    walker(['...rrrrrr...', '.rrwwrrrrrr.', 'rrwwrrrrwwrr', 'rrrrrwwrrrrr', '.llllllllll.', '...beebbee..', '...bbbbbb...', 'bb.bbkkbb.bb', '.bbbbbbbbbb.'], '..bb....bb..', '...bb..bb...', { r: '#c8406a', w: '#fff5e4', l: '#f2b8c0', b: '#e8dcc0', e: '#2a1a2e', k: '#8a5a30' }),
+    walker(['..gg.ggg.gg.', '.ggggggggggg', 'gggtttttttgg', '.g.tettet.g.', 't..ttttttt..t', 'tt.ttkktt.tt', '.ttttttttttt', '...ttttttt..'], '..tt...tt..', '...tt.tt...', { g: '#3f9a57', t: '#7a5238', e: '#ffe14a', k: '#2a1a12' }),
+    walker(['.ss.........', 's..s........', '...s........', '...ss.....c.', '....ssssss.c', 'c..ssesesscc', 'cc.ssssssss.', '.cc.s.s.s...'], '..s.s.s.s...', '.s.s.s.s....', { s: '#c9782b', e: '#14101c', c: '#e8a04a' }),
+    walker(['..hwwwwh..', '.hwwwwwwh.', '..wkwwkw..', '.wwwwwwww.', 'wwwwmmwwww', 'wwwwwwwwww', 'ww.wwww.ww', '...wwww...'], '..ww..ww..', '...wwww...', { h: '#8a7a60', w: '#e8f4ff', k: '#1a3050', m: '#7a3040' }),
+    walker(['..kkkkkk....', '.kkkkkkkkk..', 'kkbbbbbbbbbb.', 'bbbbbbbbbebb', 'bbbbbbbbbbbpp', 'bbbBBbbbbbww.', '.bbbbbbbbb..'], '.bb....bb...', '..bb..bb....', { k: '#3a2418', b: '#8a5a3a', B: '#6a4228', e: '#ff3b4e', p: '#c98a7a', w: '#fff5d6' }));
   // armaduras: cada uma é uma roupa diferente por cima do corpo de cada povo
   S.gear = [0, 1, 2, 3].map(k => ARMORS.map((A, n) => n ? dress(k, n) : S.unit[k]));
   S.quiver = spr(['w.w', 'rwr', '.kk', '.kk', '.kk'], { w: '#fff5d6', r: '#e8404f', k: '#8a5a30' });

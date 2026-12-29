@@ -514,7 +514,7 @@ let wheel = 0; cv.addEventListener('wheel', e => { e.preventDefault(); wheel += 
 const canZoom = () => mode !== 'aventura' || livre;
 $('askyes').onclick = () => { cmd('aceitar', 1); $('ask').hidden = true; }; $('askno').onclick = () => { cmd('aceitar', 0); $('ask').hidden = true; };
 $('zin').onclick = () => zoomTo(cam.s + 1); $('zout').onclick = () => zoomTo(cam.s - 1);
-const jump = e => { const r = mini.getBoundingClientRect(), rows = under ? H - UY : SH, off = (SH - rows) >> 1, [x, y] = pos(e), [left, top, w, h] = turned ? [r.top, innerWidth - r.right, r.height, r.width] : [r.left, r.top, r.width, r.height]; cam.x = (x - left) / w * PW; cam.y = (under ? UY * T : 0) + ((y - top) / h * SH - off) * T; };
+const jump = e => { const r = mini.getBoundingClientRect(), L = layer(), rows = L.h / T, off = (SH - rows) >> 1, ofx = (W - (L.w || PW) / T) >> 1, [x, y] = pos(e), [left, top, w, h] = turned ? [r.top, innerWidth - r.right, r.height, r.width] : [r.left, r.top, r.width, r.height]; cam.x = (L.x || 0) + ((x - left) / w * W - ofx) * T; cam.y = L.y + ((y - top) / h * SH - off) * T; };
 function showLayer(n) { under = n; $('layer').textContent = n ? 'Ver superfície' : 'Ver subsolo'; miniDirty = true; }
 $('layer').onclick = () => { showLayer(under ? 0 : 1); if (under) { const d = G.dens[$('layer').n = (($('layer').n ?? -1) + 1) % Math.max(1, G.dens.length)]; if (d) { cam.x = d.ux * T; cam.y = (d.uy + 8) * T; } } else home(); };
 mini.addEventListener('pointerdown', e => { mini.setPointerCapture(e.pointerId); jump(e); }); mini.addEventListener('pointermove', e => e.buttons && jump(e));
@@ -636,12 +636,12 @@ function loop(t) {
   const u = mode === 'aventura' && meUnit();
   if (mode === 'aventura') {
     let a = (keys.has('d') || keys.has('arrowright')) - (keys.has('a') || keys.has('arrowleft')), b = (keys.has('s') || keys.has('arrowdown')) - (keys.has('w') || keys.has('arrowup')); if (joy) { a = joy.a; b = joy.b; } input.x = a; input.y = b; const p = !net.guest && PL.get('eu'); if (p) { p.x = a; p.y = b; p.hold = input.hold; } if (net.guest) pushInput();
-    if (u) { const deep = u.y >= UY ? 1 : u.y >= SH ? 2 : 0; if (deep !== under) { showLayer(deep); setFree(false); }
+    if (u) { const deep = camadaDe(u.x, u.y); if (deep !== under) { showLayer(deep); setFree(false); }
       if (!livre) {
       // centra o herói na parte do mapa que o painel não cobre
       const side = 0, dy = 0; cam.pad = cam.padx = 0; cam.x = u.x * T + side; cam.y = u.y * T + dy; } }
   }
-  if (mode === 'aventura' && !u) { const q = meInfo(); if (q && q.dead === 2 && q.sp) { const deep = q.sp.y >= UY ? 1 : q.sp.y >= SH ? 2 : 0; if (deep !== under) showLayer(deep); if (!livre) { cam.pad = cam.padx = 0; cam.x = q.sp.x * T; cam.y = q.sp.y * T; } } }
+  if (mode === 'aventura' && !u) { const q = meInfo(); if (q && q.dead === 2 && q.sp) { const deep = camadaDe(q.sp.x, q.sp.y); if (deep !== under) showLayer(deep); if (!livre) { cam.pad = cam.padx = 0; cam.x = q.sp.x * T; cam.y = q.sp.y * T; } } }
   if (mode === 'deus' && kingLock) { const k = units.find(w => w.wb && w.k === K.GHOST); if (k) { if (under) showLayer(0); cam.x = k.x * T; cam.y = k.y * T; } }
   if (net.guest) { acc += dt; while (acc >= 50) { acc -= 50; guestTick(); } }
   else if ((busy || net.host) && speed) { acc += dt * speed; const t0 = performance.now(); while (acc >= 50) { acc -= 50; tick(); if (performance.now() - t0 > 22) { acc = 0; break; } } }

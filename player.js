@@ -216,7 +216,7 @@ function golpear(u, f, mul = 1) {
 // combate automático (p.auto: 1 ataque, 2 revide, 4 masmorra). Só age quando o jogador não está conduzindo
 function autoTick(p, u, i) {
   if (u.moving || p.walk || p.hold || u.w > 0 || u.puri || u.hidden > G.t || (G.t + u.id) % 5) return;
-  const den = p.auto & 4 && u.y >= UY, atk = p.auto & 1 || den; let t = p.target && byId.get(p.target);
+  const den = p.auto & 4 && u.y >= UY && u.y < MY, atk = p.auto & 1 || den; let t = p.target && byId.get(p.target);
   if (!t || t.hp <= 0 || dist(u.x, u.y, t.x, t.y) > 22) {
     const reach = den ? 22 : 8; let best = reach; t = null;
     for (const w of units) {

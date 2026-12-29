@@ -62,6 +62,7 @@ const petNv = (p, t) => Math.min(10, 1 + (Math.sqrt(((p.pets || {})[t] || 0) / 6
 function petCmd(p, u, t) { // comprar (se ainda não tem), chamar ou guardar
   const T_ = PET_TIPOS[t]; if (!T_) return; p.pets = p.pets || {};
   if (p.pets[t] === undefined) {
+    if (!T_[2]) return tell(p, 'Este pet só se conquista');
     if (!oficialPerto(u, 'cacador')) return tell(p, 'Compre pets com um caçador'); if (p.gold < T_[2]) return tell(p, `Faltam ${Math.ceil(T_[2] - p.gold)} de ouro`);
     p.gold -= T_[2]; p.pets[t] = 0;
   }
@@ -75,10 +76,10 @@ function petTick(p, u) {
   const nv = petNv(p, t);
   if (!w) {
     if (G.t < (p.petT || 0)) return; const k = K[PET_TIPOS[t][1]];
-    w = spawn(k, u.x | 0, u.y | 0, { age: 1, ally: u.id, pet: t, dono: p.id, n: PET_TIPOS[t][0] }); if (!w) return; w.pow = 1 + nv * .12; w.hp = maxHp(w); p.petT = G.t + 1200; return; // se cair, volta em 1 minuto
+    w = spawn(k, u.x | 0, u.y | 0, { age: 1, ally: u.id, pet: t, dono: p.id, n: PET_TIPOS[t][0] }); if (!w) return; w.pow = t === 'dragao' ? .3 + nv * .05 : 1 + nv * .12; w.hp = maxHp(w); p.petT = G.t + 1200; return; // se cair, volta em 1 minuto
   }
-  p.petT = G.t + 1200; w.pow = 1 + nv * .12; const s = G.t / 20 | 0;
-  if (t === 'fada' && s % 5 === 0 && u.hp < maxHp(u)) { u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * (.02 + nv * .004)); puff(u.x, u.y - .6, '#8dff9a', 5, .8); }
+  p.petT = G.t + 1200; w.pow = t === 'dragao' ? .3 + nv * .05 : 1 + nv * .12; const s = G.t / 20 | 0;
+  if ((t === 'fada' || t === 'fadinha') && s % 5 === 0 && u.hp < maxHp(u)) { u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * (.02 + nv * .004)); puff(u.x, u.y - .6, '#8dff9a', 5, .8); }
   if (t === 'gosma' && s % Math.max(20, 50 - nv * 3) === 0) { const m = pick([ERVA, COGU, 2, ORE0]); if (addItem(p, 'm', m)) tell(p, `Sua gosma trouxe: ${MATS[m][0]}`); }
   if (t === 'aranha' && s % 15 === 0) {
     const r = 9 + nv, inimigo = units.some(q => q.hp > 0 && isMon(q.k) && hostile(u, q) && dist(u.x, u.y, q.x, q.y) < r);
@@ -111,7 +112,7 @@ function oficiosPane(p, u) {
   for (const [x, t, i] of [[0, 'w', u.wp || 0], [1, 'a', u.ar || 0]]) if (i) { const n = forjaNv(p, t, i), c = forjaCusto(n + 1); rows.push(bot(n >= FORJA_MAX ? `${itemName({ t, i })} +${n} (máximo)` : `${itemName({ t, i })} +${n} → +${n + 1}: ${c.ouro} ouro, ${c.ferro} ferro${c.mithril ? ', 1 mithril' : ''}`, 'forja' + x, n >= FORJA_MAX || !perto, () => cmd('forjar', x))); }
   if (!perto) rows.push(note('Para forjar, chegue perto de um construtor ou entre numa ferraria.'));
   rows.push(head(`Encantar arma (2 essências, 150 ouro)${p.encanto ? ': ' + ENCANTOS.find(e => e[0] === p.encanto)[1] : ''}`), el('div', 'sklist', ...ENCANTOS.map(([id, n], k) => bot(n, 'enc' + k, !mageNear(u), () => cmd('encantar', k), 'skchip' + (p.encanto === id ? ' on' : '')))));
-  rows.push(head('Pets'), ...Object.entries(PET_TIPOS).map(([t, [n, , preco, d]]) => { const tem = (p.pets || {})[t] !== undefined; return bot(`${n}${tem ? `, nível ${petNv(p, t)}` : ''}: ${d}. ${p.pet === t ? 'Guardar' : tem ? 'Chamar' : `Comprar por ${preco} (caçador)`}`, 'pet-' + t, !tem && (!oficialPerto(u, 'cacador') || p.gold < preco), () => cmd('pet', t)); }));
+  rows.push(head('Pets'), ...Object.entries(PET_TIPOS).filter(([t, q]) => q[2] || (p.pets || {})[t] !== undefined).map(([t, [n, , preco, d]]) => { const tem = (p.pets || {})[t] !== undefined; return bot(`${n}${tem ? `, nível ${petNv(p, t)}` : ''}: ${d}. ${p.pet === t ? 'Guardar' : tem ? 'Chamar' : `Comprar por ${preco} (caçador)`}`, 'pet-' + t, !tem && (!oficialPerto(u, 'cacador') || p.gold < preco), () => cmd('pet', t)); }));
   rows.push(head('Companheiros'), el('div', 'sklist', ...Object.entries(ORDENS).map(([id, n]) => bot(n, 'ord-' + id, false, () => cmd('ordem', id), 'skchip' + ((p.ordem || 'lutar') === id ? ' on' : '')))));
   const c = u.party ? companhia(u) : []; rows.push(note(c.length ? c.map(w => `${w.n}: afinidade ${afinNv(w)}`).join(' · ') : 'Ninguém no grupo por perto.'));
   rows.push(head('Ofícios'), ...Object.entries(OFICIOS).map(([id, [n, d]]) => el('div', 'ivbox', el('b', '', `${n}: nível ${ofNv(p, id)}`), el('small', '', d))));

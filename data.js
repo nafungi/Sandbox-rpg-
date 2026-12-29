@@ -29,9 +29,24 @@ const BEASTS = [
   { sg: 'Serpente marinha', pl: 'serpentes marinhas', g: 'monstro', life: 60, hp: 180, atk: 9, sp: .08, xp: 90, water: 1, range: 3.4, sk: 'gelo' },
   { sg: 'Peixe', pl: 'peixes', g: 'presa', life: 10, hp: 3, atk: 0, sp: .05, max: 20, bio: [1, 2], meat: 4, water: 1 },
   { sg: 'Morcego', pl: 'morcegos', g: 'monstro', life: 12, hp: 14, atk: 2.5, sp: .13, xp: 8, fly: 1 },
-  { sg: 'Golem', pl: 'golens', g: 'monstro', life: 60, hp: 320, atk: 14, sp: .045, xp: 140 }
+  { sg: 'Golem', pl: 'golens', g: 'monstro', life: 60, hp: 320, atk: 14, sp: .045, xp: 140 },
+  { sg: 'Fada', pl: 'fadas', g: 'monstro', life: 40, hp: 18, atk: 2.5, sp: 0.1, xp: 14,fly: 1 },
+  { sg: 'Goblin', pl: 'goblins', g: 'monstro', life: 40, hp: 22, atk: 3.5, sp: 0.1, xp: 14 },
+  { sg: 'Bruxa', pl: 'bruxas', g: 'monstro', life: 40, hp: 900, atk: 11, sp: 0.08, xp: 180, range: 4.5 },
+  { sg: 'Cavaleiro sombrio', pl: 'cavaleiros sombrios', g: 'monstro', life: 40, hp: 55, atk: 7, sp: 0.08, xp: 35 },
+  { sg: 'Rei afogado', pl: 'reis afogados', g: 'monstro', life: 40, hp: 1100, atk: 15, sp: 0.07, xp: 300, range: 1.8 },
+  { sg: 'Harpia', pl: 'harpias', g: 'monstro', life: 40, hp: 40, atk: 6, sp: 0.13, xp: 30, fly: 1 },
+  { sg: 'Grifo', pl: 'grifos', g: 'monstro', life: 40, hp: 110, atk: 10, sp: 0.12, xp: 80, fly: 1 },
+  { sg: 'Sapo gigante', pl: 'sapos gigantes', g: 'monstro', life: 40, hp: 260, atk: 9, sp: 0.07, xp: 130, range: 1.8 },
+  { sg: 'Cavaleiro fantasma', pl: 'cavaleiros fantasmas', g: 'monstro', life: 40, hp: 240, atk: 11, sp: 0.09, xp: 140 },
+  { sg: 'Lobo gigante', pl: 'lobos gigantes', g: 'monstro', life: 40, hp: 240, atk: 10, sp: 0.14, xp: 130 },
+  { sg: 'Cogumelo colossal', pl: 'cogumelos colossais', g: 'monstro', life: 40, hp: 320, atk: 9, sp: 0.045, xp: 140 },
+  { sg: 'Ente', pl: 'entes', g: 'monstro', life: 40, hp: 420, atk: 11, sp: 0.04, xp: 160 },
+  { sg: 'Escorpião gigante', pl: 'escorpiões gigantes', g: 'monstro', life: 40, hp: 260, atk: 10, sp: 0.09, xp: 135 },
+  { sg: 'Ieti', pl: 'ietis', g: 'monstro', life: 40, hp: 300, atk: 12, sp: 0.07, xp: 150 },
+  { sg: 'Javali colossal', pl: 'javalis colossais', g: 'monstro', life: 40, hp: 230, atk: 9, sp: 0.11, xp: 110 }
 ];
-const K = { SHEEP: 4, WOLF: 5, COW: 6, HEN: 7, HARE: 8, DEER: 9, BEAR: 10, SKEL: 11, SLIME: 12, OGRE: 13, DEMON: 14, DRAGON: 15, GHOST: 16, SPIDER: 17, BLACKWOLF: 18, SHARK: 19, SERPENT: 20, FISH: 21, BAT: 22, GOLEM: 23 };
+const K = { SHEEP: 4, WOLF: 5, COW: 6, HEN: 7, HARE: 8, DEER: 9, BEAR: 10, SKEL: 11, SLIME: 12, OGRE: 13, DEMON: 14, DRAGON: 15, GHOST: 16, SPIDER: 17, BLACKWOLF: 18, SHARK: 19, SERPENT: 20, FISH: 21, BAT: 22, GOLEM: 23, FADA: 24, GOBLIN: 25, BRUXA: 26, CAVALEIRO: 27, SOBERANO: 28, HARPIA: 29, GRIFO: 30, SAPO: 31, CAVFANTASMA: 32, LOBOG: 33, COGUMELO: 34, ENTE: 35, ESCORPIAO: 36, YETI: 37, JAVALI: 38 };
 const kind = k => k < 4 ? RACES[k] : BEASTS[k - 4], isMon = k => k > 3 && BEASTS[k - 4].g === 'monstro', isPred = k => k === 5 || k === 10, isPrey = k => k > 3 && BEASTS[k - 4].g === 'presa';
 const TRAITS = {
   corajoso: ['Corajoso', 'Bate mais forte e nunca foge'], medroso: ['Medroso', 'Foge quando está ferido'],

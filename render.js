@@ -10,17 +10,29 @@ const RGB = [ // [base, claro, escuro]
   ['#5aa84c', '#70bc58', '#4a9445'], ['#eaf3f9', '#ffffff', '#cfe0ec'], ['#949ab0', '#adb3c6', '#7b8199'], ['#c3c8d8', '#f4f7fc', '#a4aabf'],
   ['#241a33', '#2e2240', '#1c1428'], ['#5b4d66', '#6a5b76', '#4d4058'], ['#77856a', '#8a977a', '#66745c'], ['#2f4a45', '#3b5a50', '#243a3a'], ['#5f7040', '#70804a', '#4e5e36']
 ].map(r => r.map(c => { const n = parseInt(c.slice(1), 16); return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; }));
+// cores próprias de cada mapa novo (o que não estiver aqui usa a cor normal)
+const cor = c => { const n = parseInt(c.slice(1), 16); return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; };
+const REGPAL = [
+  { 1: ['#14454a', '#1b565a', '#10383e'], 3: ['#8f9a7a', '#a3ad8a', '#747f64'], 4: ['#6a7a50', '#7a8a5c', '#566440'], 5: ['#3f6a48', '#4a7a52', '#33583c'], 6: ['#2c5240', '#356048', '#234234'], 14: ['#3f5a3a', '#4c6a44', '#30482e'] },
+  { 2: ['#6a58c8', '#8a78e0', '#5846b0'], 4: ['#b59ad0', '#cbb0e4', '#977cb4'], 5: ['#4aa878', '#60c08c', '#3a9066'], 6: ['#2f7a6a', '#3c8e7a', '#246256'], 9: ['#24382c', '#345040', '#182820'] },
+  { 10: ['#2a2028', '#362a32', '#1e161e'], 11: ['#9a8272', '#ac9482', '#846e60'], 13: ['#4a2a5a', '#5a3670', '#3a2048'] },
+  { 0: ['#8fc8f0', '#c4e4fa', '#7ab4e4'], 3: ['#d8c89a', '#ecdcb0', '#bca878'] },
+  { 9: ['#5f7a50', '#70905c', '#4e6642'], 3: ['#d9c9a0', '#e8d8b0', '#bfae84'], 4: ['#c4b490', '#d6c6a2', '#a89870'] },
+  { 9: ['#1f4a38', '#2a5c46', '#163a2c'], 5: ['#6cc87a', '#86dc90', '#56ac66'] },
+  { 9: ['#5a5668', '#6e6a7e', '#474354'], 4: ['#a8a0a0', '#bab2b2', '#8e8686'], 12: ['#77707a', '#8a838e', '#615a66'] },
+  { 9: ['#3a2420', '#4c302a', '#2c1a18'], 4: ['#a87c4a', '#ba8e5a', '#8a6238'], 3: ['#c49a64', '#d4aa74', '#a48050'] }
+].map(m => { const o = []; for (const t in m) o[t] = m[t].map(cor); return o; });
 const hex = c => { const n = parseInt(c.slice(1), 16); return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; };
 const CLIFF = [hex('#5f647c'), hex('#50546b'), hex('#6f748c')], SHORE = [hex('#a5764a'), hex('#8a5d3c')], FOAM = hex('#d3f3f6'), SHADE = hex('#3f7f42');
 const LIFT = [0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 0, 0, 0, 0];
 let under = 0; // qual mapa está na tela
-const layer = () => under === 2 ? { y: SH * T, h: (UY - SH) * T } : under ? { y: UY * T, h: (H - UY) * T } : { y: 0, h: SH * T };
+const layer = () => under >= 3 ? { x: regX(under - 3) * T, y: regY(under - 3) * T, w: MW * T, h: MH * T } : under === 2 ? { y: SH * T, h: (UY - SH) * T } : under ? { y: UY * T, h: (H - UY) * T } : { y: 0, h: SH * T };
 // deslocamento por pixel: transforma as bordas quadradas dos tiles em contornos orgânicos
 const jx = new Int8Array(PW * PH), jy = new Int8Array(PW * PH);
 for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const i = y * PW + x; jx[i] = Math.round((noise(x / 7, y / 7, 11) - .5) * 11 + (noise(x / 2.5, y / 2.5, 13) - .5) * 3); jy[i] = Math.round((noise(x / 7, y / 7, 12) - .5) * 11 + (noise(x / 2.5, y / 2.5, 14) - .5) * 3); }
 function terAt(x, y) {
   if (x < 0) x = 0; else if (x >= PW) x = PW - 1; if (y < 0) y = 0; else if (y >= PH) y = PH - 1;
-  const i = y * PW + x, q = y >= UY * T ? 1 : 0; let a = x + (jx[i] >> q) >> 3, b = y + (jy[i] >> q) >> 3;
+  const i = y * PW + x, q = y >= UY * T && y < MY * T ? 1 : 0; let a = x + (jx[i] >> q) >> 3, b = y + (jy[i] >> q) >> 3;
   if (a < 0) a = 0; else if (a >= W) a = W - 1; if (b < 0) b = 0; else if (b >= H) b = H - 1; return ter[b * W + a];
 }
 function paintLand(x0 = 0, y0 = 0, x1 = W - 1, y1 = H - 1) {
@@ -29,7 +41,7 @@ function paintLand(x0 = 0, y0 = 0, x1 = W - 1, y1 = H - 1) {
   const pad = 6, bw = w + pad * 2, B = new Uint8Array(bw * (h + pad * 2));
   for (let y = 0; y < h + pad * 2; y++) for (let x = 0; x < bw; x++) B[y * bw + x] = terAt(x0 + x - pad, y0 + y - pad);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const X = x0 + x, Y = y0 + y, k = (y + pad) * bw + x + pad, t = B[k], P = RGB[t], r = h2(X, Y, 5); let c = P[0];
+    const X = x0 + x, Y = y0 + y, k = (y + pad) * bw + x + pad, t = B[k], P = Y >= MY * T && REGPAL[regAt(X >> 3, Y >> 3)] && REGPAL[regAt(X >> 3, Y >> 3)][t] || RGB[t], r = h2(X, Y, 5); let c = P[0];
     if (t <= 2) {
       const up1 = B[k - bw], up3 = B[k - bw * 3];
       if (up1 > 2) c = SHORE[0]; else if (B[k - bw * 2] > 2 || up3 > 2) c = SHORE[1];
@@ -71,7 +83,7 @@ function clampCam() {
     const meio = (v, ini, tam, tela) => tela >= tam ? ini + tam / 2 : Math.max(ini + tela / 2, Math.min(ini + tam - tela / 2, v));
     cam.x = meio(cam.x, roomX(room.slot) * T, ROOM_W * T, cv.width / cam.s); cam.y = meio(cam.y, ROOM_Y * T, ROOM_H * T, cv.height / cam.s); return;
   }
-  const w = cv.width / cam.s / 2, h = cv.height / cam.s / 2; cam.x = w * 2 >= PW ? PW / 2 : Math.max(w - 30, Math.min(PW - w + Math.max(30, cam.padx || 0), cam.x)); const L = layer(); cam.y = h * 2 >= L.h ? L.y + L.h / 2 : Math.max(L.y + h - 60, Math.min(L.y + L.h - h + Math.max(90, cam.pad || 0), cam.y)); }
+  const w = cv.width / cam.s / 2, h = cv.height / cam.s / 2, L = layer(), Lx = L.x || 0, Lw = L.w || PW; cam.x = w * 2 >= Lw ? Lx + Lw / 2 : Math.max(Lx + w - 30, Math.min(Lx + Lw - w + Math.max(30, cam.padx || 0), cam.x)); cam.y = h * 2 >= L.h ? L.y + L.h / 2 : Math.max(L.y + h - 60, Math.min(L.y + L.h - h + Math.max(90, cam.pad || 0), cam.y)); }
 const view = () => { const s = cam.s; return { ox: Math.round(cv.width / 2 - cam.x * s), oy: Math.round(cv.height / 2 - cam.y * s), s }; };
 function toWorld(px, py) { const v = view(); return [(px * dpr - v.ox) / v.s / T, (py * dpr - v.oy) / v.s / T]; } // px, py já no referencial da tela do jogo
 // estrada de terra: cada pedaço se liga aos vizinhos
@@ -109,10 +121,10 @@ let hover = null, sel = null;
 function draw() {
   frame++; if (terrDirty) paintBorders(); if (G.repaint) { paintLand(...G.repaint); G.repaint = null; miniDirty = true; }
   clampCam(); const v = view(), s = v.s; let sx = 0, sy = 0; if (G.shake > 0 && !calm) { G.shake--; sx = (rnd() - .5) * G.shake * s / 3 | 0; sy = (rnd() - .5) * G.shake * s / 3 | 0; }
-  cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false; cx.fillStyle = under ? '#1c1428' : '#236f9f'; cx.fillRect(0, 0, cv.width, cv.height);
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false; cx.fillStyle = under === 6 ? '#8fc8f0' : under === 3 ? '#14454a' : under ? '#1c1428' : '#236f9f'; cx.fillRect(0, 0, cv.width, cv.height);
   const L = layer();
-  cx.setTransform(s, 0, 0, s, v.ox + sx, v.oy + sy); cx.drawImage(land, 0, L.y, PW, L.h, 0, L.y, PW, L.h); cx.globalAlpha = .75; cx.drawImage(bord, 0, L.y, PW, L.h, 0, L.y, PW, L.h); cx.globalAlpha = 1; // só a camada atual
-  const x0 = Math.max(0, (-v.ox / s / T | 0) - 1), y0 = Math.max(L.y / T, (-v.oy / s / T | 0) - 1), x1 = Math.min(W - 1, ((cv.width - v.ox) / s / T | 0) + 1), y1 = Math.min((L.y + L.h) / T - 1, ((cv.height - v.oy) / s / T | 0) + 2);
+  cx.setTransform(s, 0, 0, s, v.ox + sx, v.oy + sy); const Lx = L.x || 0, Lw = L.w || PW; cx.drawImage(land, Lx, L.y, Lw, L.h, Lx, L.y, Lw, L.h); cx.globalAlpha = .75; cx.drawImage(bord, Lx, L.y, Lw, L.h, Lx, L.y, Lw, L.h); cx.globalAlpha = 1; // só a camada atual
+  const x0 = Math.max(Lx / T, (-v.ox / s / T | 0) - 1), y0 = Math.max(L.y / T, (-v.oy / s / T | 0) - 1), x1 = Math.min((Lx + Lw) / T - 1, ((cv.width - v.ox) / s / T | 0) + 1), y1 = Math.min((L.y + L.h) / T - 1, ((cv.height - v.oy) / s / T | 0) + 2);
   const here = under === 2 && roomOf(meUnit()); if (under === 2) drawHouse(here);
   if (under !== 2 && !under && G.evil) evilCastle(G.evil.x * T + T / 2, G.evil.y * T + T / 2);
   // brilho da água
@@ -129,7 +141,8 @@ function draw() {
     if (under === 2) { if (rows[y]) { rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) drawUnit(u); } continue; }
     for (let x = x0; x <= x1; x++) { const o = obj[y * W + x]; if (o === OB.FARM) cx.drawImage(S.farm[Math.min(3, od[y * W + x] / 67 | 0)], x * T, y * T + 1); else if (o === OB.ROAD) drawRoad(x, y); }
     for (let x = x0; x <= x1; x++) {
-      const i = y * W + x, o = obj[i]; if (o === OB.ROAD) continue; if (o === OB.CHEST) cx.drawImage(S.chest, x * T, y * T); else if (o === OB.TORCH) cx.drawImage(S.torch[(frame + x >> 3) % 2], x * T, y * T - 3); else if (o === OB.STAIRS) cx.drawImage(S.stairs, x * T - 4, y * T - 7); else if (o === OB.EXIT) cx.drawImage(S.exit, x * T - 2, y * T - 6); else if (o === OB.WEB || o === OB.BONES) cx.drawImage(o === OB.WEB ? S.web : S.bones, x * T, y * T); else if (o && o !== OB.FARM) {
+      const i = y * W + x, o = obj[i]; if (o === OB.ROAD) continue;
+      if (o === OB.DECO) { drawDeco(i, x, y); continue; } if (o === OB.PORTAL) { const p_ = S.portal[(frame >> 3) % 2]; cx.drawImage(p_, x * T + 4 - (p_.width >> 1), y * T + 8 - p_.height); continue; } if (o === OB.CHEST) cx.drawImage(S.chest, x * T, y * T); else if (o === OB.TORCH) cx.drawImage(S.torch[(frame + x >> 3) % 2], x * T, y * T - 3); else if (o === OB.STAIRS) cx.drawImage(S.stairs, x * T - 4, y * T - 7); else if (o === OB.EXIT) cx.drawImage(S.exit, x * T - 2, y * T - 6); else if (o === OB.WEB || o === OB.BONES) cx.drawImage(o === OB.WEB ? S.web : S.bones, x * T, y * T); else if (o && o !== OB.FARM) {
         const sp = objSprite(o, i), wob = o < 9 ? (h2(x, y, 3) * 5 | 0) - 2 : 0, px = x * T + 4 - (sp.width >> 1) + wob, py = y * T + 8 - sp.height + (o < 9 ? h2(x, y, 4) * 3 | 0 : 0);
         if (o !== OB.FLOWER) { cx.fillStyle = 'rgba(30,20,60,.22)'; cx.fillRect(px + 1, py + sp.height - 2, sp.width, 2); }
         cx.drawImage(sp, px, py); if (sp === S.camp) cx.drawImage(S.fire[(frame >> 3) % 2], x * T, y * T - 3);
@@ -154,7 +167,7 @@ function draw() {
     for (const u of units) if (u.mal && !u.wb && !u.escolta && !u.totem && dist(u.x, u.y, c[0], c[1]) <= P.r) cx.strokeRect(u.x * T - 6, u.y * T - 11, 12, 13);
   }
   // acampamentos (com os renascimentos que restam), descorrupção em andamento e espíritos
-  const andar = y => y >= UY ? 1 : y >= SH ? 2 : 0;
+  const andar = y => y >= MY ? under : y >= UY ? 1 : y >= SH ? 2 : 0;
   if (!under) for (const c of G.camps || []) { const x = Math.round(c.x * T), y = Math.round(c.y * T) + 3; cx.fillStyle = OUT; for (let k = 0; k < 8; k++) cx.fillRect(x - k - 2, y - 9 + k, 2 * k + 4, 2); cx.fillStyle = '#c9784a'; for (let k = 0; k < 7; k++) cx.fillRect(x - k - 1, y - 8 + k, 2 * k + 2, 1); cx.fillStyle = '#3a2440'; cx.fillRect(x - 2, y - 5, 4, 4); cx.font = '7px monospace'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText(`${c.n}/${CAMP_USES}`, x + 1, y - 11); cx.fillStyle = '#fff'; cx.fillText(`${c.n}/${CAMP_USES}`, x, y - 12); cx.textAlign = 'left'; }
   for (const u of units) if (u.puri && andar(u.y) === under) { const x = Math.round(u.x * T), y = Math.round(u.y * T) - 18, k = Math.max(0, Math.min(1, 1 - (u.puri.t - G.t) / PURI_T)); cx.fillStyle = OUT; cx.fillRect(x - 10, y, 20, 4); cx.fillStyle = '#ffe98a'; cx.fillRect(x - 9, y + 1, 18 * k, 2); }
   for (const q of net.guest ? [net.p] : PL.values()) if (q && q.dead === 2 && q.sp && andar(q.sp.y) === under) { const f = S.unit[q.race || 0][0], x = Math.round(q.sp.x * T), y = Math.round(q.sp.y * T) - (frame >> 4) % 2; cx.globalAlpha = .25; cx.fillStyle = '#bfeaff'; cx.fillRect(x - 6, y - f.height, 12, f.height + 2); cx.globalAlpha = .55; cx.drawImage(f, x - (f.width >> 1), y - f.height + 1); cx.globalAlpha = 1; }
@@ -220,6 +233,7 @@ function drawUnit(u) {
   if (u.totem) return drawTotem(u);
   if (u.feit || u.voa) return drawServo(u);
   if (u.wb && u.k === K.GHOST) return drawKing(u);
+  if ((u.mini || u.boss && u.k >= K.BRUXA) && !drawUnit.g) { const k_ = u.mini ? 1.6 : 1.35; cx.save(); cx.translate(u.x * T, u.y * T); cx.scale(k_, k_); cx.translate(-u.x * T, -u.y * T); drawUnit.g = 1; drawUnit(u); drawUnit.g = 0; cx.restore(); return; }
   if (u.wb && WBOSS[u.k]) { const B = WBOSS[u.k], ev = u.k === K.GHOST, f = S.unit[ev ? K.DEMON : u.k][u.dir + (u.moving ? (G.t >> 2) % 2 : 0)], x = Math.round(u.x * T), y = Math.round(u.y * T), m = ev ? 5 : 3, w = f.width * m, h = f.height * m, r = Math.max(0, Math.min(1, u.hp / B.hp));
     cx.fillStyle = B.col; cx.globalAlpha = .2 + .1 * Math.sin(frame / 8); cx.fillRect(x - (w >> 1) - 3, y - h, w + 6, h + 5); cx.globalAlpha = 1; cx.drawImage(f, x - (w >> 1), y - h + 4, w, h);
     if (ev && !pertoDoRei(u)) return;
@@ -249,7 +263,7 @@ function drawUnit(u) {
   if (u.w > 0 && u.pl) { cx.fillStyle = OUT; cx.fillRect(x - 5, y + 3, 10, 2); cx.fillStyle = '#ffe14a'; cx.fillRect(x - 5, y + 3, Math.max(1, 10 - u.w / 3 | 0), 1); }
   if (u.carry) { cx.fillStyle = OUT; cx.fillRect(x - 3, y - h - 1, 6, 4); cx.fillStyle = LOAD[u.carry]; cx.fillRect(x - 2, y - h, 4, 2); }
   if (u.raid) { cx.fillStyle = OUT; cx.fillRect(x + 4, y - h - 4, 1, 8); cx.fillStyle = RACES[u.k].col; cx.fillRect(x + 5, y - h - 4, 4, 3); }
-  const mh = maxHp(u), big = u.boss || u.champ || u.eterno; if (u.hp < (big ? mh : mh * .7)) { const bw = big ? 22 : 8, bh = big ? 3 : 1, bx = x - bw / 2, by = y - h - (big ? 6 : 3); cx.fillStyle = OUT; cx.fillRect(bx - (big ? 1 : 0), by - (big ? 1 : 0), bw + (big ? 2 : 0), bh + (big ? 2 : 1)); cx.fillStyle = '#e8404f'; cx.fillRect(bx, by, Math.max(1, bw * u.hp / mh), bh); }
+  const mh = maxHp(u), big = u.mini || u.boss || u.champ || u.eterno; if (u.hp < (big ? mh : mh * .7)) { const bw = big ? 22 : 8, bh = big ? 3 : 1, bx = x - bw / 2, by = y - h - (big ? 6 : 3); cx.fillStyle = OUT; cx.fillRect(bx - (big ? 1 : 0), by - (big ? 1 : 0), bw + (big ? 2 : 0), bh + (big ? 2 : 1)); cx.fillStyle = '#e8404f'; cx.fillRect(bx, by, Math.max(1, bw * u.hp / mh), bh); }
 }
 function drawFx(f, s) {
   const x = f.x * T, y = f.y * T;
@@ -304,11 +318,12 @@ const mini = document.getElementById('mini'), mg = mini.getContext('2d'), mb = d
 function drawMini() {
   if (mini.height !== SH) mini.height = SH;
   if (miniDirty) { const im = mbg.createImageData(W, H), p = new Uint32Array(im.data.buffer); for (let i = 0; i < N; i++) p[i] = obj[i] === OB.ROAD ? hex('#c9a066') : isTree(obj[i]) ? hex('#3f8f45') : obj[i] === OB.DARKTREE ? hex('#1c3330') : RGB[ter[i]][0]; mbg.putImageData(im, 0, 0); miniDirty = false; }
-  const top = layer().y / T, rows = layer().h / T, off = (SH - rows) >> 1; mg.fillStyle = '#1c1428'; mg.fillRect(0, 0, W, SH); mg.drawImage(mb, 0, top, W, rows, 0, off, W, rows);
-  for (const u of units) if ((u.k < 4 || under) && u.y >= top && u.y < top + rows) { mg.fillStyle = u.k < 4 ? RACES[u.k].col : '#ff6f61'; mg.fillRect(u.x | 0, (u.y | 0) - top + off, 1, 1); }
+  const L_ = layer(), top = L_.y / T, rows = L_.h / T, left = (L_.x || 0) / T, cols = (L_.w || PW) / T, off = (SH - rows) >> 1, ofx = (W - cols) >> 1; mg.fillStyle = '#1c1428'; mg.fillRect(0, 0, W, SH); mg.drawImage(mb, left, top, cols, rows, ofx, off, cols, rows);
+  for (const u of units) if ((u.k < 4 || under) && u.y >= top && u.y < top + rows && u.x >= left && u.x < left + cols) { mg.fillStyle = u.k < 4 ? RACES[u.k].col : '#ff6f61'; mg.fillRect((u.x | 0) - left + ofx, (u.y | 0) - top + off, 1, 1); }
+  if (!under && G.mapas) for (let n = 0; n < 4; n++) { const i = G.mapas.porta[n]; if (i !== undefined) { mg.fillStyle = OUT; mg.fillRect(X(i) - 3, Y(i) - 3, 7, 7); mg.fillStyle = ['#6fe0d0', '#e08bff', '#d9a066', '#ffffff'][n]; mg.fillRect(X(i) - 2, Y(i) - 2, 5, 5); } }
   if (!under) { for (const v of vils.values()) { mg.fillStyle = OUT; mg.fillRect(v.x - 2, v.y - 2, 5, 5); mg.fillStyle = POVO(v.r).col; mg.fillRect(v.x - 1, v.y - 1, 3, 3); }
     for (const d of G.dens || []) { mg.fillStyle = OUT; mg.fillRect(d.x - 3, d.y - 3, 7, 7); mg.fillStyle = d.full ? '#b7a0ff' : '#6b5a70'; mg.fillRect(d.x - 2, d.y - 2, 5, 5); mg.fillStyle = OUT; mg.fillRect(d.x - 1, d.y, 3, 2); } }
-  const v = view(); mg.strokeStyle = '#fff'; mg.lineWidth = 1; mg.strokeRect(Math.round(-v.ox / v.s / T) + .5, Math.round(-v.oy / v.s / T) - top + off + .5, Math.round(cv.width / v.s / T) - 1, Math.round(cv.height / v.s / T) - 1);
+  const v = view(); mg.strokeStyle = '#fff'; mg.lineWidth = 1; mg.strokeRect(Math.round(-v.ox / v.s / T) - left + ofx + .5, Math.round(-v.oy / v.s / T) - top + off + .5, Math.round(cv.width / v.s / T) - 1, Math.round(cv.height / v.s / T) - 1);
 }
 
 // ---- dentro dos prédios: piso, paredes, móveis e enfeites de cada povo ----
