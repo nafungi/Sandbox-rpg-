@@ -6,7 +6,7 @@ const MAPAS = ['Ilha das Brumas', 'Bosque dos Espinhos', 'Reino sob a Montanha',
 const regAt = (x, y) => y < MY ? -1 : ((y - MY) / MH | 0) * 4 + (x / MW | 0);
 const regX = n => n % 4 * MW, regY = n => MY + (n >> 2) * MH;
 const camadaDe = (x, y) => y >= MY ? 3 + regAt(x, y) : y >= UY ? 1 : y >= SH ? 2 : 0;
-const DC = { COGU: 0, COGU2: 1, COGUP: 2, ESPINHO: 3, FLORM: 4, ARVORE: 5, BRUXA: 6, CASA0: 7, CASTELO0: 11, LOJA: 15, FONTE: 16, PILAR: 17, NINHO: 18, ESTATUA: 19 };
+const DC = { COGU: 0, COGU2: 1, COGUP: 2, ESPINHO: 3, FLORM: 4, ARVORE: 5, BRUXA: 6, CASA0: 7, CASTELO0: 11, LOJA: 15, FONTE: 16, PILAR: 17, NINHO: 18, ESTATUA: 19, PONTE: 20 };
 
 // ---- montagem ----
 function makeMaps() {
@@ -14,7 +14,7 @@ function makeMaps() {
   units = units.filter(u => u.y < MY);
   for (let n = 0; n < NMAPAS; n++) montaMapa(n, M);
   for (let n = 0; n < 4; n++) portaSuperficie(n, M);
-  trilhasMineracao(M); portasCidades(); terrDirty = true;
+  trilhasMineracao(M); riosEPontes(); portasCidades(); terrDirty = true;
 }
 function montaMapa(n, M) {
   const x0 = regX(n), y0 = regY(n), R = rng(hashStr(G.seed + ':mapa' + n));
@@ -121,6 +121,50 @@ function trilhasMineracao(M) {
 }
 function minerio(x, y) { let q = 0; disc(x, y, 2, j => { if (q < 4 && ter[j] === TER.DRY && !obj[j] && rnd() < .5) { obj[j] = OB.ORE; od[j] = pick([2, 2, 3]); q++; } }); }
 
+// rios da montanha ao mar, com pontes de madeira, pedra e corda (também completa mundos já salvos)
+function riosEPontes() {
+  const M = G.mapas; M.rios = 1; let feitos = 0, pontes = 0;
+  const proibido = (x, y) => { if (x < 3 || y < 3 || x > W - 4 || y > SH - 4) return true; const i = at(x, y), o = obj[i]; return own[i] || o === OB.HOUSE || o === OB.CAMP || o === OB.STAIRS || o === OB.PORTAL || o === OB.DECO || o >= OB.HOSPITAL && o <= OB.WELL || !!vilNear(x, y, 10) || M.porta.some(p => p !== undefined && dist(x, y, X(p), Y(p)) < 7) || (G.dens || []).some(d => dist(x, y, d.x, d.y) < 5); };
+  for (let t = 0; t < 3000 && feitos < 5; t++) {
+    let x = rnd() * W | 0, y = rnd() * SH | 0; if (ter[at(x, y)] < 4 || ter[at(x, y)] > 7 || conta(x, y, 4, [TER.HILL, TER.PEAK]) < 8 || proibido(x, y)) continue;
+    let alvo = null; for (let a = 0; a < 300 && !alvo; a++) { const bx = rnd() * W | 0, by = rnd() * SH | 0, d = dist(x, y, bx, by); if (ter[at(bx, by)] <= 1 && d > 25 && d < 80) alvo = [bx, by]; }
+    if (!alvo) continue;
+    const passos = []; let ok = false, run = 0, dx = 0, dy = 0;
+    for (let s = 0; s < 200; s++) {
+      if (run <= 0) { const ax = alvo[0] - x, ay = alvo[1] - y, horiz = rnd() * (Math.abs(ax) + Math.abs(ay)) < Math.abs(ax); dx = horiz ? Math.sign(ax) : 0; dy = horiz ? 0 : Math.sign(ay); run = 5 + (rnd() * 4 | 0); if (!dx && !dy) break; }
+      x += dx; y += dy; run--;
+      if (!inside(x, y) || y >= SH) break;
+      if (ter[at(x, y)] <= 2) { ok = passos.length > 18; break; }
+      if (proibido(x, y) || proibido(x + Math.abs(dy), y + Math.abs(dx))) break;
+      passos.push([x, y, dx, dy]);
+    }
+    if (!ok) continue;
+    for (const [a, b, ex, ey] of passos) for (const [c, d] of [[a, b], [a + Math.abs(ey), b + Math.abs(ex)]]) { const j = at(c, d); ter[j] = TER.SHOAL; obj[j] = 0; od[j] = rnd() * 250; }
+    let ultima = -6;
+    for (let k = 3; k < passos.length - 3; k++) {
+      const [a, b, ex, ey] = passos[k]; if (k - ultima < 9 || !passos.slice(k - 2, k + 3).every(q => q[2] === ex && q[3] === ey)) continue;
+      const px = Math.abs(ey), py = Math.abs(ex), estilo = DC.PONTE + pontes % 3 * 2 + (ex ? 1 : 0);
+      for (const n of [0, 1]) { const j = at(a + px * n, b + py * n); ter[j] = TER.SAND; obj[j] = OB.DECO; od[j] = estilo; }
+      for (const n of [-1, 2]) { const j = at(a + px * n, b + py * n); if (ter[j] < 3 || ter[j] === TER.HILL || ter[j] === TER.PEAK) ter[j] = TER.SAND; obj[j] = 0; }
+      ultima = k; pontes++;
+    }
+    for (const [a, b] of passos) redraw(a, b, 3);
+    feitos++;
+  }
+  terrDirty = true;
+}
+// ---- invasão dentro da cidade: só depois que a muralha cai ----
+const vilaDoMapa = n => n >= 4 ? vils.get(n === 4 && G.central ? G.central.v : G.realms[n - 4] && G.realms[n - 4].cap) : null;
+const heroiDentro = v => units.some(u => u.pl && u.hp > 0 && u.y >= MY && vilaDoMapa(regAt(u.x, u.y)) === v);
+function invasaoDentro(n) {
+  const I = G.inv, v = vilaDoMapa(n); if (!I || !v || I.v !== v.id || I.limpo) return;
+  const p = [...PL.values()].filter(q => { const u = byId.get(q.uid); return u && u.y >= MY && regAt(u.x, u.y) === n; });
+  if (muroDe(v) && muroVida(v) > 0) { if (!I.aviso) { I.aviso = 1; for (const q of p) tell(q, 'Os monstros batem na muralha. Se ela cair, eles entram'); } return; }
+  if (I.dentro === n) { if (!units.some(u => u.invd === v.id && u.hp > 0)) I.limpo = 1; return; }
+  I.dentro = n; for (let a = 0; a < 8; a++) { const u = nasce(n, a === 7 ? K.OGRE : K.SKEL, 36 + a, 38 + a % 3, { invd: v.id }); if (u) u.home = [regX(n) + 40, regY(n) + 25]; }
+  event(`Os monstros entraram em ${v.n}!`, '#ff6f91'); index();
+}
+
 // ---- quem vive em cada mapa ----
 function nasce(n, k, x, y, o = {}) {
   const X_ = regX(n) + x, Y_ = regY(n) + y; let i = at(X_, Y_);
@@ -159,7 +203,7 @@ function popula(n) {
 }
 const heroisEm = () => { const s = new Set(); for (const u of units) if (u.pl && u.hp > 0 && u.y >= MY) s.add(regAt(u.x, u.y)); return s; };
 const povoado = n => units.some(u => u.reg === n + 1);
-function esvazia(ativos) { const antes = units.length; units = units.filter(u => !u.reg || ativos.has(u.reg - 1)); if (units.length !== antes) index(); }
+function esvazia(ativos) { const antes = units.length; units = units.filter(u => !u.reg || ativos.has(u.reg - 1)); if (G.inv && G.inv.dentro !== undefined && !ativos.has(G.inv.dentro)) delete G.inv.dentro; if (units.length !== antes) index(); }
 
 // ---- entrar e sair (chamado por gate em deep.js) ----
 function passaMapa(p, u, i) {
@@ -210,7 +254,7 @@ function mapasTick() {
     if (u.mini && u.home && u.foe && dist(u.x, u.y, u.home[0], u.home[1]) > 12) { u.foe = 0; u.path = null; u.x = u.home[0] + .5; u.y = u.home[1] + .5; }
     if (u.bruxa && u.hp > 0) { if ((G.t + u.id) % 10 === 0) { const z = u.zona; if (z && G.t >= z.t) chefeFase(u); else bruxaGolpe(u); } }
   }
-  if (G.t % 20 === 0) { const ativos = heroisEm(); esvazia(ativos); for (const n of ativos) if (!povoado(n)) popula(n); }
+  if (G.t % 20 === 0) { const ativos = heroisEm(); esvazia(ativos); for (const n of ativos) { if (!povoado(n)) popula(n); if (n >= 4) invasaoDentro(n); } }
   if (G.t % 100 === 0) portasCidades();
   if (G.t % 200 === 0) minisTick();
   if (G.t % (YEAR * 8) === 0) for (const [, , x, y] of G.mapas.trilhas) minerio(x, y);
@@ -249,9 +293,18 @@ function decoSprites() {
   const ninho = spr(['...e..e.....', '..eee.eee...', 't.eeeteeet.t', 'tttttttttttt', '.tttttttttt.'], { e: '#f2e6c0', t: '#8a5a30' });
   const estatua = spr(['..aa..', '.aaaa.', '..aa..', 'aaaaaa', '.aaaa.', '.a..a.', 'bbbbbb'], { a: '#9aa0b2', b: '#5b5f74' });
   return [cogu('#e8404f', '#f2b8a0'), cogu('#8f52c8', '#d79bff'), spr(['.rr.', 'rwrr', '.bb.'], { r: '#e8404f', w: '#fff5e4', b: '#e8dcc0' }), espinho, flor, arvore, bruxa,
-    ...[0, 1, 2, 3].map(r => S.build[r][2]), ...[0, 1, 2, 3].map(r => S.castle[r]), S.shop, S.square, pilar, ninho, estatua];
+    ...[0, 1, 2, 3].map(r => S.build[r][2]), ...[0, 1, 2, 3].map(r => S.castle[r]), S.shop, S.square, pilar, ninho, estatua, ...artePontes()];
+}
+// pontes (8x8): madeira, pedra e corda, cada uma deitada (rio N-S) e em pé (rio L-O)
+function artePontes() {
+  const P = { m: '#b5763f', M: '#8a5a30', p: '#c9ced8', P: '#8a8fa3', c: '#e8d29a', k: '#4a2f22' };
+  const em = rows => rows[0].split('').map((_, x) => rows.map(r => r[x]).join(''));
+  return [['kkkkkkkk', 'mmMmmMmm', 'mmMmmMmm', 'mmMmmMmm', 'mmMmmMmm', 'mmMmmMmm', 'mmMmmMmm', 'kkkkkkkk'],
+    ['PPPPPPPP', 'PPPPPPPP', 'pppPpppP', 'PPPPPPPP', 'pPpppPpp', 'PPPPPPPP', 'PPPPPPPP', 'PPPPPPPP'],
+    ['c..c..c.', 'cccccccc', 'm.mm.mm.', 'm.mm.mm.', 'm.mm.mm.', 'm.mm.mm.', 'cccccccc', 'c..c..c.']].flatMap(r => [spr(r, P, false), spr(em(r), P, false)]);
 }
 function drawDeco(i, x, y) {
+  if (od[i] >= DC.PONTE) { const s_ = (decoArt || (decoArt = decoSprites()))[od[i]]; cx.fillStyle = '#2f8bbd'; cx.fillRect(x * T, y * T, T, T); if (s_) cx.drawImage(s_, x * T, y * T); return; }
   const d = od[i], s = (decoArt || (decoArt = decoSprites()))[d]; if (!s) return;
   const solto_ = d === DC.ESPINHO, px = x * T + 4 - (s.width >> 1), py = y * T + 8 - s.height;
   if (!solto_) { cx.fillStyle = 'rgba(30,20,60,.22)'; cx.fillRect(px + 1, py + s.height - 2, s.width - 2, 2); }
