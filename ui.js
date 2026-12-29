@@ -397,6 +397,8 @@ let livre = false, kingLock = false; // como vilão a câmera é livre; o botão
 function setFree(on) { livre = on; document.documentElement.classList.toggle('zoomon', on); $('freecam').setAttribute('aria-pressed', on); $('freecam').textContent = on ? 'Seguir herói' : 'Câmera livre'; $('hudcam').setAttribute('aria-pressed', on); $('hudcam').textContent = on ? 'Seguir herói' : 'Câmera livre'; if (on) toast('Câmera livre: arraste com um dedo e aproxime com dois dedos. Toque num inimigo para o herói ir até ele'); }
 $('gopt').onclick = () => { const p = $('cfgpanel'); p.hidden = !p.hidden; $('gopt').setAttribute('aria-expanded', !p.hidden); };
 $('hudcfg').onclick = () => $('gopt').click();
+$('cfgx').onclick = () => { $('cfgpanel').hidden = true; $('gopt').setAttribute('aria-expanded', false); };
+$('cfgmenu').onclick = () => { $('cfgpanel').hidden = true; $('gopt').setAttribute('aria-expanded', false); openMenu(); inicioTela(true); };
 $('hudcam').onclick = () => $('freecam').click();
 $('freecam').onclick = () => { if (mode !== 'deus') return setFree(!livre); kingLock = !kingLock; $('freecam').setAttribute('aria-pressed', kingLock); $('freecam').textContent = kingLock ? 'Soltar câmera' : 'Travar no rei'; };
 let girar = false, turned = false, VW = innerWidth, VH = innerHeight;
