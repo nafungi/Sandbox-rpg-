@@ -67,7 +67,7 @@ function castClass(u, s) {
   const hit = (w, d) => { tg.push(w); conflict(u, w); const q = w.k < 4 ? 10 / (10 + stat(w, 2) * .4 + (ARMORS[w.ar || 0].def)) : 1; hurt(w, d * q); if (w.hp <= 0) kill(u, w); };
   const one = (r, f) => { const w = foes(r)[0]; if (!w) return false; tg.push(w); f(w); return true; };
   const all = (r, f, n = 99) => { const l = mark(foes(r).slice(0, n)); l.forEach(f); return l.length > 0; };
-  const call = (k, n, secs) => { units.forEach(w => { if (w.ally === u.id && w.k === k) w.hp = 0; }); summon(u, k, n, secs); for (const w of units) if (w.ally === u.id && w.k === k) w.hp = maxHp(w) * m; return true; };
+  const call = (k, n, secs) => { units.forEach(w => { if (w.ally === u.id && !w.pet && w.k === k) w.hp = 0; }); summon(u, k, n, secs); for (const w of units) if (w.ally === u.id && !w.pet && w.k === k) w.hp = maxHp(w) * m; return true; };
   
   let ok = true; const tg = [], from = { x: u.x, y: u.y }, mark = l => (tg.push(...l), l);
   if (c === 'guerreiro') {
@@ -105,7 +105,7 @@ function useClass(p, u, s) {
   if (!u.cls || s < 0 || s > 2) return;
   if (u.wp === ESPADA) { // a Espada de Malakar troca as habilidades por entidades
     const [n, bicho, quantos, cd] = INVOCA[s], k = K[bicho]; if ((u.ccd[s] || 0) > G.t || !enough(p, u, CLASS_COST[s])) return;
-    const mp = mpOf(u); units.forEach(w => { if (w.ally === u.id && w.k === k) w.hp = 0; }); summon(u, k, quantos, 30); u.mp = mp - CLASS_COST[s]; u.ccd[s] = G.t + cd * 20; quest(u, 'magia'); vfx('circle', u.x, u.y, '#c04dff', { t: 40 }); return tell(p, n);
+    const mp = mpOf(u); units.forEach(w => { if (w.ally === u.id && !w.pet && w.k === k) w.hp = 0; }); summon(u, k, quantos, 30); u.mp = mp - CLASS_COST[s]; u.ccd[s] = G.t + cd * 20; quest(u, 'magia'); vfx('circle', u.x, u.y, '#c04dff', { t: 40 }); return tell(p, n);
   } if (!u.rank[s]) return tell(p, `Libere no nível ${needLevel(s, 1, u.main)} usando um ponto`); if ((u.ccd[s] || 0) > G.t) return;
   const A = CLASSES[u.cls].sk[s];
   if (!enough(p, u, CLASS_COST[s])) return;
@@ -130,6 +130,7 @@ function companion(u, i) {
   if (u.party.startsWith('av:')) return false; // grupo de aventureiros: ver aventureiros.js
   const p = PL.get(u.party), lead = p && byId.get(p.uid) || [...PL.values()].filter(q => q.party === u.party).map(q => byId.get(q.uid)).find(Boolean);
   if (!lead) { if (!p) leaveParty(u); return false; }
+  if (lead.pl && (G.t + u.id) % 20 === 0) compTick(u, lead);
   if (dist(u.x, u.y, lead.x, lead.y) > 26 || (u.y >= UY) !== (lead.y >= UY)) { u.x = lead.x; u.y = lead.y; u.path = null; return true; }
   if (dist(u.x, u.y, lead.x, lead.y) > 2.5 && go(u, find(i, u.k, j => dist(X(j) + .5, Y(j) + .5, lead.x, lead.y) < 1.8, 700), 'seguir', 2)) return true;
   u.act = 'seguir'; u.w = 5; u.path = null; return true;

@@ -203,6 +203,7 @@ function playerLive(u, i, sp) {
     else if (G.t >= u.puri.t) { u.puri = null; purificarArea(u); }
     else { if (G.t % 10 === 0) puff(u.x, u.y - .4, '#ffe98a', 3, .8); regen(u); return; }
   }
+  petTick(p, u);
   if (p.auto) autoTick(p, u, i);
   chase(p, u, i, s); regen(u);
   if (p.hold && !u.cd && !u.w) use1(p, u, v, i);
@@ -277,6 +278,10 @@ function command(p, u, v, i, c, x) {
   if (c === 'vendertudo') return sellLoot(p, u);
   if (c === 'usar') return drink(p, u, x);
   if (c === 'pmago') return buyMage(p, u, x);
+  if (c === 'forjar') return forjar(p, u, x);
+  if (c === 'encantar') return encantar(p, u, x);
+  if (c === 'pet') return petCmd(p, u, x);
+  if (c === 'ordem') { if (ORDENS[x]) p.ordem = x; return; }
   if (c === 'magoq') return missaoMago(p, u);
   if (c === 'aprendermago') return aprenderMago(p, u, x);
   if (c === 'fabricar') return fabricar(p, u, x);
