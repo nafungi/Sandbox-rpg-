@@ -404,6 +404,9 @@ body[data-mode=deus] #reihud{display:block;width:fit-content;max-width:100%;marg
 #cfgpanel #ptoggle{display:block;order:0}
 #cfgpanel #room,#cfgpanel #netbtn,#cfgpanel #online{order:1}
 #cfgpanel #cfgopt{order:2}
+#cfgpanel #cfgmenu{order:3}
+#cfgpanel{padding-top:46px}
+#cfgpanel #cfgx{position:absolute;top:6px;right:6px;width:auto;min-width:36px;min-height:36px;margin:0;padding:0 8px;justify-content:center;font-size:22px;line-height:1;order:-1}
 #cfgpanel>[hidden]{display:none!important}
 #hudcfg,#hudcam{flex:none;min-height:38px;padding:2px 8px}
 body[data-mode=aventura] #freecam{display:none!important}
@@ -442,8 +445,5 @@ body.movendo #hud button{touch-action:none!important;outline:2px dashed #ffe14a}
 #card .mundo p { flex-basis: 100%; margin: 0; font-size: 12px; opacity: .8; }
 #card { max-height: 72vh; overflow-y: auto; }
 #inside .casab { font-size: 11px; padding: 3px 6px; min-height: 30px; }
-button{touch-action:manipulation}
-#cfgpanel #cfgx{order:-1;width:44px;align-self:flex-end;justify-content:center;text-align:center;font-size:22px;min-height:36px}
-#cfgpanel #cfgmenu{order:3}
-.comico{display:flex;align-items:center;gap:8px;text-align:left}.comico>canvas{flex:none}
-.receita{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+/* dois dedos: os botões do jogo não viram gesto de rolagem */
+html body[data-mode=aventura] #dock button{touch-action:none}
