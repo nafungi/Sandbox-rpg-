@@ -173,13 +173,24 @@ function limpaBiomas(v) {
   (G.lairs || []).forEach((l, n) => { if (!l.off && l.b !== 1 && dist(l.x, l.y, vx, vy) <= R + 3) { l.off = 1; units = units.filter(u => u.lair !== n + 1); } });
   if (mudou) { terrDirty = true; redraw(vx, vy, R + 2); }
 }
+// nem montanha dentro nem em volta. Limpa uma vez por tamanho de vila: o que o Criador pintar depois fica
+function limpaMontes(v) {
+  const R = muroR(v) + 4, vx = v.x | 0, vy = v.y | 0; if (vy >= SH || v.semMonte >= R) return; v.semMonte = R; let mudou = 0;
+  for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+    if (Math.hypot(dx, dy) > R || !inside(vx + dx, vy + dy) || vy + dy >= SH) continue; const j = at(vx + dx, vy + dy);
+    if (ter[j] !== TER.HILL && ter[j] !== TER.PEAK) continue;
+    ter[j] = TER.GRASS; mudou = 1; if (obj[j] === OB.ROCK) obj[j] = 0;
+  }
+  if (mudou) { terrDirty = true; redraw(vx, vy, R + 2); }
+}
+const pertoDeVila = i => i < W * SH && [...vils.values()].some(v => Math.hypot(X(i) - (v.x | 0), Y(i) - (v.y | 0)) <= muroR(v) + 4);
 function cidadeTick() {
   const reino = {}; for (const v of vils.values()) reino[v.r] = (reino[v.r] || 0) + (v.pop || 0);
   for (const v of vils.values()) {
-    if (!cidade(v)) { limpaBiomas(v); continue; }
+    if (!cidade(v)) { limpaBiomas(v); limpaMontes(v); continue; }
     const alvo = Math.max(8, Math.min(16, Math.round(6 + Math.sqrt(reino[v.r] || 0) * .6)));
     if (!v.raio || alvo > v.raio || alvo < v.raio - 2) v.raio = alvo;
-    limpaBiomas(v); enfeitaCidade(v, reino[v.r] || 0);
+    limpaBiomas(v); limpaMontes(v); enfeitaCidade(v, reino[v.r] || 0);
   }
 }
 // jogos salvos antes: tira os portais de cidade e refaz a floresta da bruxa
