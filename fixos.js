@@ -131,7 +131,7 @@ function alcance(u) {
   const l = [], C = G.central, add = (id, x, y, r) => { const d = Math.hypot(x - u.x, y - u.y); if (d < r) l.push([d, id]); };
   for (const n of NPCS) { const i = npcSpot(n.id); if (i >= 0) add(n.id, X(i) + .5, Y(i) + .8, GENERAL_R); }
   for (const [id, q] of [['pedro', C && byId.get(C.king)], ['gabriele', C && byId.get(C.queen)]]) if (q && q.hp > 0) add(id, q.x, q.y, GENERAL_R);
-  const r = l.sort((a, b) => a[0] - b[0]).map(a => a[1]); menorVila = vilaDoRei(u); const k = menorU(); if (k) { RETRATOS.menor = retratoDe(k); r.push('menor'); } return r;
+  const r = l.sort((a, b) => a[0] - b[0]).map(a => a[1]); menorVila = vilaDoRei(u); const k = menorU(); if (k && Math.hypot(k.x - u.x, k.y - u.y) < GENERAL_R) { RETRATOS.menor = retratoDe(k); r.push('menor'); } return r;
 }
 function fixoTick() {
   const u = mode === 'aventura' && meUnit(), perto = u ? alcance(u) : [];
