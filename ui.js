@@ -362,7 +362,7 @@ function store(p, u, near) {
   const next = PACKS[p.up || 0], pack = [];
   if (next) { const b = el('button', '', `${next[0]}: +6 espaços por ${next[1]} de ouro`); b.type = 'button'; b.id = 'pack'; b.disabled = p.gold < next[1]; b.onclick = () => { cmd('mochila'); bagKey = ''; }; b.prepend(iconEl(iconOf('bag', '#a5703c'), 22)); pack.push(head('Mochila maior'), b); }
   const mage = mageNear(u);
-  if (!near) return mage ? mageShop(p) : [note('Você está longe de uma loja. Procure a barraca listrada perto do centro de uma vila amiga, ou um mago para comprar poções.'), ...pack];
+  if (!near) return mage ? mageShop(p) : [note('Você está longe de uma loja. Procure a barraca listrada perto do centro de uma vila amiga, ou o hospital da vila, onde um mago vende poções.'), ...pack];
   const goods = [['p', 0], ...WEAPONS.map((w, i) => w.price ? ['w', i] : null), ...ARMORS.map((a, i) => a.price ? ['a', i] : null), ...JEWELRY.map((j, i) => ['j', i])].filter(q => q && sells(shopNear(u), ...q)), rows = [];
   const price = ([t, i]) => Math.round((t === 'p' ? POTION : t === 'j' ? JEWELRY[i].price : (t === 'w' ? WEAPONS : ARMORS)[i].price) * fatorCompra(shopNear(u), u));
   for (const [type, title] of [['p', 'Poções'], ['w', 'Armas'], ['a', 'Armaduras'], ['j', 'Colares e anéis']]) rows.push(head(title), el('div', 'grid', ...goods.filter(q => q[0] === type).sort((x, y) => price(x) - price(y)).map(([t, i]) => slot({ t, i, n: 1 }, `shop-${t}${i}`, `s:${t}:${i}`))));
