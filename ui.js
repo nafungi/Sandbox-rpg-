@@ -276,9 +276,8 @@ MAT_ICON[ERVA] = ['drop', '#5fae45']; MAT_ICON[COGU] = ['bag', '#d9694f']; MAT_I
 let alqOpen = false;
 function potionBox(k, lines, label, fn, off, id) { const d = itemDetail({ t: 'p', i: k }, lines, [[label, fn, off, id]]); d.prepend(iconEl(iconOf('potion', POCOES[k].col), 32)); d.id = 'box-' + id; d.className = 'ivbox'; return d; }
 const mageShop = p => [...mageLessons(p, meUnit()), head('Poções do mago'), ...POCOES.map((P, k) => potionBox(k, [`${P.price} de ouro`], 'Comprar', () => { cmd('pmago', k); bagKey = ''; }, p.gold < P.price, 'pm' + k))];
-function alchemy(p) {
-  const t = el('button', 'wide', alqOpen ? 'Fechar alquimia' : 'Alquimia: fabricar poções'); t.type = 'button'; t.id = 'alq'; t.prepend(iconEl(iconOf('potion', '#c07bff'), 22), ' '); t.onclick = () => { alqOpen = !alqOpen; bagKey = ''; hud(); };
-  return [t, ...(alqOpen ? POCOES.map((P, k) => potionBox(k, [`Pede: ${P.rec.map(([m, n]) => `${n} ${MATS[m][0]} (você tem ${countMat(p, m)})`).join(', ')}`], 'Fabricar', () => { cmd('fabricar', k); bagKey = ''; }, !canCraft(p, k), 'fab' + k)) : [])];
+function alchemy(p) { // sessão própria (aba Alquimia): lista de receitas
+  return [head('Alquimia: fabricar poções'), note('Fabrique poções com materiais. Beba pela mochila.'), ...POCOES.map((P, k) => potionBox(k, [`Pede: ${P.rec.map(([m, n]) => `${n} ${MATS[m][0]} (você tem ${countMat(p, m)})`).join(', ')}`], 'Fabricar', () => { cmd('fabricar', k); bagKey = ''; }, !canCraft(p, k), 'fab' + k))];
 }
 function inventory(p, u, have, near) {
   if (typeof chosen === 'number' && !have[chosen]) chosen = null;
@@ -300,9 +299,7 @@ function inventory(p, u, have, near) {
   const sm = compraMais(u), vende = have.filter(it => it.t === 'm' && it.i !== PERG && (near || sm.has(it.i)));
   if (vende.length) { const b = el('button', 'wide', `Vender todos os materiais por ${vende.reduce((g, it) => g + precoVenda(sm, it) * it.n, 0)}`); b.type = 'button'; b.id = 'sellall'; b.onclick = () => cmd('vendertudo'); rows.push(b); }
   const camp = el('button', 'wide', `Montar acampamento (${CAMP_PRICE} de ouro)`); camp.type = 'button'; camp.id = 'camp'; camp.disabled = p.gold < CAMP_PRICE; camp.onclick = () => { cmd('acampar'); bagKey = ''; };
-  rows.push(camp, ...alchemy(p));
-  const of_ = el('button', 'wide', 'Ofícios, forja, pets e companheiros'); of_.type = 'button'; of_.id = 'openof'; of_.onclick = () => openPane('oficios'); rows.push(of_);
-  const av_ = el('button', 'wide', 'Aventuras: relíquias, montarias, tesouros e títulos'); av_.type = 'button'; av_.id = 'openav'; av_.onclick = () => openPane('aventuras'); rows.push(av_);
+  rows.push(camp);
   const live = el('div', 'ivlive'); live.id = 'ivlive'; rows.push(head('Ficha'), live);
   return rows;
 }
@@ -354,14 +351,15 @@ function bag(p, u) {
   if ($('shop').hidden || !u) return; const have = p.bag || [], near = !!shopNear(u), key = JSON.stringify([pane === 'aventuras' && [p.ad && { ...p.ad, px: 0, py: 0, pe: 0, mt: Object.keys(p.ad.mt || {}).map(k => afinMont(p, k)) }, ferreiroPerto(u) ? 1 : 0, noX(p, u)], pane, near, have, u.id, u.wp, u.ar, Math.floor(p.gold), p.up, (shopNear(u) || {}).r, !!otherNear(u), p.ask && p.ask.kind, u.hp < maxHp(u) * .95, u.pts, u.st, u.lvl, u.trait, chosen, isKing(u), u.skills, u.known, u.cls, mageNear(u), alqOpen, [...compraMais(u)], p.mago, p.magoQ, p.prof, p.forja, p.encanto, p.pets, p.pet, p.ordem]);
   $('cme').hidden = pane !== 'bag';
   if (key !== bagKey) {
-    bagKey = key; $('tab-bag').setAttribute('aria-pressed', pane === 'bag'); $('tab-shop').setAttribute('aria-pressed', pane === 'shop'); $('tab-tree').setAttribute('aria-pressed', pane === 'tree'); $('money').textContent = `Seu ouro: ${Math.floor(p.gold)}`;
-    $('wares').replaceChildren(...(pane === 'bag' ? inventory(p, u, have, near) : pane === 'tree' ? skillTree(u) : pane === 'oficios' ? oficiosPane(p, u) : pane === 'aventuras' ? aventurasPane(p, u) : store(p, u, near)));
+    bagKey = key; for (const k of ['bag', 'shop', 'tree', 'alq', 'of', 'av']) $('tab-' + k).setAttribute('aria-pressed', pane === { bag: 'bag', shop: 'shop', tree: 'tree', alq: 'alquimia', of: 'oficios', av: 'aventuras' }[k]); $('money').textContent = `Seu ouro: ${Math.floor(p.gold)}`;
+    $('wares').replaceChildren(...(pane === 'bag' ? inventory(p, u, have, near) : pane === 'tree' ? skillTree(u) : pane === 'alquimia' ? alchemy(p) : pane === 'oficios' ? oficiosPane(p, u) : pane === 'aventuras' ? aventurasPane(p, u) : store(p, u, near)));
     placeDetail($('wares'));
   }
   if (pane === 'bag') liveRows(p, u);
 }
 function openPane(name) { $('diplo').hidden = true; if (pane !== name) chosen = null; pane = name; bagKey = ''; shop(true); }
 $('tab-bag').onclick = () => openPane('bag'); $('tab-shop').onclick = () => openPane('shop'); $('tab-tree').onclick = () => openPane('tree');
+$('tab-alq').onclick = () => openPane('alquimia'); $('tab-of').onclick = () => openPane('oficios'); $('tab-av').onclick = () => openPane('aventuras');
 $('shopx').onclick = () => shop(false);
 // botão de poção (ao lado do Social): toque bebe a principal; segurar abre as outras
 let mainPot = 0; try { mainPot = +localStorage.getItem('sandbox-pocao') || 0; } catch { }

@@ -83,6 +83,7 @@ const PET_TIPOS = {
   lobo: ['Lobo', 'BLACKWOLF', 600, 'Luta ao seu lado'], fada: ['Espírito curandeiro', 'GHOST', 900, 'Cura você aos poucos'],
   gosma: ['Gosma catadora', 'SLIME', 500, 'Traz materiais de vez em quando'], aranha: ['Aranha farejadora', 'SPIDER', 500, 'Avisa de inimigos e baús por perto']
 };
+const PET_ICO = { lobo: 'wolf', fada: 'ghost', gosma: 'drop', aranha: 'web', corvo: 'eye', toupeira: 'rock' }; // ícone de cada pet na lista
 const petNv = (p, t) => Math.min(10, 1 + (Math.sqrt(((p.pets || {})[t] || 0) / 6) | 0));
 function petCmd(p, u, t) { // comprar (se ainda não tem), chamar ou guardar
   const T_ = PET_TIPOS[t]; if (!T_) return; p.pets = p.pets || {};
@@ -137,7 +138,7 @@ function oficiosPane(p, u) {
   for (const [x, t, i] of [[0, 'w', u.wp || 0], [1, 'a', u.ar || 0]]) if (i) { const n = forjaNv(p, t, i), c = forjaCusto(n + 1); rows.push(bot(n >= FORJA_MAX ? `${itemName({ t, i })} +${n} (máximo)` : `${itemName({ t, i })} +${n} → +${n + 1}: ${c.ouro} ouro, ${c.ferro} ferro${c.mithril ? ', 1 mithril' : ''}`, 'forja' + x, n >= FORJA_MAX || !perto, () => cmd('forjar', x))); }
   if (!perto) rows.push(note('Para forjar, chegue perto de um construtor ou entre numa ferraria.'));
   rows.push(head(`Encantar arma (2 essências, 150 ouro)${p.encanto ? ': ' + ENCANTOS.find(e => e[0] === p.encanto)[1] : ''}`), el('div', 'sklist', ...ENCANTOS.map(([id, n], k) => bot(n, 'enc' + k, !mageNear(u) && !ofNpcPerto(u, 'encantador'), () => cmd('encantar', k), 'skchip' + (p.encanto === id ? ' on' : '')))));
-  rows.push(head('Pets'), ...Object.entries(PET_TIPOS).filter(([t, q]) => q[2] || (p.pets || {})[t] !== undefined).map(([t, [n, , preco, d]]) => { const tem = (p.pets || {})[t] !== undefined; return bot(`${n}${tem ? `, nível ${petNv(p, t)}` : ''}: ${d}. ${p.pet === t ? 'Guardar' : tem ? 'Chamar' : `Comprar por ${preco} (caçador)`}`, 'pet-' + t, !tem && (!oficialPerto(u, 'cacador') || p.gold < preco), () => cmd('pet', t)); }));
+  rows.push(head('Pets'), ...Object.entries(PET_TIPOS).filter(([t, q]) => q[2] || (p.pets || {})[t] !== undefined).map(([t, [n, , preco, d]]) => { const tem = (p.pets || {})[t] !== undefined; const b = bot(`${n}${tem ? `, nível ${petNv(p, t)}` : ''}: ${d}. ${p.pet === t ? 'Guardar' : tem ? 'Chamar' : `Comprar por ${preco} (caçador)`}`, 'pet-' + t, !tem && (!oficialPerto(u, 'cacador') || p.gold < preco), () => cmd('pet', t)); b.prepend(iconEl(iconOf(PET_ICO[t] || 'star', '#c9b8ff'), 24), ' '); return b; }));
   rows.push(head('Companheiros'), el('div', 'sklist', ...Object.entries(ORDENS).map(([id, n]) => bot(n, 'ord-' + id, false, () => cmd('ordem', id), 'skchip' + ((p.ordem || 'lutar') === id ? ' on' : '')))));
   const c = u.party ? companhia(u) : []; rows.push(note(c.length ? c.map(w => `${w.n}: afinidade ${afinNv(w)}`).join(' · ') : 'Ninguém no grupo por perto.'));
   rows.push(head(`Ofícios: escolha até 3 (${(p.ofs || []).length}/3)`), el('div', 'sklist', ...Object.entries(OFICIOS).map(([id, [n, d]]) => { const b = el('button', 'skchip' + (ofEscolhido(p, id) ? ' on' : ''), pixIcon(id), el('span', '', `${n} ${ofNv(p, id)}`)); b.type = 'button'; b.id = 'of-' + id; b.title = d; b.onclick = () => { cmd('oficio', id); bagKey = ''; }; return b; })));

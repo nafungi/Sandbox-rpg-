@@ -452,3 +452,4 @@ html body[data-mode=aventura] #dock button{touch-action:none}
 .npcicons{display:flex;gap:12px;font-size:20px;margin:6px 0 2px;flex-wrap:wrap}
 .npcicons span{cursor:default}
 #cpower,#cbody,#ctalk,#cattack{font-size:20px;min-width:44px}
+#shop header .seg{flex:1;overflow-x:auto;min-width:0}#shop header .seg button{flex:0 0 auto;padding:6px 9px}
