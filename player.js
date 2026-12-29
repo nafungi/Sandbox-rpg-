@@ -211,6 +211,8 @@ function command(p, u, v, i, c, x) {
   if (c === 'vender') return sell(p, u, x);
   if (c === 'vendertudo') return sellLoot(p, u);
   if (c === 'usar') return drink(p, u, x);
+  if (c === 'pmago') return buyMage(p, u, x);
+  if (c === 'fabricar') return fabricar(p, u, x);
   if (c === 'pocao') return buy(p, u, 'p', 0);
   if (c === 'classe') return useClass(p, u, x);
   if (c === 'subir') return upgrade(p, u, x);

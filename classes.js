@@ -45,7 +45,7 @@ const JEWELRY = [
   { n: 'Anel de Nenya', ico: 'stars', slot: 'r', mod: [5, 0, 5, 0, 0, 2], price: 8000, col: '#e8f8ff', leg: 1, cura: 1, idade: .7 }, // água: protege e preserva
   { n: 'Anel dos Nazgûl', ico: 'ring2', slot: 'r', mod: [0, 6, 3, 0, 0, -3], price: 7500, col: '#2a2a3a', leg: 1, idade: .5 } // vida prolongada e corrupção
 ];
-const gearMod = (u, i) => (u.ar ? (ARMORS[u.ar].mod || [])[i] || 0 : 0) + (u.nk ? JEWELRY[u.nk - 1].mod[i] : 0) + (u.rg ? JEWELRY[u.rg - 1].mod[i] : 0) + (u.buff ? u.buff.mod[i] : 0);
+const gearMod = (u, i) => (u.ar ? (ARMORS[u.ar].mod || [])[i] || 0 : 0) + (u.nk ? JEWELRY[u.nk - 1].mod[i] : 0) + (u.rg ? JEWELRY[u.rg - 1].mod[i] : 0) + (u.buff ? u.buff.mod[i] : 0) + (i === 1 && u.pfor > G.t || i === 2 && u.pdef > G.t ? 8 : 0);
 const stat = (u, i) => Math.max(1, u.st[i] + gearMod(u, i));
 function setClass(u, cls, prog) {
   const C = CLASSES[cls]; if (!C) return;
