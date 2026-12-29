@@ -146,7 +146,7 @@ function draw() {
   drawTarget();
   nightTint(); labels(v); bubbles(v);
 }
-const JOB_HAT = j => ({ campones: 'straw', mago: 'hat', soldado: 'soldier', mineiro: 'miner', artesao: 'cap' })[j];
+const JOB_HAT = j => ({ campones: 'straw', mago: 'hat', soldado: 'soldier', mineiro: 'miner', artesao: 'cap', cacador: 'straw' })[j];
 // quadros do povo com a roupa de campo do ofício (uma vez por povo e ofício)
 const JOB_FRAMES = {};
 function jobFrames(k, job) {

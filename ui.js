@@ -247,10 +247,10 @@ function liveRows(p, u) {
   row_(box, { 'Saúde': `${Math.max(1, Math.round(u.hp))} de ${Math.round(maxHp(u))}`, ...sheet(p, u), 'Vila': v ? v.n : 'nenhuma', 'Casamento': mate ? `${mate.n || 'sim'} (${RACES[mate.k].sg})` : 'solteiro', ...((u.skills && u.skills.length) || u.sk ? { 'Poderes': (u.skills || [u.sk]).filter(Boolean).map(s => SKILLS[s][0]).join(', ') } : {}), 'Vitórias': u.kills || 0, ...(u.buff ? { [u.buff.good ? 'Bênção' : 'Maldição']: u.buff.n } : {}), ...Object.fromEntries((u.story || []).slice(-4).map(([y, t]) => [`Ano ${y + ORIGEM} d.C.`, t])) });
 }
 // poções: o mago vende; a alquimia fabrica em qualquer lugar
-MAT_ICON[ERVA] = ['drop', '#5fae45']; MAT_ICON[COGU] = ['bag', '#d9694f'];
+MAT_ICON[ERVA] = ['drop', '#5fae45']; MAT_ICON[COGU] = ['bag', '#d9694f']; MAT_ICON[PERG] = ['pelt', '#f4e3b0'];
 let alqOpen = false;
 function potionBox(k, lines, label, fn, off, id) { const d = itemDetail({ t: 'p', i: k }, lines, [[label, fn, off, id]]); d.id = 'box-' + id; d.className = 'ivbox'; return d; }
-const mageShop = p => [head('Poções do mago'), ...POCOES.map((P, k) => potionBox(k, [`${P.price} de ouro`], 'Comprar', () => { cmd('pmago', k); bagKey = ''; }, p.gold < P.price, 'pm' + k))];
+const mageShop = p => [...mageLessons(p, meUnit()), head('Poções do mago'), ...POCOES.map((P, k) => potionBox(k, [`${P.price} de ouro`], 'Comprar', () => { cmd('pmago', k); bagKey = ''; }, p.gold < P.price, 'pm' + k))];
 function alchemy(p) {
   const t = el('button', 'wide', alqOpen ? 'Fechar alquimia' : 'Alquimia: fabricar poções'); t.type = 'button'; t.id = 'alq'; t.onclick = () => { alqOpen = !alqOpen; bagKey = ''; hud(); };
   return [t, ...(alqOpen ? POCOES.map((P, k) => potionBox(k, [`Pede: ${P.rec.map(([m, n]) => `${n} ${MATS[m][0]} (você tem ${countMat(p, m)})`).join(', ')}`], 'Fabricar', () => { cmd('fabricar', k); bagKey = ''; }, !canCraft(p, k), 'fab' + k)) : [])];
@@ -265,14 +265,15 @@ function inventory(p, u, have, near) {
   rows.push(head(`Mochila (${have.length} de ${bagMax(p)})`));
   rows.push(el('div', 'grid', ...Array.from({ length: bagMax(p) }, (_, k) => slot(have[k] || null, 'slot' + k, k))));
   if (['w', 'a', 'n', 'r'].includes(chosen)) rows.push(itemDetail({ w: { t: 'w', i: u.wp || 0 }, a: { t: 'a', i: u.ar || 0 }, n: { t: 'j', i: (u.nk || 1) - 1 }, r: { t: 'j', i: (u.rg || 1) - 1 } }[chosen], ['Vestindo agora'], []));
-  else if (chosen !== null) { const k = chosen, it = have[k], acts = []; if (it.t === 'w' || it.t === 'a' || it.t === 'j') acts.push(['Vestir', () => { cmd('equipar', k); chosen = null; }, it.req > u.lvl, 'eq' + k]); if (it.t === 'p') acts.push(['Beber', () => cmd('usar', k), !it.i && u.hp >= maxHp(u) * .95, 'use' + k]); if (near) acts.push([`Vender por ${sellPrice(it)}`, () => cmd('vender', k), false, 'sell' + k]); rows.push(itemDetail(it, [compare(u, it), near ? '' : 'Para vender, chegue perto da barraca de uma vila.'], acts)); }
+  else if (chosen !== null) { const k = chosen, it = have[k], acts = []; if (it.t === 'w' || it.t === 'a' || it.t === 'j') acts.push(['Vestir', () => { cmd('equipar', k); chosen = null; }, it.req > u.lvl, 'eq' + k]); if (it.t === 'p') acts.push(['Beber', () => cmd('usar', k), !it.i && u.hp >= maxHp(u) * .95, 'use' + k]); const s = compraMais(u); if (near || it.t === 'm' && s.has(it.i)) acts.push([`Vender por ${precoVenda(s, it)}`, () => cmd('vender', k), false, 'sell' + k]); rows.push(itemDetail(it, [compare(u, it), near || it.t === 'm' && s.has(it.i) ? (it.t === 'm' && s.has(it.i) ? 'Comprador certo: paga mais.' : '') : 'Para vender, chegue perto da barraca de uma vila.'], acts)); }
   else rows.push(note(have.length ? 'Toque num item para ver, vestir, beber ou vender.' : 'Vazio. Monstros deixam materiais, baús dão equipamentos, veios dão minérios e a loja vende o resto.'));
   if (typeof chosen === 'number' && have[chosen] && otherNear(u)) {
     const k = chosen, it = have[k], give = (label, mode) => { const b = el('button', 'wide', label); b.type = 'button'; b.id = 'of' + mode; b.onclick = () => { cmd('oferta', k + 100 * mode); chosen = null; bagKey = ''; }; return b; };
     rows.push(head('Outro jogador por perto'), give('Dar de presente', 0), give(`Vender por ${sellPrice(it)} de ouro`, 1), give(`Vender por ${sellPrice(it) * 2} de ouro`, 2), give('Propor troca', 3));
     if (p.ask && p.ask.kind === 'troca') { const b = el('button', 'wide', `Dar em troca de ${itemName(p.ask.it)}`); b.type = 'button'; b.id = 'swap'; b.onclick = () => { cmd('trocar', k); chosen = null; bagKey = ''; }; rows.push(b); }
   }
-  if (near && have.some(it => it.t === 'm')) { const b = el('button', 'wide', `Vender todos os materiais por ${have.reduce((g, it) => g + (it.t === 'm' ? sellPrice(it) * it.n : 0), 0)}`); b.type = 'button'; b.id = 'sellall'; b.onclick = () => cmd('vendertudo'); rows.push(b); }
+  const sm = compraMais(u), vende = have.filter(it => it.t === 'm' && it.i !== PERG && (near || sm.has(it.i)));
+  if (vende.length) { const b = el('button', 'wide', `Vender todos os materiais por ${vende.reduce((g, it) => g + precoVenda(sm, it) * it.n, 0)}`); b.type = 'button'; b.id = 'sellall'; b.onclick = () => cmd('vendertudo'); rows.push(b); }
   const camp = el('button', 'wide', `Montar acampamento (${CAMP_PRICE} de ouro)`); camp.type = 'button'; camp.id = 'camp'; camp.disabled = p.gold < CAMP_PRICE; camp.onclick = () => { cmd('acampar'); bagKey = ''; };
   rows.push(camp, ...alchemy(p), head('Habilidades equipadas (até 4)'), skillList(u));
   const tb = el('button', 'wide', u.cls && treePoints(u) > 0 ? `Árvore de habilidades (${treePoints(u)} pontos)` : 'Árvore de habilidades'); tb.type = 'button'; tb.id = 'opentree'; tb.onclick = () => openPane('tree'); rows.push(tb);
@@ -291,7 +292,7 @@ function skillTree(u) {
     if ((u.known || []).includes(n.id)) { const L = skLv(u, n.id), ub = el('button', '', L < LVMAX ? `Subir para o nível ${L + 1} (${L} ponto${L > 1 ? 's' : ''})` : 'Nível máximo'); ub.type = 'button'; ub.id = 'upskill'; ub.disabled = L >= LVMAX; ub.onclick = () => { cmd('nivelar', g); bagKey = ''; }; d.append(el('small', '', `Nível ${L} de ${LVMAX}: mais dano e duração, invocações mais fortes`), el('div', 'acts', ub)); }
     else { const b = el('button', '', no || 'Aprender'); b.type = 'button'; b.id = 'learn'; b.disabled = !!no; b.onclick = () => { cmd('aprender', g); bagKey = ''; }; d.append(el('div', 'acts', b)); }
     rows.push(d); }
-  rows.push(el('div', 'tree', ...TREE[u.cls].map((n, k) => { const has = (u.known || []).includes(n.id), no = treeBlock(u, k), b = el('button', 'node' + (has ? ' has' : no && no !== 'Sem pontos. Suba de nível' ? ' lock' : '') + (g === k ? ' on' : ''), iconEl(skillIcon(n.id), 26), el('span', '', n.name), el('small', '', has ? 'nível ' + skLv(u, n.id) : 'nível ' + TREE_LVL[n.row])); b.type = 'button'; b.id = 'node' + k; b.onclick = () => { chosen = 't:' + k; bagKey = ''; hud(); }; return b; })));
+  for (let r = 0; r < 5; r++) rows.push(head(`${r ? '↓ ' : ''}Fileira ${r + 1}: nível ${TREE_LVL[r]}, ${TREE_COST[r]} ponto${r ? 's' : ''}`), el('div', 'tree', ...TREE[u.cls].slice(r * 3, r * 3 + 3).map((n, i) => { const k = r * 3 + i; const has = (u.known || []).includes(n.id), no = treeBlock(u, k), b = el('button', 'node' + (has ? ' has' : no && no !== 'Sem pontos. Suba de nível' ? ' lock' : '') + (g === k ? ' on' : ''), iconEl(skillIcon(n.id), 26), el('span', '', n.name), el('small', '', has ? 'nível ' + skLv(u, n.id) : 'nível ' + TREE_LVL[n.row])); b.type = 'button'; b.id = 'node' + k; b.onclick = () => { chosen = 't:' + k; bagKey = ''; hud(); }; return b; })));
   rows.push(head('Equipadas (até 4)'), skillList(u));
   return rows;
 }
@@ -324,7 +325,7 @@ function placeDetail(box) {
   } else anc.after(d);
 }
 function bag(p, u) {
-  if ($('shop').hidden || !u) return; const have = p.bag || [], near = !!shopNear(u), key = JSON.stringify([pane, near, have, u.id, u.wp, u.ar, Math.floor(p.gold), p.up, (shopNear(u) || {}).r, !!otherNear(u), p.ask && p.ask.kind, u.hp < maxHp(u) * .95, u.pts, u.st, u.lvl, u.trait, chosen, isKing(u), u.skills, u.known, u.cls, mageNear(u), alqOpen]);
+  if ($('shop').hidden || !u) return; const have = p.bag || [], near = !!shopNear(u), key = JSON.stringify([pane, near, have, u.id, u.wp, u.ar, Math.floor(p.gold), p.up, (shopNear(u) || {}).r, !!otherNear(u), p.ask && p.ask.kind, u.hp < maxHp(u) * .95, u.pts, u.st, u.lvl, u.trait, chosen, isKing(u), u.skills, u.known, u.cls, mageNear(u), alqOpen, [...compraMais(u)], p.mago, p.magoQ]);
   $('cme').hidden = pane !== 'bag';
   if (key !== bagKey) {
     bagKey = key; $('tab-bag').setAttribute('aria-pressed', pane === 'bag'); $('tab-shop').setAttribute('aria-pressed', pane === 'shop'); $('tab-tree').setAttribute('aria-pressed', pane === 'tree'); $('money').textContent = `Seu ouro: ${Math.floor(p.gold)}`;

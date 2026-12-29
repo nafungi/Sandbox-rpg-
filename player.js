@@ -277,6 +277,8 @@ function command(p, u, v, i, c, x) {
   if (c === 'vendertudo') return sellLoot(p, u);
   if (c === 'usar') return drink(p, u, x);
   if (c === 'pmago') return buyMage(p, u, x);
+  if (c === 'magoq') return missaoMago(p, u);
+  if (c === 'aprendermago') return aprenderMago(p, u, x);
   if (c === 'fabricar') return fabricar(p, u, x);
   if (c === 'acampar') return acampar(p, u);
   if (c === 'pocao') return buy(p, u, 'p', 0);
