@@ -467,32 +467,26 @@ setInterval(() => { if (!online.disabled) onlineBar(); }, 500);
 
 // ---- toque e mouse ----
 const ptr = new Map(); let painting = false, last = null, moved = 0, pinch = null, holdAt = null, wait = null;
-// 3 toques seguidos no mesmo ponto (até 1,5 s entre eles): pede teletransporte ao servidor, que confere o "tpa".
-// Conta só toques soltos (um por dedo, sem arrastar), para não conflitar com mover a câmera.
-let tap3 = { i: -1, n: 0, t: 0 }, tapDown = null;
-function tripleTap(x, y) {
-  const i = at(x, y), now = performance.now();
-  if (tap3.i === i && now - tap3.t < 1500) tap3.n++; else tap3 = { i, n: 1, t: 0 };
-  tap3.t = now;
-  if (tap3.n === 3) { tap3.n = 0; cmd('tele', i); }
-}
+// Câmera livre (com "tpa" ligado): um toque solto teleporta o herói para o ponto tocado. Com o herói seguido, tocar anda.
+let tapDown = null;
 addEventListener('pointerdown', e => { tapDown = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
 addEventListener('pointerup', e => {
   const d = tapDown; tapDown = null;
-  if (!d || mode !== 'aventura' || under || !meUnit() || performance.now() - d.t > 500) return;
+  if (!d || mode !== 'aventura' || !livre || under || !meUnit() || performance.now() - d.t > 500) return;
   if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return;
   if (e.target.closest && e.target.closest('button, dialog, #dock, .box, input, select, textarea')) return;
   const [a, b] = toWorld(...pos(e)), x = Math.floor(a), y = Math.floor(b);
-  if (inside(x, y)) tripleTap(x, y);
+  if (inside(x, y)) cmd('tele', at(x, y));
 }, true);
 function use(e) { const [a, b] = toWorld(...pos(e)), x = Math.floor(a), y = Math.floor(b); if (!inside(x, y)) return;
+  if (mode === 'aventura' && livre) return; // câmera livre: o toque teleporta (pointerup), não anda
   if (mode === 'deus') { if (!last) { if (tool.id === 'marchar') marchaToque(x, y); else godUse(tool.id, x, y); last = [x, y]; } return; }
   holdAt = [x, y];
   if (!last) { tool.f(x, y); last = [x, y]; return; }
   const d = Math.max(Math.abs(x - last[0]), Math.abs(y - last[1])); if (d < tool.gap) return; const n = Math.floor(d / tool.gap), l = last; for (let k = 1; k <= n; k++) tool.f(Math.round(l[0] + (x - l[0]) * k / n), Math.round(l[1] + (y - l[1]) * k / n)); last = [x, y]; }
 function pickAt(e) {
   const [px, py] = pos(e), b = boxes.find(o => px >= o.x && px <= o.x + o.w && py >= o.y && py <= o.y + 20); if (b) { sel = { v: b.v }; onlyOne('card'); return card(); }
-  const [x, y] = toWorld(px, py); if (mode === 'deus' && pincelMarcha.vai) return marchaToque(Math.floor(x), Math.floor(y)); if (mode === 'aventura' && meUnit() && !e.shiftKey) { if (tapAdventure(x, y)) return; if (inside(x, y) && !units.some(w => w !== meUnit() && Math.hypot(w.x - x, w.y - .5 - y) < .9)) { sel = null; card(); cmd('ir', at(x, y)); puff(x, y, '#ffffff', 8, 1); return; } } let best = null, bd = Math.max(1.1, 14 * dpr / cam.s / T); for (const u of units) { const d = Math.hypot(u.x - x, u.y - .5 - y); if (d < bd) { bd = d; best = u; } }
+  const [x, y] = toWorld(px, py); if (mode === 'deus' && pincelMarcha.vai) return marchaToque(Math.floor(x), Math.floor(y)); if (mode === 'aventura' && meUnit() && !e.shiftKey) { if (tapAdventure(x, y)) return; if (inside(x, y) && !units.some(w => w !== meUnit() && Math.hypot(w.x - x, w.y - .5 - y) < .9)) { sel = null; card(); if (!livre) { cmd('ir', at(x, y)); puff(x, y, '#ffffff', 8, 1); } return; } } let best = null, bd = Math.max(1.1, 14 * dpr / cam.s / T); for (const u of units) { const d = Math.hypot(u.x - x, u.y - .5 - y); if (d < bd) { bd = d; best = u; } }
   if (best) sel = { u: best }; else { const v = inside(x, y) && vils.get(own[at(x, y)]); sel = v ? { v } : null; } if (mode === 'deus' && best && podeMandar(best)) return escolheUm(best); if (sel) onlyOne('card'); card(); marchaBar();
 }
 // na aventura, tocar num inimigo marca o alvo; tocar na barraca abre a loja
@@ -524,7 +518,7 @@ cv.addEventListener('pointermove', e => {
   moved += Math.abs(dx) + Math.abs(dy); ptr.set(e.pointerId, [ex, ey]);
   if (joy) { const m = Math.hypot(ex - joy.x, ey - joy.y), q = m < 8 ? 0 : Math.min(1, m / 44) / m; joy.a = (ex - joy.x) * q; joy.b = (ey - joy.y) * q; return; }
   if (mode === 'deus') { if (moved > 10 && !pinch && !kingLock) { cam.x -= dx * dpr / cam.s; cam.y -= dy * dpr / cam.s; } return; }
-  if (painting) use(e); else if ((mode !== 'aventura' || livre) && !wait && !pinch && (tool === LOOK || e.buttons & 6)) { cam.x -= dx * dpr / cam.s; cam.y -= dy * dpr / cam.s; }
+  if (painting && !(mode === 'aventura' && livre)) use(e); else if ((mode !== 'aventura' || livre) && !wait && !pinch && (tool === LOOK || e.buttons & 6)) { cam.x -= dx * dpr / cam.s; cam.y -= dy * dpr / cam.s; }
 });
 function up(e) { if (!ptr.delete(e.pointerId)) return; if (wait) { clearTimeout(wait); wait = null; if (e.type === 'pointerup') { last = null; use(e); } } else if (mode === 'deus' && tool !== LOOK && !e.button) { if (moved <= 10 && !pinch && e.type === 'pointerup') { last = null; use(e); } } else if (tool === LOOK && moved < 8 && !pinch && e.type === 'pointerup') pickAt(e); painting = false; holdAt = null; joy = null; if (!ptr.size) pinch = null; if (e.pointerType === 'touch') hover = null; }
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', () => hover = null); cv.addEventListener('contextmenu', e => e.preventDefault());
