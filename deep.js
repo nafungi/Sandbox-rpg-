@@ -100,7 +100,7 @@ function openChest(p, u, i) {
     p.gold += gold; for (const [t, id] of loot) { if (gainGear(p, u, t, id)) got.push(itemName({ t, i: id })); else p.gold += sellPrice({ t, i: id }); }
     gain(u, xp); tell(p, got.length ? `Baú: ${gold} de ouro, ${got.join(' e ')}` : `Baú: ${gold} de ouro. Mochila cheia, o resto virou ouro`);
   }
-  learn(u, rollSkill(Math.min(3, 2 + (n >> 1)), Math.min(4, 2 + n), u.known || u.skills)); puff(X(i) + .5, Y(i), '#ffd23f', 24, 2);
+  for (const w of team) { const q = PL.get(w.pl); if (q && addItem(q, 'm', PERG)) tell(q, 'Você achou um pergaminho. Leve a um mago'); } puff(X(i) + .5, Y(i), '#ffd23f', 24, 2);
 }
 // ---- passagens ----
 function teleport(u, x, y) {

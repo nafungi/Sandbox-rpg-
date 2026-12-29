@@ -5,12 +5,12 @@ function chronicle(u, text) { if (!u || u.k > 3) return; const s = u.story || (u
 // os filhos ficam numa linha só, para não encher a história
 function child(u) { u.kids = (u.kids || 0) + 1; if (u.story) u.story = u.story.filter(e => !/^Teve /.test(e[1])); chronicle(u, u.kids > 1 ? `Teve ${u.kids} filhos` : 'Teve um filho'); }
 // ---- ofícios: subclasses dentro de cada povo ----
-const JOBS = ['', 'campones', 'lenhador', 'mineiro', 'soldado', 'artesao', 'mago'];
-const JOB_NAME = { campones: 'Camponês', lenhador: 'Lenhador', mineiro: 'Mineiro', soldado: 'Guerreiro', artesao: 'Construtor', mago: 'Mago' };
+const JOBS = ['', 'campones', 'lenhador', 'mineiro', 'soldado', 'artesao', 'mago', 'cacador'];
+const JOB_NAME = { campones: 'Camponês', lenhador: 'Lenhador', mineiro: 'Mineiro', soldado: 'Guerreiro', artesao: 'Construtor', mago: 'Mago', cacador: 'Caçador' };
 const peaceful = u => u.job === 'campones' || u.job === 'lenhador' || u.job === 'artesao';
 function professions(v) {
   const adults = units.filter(u => u.v === v.id && u.k < 4 && u.age >= ADULT && !u.pl && !u.hero && !u.av); if (!adults.length) return;
-  const share = { campones: .3, lenhador: .12, mineiro: v.r === 2 ? .2 : .08, soldado: v.r === 3 ? .22 : .13, artesao: .08 };
+  const share = { campones: .3, lenhador: .12, mineiro: v.r === 2 ? .2 : .08, soldado: v.r === 3 ? .22 : .13, artesao: .08, cacador: .06 };
   for (const [job, part] of Object.entries(share)) {
     let need = Math.max(job === 'soldado' ? 3 : 0, Math.ceil(adults.length * part)) - adults.filter(u => u.job === job).length;
     for (const u of adults) { if (need <= 0) break; if (!u.job) { u.job = job; need--; chronicle(u, `Virou ${JOB_NAME[job].toLowerCase()} em ${v.n}`); } }
@@ -62,7 +62,7 @@ function bubble_(u, text, t) { if (fx.filter(f => f.k === 'bal').length < 8 && !
 function emote(u, e, chance = 1) { if (rnd() < chance) bubble_(u, e, 130); }
 const LINES = {
   campones: ['A colheita vai ser boa', 'Preciso regar aquele canto', 'Minhas costas doem'], lenhador: ['Essa árvore é teimosa', 'Lenha para o inverno'], mineiro: ['Ouvi dizer que há prata no fundo', 'Pedra, pedra e mais pedra'],
-  soldado: ['De olho no horizonte', 'Ninguém passa por aqui', 'Meu avô lutou nestas terras'], artesao: ['Falta madeira de novo', 'Esta casa vai durar cem anos'], mago: ['Os ventos mudaram', 'Silêncio, estou lendo'], '': ['Que dia bonito', 'Você viu meu irmão?', 'Saudade de casa'],
+  soldado: ['De olho no horizonte', 'Ninguém passa por aqui', 'Meu avô lutou nestas terras'], cacador: ['Compro peles e presas', 'A caça está arisca hoje'], artesao: ['Falta madeira de novo', 'Esta casa vai durar cem anos'], mago: ['Os ventos mudaram', 'Silêncio, estou lendo'], '': ['Que dia bonito', 'Você viu meu irmão?', 'Saudade de casa'],
 };
 const lineOf = u => u.sick ? 'Não me sinto bem' : u.hun > 100 ? 'Que fome…' : u.act === 'dormir' ? 'Zzz…' : pick(LINES[u.job] || LINES['']);
 function chatter() {
@@ -83,7 +83,7 @@ function talk(p, u, w) {
 
 // ---- equipamento dos NPCs: a armadura acompanha a época e a arma acompanha o ofício ----
 // roupa de campo de cada ofício: tinge o corpo do povo
-const JOB_COL = { campones: '#c9a15a', lenhador: '#6b4a2b', mineiro: '#5a5068', artesao: '#3d7fd6' };
+const JOB_COL = { campones: '#c9a15a', lenhador: '#6b4a2b', mineiro: '#5a5068', artesao: '#3d7fd6', cacador: '#2f6b4f' };
 const TOOL_OF = { campones: 1, lenhador: 2, mineiro: 3, artesao: 4 }, TOOL_NAME = { campones: 'Enxada', lenhador: 'Machado', mineiro: 'Picareta', artesao: 'Martelo' };
 const NPC_WEAPONS = [[2, 4], [3, 8], [4, 2], [4, 2]]; // humanos, elfos, anões, orcs
 function equipNpc(u) {
@@ -93,7 +93,7 @@ function equipNpc(u) {
   u.geared = u.job || '';
   u.tool = TOOL_OF[u.job] || 0; // ferramenta de trabalho: enxada, machado, picareta ou martelo
   u.ar = u.job === 'mago' ? 4 : soldier ? Math.min(3, tier + (rnd() < .5 ? 1 : 0)) : 0;
-  u.wp = u.job === 'mago' ? pick([5, 9, 10]) : soldier ? pick(NPC_WEAPONS[u.k]) : 0;
+  u.wp = u.job === 'mago' ? pick([5, 9, 10]) : soldier ? pick(NPC_WEAPONS[u.k]) : u.job === 'cacador' ? 3 : 0;
 }
 
 // ---- bênçãos e maldições: mudam os atributos por alguns anos, com partículas ----
