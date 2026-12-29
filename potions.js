@@ -25,7 +25,7 @@ function fabricar(p, u, k) {
   bagOf(p); if (!canCraft(p, k)) return tell(p, 'Faltam ingredientes');
   if (!p.bag.some(it => it.t === 'p' && it.i === k) && p.bag.length >= bagMax(p)) return tell(p, 'Mochila cheia. Venda algo antes');
   for (const [m, n] of POCOES[k].rec) for (let q = 0; q < n; q++) takeOne(p, p.bag.findIndex(it => it.t === 'm' && it.i === m));
-  addItem(p, 'p', k); tell(p, `Fabricado: ${POCOES[k].n}`);
+  addItem(p, 'p', k); tell(p, `Fabricado: ${POCOES[k].n}`); ofFabricou(p, k);
 }
 // colher e cortar rendem ingredientes (chamado em sim.js arrive)
 function coletaPocao(u, act) {
@@ -39,6 +39,7 @@ function drink(p, u, k) {
   else if (i === 2) u.pregen = G.t + 400;
   else if (i === 3) u.pfor = G.t + 1200;
   else if (i === 4) u.pdef = G.t + 1200;
+  else if (i === ENSOPADO) cozinhaBebe(p, u);
   else if (i === 5) { u.hidden = G.t + 200; for (const w of units) if (w.foe === u.id) w.foe = 0; }
   takeOne(p, k); vfx('heal', u.x, u.y, POCOES[i].col, { t: 50 }); if (i) tell(p, `${POCOES[i].n}: ${POCOES[i].d.toLowerCase()}`);
 }

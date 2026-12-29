@@ -89,7 +89,7 @@ function castTree(u, id) {
     case 'sumir': u.hidden = G.t + (80 + n.row * 20) * g; for (const w of units) if (w.foe === u.id) w.foe = 0; break;
     case 'salto': { const w = foes(7)[0]; if (!w) return false; const x = w.x + (w.x > u.x ? .8 : -.8); if (inside(x, w.y) && walk(at(x, w.y), u.k)) { u.x = x; u.y = w.y; u.path = null; } hit(w, dmg * 2); break; }
     case 'tornado': { const f = foes(8)[0]; if (!f && !u.pl) return false; const [dx, dy] = f ? [f.x - u.x, f.y - u.y] : [u.dir === 2 ? -1 : 1, 0], d = Math.hypot(dx, dy) || 1; haz.push({ k: 't', own: u.id, dmg: power * .45, x: u.x + dx / d * 1.2, y: u.y + dy / d * 1.2, vx: dx / d * .1, vy: dy / d * .1, t: 200 }); break; }
-    case 'invocar': { const [k, q] = n.pet; for (const w of units) if (w.ally === u.id && w.k === k) w.hp = 0; summon(u, k, q + (L >= 5 ? 2 : L >= 2 ? 1 : 0),(25 + n.row * 5) * g, LVH[L - 1]); for (const w of units) if (w.ally === u.id && w.k === k && w.hp > 0) tg.push(w); break; }
+    case 'invocar': { const [k, q] = n.pet; for (const w of units) if (w.ally === u.id && !w.pet && w.k === k) w.hp = 0; summon(u, k, q + (L >= 5 ? 2 : L >= 2 ? 1 : 0),(25 + n.row * 5) * g, LVH[L - 1]); for (const w of units) if (w.ally === u.id && !w.pet && w.k === k && w.hp > 0) tg.push(w); break; }
   }
   if (ok) { u.hit = G.t; if (n.kind !== 'sumir') u.hidden = 0; spellFx(id, u, from, tg); }
   return ok;
