@@ -266,6 +266,7 @@ function settle(u, i) {
 function arrive(u) {
   const i = at(u.x, u.y), v = vils.get(u.v), a = u.act; u.act = ''; const smart = u.st && rnd() < u.st[3] * .03 ? 1 : 0;
   if (a === 'cortar' || a === 'colher' || a === 'minerar' || a === 'plantar') gain(u, 1.2);
+  if (u.pl && typeof coletaPocao === 'function') coletaPocao(u, a);
   if (a === 'cortar' && (isTree(obj[i]) || obj[i] === OB.DARKTREE)) { obj[i] = 0; if (u.k === 1 && rnd() < .7) { const j = i + pick([1, -1, W, -W]); if (j > 0 && j < N && ter[j] >= 5 && ter[j] <= 7 && !obj[j]) { obj[j] = ter[j] === 7 ? OB.PINE : OB.OAK; od[j] = rnd() * 250; } } const got = 3 + smart; u.cn = (u.pl && u.carry === 1 ? u.cn : 0) + got; u.carry = 1; quest(u, 'madeira', got); puff(u.x, u.y, '#8fd14f', 4); }
   else if (a === 'colher') { if (obj[i] === OB.BUSH && od[i]) { od[i]--; u.carry = 2; u.cn = 3 + smart; quest(u, 'comida', u.cn); } else if (obj[i] === OB.FARM && od[i] >= 200) { od[i] = 0; u.carry = 2; u.cn = 5 + smart; quest(u, 'comida', u.cn); } }
   else if (a === 'minerar') { u.carry = 3; u.cn = (u.k === 2 ? 4 : 2) + smart; quest(u, 'pedra', u.cn); if (obj[i] === OB.ROCK && rnd() < .3) obj[i] = 0; puff(u.x, u.y, '#c9cedb', 4); }

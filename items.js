@@ -19,8 +19,8 @@ function buyPack(p, u) {
 }
 const MATS = [['Pele', 8], ['Osso', 6], ['Gosma', 5], ['Seda de aranha', 9], ['Essência fantasma', 14], ['Presa', 12], ['Pedra de golem', 20], ['Chifre de demônio', 35], ['Escama de dragão', 150], ['Escama de serpente', 25]];
 const DROPS = { 5: 0, 18: 0, 10: 0, 9: 0, 6: 0, 11: 1, 12: 2, 17: 3, 16: 4, 13: 5, 19: 5, 22: 5, 23: 6, 14: 7, 15: 8, 20: 9 }; // criatura -> material
-const itemName = it => it.t === 'w' ? WEAPONS[it.i].n : it.t === 'a' ? ARMORS[it.i].n : it.t === 'm' ? MATS[it.i][0] : it.t === 'j' ? JEWELRY[it.i].n : 'Poção de vida';
-const sellPrice = it => it.t === 'w' ? Math.floor((WEAPONS[it.i].price || 300) / 2) : it.t === 'a' ? Math.floor((ARMORS[it.i].price || 400) / 2) : it.t === 'm' ? MATS[it.i][1] : it.t === 'j' ? JEWELRY[it.i].price / 2 | 0 : POTION / 3 | 0;
+const itemName = it => it.t === 'w' ? WEAPONS[it.i].n : it.t === 'a' ? ARMORS[it.i].n : it.t === 'm' ? MATS[it.i][0] : it.t === 'j' ? JEWELRY[it.i].n : typeof POCOES !== 'undefined' ? POCOES[it.i || 0].n : 'Poção de vida';
+const sellPrice = it => it.t === 'w' ? Math.floor((WEAPONS[it.i].price || 300) / 2) : it.t === 'a' ? Math.floor((ARMORS[it.i].price || 400) / 2) : it.t === 'm' ? MATS[it.i][1] : it.t === 'j' ? JEWELRY[it.i].price / 2 | 0 : (typeof POCOES !== 'undefined' ? POCOES[it.i || 0].price : POTION) / 3 | 0;
 const bagOf = p => {
   if (!p.bag) { const u = byId.get(p.uid), on = { w: u ? u.wp : p.wp, a: u ? u.ar : p.ar }; p.bag = []; for (const t of ['w', 'a']) for (const i of (p.inv && p.inv[t]) || []) if (i && i !== on[t]) p.bag.push({ t, i, n: 1 }); }
   return p.bag;
@@ -94,16 +94,12 @@ function sell(p, u, k) {
 function sellLoot(p, u) {
   if (!shopNear(u)) return needShop(p); let g = 0; p.bag = bagOf(p).filter(it => { if (it.t !== 'm') return true; g += sellPrice(it) * it.n; return false; }); p.gold += g; if (g) quest(u, 'venda', g); tell(p, g ? `Materiais vendidos por ${g} de ouro` : 'Não há materiais para vender');
 }
-function drink(p, u, k) {
-  const it = bagOf(p)[k]; if (!it || it.t !== 'p') return; if (u.hp >= maxHp(u) * .95) return tell(p, 'Sua vida já está cheia');
-  u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .5); takeOne(p, k); vfx('heal', u.x, u.y, '#ff4f6d', { t: 50 });
-}
 // ---- mana (magia) e energia (físico): as habilidades gastam e o tempo repõe ----
 const usesMana = u => !!(u.cls && CLASSES[u.cls].magic);
 const maxMp = u => usesMana(u) ? Math.round(60 + stat(u, 3) * 3) : 100;
 const mpOf = u => Math.min(maxMp(u), u.mp ?? maxMp(u));
 const CLASS_COST = [20, 35, 55], SKILL_COST = [0, 15, 25, 35, 50];
-function regen(u) { u.mp = Math.min(maxMp(u), mpOf(u) + (usesMana(u) ? .3 : .45)); }
+function regen(u) { u.mp = Math.min(maxMp(u), mpOf(u) + (usesMana(u) ? .3 : .45)); if (u.pregen > G.t && u.hp > 0) u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .0015); }
 function enough(p, u, cost) { if (mpOf(u) >= cost) return true; tell(p, usesMana(u) ? 'Sem mana suficiente' : 'Sem energia suficiente'); return false; }
 // ---- alvo marcado com um toque ----
 function setTarget(p, u, id) {

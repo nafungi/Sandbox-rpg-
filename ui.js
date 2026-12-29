@@ -99,7 +99,8 @@ for (const [id, n] of [['popt', 'gear'], ['pguia', 'book'], ['papp', 'phone'], [
 $('kclose').onclick = () => { $('kingcard').hidden = true; };
 function panels() {
   kingCard();
-  const mt = misText(); $('missao').textContent = mt; $('missao').hidden = !mt;
+  const mt = misText(), shown = missOn ? (mt || 'Nenhuma missão ativa agora.') : mt; $('missao').textContent = shown; $('missao').hidden = !shown;
+  { const cur = $('tool-a-agir'), u0 = meUnit(); if (cur && u0) { const k = ctxIcon(u0); if (cur.dataset.ic !== k) { cur.dataset.ic = k; cur.firstChild.replaceWith(pic(CTX_ICON[k] ? CTX_ICON[k]() : S.icon.act || S.act)); } } }
   $('wname').textContent = G.name; $('year').textContent = anoTxt();
   const c = Array(16).fill(0), vc = [0, 0, 0, 0]; for (const u of units) c[u.k]++; for (const v of vils.values()) if (v.r < 4) vc[v.r]++; const m = Math.max(1, ...c.slice(0, 4));
   for (let k = 0; k < 4; k++) { $('rn' + k).textContent = RACES[k].n + (G.realms[k].lvl ? ', ' + REALM[G.realms[k].lvl] : ''); $('rc' + k).textContent = c[k] ? `${c[k]} em ${vc[k]}` : 'extintos'; $('rb' + k).style.width = c[k] / m * 100 + '%'; }
@@ -150,16 +151,27 @@ function onlyOne(keep) {
 }
 
 // ---- aventura ----
-const ACTS = [['agir', 'Agir', 'act', 'Espaço'], ['especial', 'Especial', 'power', 'Q'], ['heroica', 'Heroica', 'bless', 'R'], ['loja', 'Inventário', 'bag', 'L'], ['construir', 'Construir', 'build', 'C'], ['social', 'Social', 'recruit', 'G']];
+const ACTS = [['agir', 'Agir', 'act', 'Espaço'], ['missoes', 'Missões', 'shield', 'M'],['heroica', 'Heroica', 'bless', 'R'], ['loja', 'Inventário', 'bag', 'L'], ['construir', 'Construir', 'build', 'C'], ['social', 'Social', 'recruit', 'G']];
 const SOCIAL = [['grupo', 'Grupo', 'ally', '8'], ['presentear', 'Presentear', 'gift', '4'], ['recrutar', 'Recrutar', 'recruit', '5'], ['casar', 'Casar', 'heart', '6'], ['aliar', 'Alianças', 'ally', '7'], ['rei', 'Rei', 'crown', '9']];
 $('skills').replaceChildren(...[0, 1, 2, 3].map(n => { const b = document.createElement('button'); b.id = 'sk' + n; b.append(document.createElement('i'), document.createElement('b'), document.createElement('small')); b.onclick = () => cmd('skill', n); return b; }));
 function skillBar(u) { [0, 1, 2, 3].forEach(n => { const b = $('sk' + n), id = u && u.wp !== ESPADA && u.skills && u.skills[n], S_ = id && SKILLS[id], left = id ? Math.ceil((((u.cds || {})[id] || 0) - G.t) / 20) : 0; b.disabled = !S_ || left > 0; b.hidden = !S_; b.className = S_ ? 't' + S_[1] : ''; if (S_) setIcon(b.firstChild, id, skillIcon(id)); b.children[1].textContent = S_ ? S_[0] : 'Vazio'; b.lastChild.textContent = !S_ ? 'suba de nível' : left > 0 ? left + ' s' : TIER[S_[1]]; b.title = S_ ? `${S_[3]} (${'ZXVB'[n]})` : ''; }); }
 function cmd(c, x = 0, y = 0) { if (net.guest) { net.out.push([++net.seqOut, c, x, y]); if (net.out.length > 8) net.out.shift(); pushInput(true); } else { const p = PL.get('eu'); if (p && p.q.length < 8) p.q.push([c, x]); } }
-const actBtn = ([id, n, i, kk]) => { const b = toolBtn({ id: 'a-' + id, n, i: S.icon[i] || S[i] }); b.title = `${n} (${kk})`; b.className = 'act'; b.removeAttribute('aria-pressed'); if (id === 'agir') { b.onclick = e => { if (!e.detail) cmd('agir'); }; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); input.hold = 1; cmd('agir'); }; b.onpointerup = b.onpointercancel = () => input.hold = 0; } else b.onclick = () => id === 'aliar' || id === 'rei' ? diplomacyOpen() : id === 'loja' ? ($('shop').hidden ? openPane(meUnit() && shopNear(meUnit()) ? 'shop' : 'bag') : shop(false)) : id === 'social' ? social_() : cmd(id); return b; };
+// ícone do botão Agir: espada (luta), machado (árvore), picareta (pedra/minério), estrela (terra corrompida)
+const CTX_ICON = { sword: () => iconOf('sword', '#e8eef7'), axe: () => iconOf('axe', '#b98246'), pick: () => iconOf('pick', '#c9cedb'), star: () => iconOf('star', '#ffe14a') };
+function ctxIcon(u) {
+  const i = at(u.x | 0, u.y | 0);
+  if (near(u, Math.max(1.7, rangeOf(u)), w => hostile(u, w) && !isPrey(w.k))) return 'sword';
+  if (around(u, i, j => isTree(obj[j]) || obj[j] === OB.DARKTREE) >= 0) return 'axe';
+  if (around(u, i, j => obj[j] === OB.ROCK || obj[j] === OB.CRYSTAL || obj[j] === OB.ORE) >= 0) return 'pick';
+  if (ter[i] === TER.DARK && od[i] === TAINT) return 'star';
+  return 'act';
+}
+let missOn = false; // painel de missões aberto pelo botão Missões
+const actBtn = ([id, n, i, kk]) => { const b = toolBtn({ id: 'a-' + id, n, i: id === 'missoes' ? iconOf('shield', '#c9a25a') : S.icon[i] || S[i] }); b.title = `${n} (${kk})`; b.className = 'act'; b.removeAttribute('aria-pressed'); if (id === 'agir') { b.onclick = e => { if (!e.detail) cmd('agir'); }; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); input.hold = 1; cmd('agir'); }; b.onpointerup = b.onpointercancel = () => input.hold = 0; } else b.onclick = () => id === 'aliar' || id === 'rei' ? diplomacyOpen() : id === 'loja' ? ($('shop').hidden ? openPane(meUnit() && (shopNear(meUnit()) || mageNear(meUnit())) ? 'shop' : 'bag') : shop(false)) : id === 'social' ? social_() : id === 'missoes' ? (missOn = !missOn, panels()) : cmd(id); return b; };
 $('acts').replaceChildren(...ACTS.map(actBtn)); $('social').replaceChildren(...SOCIAL.map(actBtn));
 function social_() { $('social').hidden = !$('social').hidden; if (!$('social').hidden) onlyOne('social'); }
 $('cls').replaceChildren(...[0, 1, 2].map(n => { const d = document.createElement('div'), b = document.createElement('button'), up = document.createElement('button'); b.id = 'cl' + n; b.append(document.createElement('i'), document.createElement('b'), document.createElement('small')); b.onclick = () => cmd('classe', n); up.id = 'up' + n; up.className = 'up'; up.textContent = '+'; up.setAttribute('aria-label', 'Subir habilidade ' + (n + 1)); up.onclick = () => cmd('subir', n); d.append(b, up); return d; }));
-function classBar(u) { const C = u && u.cls && CLASSES[u.cls]; $('cls').hidden = !C; if (!C) return; if (u.wp === ESPADA) return [0, 1, 2].forEach(n => { const b = $('cl' + n), left = Math.ceil(((u.ccd[n] || 0) - G.t) / 20); b.disabled = left > 0; setIcon(b.firstChild, 'esp' + n, skillIcon('necromante' + n)); b.children[1].textContent = INVOCA[n][0]; b.lastChild.textContent = left > 0 ? left + ' s' : 'invocar'; b.title = `Invocar: ${INVOCA[n][0]} (${n + 1})`; $('up' + n).hidden = true; }); [0, 1, 2].forEach(n => { const b = $('cl' + n), r = u.rank[n], left = Math.ceil(((u.ccd[n] || 0) - G.t) / 20); b.disabled = !r || left > 0; setIcon(b.firstChild, u.cls + n, skillIcon(u.cls + n)); b.children[1].textContent = (n === (u.main || 0) ? '★ ' : '') + C.sk[n][0]; b.lastChild.textContent = !r ? `nível ${needLevel(n, 1, u.main)}` : left > 0 ? left + ' s' : 'grau ' + r; b.title = `${C.sk[n][1]} (${n + 1})`; $('up' + n).hidden = !(u.cp > 0 && r < MAXRANK && u.lvl >= needLevel(n, r + 1, u.main)); }); }
+function classBar(u) { const C = u && u.cls && CLASSES[u.cls]; $('cls').hidden = !C; if (!C) return; if (u.wp === ESPADA) return [0, 1, 2].forEach(n => { const b = $('cl' + n), left = Math.ceil(((u.ccd[n] || 0) - G.t) / 20); b.disabled = left > 0; setIcon(b.firstChild, 'esp' + n, iconOf(...[['skull', '#e8e0cc'], ['ghost', '#c23bff'], ['fire', '#ff4a5e']][n])); b.children[1].textContent = INVOCA[n][0]; b.lastChild.textContent = left > 0 ? left + ' s' : 'invocar'; b.title = `Invocar: ${INVOCA[n][0]} (${n + 1})`; $('up' + n).hidden = true; }); [0, 1, 2].forEach(n => { const b = $('cl' + n), r = u.rank[n], left = Math.ceil(((u.ccd[n] || 0) - G.t) / 20); b.disabled = !r || left > 0; setIcon(b.firstChild, u.cls + n, skillIcon(u.cls + n)); b.children[1].textContent = (n === (u.main || 0) ? '★ ' : '') + C.sk[n][0]; b.lastChild.textContent = !r ? `nível ${needLevel(n, 1, u.main)}` : left > 0 ? left + ' s' : 'grau ' + r; b.title = `${C.sk[n][1]} (${n + 1})`; $('up' + n).hidden = !(u.cp > 0 && r < MAXRANK && u.lvl >= needLevel(n, r + 1, u.main)); }); }
 function shop(open = $('shop').hidden) { $('shop').hidden = !open; if (open) { onlyOne('shop'); hud(); } }
 // ---- painel de alianças ----
 let diploKey = '';
@@ -198,7 +210,7 @@ function pedirNome(w) {
   d.append(t, i, ok, no); ($('diplo').closest('dialog') || $('app')).append(d); i.focus();
 }
 let bagKey = '', pane = 'bag';
-const itemText = it => it.t === 'j' ? `${JEWELRY[it.i].slot === 'n' ? 'Colar' : 'Anel'}: ${JEWELRY[it.i].mod.map((v, s) => v ? `${STATS[s][1].toLowerCase()} ${v > 0 ? '+' : ''}${v}` : '').filter(Boolean).join(', ')}` : it.t === 'w' ? `${WEAPONS[it.i].myth ? `Mítica. ${WEAPONS[it.i].d}. ` : ''}Ataque +${WEAPONS[it.i].atk}${WEAPONS[it.i].range ? ', ataca de longe' : ''}${WEAPONS[it.i].magic ? ', usa inteligência' : ''}` : it.t === 'a' ? `Defesa +${ARMORS[it.i].def}${(ARMORS[it.i].mod || []).map((v, i) => v ? `, ${STATS[i][1].toLowerCase()} ${v > 0 ? '+' : ''}${v}` : '').join('')}` : it.t === 'm' ? 'Material. Serve para vender' : 'Recupera metade da vida';
+const itemText = it => it.t === 'j' ? `${JEWELRY[it.i].slot === 'n' ? 'Colar' : 'Anel'}: ${JEWELRY[it.i].mod.map((v, s) => v ? `${STATS[s][1].toLowerCase()} ${v > 0 ? '+' : ''}${v}` : '').filter(Boolean).join(', ')}` : it.t === 'w' ? `${WEAPONS[it.i].myth ? `Mítica. ${WEAPONS[it.i].d}. ` : ''}Ataque +${WEAPONS[it.i].atk}${WEAPONS[it.i].range ? ', ataca de longe' : ''}${WEAPONS[it.i].magic ? ', usa inteligência' : ''}` : it.t === 'a' ? `Defesa +${ARMORS[it.i].def}${(ARMORS[it.i].mod || []).map((v, i) => v ? `, ${STATS[i][1].toLowerCase()} ${v > 0 ? '+' : ''}${v}` : '').join('')}` : it.t === 'm' ? 'Material. Serve para vender e para poções' : POCOES[it.i || 0].d;
 function compare(u, it) { if (it.t !== 'w' && it.t !== 'a') return ''; const list = it.t === 'w' ? WEAPONS : ARMORS, key = it.t === 'w' ? 'atk' : 'def', cur = list[(it.t === 'w' ? u.wp : u.ar) || 0][key], d = list[it.i][key] - cur; return `${it.t === 'w' ? 'Ataque' : 'Defesa'} ${list[it.i][key]} (seu: ${cur}). ` + (d > 0 ? `Melhor (+${d})` : d < 0 ? `Mais fraco (${d})` : 'Igual ao seu'); }
 const head = text => { const h = document.createElement('h3'); h.textContent = text; return h; };
 const note = text => { const p = document.createElement('p'); p.textContent = text; return p; };
@@ -228,6 +240,15 @@ function liveRows(p, u) {
   const box = $('ivlive'); if (!box) return; const mate = u.mate && byId.get(u.mate), v = vils.get(u.v); box.replaceChildren();
   row_(box, { 'Saúde': `${Math.max(1, Math.round(u.hp))} de ${Math.round(maxHp(u))}`, ...sheet(p, u), 'Vila': v ? v.n : 'nenhuma', 'Casamento': mate ? `${mate.n || 'sim'} (${RACES[mate.k].sg})` : 'solteiro', ...((u.skills && u.skills.length) || u.sk ? { 'Poderes': (u.skills || [u.sk]).filter(Boolean).map(s => SKILLS[s][0]).join(', ') } : {}), 'Vitórias': u.kills || 0, ...(u.buff ? { [u.buff.good ? 'Bênção' : 'Maldição']: u.buff.n } : {}), ...Object.fromEntries((u.story || []).slice(-4).map(([y, t]) => [`Ano ${y + ORIGEM} d.C.`, t])) });
 }
+// poções: o mago vende; a alquimia fabrica em qualquer lugar
+MAT_ICON[ERVA] = ['drop', '#5fae45']; MAT_ICON[COGU] = ['bag', '#d9694f'];
+let alqOpen = false;
+function potionBox(k, lines, label, fn, off, id) { const d = itemDetail({ t: 'p', i: k }, lines, [[label, fn, off, id]]); d.id = 'box-' + id; d.className = 'ivbox'; return d; }
+const mageShop = p => [head('Poções do mago'), ...POCOES.map((P, k) => potionBox(k, [`${P.price} de ouro`], 'Comprar', () => { cmd('pmago', k); bagKey = ''; }, p.gold < P.price, 'pm' + k))];
+function alchemy(p) {
+  const t = el('button', 'wide', alqOpen ? 'Fechar alquimia' : 'Alquimia: fabricar poções'); t.type = 'button'; t.id = 'alq'; t.onclick = () => { alqOpen = !alqOpen; bagKey = ''; hud(); };
+  return [t, ...(alqOpen ? POCOES.map((P, k) => potionBox(k, [`Pede: ${P.rec.map(([m, n]) => `${n} ${MATS[m][0]} (você tem ${countMat(p, m)})`).join(', ')}`], 'Fabricar', () => { cmd('fabricar', k); bagKey = ''; }, !canCraft(p, k), 'fab' + k)) : [])];
+}
 function inventory(p, u, have, near) {
   if (typeof chosen === 'number' && !have[chosen]) chosen = null;
   if (chosen === 'w' && !u.wp || chosen === 'a' && !u.ar || chosen === 'n' && !u.nk || chosen === 'r' && !u.rg || typeof chosen === 'string' && chosen.startsWith('s:')) chosen = null;
@@ -238,7 +259,7 @@ function inventory(p, u, have, near) {
   rows.push(head(`Mochila (${have.length} de ${bagMax(p)})`));
   rows.push(el('div', 'grid', ...Array.from({ length: bagMax(p) }, (_, k) => slot(have[k] || null, 'slot' + k, k))));
   if (['w', 'a', 'n', 'r'].includes(chosen)) rows.push(itemDetail({ w: { t: 'w', i: u.wp || 0 }, a: { t: 'a', i: u.ar || 0 }, n: { t: 'j', i: (u.nk || 1) - 1 }, r: { t: 'j', i: (u.rg || 1) - 1 } }[chosen], ['Vestindo agora'], []));
-  else if (chosen !== null) { const k = chosen, it = have[k], acts = []; if (it.t === 'w' || it.t === 'a' || it.t === 'j') acts.push(['Vestir', () => { cmd('equipar', k); chosen = null; }, it.req > u.lvl, 'eq' + k]); if (it.t === 'p') acts.push(['Beber', () => cmd('usar', k), u.hp >= maxHp(u) * .95, 'use' + k]); if (near) acts.push([`Vender por ${sellPrice(it)}`, () => cmd('vender', k), false, 'sell' + k]); rows.push(itemDetail(it, [compare(u, it), near ? '' : 'Para vender, chegue perto da barraca de uma vila.'], acts)); }
+  else if (chosen !== null) { const k = chosen, it = have[k], acts = []; if (it.t === 'w' || it.t === 'a' || it.t === 'j') acts.push(['Vestir', () => { cmd('equipar', k); chosen = null; }, it.req > u.lvl, 'eq' + k]); if (it.t === 'p') acts.push(['Beber', () => cmd('usar', k), !it.i && u.hp >= maxHp(u) * .95, 'use' + k]); if (near) acts.push([`Vender por ${sellPrice(it)}`, () => cmd('vender', k), false, 'sell' + k]); rows.push(itemDetail(it, [compare(u, it), near ? '' : 'Para vender, chegue perto da barraca de uma vila.'], acts)); }
   else rows.push(note(have.length ? 'Toque num item para ver, vestir, beber ou vender.' : 'Vazio. Monstros deixam materiais, baús dão equipamentos, veios dão minérios e a loja vende o resto.'));
   if (typeof chosen === 'number' && have[chosen] && otherNear(u)) {
     const k = chosen, it = have[k], give = (label, mode) => { const b = el('button', 'wide', label); b.type = 'button'; b.id = 'of' + mode; b.onclick = () => { cmd('oferta', k + 100 * mode); chosen = null; bagKey = ''; }; return b; };
@@ -246,7 +267,7 @@ function inventory(p, u, have, near) {
     if (p.ask && p.ask.kind === 'troca') { const b = el('button', 'wide', `Dar em troca de ${itemName(p.ask.it)}`); b.type = 'button'; b.id = 'swap'; b.onclick = () => { cmd('trocar', k); chosen = null; bagKey = ''; }; rows.push(b); }
   }
   if (near && have.some(it => it.t === 'm')) { const b = el('button', 'wide', `Vender todos os materiais por ${have.reduce((g, it) => g + (it.t === 'm' ? sellPrice(it) * it.n : 0), 0)}`); b.type = 'button'; b.id = 'sellall'; b.onclick = () => cmd('vendertudo'); rows.push(b); }
-  rows.push(head('Habilidades equipadas (até 4)'), skillList(u));
+  rows.push(...alchemy(p), head('Habilidades equipadas (até 4)'), skillList(u));
   const tb = el('button', 'wide', u.cls && treePoints(u) > 0 ? `Árvore de habilidades (${treePoints(u)} pontos)` : 'Árvore de habilidades'); tb.type = 'button'; tb.id = 'opentree'; tb.onclick = () => openPane('tree'); rows.push(tb);
   const live = el('div', 'ivlive'); live.id = 'ivlive'; rows.push(head('Ficha'), live);
   return rows;
@@ -259,7 +280,7 @@ function skillTree(u) {
   if (!u.cls) return [note('Sem classe.')];
   const rows = [note(`${CLASSES[u.cls].n}, nível ${u.lvl}. Pontos: ${Math.max(0, treePoints(u))}. Toque numa habilidade para ver.`)];
   const g = typeof chosen === 'string' && chosen.startsWith('t:') ? +chosen.slice(2) : null;
-  if (g !== null) { const n = TREE[u.cls][g], S_ = SKILLS[n.id], no = treeBlock(u, g), d = el('div', '', el('b', '', S_[0])); d.id = 'ivdet'; d.append(el('small', '', `${S_[3]}. Recarga ${S_[2]} s. Custa ${TREE_COST[n.row]} ponto${n.row ? 's' : ''}, nível ${TREE_LVL[n.row]}.`));
+  if (g !== null) { const n = TREE[u.cls][g], S_ = SKILLS[n.id], no = treeBlock(u, g), d = el('div', '', el('b', '', S_[0])); d.id = 'ivdet'; for (const l of [S_[3], `Recarga: ${S_[2]} s`, `Custa ${TREE_COST[n.row]} ponto${n.row ? 's' : ''}, pede nível ${TREE_LVL[n.row]}`]) d.append(el('small', '', l));
     if ((u.known || []).includes(n.id)) { const L = skLv(u, n.id), ub = el('button', '', L < LVMAX ? `Subir para o nível ${L + 1} (${L} ponto${L > 1 ? 's' : ''})` : 'Nível máximo'); ub.type = 'button'; ub.id = 'upskill'; ub.disabled = L >= LVMAX; ub.onclick = () => { cmd('nivelar', g); bagKey = ''; }; d.append(el('small', '', `Nível ${L} de ${LVMAX}: mais dano e duração, invocações mais fortes`), el('div', 'acts', ub)); }
     else { const b = el('button', '', no || 'Aprender'); b.type = 'button'; b.id = 'learn'; b.disabled = !!no; b.onclick = () => { cmd('aprender', g); bagKey = ''; }; d.append(el('div', 'acts', b)); }
     rows.push(d); }
@@ -271,7 +292,8 @@ function store(p, u, near) {
   // a compra da mochila fica sempre visível (o clique só funciona perto da barraca, em buyPack)
   const next = PACKS[p.up || 0], pack = [];
   if (next) { const b = el('button', '', `${next[0]}: +6 espaços por ${next[1]} de ouro`); b.type = 'button'; b.id = 'pack'; b.disabled = p.gold < next[1]; b.onclick = () => { cmd('mochila'); bagKey = ''; }; b.prepend(iconEl(iconOf('bag', '#a5703c'), 22)); pack.push(head('Mochila maior'), b); }
-  if (!near) return [note('Você está longe de uma loja. Procure a barraca listrada perto do centro de uma vila amiga.'), ...pack];
+  const mage = mageNear(u);
+  if (!near) return mage ? mageShop(p) : [note('Você está longe de uma loja. Procure a barraca listrada perto do centro de uma vila amiga, ou um mago para comprar poções.'), ...pack];
   const goods = [['p', 0], ...WEAPONS.map((w, i) => w.price ? ['w', i] : null), ...ARMORS.map((a, i) => a.price ? ['a', i] : null), ...JEWELRY.map((j, i) => ['j', i])].filter(q => q && sells(shopNear(u), ...q)), rows = [];
   const price = ([t, i]) => t === 'p' ? POTION : t === 'j' ? JEWELRY[i].price : (t === 'w' ? WEAPONS : ARMORS)[i].price;
   for (const [type, title] of [['p', 'Poções'], ['w', 'Armas'], ['a', 'Armaduras'], ['j', 'Colares e anéis']]) rows.push(head(title), el('div', 'grid', ...goods.filter(q => q[0] === type).sort((x, y) => price(x) - price(y)).map(([t, i]) => slot({ t, i, n: 1 }, `shop-${t}${i}`, `s:${t}:${i}`))));
@@ -281,32 +303,52 @@ function store(p, u, near) {
   else rows.unshift(note('Toque num item para ver o preço e comprar.'));
   rows.unshift(note(`${own_ ? own_.n : 'Loja da cidade'}. Cada povo vende itens diferentes.`));
   rows.unshift(...pack);
+  if (mage) rows.push(...mageShop(p));
   return rows;
 }
 // a ficha do item tocado vai para logo abaixo da linha dele (no celular, cai na linha de baixo)
 function placeDetail(box) {
-  const d = box.querySelector('#ivdet'), on = box.querySelector('.slot.on'); if (!d || !on) return;
+  const d = box.querySelector('#ivdet'), on = box.querySelector('.slot.on, .node.on'); if (!d || !on) return;
   let anc = on; while (anc.parentElement && anc.parentElement !== box) anc = anc.parentElement;
   if (anc === box || !anc.parentElement) return;
-  if (anc.classList.contains('grid')) {
+  if (anc.classList.contains('grid') || anc.classList.contains('tree')) {
     const kids = [...anc.children], y = on.offsetTop; let last = kids.indexOf(on); kids.forEach((k, i) => { if (k.offsetTop === y) last = Math.max(last, i); });
-    const rest = el('div', 'grid'); rest.append(...kids.slice(last + 1)); anc.after(d); if (rest.childNodes.length) d.after(rest);
+    const rest = el('div', anc.className); rest.append(...kids.slice(last + 1)); anc.after(d); if (rest.childNodes.length) d.after(rest);
   } else anc.after(d);
 }
 function bag(p, u) {
-  if ($('shop').hidden || !u) return; const have = p.bag || [], near = !!shopNear(u), key = JSON.stringify([pane, near, have, u.id, u.wp, u.ar, Math.floor(p.gold), p.up, (shopNear(u) || {}).r, !!otherNear(u), p.ask && p.ask.kind, u.hp < maxHp(u) * .95, u.pts, u.st, u.lvl, u.trait, chosen, isKing(u), u.skills, u.known, u.cls]);
+  if ($('shop').hidden || !u) return; const have = p.bag || [], near = !!shopNear(u), key = JSON.stringify([pane, near, have, u.id, u.wp, u.ar, Math.floor(p.gold), p.up, (shopNear(u) || {}).r, !!otherNear(u), p.ask && p.ask.kind, u.hp < maxHp(u) * .95, u.pts, u.st, u.lvl, u.trait, chosen, isKing(u), u.skills, u.known, u.cls, mageNear(u), alqOpen]);
   $('cme').hidden = pane !== 'bag';
   if (key !== bagKey) {
     bagKey = key; $('tab-bag').setAttribute('aria-pressed', pane === 'bag'); $('tab-shop').setAttribute('aria-pressed', pane === 'shop'); $('tab-tree').setAttribute('aria-pressed', pane === 'tree'); $('money').textContent = `Seu ouro: ${Math.floor(p.gold)}`;
     $('wares').replaceChildren(...(pane === 'bag' ? inventory(p, u, have, near) : pane === 'tree' ? skillTree(u) : store(p, u, near)));
-    if (pane !== 'tree') placeDetail($('wares'));
+    placeDetail($('wares'));
   }
   if (pane === 'bag') liveRows(p, u);
 }
 function openPane(name) { $('diplo').hidden = true; if (pane !== name) chosen = null; pane = name; bagKey = ''; shop(true); }
 $('tab-bag').onclick = () => openPane('bag'); $('tab-shop').onclick = () => openPane('shop'); $('tab-tree').onclick = () => openPane('tree');
 $('shopx').onclick = () => shop(false);
-$('qpot').onclick = () => { const p = meInfo(), k = p && (p.bag || []).findIndex(it => it.t === 'p'); if (k >= 0) cmd('usar', k); else toast('Sem poções. Compre na loja de uma vila'); };
+// botão de poção (ao lado do Social): toque bebe a principal; segurar abre as outras
+let mainPot = 0; try { mainPot = +localStorage.getItem('sandbox-pocao') || 0; } catch { }
+if (!POCOES[mainPot]) mainPot = 0;
+$('acts').append($('qpot'));
+const qmenu = el('div', 'box'); qmenu.id = 'qmenu'; qmenu.hidden = true; $('acts').append(qmenu);
+const potsOf = (p, k) => ((p && p.bag) || []).reduce((g, it) => g + (it.t === 'p' && (it.i || 0) === k ? it.n : 0), 0);
+function openPots() {
+  const p = meInfo(); qmenu.replaceChildren(...POCOES.map((P, k) => { const b = el('button', k === mainPot ? 'on' : '', iconEl(iconOf('potion', P.col), 22), `${P.n.replace('Poção de ', '')} ×${potsOf(p, k)}`); b.type = 'button'; b.id = 'qp' + k; b.onclick = () => { mainPot = k; try { localStorage.setItem('sandbox-pocao', k); } catch { } qmenu.hidden = true; panels(); hud(); }; return b; })); qmenu.hidden = false;
+}
+let potHold = 0, potHeld = false;
+$('qpot').onpointerdown = () => { potHeld = false; clearTimeout(potHold); potHold = setTimeout(() => { potHeld = true; openPots(); }, 450); };
+$('qpot').onpointerup = $('qpot').onpointercancel = $('qpot').onpointerleave = () => clearTimeout(potHold);
+$('qpot').oncontextmenu = e => e.preventDefault();
+$('qpot').onclick = () => { if (potHeld) { potHeld = false; return; } if (!qmenu.hidden) { qmenu.hidden = true; return; } const p = meInfo(), k = p && (p.bag || []).findIndex(it => it.t === 'p' && (it.i || 0) === mainPot); if (k >= 0) cmd('usar', k); else toast(`Sem ${POCOES[mainPot].n.toLowerCase()}. Segure o botão para escolher outra`); };
+addEventListener('pointerdown', e => { if (!qmenu.hidden && !e.target.closest('#qmenu, #qpot')) qmenu.hidden = true; });
+// Social: arrastar o botão para o lado abre as outras funções
+{ const b = $('tool-a-social'), tap = b.onclick; let x0 = null, swiped = false; b.style.touchAction = 'none';
+  b.onpointerdown = e => { x0 = e.clientX; swiped = false; b.setPointerCapture(e.pointerId); };
+  b.onpointerup = e => { if (x0 !== null && Math.abs(e.clientX - x0) > 20) { swiped = true; if ($('social').hidden) social_(); } x0 = null; };
+  b.onclick = e => { if (swiped) { swiped = false; return; } tap(e); }; }
 $('cleave').onclick = () => { sel = null; card(); $('leave').onclick(); };
 $('cmenu').onclick = () => { sel = null; card(); $('new').onclick(); };
 $('mecard').onclick = () => { if (!meUnit()) return; if (!$('shop').hidden && pane === 'bag') shop(false); else openPane('bag'); };
@@ -318,11 +360,11 @@ function hud() {
   $('askyes').hidden = !!a && a.kind === 'troca';
   $('mename').textContent = u ? 'Personagem' : p.dead ? 'Caído' : 'Renascendo…'; $('cleave').textContent = net.room ? 'Sair da sala' : 'Sair do corpo'; $('mepts').hidden = !(u && u.pts); if (u && u.pts) $('mepts').textContent = `+${u.pts}`;
   const w = (i, v) => $(i).style.width = Math.max(0, Math.min(100, v)) + '%'; w('bhp', u ? u.hp / maxHp(u) * 100 : 0); w('bmp', u ? mpOf(u) / maxMp(u) * 100 : 0); w('bxp', u ? u.xp / xpNeed(u.lvl) * 100 : 0); $('nvl').textContent = u ? 'Nível ' + u.lvl : ''; $('xpbar').setAttribute('aria-label', u ? `Experiência, nível ${u.lvl}` : 'Experiência'); $('vida').setAttribute('aria-label', u ? `Vida ${Math.round(u.hp)} de ${Math.round(maxHp(u))}` : 'Vida'); $('mana').setAttribute('aria-label', u && usesMana(u) ? 'Mana' : 'Energia'); $('bmp').className = u && usesMana(u) ? 'mana' : 'energia';
-  const pots = (p.bag || []).reduce((g, it) => g + (it.t === 'p' ? it.n : 0), 0); $('qpot').textContent = `Poção ×${pots}`; $('qpot').disabled = !pots;
+  const pots = potsOf(p, mainPot), pk = mainPot + ':' + pots; if ($('qpot').dataset.k !== pk) { $('qpot').dataset.k = pk; $('qpot').replaceChildren(iconEl(iconOf('potion', POCOES[mainPot].col), 22), ` ×${pots}`); $('qpot').title = POCOES[mainPot].n + ' (segure para escolher)'; }
   const hero = !!(u && u.hero); $('tool-a-heroica').hidden = !hero; const h = $('tool-a-heroica'); h.disabled = p.cd2 > 0; h.lastChild.textContent = p.cd2 > 0 ? Math.ceil(p.cd2 / 20) + ' s' : 'Heroica'; if (hero) h.title = `${HEROIC[u.k][0]}: ${HEROIC[u.k][1]} (R)`;
   { const wp = (u && u.wp) || 0, txt = `${Math.floor(p.gold || 0)} de ouro`, k = wp + txt; if ($('purse').dataset.k !== k) { $('purse').dataset.k = k; $('purse').replaceChildren(iconEl(itemIcon({ t: 'w', i: wp }), 20), txt); $('purse').title = `Arma: ${WEAPONS[wp].n}`; } } diploPanel(u); bag(p, u); classBar(u); $('team').replaceChildren(...(p.team || []).map(([n, c, hp]) => { const d = document.createElement('span'), i = document.createElement('i'); d.textContent = `${n}${CLASSES[c] ? ', ' + CLASSES[c].n.toLowerCase() : ''} `; i.style.width = hp * .4 + 'px'; d.append(i); return d; }));
-  skillBar(u); $('tool-a-loja').lastChild.textContent = u && shopNear(u) ? 'Loja' : 'Mochila';
-  const e = $('tool-a-especial'); e.disabled = p.cd > 0; e.lastChild.textContent = p.cd > 0 ? Math.ceil(p.cd / 20) + ' s' : 'Especial'; if (u) e.title = `${RACES[u.k].sk}: ${RACES[u.k].skd} (Q)`;
+  skillBar(u); $('tool-a-loja').lastChild.textContent = u && (shopNear(u) || mageNear(u)) ? 'Loja' : 'Mochila';
+  const e = $('tool-a-especial'); if (e) { e.disabled = p.cd > 0; e.lastChild.textContent = p.cd > 0 ? Math.ceil(p.cd / 20) + ' s' : 'Especial'; if (u) e.title = `${RACES[u.k].sk}: ${RACES[u.k].skd} (Q)`; }
 }
 function godUse(id, x, y) { const base = id.split(':')[0]; if (!(base in COOL)) return; if (mode === 'deus') { const no = evilBlock(base, x, y); if (no) return no !== 'x' && toast(no); } if (net.guest) { if ((G.cool[base] || 0) > G.t) return; G.cool[base] = G.t + espera(base) * 20; cmd(id, x, y); } else if (godCast(id, x, y)) stepFx(); cooldowns(); }
 function cooldowns() { if (mode !== 'deus') return; for (const b of $('tools').children) { const id = b.id.slice(5), left = Math.ceil(((G.cool[id] || 0) - G.t) / 20); if (!(id in COOL)) continue; b.disabled = left > 0; b.lastChild.textContent = left > 0 ? left + ' s' : TOOL_NAMES[id]; } }
@@ -515,8 +557,10 @@ $('modo').replaceChildren(...Object.entries(MODES).map(([k, M]) => new Option(M[
 $('j-new').onclick = () => { joining = false; menu(); }; $('j-in').onclick = () => { joining = true; menu(); }; $('shape').onchange = menu;
 $('s-solo').onclick = () => { inicioTela(false); play = 'aventura'; menu(); };
 $('s-multi').onclick = () => { inicioTela(false); play = 'amigo'; menu(); };
+$('s-criar').onclick = () => { inicioTela(false); play = 'criar'; menu(); };
+$('s-cont').onclick = () => { inicioTela(false); play = 'aventura'; if (temSalvo) $('shape').value = 'atual'; menu(); };
 $('voltar').onclick = () => inicioTela(true);
-function inicioTela(on) { $('form').classList.toggle('inicio', on); $('voltar').hidden = on; }
+function inicioTela(on) { $('form').classList.toggle('inicio', on); $('dlg').classList.toggle('capa', on); $('voltar').hidden = on; }
 function openMenu() { onlyOne('menu'); inicioTela(!comecou && !net.room && !joining); document.body.classList.toggle('semjogo', !comecou && !net.room); $('diff').value = G.diff ?? 1; if (!$('seed').value) $('seed').value = randSeed(); menu(); if (!$('dlg').open) { $('dlg').show(); $('shade').hidden = false; } }
 bindOptions();
 // o Safari ignora user-scalable=no: barra o zoom da página aqui

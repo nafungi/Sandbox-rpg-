@@ -226,7 +226,7 @@ function drawUnit(u) {
   if (u.w > 0 && u.pl) { cx.fillStyle = OUT; cx.fillRect(x - 5, y + 3, 10, 2); cx.fillStyle = '#ffe14a'; cx.fillRect(x - 5, y + 3, Math.max(1, 10 - u.w / 3 | 0), 1); }
   if (u.carry) { cx.fillStyle = OUT; cx.fillRect(x - 3, y - h - 1, 6, 4); cx.fillStyle = LOAD[u.carry]; cx.fillRect(x - 2, y - h, 4, 2); }
   if (u.raid) { cx.fillStyle = OUT; cx.fillRect(x + 4, y - h - 4, 1, 8); cx.fillStyle = RACES[u.k].col; cx.fillRect(x + 5, y - h - 4, 4, 3); }
-  const mh = maxHp(u); if (u.hp < mh * .7) { cx.fillStyle = OUT; cx.fillRect(x - 4, y - h - 3, 8, 2); cx.fillStyle = '#e8404f'; cx.fillRect(x - 4, y - h - 3, Math.max(1, 8 * u.hp / mh), 1); }
+  const mh = maxHp(u), big = u.boss || u.champ || u.eterno; if (u.hp < (big ? mh : mh * .7)) { const bw = big ? 22 : 8, bh = big ? 3 : 1, bx = x - bw / 2, by = y - h - (big ? 6 : 3); cx.fillStyle = OUT; cx.fillRect(bx - (big ? 1 : 0), by - (big ? 1 : 0), bw + (big ? 2 : 0), bh + (big ? 2 : 1)); cx.fillStyle = '#e8404f'; cx.fillRect(bx, by, Math.max(1, bw * u.hp / mh), bh); }
 }
 function drawFx(f, s) {
   const x = f.x * T, y = f.y * T;
