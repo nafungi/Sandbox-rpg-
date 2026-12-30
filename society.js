@@ -10,8 +10,8 @@ const raceAlive = r => units.some(u => u.k === r);
 
 const centralDe = v => typeof cidade === 'function' && cidade(v); // a cidade central cresce mais
 function births(v) {
-  if (v.a < 2 || v.pop >= v.cap + (centralDe(v) ? 16 : 6) || v.food < v.pop * .5 + 3 || units.length >= MAXPOP + 140) return;
-  const R = POVO(v.r); if (rnd() > (centralDe(v) ? 1.6 : 1) * .0013 * 1.1 * R.birth * Math.min(v.a, 14) * (G.popN[v.r] < 40 ? 1.5 : G.popN[v.r] > 170 ? .45 : 1)) return;
+  if (v.a < 2 || v.pop >= v.cap + (centralDe(v) ? 16 : 6) || v.food < v.pop * .5 + 3 || (units.length >= MAXPOP + 140 && !(G.popN[v.r] < 50))) return; // povo pequeno nasce mesmo com o mapa cheio
+  const R = POVO(v.r); if (rnd() > (centralDe(v) ? 1.6 : 1) * .0013 * 1.1 * R.birth * Math.min(v.a, 14) * (G.popN[v.r] < 40 ? 2.5 : G.popN[v.r] > 140 ? .35 : 1)) return;
   const ma = pick(units.filter(u => u.v === v.id && u.mate && byId.has(u.mate) && u.age < RACES[u.k].life * .75)); if (!ma) return;
   const pa = byId.get(ma.mate), k = rnd() < .5 ? ma.k : pa.k, o = k === ma.k ? pa.k : ma.k; v.food -= 2;
   child(ma); child(pa);
@@ -85,7 +85,7 @@ function kings() {
     const sede = vils.get(q.sede);
     q.cap = !r && G.central && vils.get(G.central.v) ? G.central.v : r && sede && sede.r === r ? sede.id : cur && cur.r === r && !(r && G.central && cur.id === G.central.v) ? cur.id : big ? big.id : 0; // a capital só muda se for destruída
     if (typeof fixaSedes === 'function') fixaSedes();
-    if (G.t < (q.luto_king || 0)) { q.king = 0; continue; }
+    if (q.volta_king || G.t < (q.luto_king || 0)) { if (!byId.get(q.king)?.pl) q.king = 0; continue; }
     const k = byId.get(q.king); if (k && k.hp > 0 && k.k === r && (!inFree(k) || isRoyal(k))) continue;
     let a = adults(r).filter(u => !u.av && !inFree(u) && u.v && u.id !== q.queen); const young = a.filter(u => u.age < RACES[r].life * .5); if (young.length) a = young; q.king = 0; if (!a.length) continue;
     const n = a.reduce((x, y) => y.lvl * 2 + y.st[5] > x.lvl * 2 + x.st[5] ? y : x); q.king = n.id; chronicle(n, `Assumiu o trono dos ${RACES[r].n}`);

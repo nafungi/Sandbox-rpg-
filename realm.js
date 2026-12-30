@@ -161,9 +161,39 @@ function tronos() {
   }
   for (const v of vils.values()) if (v.rei) monarcas.add(v.rei); // os menores também não abandonam a vila
 }
+// rei NPC morto volta em 10 minutos (a 1×: 20 ticks/s), se ninguém tiver tomado o trono. Rei jogador não entra
+const VOLTA_REI = 12000;
+const guardaRei = u => ({ t: G.t + VOLTA_REI, n: u.n, lvl: u.lvl, st: [...u.st], k: u.k });
+const faltaRei = v => { const s = Math.max(0, Math.ceil((v.t - G.t) / 20)); return `${v.n} renasce em ${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; };
 function luto(u) {
   const C = G.central;
-  for (let r = 0; r < 4; r++) for (const role of ['king', 'queen']) if (G.realms[r][role] === u.id || !r && C && C[role] === u.id) G.realms[r]['luto_' + role] = G.t + YEAR * LUTO_ANOS;
+  for (let r = 0; r < 4; r++) for (const role of ['king', 'queen']) if (G.realms[r][role] === u.id || !r && C && C[role] === u.id) {
+    const q = G.realms[r];
+    if (u.pl) { q['luto_' + role] = G.t + YEAR * LUTO_ANOS; continue; }
+    q['volta_' + role] = guardaRei(u); q['luto_' + role] = G.t + VOLTA_REI; say(`${u.n} caiu e renascerá em 10 minutos`, '#c9bfd6');
+  }
+  if (!u.pl) for (const v of vils.values()) if (v.rei === u.id) { v.volta = guardaRei(u); v.rei = 0; say(`${u.n}, rei de ${v.n}, renascerá em 10 minutos`, '#c9bfd6'); }
+}
+function renasce(v, town, royal) {
+  const u = spawn(v.k, town.x, town.y, { v: town.id, age: 24, royal }); u.n = v.n; u.lvl = v.lvl; u.st = [...v.st]; u.hp = maxHp(u); byId.set(u.id, u); return u;
+}
+function renascerReis() {
+  if (G.t % 20) return; const C = G.central;
+  for (let r = 0; r < 4; r++) for (const role of ['king', 'queen']) {
+    const q = G.realms[r], v = q['volta_' + role]; if (!v) continue;
+    const atual = byId.get(!r && C ? C[role] : q[role]);
+    if (atual && atual.hp > 0) { delete q['volta_' + role]; continue; } // o trono já tem dono
+    if (G.t < v.t) continue;
+    const c = [...vils.values()].filter(w => w.r === r), town = vils.get(!r && C ? C.v : q.cap) || c.sort((a, b) => b.pop - a.pop)[0]; if (!town) continue;
+    const u = renasce(v, town, role === 'king' ? 1 : 2); q[role] = u.id; if (!r && C) { C[role] = u.id; fortalece(u); }
+    delete q['volta_' + role]; delete q['luto_' + role]; say(`${u.n} renasceu e retomou o trono`, '#ffd23f');
+  }
+  for (const w of vils.values()) {
+    const v = w.volta; if (!v) continue;
+    if (byId.get(w.rei)?.hp > 0 || w.r !== v.k) { delete w.volta; continue; }
+    if (G.t < v.t) continue;
+    w.rei = renasce(v, w, 0).id; delete w.volta; say(`${v.n} renasceu e voltou a reinar em ${w.n}`, '#ffd23f');
+  }
 }
 const abrigado = i => { for (const id of protegidas.keys()) { const v = vils.get(id); if (v && dist(X(i), Y(i), v.x, v.y) < 9) return true; } return false; };
 // ---- marcha contra o Rei do Mal: de tempos em tempos um povo, com rei e rainha, vai até a fronteira dele e retoma terra ----
@@ -230,8 +260,9 @@ const reiMenor = u => { if (u.k > 3) return false; for (const v of vils.values()
 function reisMenores() {
   if (G.t % 40) return;
   for (const v of vils.values()) {
-    if (!distante(v)) { v.rei = 0; continue; }
+    if (!distante(v)) { v.rei = 0; delete v.volta; continue; }
     const k = v.rei && byId.get(v.rei); if (k && k.hp > 0 && k.k === v.r && (k.pl || k.v === v.id)) continue;
+    if (v.volta) { v.rei = 0; continue; } // trono vago até o rei renascer
     const a = units.filter(u => u.v === v.id && u.k === v.r && !u.pl && !u.av && u.age >= ADULT && !monarcas.has(u.id)); v.rei = a.length ? a.reduce((x, y) => y.lvl * 2 + y.st[5] > x.lvl * 2 + x.st[5] ? y : x).id : 0;
   }
 }

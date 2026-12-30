@@ -182,7 +182,7 @@ function card() {
     $('crow').replaceChildren(...rowsOf(npcFicha(u) ? npcRows(u) : { ...(u.k < 4 ? { 'Posto': `${roleOf(u)}, nível ${u.lvl}`, ...(u.cls ? { 'Classe': CLASSES[u.cls].n } : {}), ...(u.wp ? { 'Arma': WEAPONS[u.wp].n } : {}), ...(u.ar ? { 'Armadura': ARMORS[u.ar].n } : {}), ...(TOOL_OF[u.job] ? { 'Ferramenta': TOOL_NAME[u.job] } : {}), ...(u.buff ? { [u.buff.good ? 'Bênção' : 'Maldição']: `${u.buff.n} (${Math.max(0, Math.ceil((u.buff.t - G.t) / YEAR))} anos)` } : {}), ...(!u.wp && !TOOL_OF[u.job] && !u.ar ? { 'Segurando': 'nada' } : {}), 'Personalidade': (TRAITS[u.trait] || ['...'])[0] } : {}), ...(me && meInfo() ? sheet(meInfo(), u) : {}), ...(u.k < 4 ? { 'Humor': mood(u, mode === 'aventura' && !me ? meUnit() : null)[1] } : {}), 'Agora': u.sick ? 'doente' : u.foe && u.act !== 'caçar' ? 'lutando' : DO[u.act] || (me ? 'sob seu comando' : 'pensando'), 'Saúde': `${Math.max(1, Math.round(u.hp))} de ${Math.round(maxHp(u))}`, ...((u.skills && u.skills.length) || u.sk || (u.k > 3 && kind(u.k).sk) ? { 'Poderes': (u.skills || [u.sk || kind(u.k).sk]).filter(Boolean).map(s => SKILLS[s][0]).join(', ') } : {}), ...(u.k < 4 ? { 'Vila': v ? v.n : 'nenhuma', 'Casamento': mate ? `${mate.n || 'sim'} (${RACES[mate.k].sg})` : 'solteiro' } : {}), ...(u.kills ? { 'Vitórias': u.kills } : {}), ...Object.fromEntries((u.story || []).slice(-4).map(([y, t]) => [`Ano ${y + ORIGEM} d.C.`, t])) }));
     if (npcFicha(u)) $('crow').append(npcIcons(u, v));
     if (u.k < 4) { STATS.forEach((_, i) => { $('sb' + i).style.width = Math.min(100, u.st[i] * 4) + '%'; $('sv' + i).textContent = stat(u, i); if (me && !god) $('st' + i + 'p').hidden = !u.pts; }); $('cpts').textContent = npcFicha(u) ? '' : me && u.pts ? `${u.pts} pontos para gastar` : god ? 'Ajuste os atributos como quiser' : (TRAITS[u.trait] || ['', ''])[1]; if (document.activeElement !== $('trait')) $('trait').value = u.trait; } else $('cpts').textContent = '';
-  } else { const q = v.r < 4 && G.realms[v.r]; $('cname').textContent = v.n; $('csub').textContent = v.r === FREE ? `Cidade livre, desde o ano ${v.born}` : `${q.cap === v.id && q.lvl ? 'Capital' : 'Vila'} de ${RACES[v.r].n}, desde o ano ${v.born}`; $('cpts').textContent = v.r === FREE ? 'Aqui todos os povos vivem em paz' : ''; const k = q && byId.get(q.king); $('crow').replaceChildren(...rowsOf({ ...(q ? { 'Governo': REALM[q.lvl] } : {}), ...(k && k.n ? { 'Líder': k.n } : {}), 'Moradores': v.pop, 'Casas': v.houses, 'Comida': Math.floor(v.food), 'Madeira': Math.floor(v.wood), 'Pedra': Math.floor(v.stone), 'Ouro': Math.floor(v.gold), 'Armas': 'nível ' + v.arms })); }
+  } else { const q = v.r < 4 && G.realms[v.r]; $('cname').textContent = v.n; $('csub').textContent = v.r === FREE ? `Cidade livre, desde o ano ${v.born}` : `${q.cap === v.id && q.lvl ? 'Capital' : 'Vila'} de ${RACES[v.r].n}, desde o ano ${v.born}`; $('cpts').textContent = v.r === FREE ? 'Aqui todos os povos vivem em paz' : ''; const k = q && byId.get(q.king); $('crow').replaceChildren(...rowsOf({ ...(q ? { 'Governo': REALM[q.lvl] } : {}), ...(k && k.n ? { 'Líder': k.n } : q && q.volta_king ? { 'Líder': faltaRei(q.volta_king) } : {}), ...(v.volta ? { 'Rei menor': faltaRei(v.volta) } : {}), 'Moradores': v.pop, 'Casas': v.houses, 'Comida': Math.floor(v.food), 'Madeira': Math.floor(v.wood), 'Pedra': Math.floor(v.stone), 'Ouro': Math.floor(v.gold), 'Armas': 'nível ' + v.arms })); }
 }
 $('trait').innerHTML = Object.entries(TRAITS).map(([k, t]) => `<option value="${k}">${t[0]}</option>`).join(''); $('trait').onchange = e => { if (sel && sel.u) sel.u.trait = e.target.value; e.target.blur(); };
 $('cpower').onclick = () => { const u = sel && sel.u; if (!u || u.k > 3) return; const id = rollSkill(1, 4, u.skills); if (u.pl) learn(u, id); else { u.sk = id; u.skills = null; } card(); };
@@ -254,7 +254,7 @@ function diploPanel(u) {
   const rows = [note(`Seu povo: ${RACES[me].n}. A confiança vai de -100 a 100. Presentes, trocas, grupos e casamentos com outro povo aumentam a confiança.`), note('Aliados brigam menos, preferem trocar entre si e podem entrar em guerra para se defender.'), note(king ? 'Você é o rei: pode declarar guerra, exigir paz, romper alianças e mandar um mensageiro propor aliança de qualquer lugar.' : `Só o rei declara guerra. Matar ${KILL_WAR} pessoas de um povo em paz também começa uma.`)];
   if (!king && me) { const b = document.createElement('button'); b.id = 'claim'; b.textContent = u.lvl >= CLAIM_LVL ? 'Assumir o trono (só o campeão mais forte)' : `Disputar o trono pede nível ${CLAIM_LVL}`; b.disabled = u.lvl < CLAIM_LVL; b.onclick = () => cmd('trono'); rows.push(b); }
   const C = G.central, cv_ = C && vils.get(C.v);
-  if (cv_) { const k = byId.get(C.king), q = byId.get(C.queen), t = document.createElement('p'); t.textContent = `${cv_.n}: rei ${C.king === u.id ? 'você' : k ? k.n : '—'}, rainha ${q ? q.n : '—'}`; rows.push(t);
+  if (cv_) { const k = byId.get(C.king), q = byId.get(C.queen), t = document.createElement('p'); t.textContent = `${cv_.n}: rei ${C.king === u.id ? 'você' : k ? k.n : G.realms[0].volta_king ? faltaRei(G.realms[0].volta_king) : '—'}, rainha ${q ? q.n : G.realms[0].volta_queen ? faltaRei(G.realms[0].volta_queen) : '—'}`; rows.push(t);
   }
   rows.push(head('Reis e rainhas'));
   reais.forEach((par, r) => { if (!par[0] && !par[1]) return; const box = document.createElement('div'); box.className = 'reais'; box.append(note(RACES[r].n));
@@ -700,13 +700,25 @@ let semEspaco = false;
 function save() { if (net.guest || !comecou) return; try { localStorage.setItem(KEY, JSON.stringify(dump())); semEspaco = false; } catch { if (!semEspaco) toast('Sem espaço no navegador: o salvamento automático não está funcionando', true); semEspaco = true; } }
 // três espaços de salvamento (o automático continua à parte). O espaço 1 usa a chave do antigo "salvo", para não perdê-lo
 const slotKey = n => KEY + '-ponto' + (n > 1 ? '-' + n : '');
+// os espaços ficam compactados (LZW): o navegador guarda uns 5 MB e três jogos inteiros não cabiam com folga
+function aperta(obj) {
+  const s = JSON.stringify(obj).replace(/[\u0080-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')), d = new Map(), out = ['~']; let w = s.charCodeAt(0), prox = 128;
+  for (let i = 1; i < s.length; i++) { const c = s.charCodeAt(i), k = w * 128 + c, v = d.get(k); if (v !== undefined) w = v; else { out.push(String.fromCharCode(w)); if (prox < 0xd000) d.set(k, prox++); w = c; } }
+  out.push(String.fromCharCode(w)); return out.join('');
+}
+function solta(t) {
+  if (!t || t[0] !== '~') return JSON.parse(t); // jogo salvo antes da compactação
+  const d = Array.from({ length: 128 }, (_, i) => String.fromCharCode(i)), out = []; let ant = '';
+  for (let i = 1; i < t.length; i++) { const k = t.charCodeAt(i), x = k < d.length ? d[k] : ant + ant[0]; out.push(x); if (ant && d.length < 0xd000) d.push(ant + x[0]); ant = x; }
+  return JSON.parse(out.join(''));
+}
 let slotModo = null, slotTroca = 0;
 const resumo = d => { const p = (d.pl || []).find(q => q.id === 'eu'), quem = p ? [p.name, (RACES[p.race] || {}).n, (CLASSES[p.cls] || {}).n].filter(Boolean).join(', ') : d.G.dark ? 'Rei do Mal' : 'Criador'; return { ano: Math.floor(d.G.t / YEAR) + 1, quem }; };
 // o que identifica cada espaço fica numa chave pequena, para não abrir o save inteiro a cada vez
 function slotInfo(n) {
   try { if (!localStorage.getItem(slotKey(n))) return null; } catch { return null; }
   try { const i = JSON.parse(localStorage.getItem(slotKey(n) + '-info')); if (i) return i; } catch { }
-  try { return resumo(JSON.parse(localStorage.getItem(slotKey(n)))); } catch { return { quem: 'Jogo salvo' }; }
+  try { return resumo(solta(localStorage.getItem(slotKey(n)))); } catch { return { quem: 'Jogo salvo' }; }
 }
 function slots(modo) {
   slotModo = modo; slotTroca = 0; const box = $('slots'); box.hidden = !modo; $('psave').setAttribute('aria-pressed', modo === 'salvar'); $('pload').setAttribute('aria-pressed', modo === 'carregar'); if (!modo) return;
@@ -719,12 +731,12 @@ function slots(modo) {
 function salvaSlot(n, cheio) {
   if (cheio && slotTroca !== n) { slotTroca = n; $('pinfo').textContent = `Toque de novo no espaço ${n} para substituir esse jogo.`; return; }
   G.diff = +$('diff').value; save();
-  try { const d = dump(); localStorage.setItem(slotKey(n), JSON.stringify(d)); try { localStorage.setItem(slotKey(n) + '-info', JSON.stringify({ ...resumo(d), data: Date.now() })); } catch { localStorage.removeItem(slotKey(n) + '-info'); } slots('salvar'); $('pinfo').textContent = `Jogo salvo no espaço ${n}.`; }
+  try { const d = dump(); localStorage.setItem(slotKey(n), aperta(d)); try { localStorage.setItem(slotKey(n) + '-info', JSON.stringify({ ...resumo(d), data: Date.now() })); } catch { localStorage.removeItem(slotKey(n) + '-info'); } slots('salvar'); $('pinfo').textContent = `Jogo salvo no espaço ${n}.`; }
   catch { slotTroca = 0; $('pinfo').textContent = 'Não deu para salvar: o armazenamento do navegador está cheio ou bloqueado.'; }
 }
 function carregaSlot(n) {
   if (net.guest || net.host) return void ($('pinfo').textContent = 'Feche a sala antes de carregar.');
-  let ok = false; try { ok = restore(JSON.parse(localStorage.getItem(slotKey(n)))); } catch { }
+  let ok = false; try { ok = restore(solta(localStorage.getItem(slotKey(n)))); } catch { }
   if (!ok) return void ($('pinfo').textContent = 'Não deu para abrir esse jogo salvo.');
   slots(null); sel = null; evN = G.ev ? G.ev.n : 0; $('diff').value = G.diff ?? 1; home(); setMode(PL.has('eu') ? 'aventura' : G.dark ? 'deus' : 'criar'); marcaComeco(); save(); $('dlg').close(); toast('Jogo carregado');
 }
