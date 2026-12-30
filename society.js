@@ -248,12 +248,13 @@ function populate() {
   RACES.forEach((R, r) => { for (let g = 0; g < 2; g++) { const i = goodSpot(R, true); if (i >= 0) band(r, i); } }); freeCity();
   G.home = { 0: 1, 1: 1, 2: 1, 3: 1, wild: 1 }; for (let k = 4; k < 11; k++) for (let g = 0; g < (k === 4 ? 5 : 2); g++) herd(k, isPred(k) ? 2 : 4);
 }
-const society = () => ({ restos: [], colhidas: {}, apod: 0, coveiroId: 0, coveiroT: 0, camps: [], rel: { '0-3': -24, '1-3': -24, '2-3': -24 }, ally: {}, realms: [0, 1, 2, 3].map(() => ({ lvl: 0, king: 0, cap: 0 })), popN: [18, 18, 18, 18], gone: {}, home: {}, trades: 0, mixed: 0, dens: [], lairs: [], cool: {}, mis: null, evil: null, purge: null, modo: 'coop', round: null, saga: null, central: null, dark: null, champs: null, events: true, nextEv: 9, ev: null, diff: 1, nextMyth: 0, myHouses: {}, rooms: {}, folds: {}, corpos: [], main: {}, side: {}, trono: {}, fichas: {}, tomadas: [] });
+const society = () => ({ marcos: [], restos: [], colhidas: {}, apod: 0, coveiroId: 0, coveiroT: 0, camps: [], rel: { '0-3': -24, '1-3': -24, '2-3': -24 }, ally: {}, realms: [0, 1, 2, 3].map(() => ({ lvl: 0, king: 0, cap: 0 })), popN: [18, 18, 18, 18], gone: {}, home: {}, trades: 0, mixed: 0, dens: [], lairs: [], cool: {}, mis: null, evil: null, purge: null, modo: 'coop', round: null, saga: null, central: null, dark: null, champs: null, events: true, nextEv: 9, ev: null, diff: 1, nextMyth: 0, myHouses: {}, rooms: {}, folds: {}, corpos: [], main: {}, side: {}, trono: {}, fichas: {}, tomadas: [] });
 function newWorld(seed, shape, peopled = true, events = true) {
   generate(seed, shape); Object.assign(G, society(), { events }); units = []; vils = new Map(); fx = []; bigFx = []; haz = []; PL.clear(); burning.clear(); terrDirty = true;
   if (shape === 'saga') { G.saga = { ch: 0 }; paintSaga(); peopled = true; }
-  G.roads = {}; if (!G.saga) makeBiomes();
-  G.nextEvil = 1e9; if (peopled) { G.events = false; if (G.saga) sagaPopulate(); else populate(); for (let n = 0; n < 720; n++) tick(); G.events = events; fx = []; bigFx = []; }
+  if (shape === 'principal') paintSuper();
+  G.roads = {}; makeBiomes();
+  G.nextEvil = 1e9; if (peopled) { G.events = false; if (G.saga) sagaPopulate(); else populate(); for (let n = 0; n < 720; n++) tick(); if (G.saga) sagaRepoe(); G.events = events; fx = []; bigFx = []; }
   makeDens(); fillLairs(); makeMaps(); index(); G.repaint = null;
   if (peopled) developAll();
   fillOres(); index(); centralTick(true); G.nextEvil = 0; if (G.saga) awaken(...SAGA.castle); else awaken();
@@ -269,7 +270,7 @@ const load = (s, a, OW, rows) => { const old = new a.constructor(OW * rows); unp
 function restore(d) {
   if (!d || ![1, 2, 3, 4].includes(d.v)) return false;
   const OW = d.v === 4 ? d.W : 160;
-  for (const [s, a] of [[d.ter, ter], [d.obj, obj], [d.od, od], [d.own, own]]) load(s, a, OW, d.H || (d.v >= 3 ? MY : SH)); fire.fill(0); delete G.mapas; delete G.replanta; delete G.lava; delete G.fluxos; delete G.brechas; delete G.brechaT; burning.clear(); Object.assign(G, society(), d.G); units = d.units; vils = new Map(d.vils.map(v => [v.id, v])); fx = []; bigFx = []; haz = d.haz || []; PL.clear(); for (const p of d.pl || []) PL.set(p.id, p); terrDirty = true;
+  for (const [s, a] of [[d.ter, ter], [d.obj, obj], [d.od, od], [d.own, own]]) load(s, a, OW, d.H || (d.v >= 3 ? MY : SH)); fire.fill(0); delete G.mapas; G.marcos = []; delete G.replanta; delete G.lava; delete G.fluxos; delete G.brechas; delete G.brechaT; burning.clear(); Object.assign(G, society(), d.G); units = d.units; vils = new Map(d.vils.map(v => [v.id, v])); fx = []; bigFx = []; haz = d.haz || []; PL.clear(); for (const p of d.pl || []) PL.set(p.id, p); terrDirty = true;
   if (d.v === 1) { // mundo do primeiro rascunho: completa o que não existia
     G.home = { 0: 1, 1: 1, 2: 1, 3: 1, wild: 1 }; G.nextEv = year() + 5; const lv = eraOf(); G.realms.forEach(q => q.lvl = lv);
     for (const u of units) if (u.k < 4) { Object.assign(u, { st: rollStats(u.k), trait: pick(Object.keys(TRAITS)), lvl: 1, xp: 0, pts: 0, mate: 0, mix: -1 }); u.hp = maxHp(u); } else u.n = kind(u.k).sg;

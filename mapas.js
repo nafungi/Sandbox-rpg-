@@ -184,7 +184,7 @@ function limpaMontes(v) {
   const R = muroR(v) + 4, vx = v.x | 0, vy = v.y | 0; if (vy >= SH || v.semMonte >= R) return; v.semMonte = R; let mudou = 0;
   for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
     if (Math.hypot(dx, dy) > R || !inside(vx + dx, vy + dy) || vy + dy >= SH) continue; const j = at(vx + dx, vy + dy);
-    if (ter[j] !== TER.HILL && ter[j] !== TER.PEAK) continue;
+    if (ter[j] !== TER.HILL && ter[j] !== TER.PEAK || (G.marcos.length || G.saga) && ter[j] === TER.PEAK) continue; // no mapa principal os picos ficam
     ter[j] = TER.GRASS; mudou = 1; if (obj[j] === OB.ROCK) obj[j] = 0;
   }
   if (mudou) { terrDirty = true; redraw(vx, vy, R + 2); }
@@ -243,7 +243,7 @@ function minerio(x, y) { let q = 0; disc(x, y, 2, j => { if (q < 4 && ter[j] ===
 function riosEPontes() {
   const M = G.mapas; M.rios = 1; let feitos = 0, pontes = 0;
   const proibido = (x, y) => { if (x < 3 || y < 3 || x > W - 4 || y > SH - 4) return true; const i = at(x, y), o = obj[i]; return own[i] || o === OB.HOUSE || o === OB.CAMP || o === OB.STAIRS || o === OB.PORTAL || o === OB.DECO || o >= OB.HOSPITAL && o <= OB.WELL || !!vilNear(x, y, 10) || M.porta.some(p => p !== undefined && dist(x, y, X(p), Y(p)) < 7) || (G.dens || []).some(d => dist(x, y, d.x, d.y) < 5); };
-  for (let t = 0; t < 3000 && feitos < 5; t++) {
+  for (let t = 0; t < 3000 && feitos < (G.saga ? 0 : G.shape === 'principal' ? 7 : 5); t++) {
     let x = rnd() * W | 0, y = rnd() * SH | 0; if (ter[at(x, y)] < 4 || ter[at(x, y)] > 7 || conta(x, y, 4, [TER.HILL, TER.PEAK]) < 8 || proibido(x, y)) continue;
     let alvo = null; for (let a = 0; a < 300 && !alvo; a++) { const bx = rnd() * W | 0, by = rnd() * SH | 0, d = dist(x, y, bx, by); if (ter[at(bx, by)] <= 1 && d > 25 && d < 80) alvo = [bx, by]; }
     if (!alvo) continue;
