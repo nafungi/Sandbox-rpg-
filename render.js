@@ -368,7 +368,7 @@ function drawSeta() {
 let boxes = [];
 // a noite escurece um pouco o mapa
 function nightTint() {
-  if (under) return; const n = OPT.noite ? darkness() : 0, q = season(), W_ = cv.width, H_ = cv.height;
+  if (under) return; const n = escuro(), q = season(), W_ = cv.width, H_ = cv.height;
   cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0);
   cx.fillStyle = ['rgba(150,255,170,.06)', 'rgba(255,210,90,.10)', 'rgba(230,120,30,.17)', 'rgba(225,238,255,.30)'][q]; cx.fillRect(0, 0, W_, H_);
   if (OPT.particulas && q !== 1) { // pétalas, folhas ou neve
@@ -376,6 +376,21 @@ function nightTint() {
     for (let k = 0; k < (q === 3 ? 90 : 30); k++) { const sp = 1 + k % 3 * .5, x = (k * 137.5 + Math.sin(frame / 30 + k) * 18 + (q === 2 ? frame * .8 : 0)) % W_, y = (k * 71.3 + frame * sp) % H_; cx.fillRect(x, y, z, q === 3 ? z : z * .7); }
   }
   if (n) { cx.fillStyle = `rgba(10,14,60,${(n * .55).toFixed(3)})`; cx.fillRect(0, 0, W_, H_); }
+  cx.restore();
+}
+// testes do Criador: cada efeito pode ser forçado ligado pelas opções (não é salvo)
+const FORCA = { noite: 0, chuva: 0, neve: 0, neblina: 0, areia: 0, fumaca: 0, vaga: 0, passaro: 0 };
+function escuro() { return FORCA.noite ? 1 : OPT.noite ? darkness() : 0; }
+// chaminés: 3 casas por cidade e 1 por vila (escolhidas uma vez a cada 600 quadros de jogo)
+let CHAMINES = new Set(), chamAt = -9999;
+function chaminesDe() {
+  if (G.t - chamAt < 600) return CHAMINES; chamAt = G.t; const por = new Map();
+  for (let i = 0; i < W * SH; i++) { const o = own[i]; if (!o || obj[i] !== OB.HOUSE) continue; if (!por.has(o)) por.set(o, []); por.get(o).push(i); }
+  CHAMINES = new Set(); for (const [id, lista] of por) { const v = vils.get(id); if (!v) continue; const k = cidade(v) ? 3 : 1; lista.sort((a, b) => h2(X(a), Y(a), 41) - h2(X(b), Y(b), 41)); for (const i of lista.slice(0, k)) CHAMINES.add(i); }
+  return CHAMINES;
+}
+function fumaca(px, py, sp, n) { // fumaça subindo da chaminé da casa
+  cx.save(); for (let k = 0; k < 3; k++) { const t = (frame + k * 30) % 90, r = 3 + t / 18; cx.globalAlpha = (1 - t / 90) * .9; cx.fillStyle = "#f2f2f8"; cx.fillRect((px + sp.width * .72 + Math.sin(t / 14 + k) * 2 + t * .02) | 0, (py - 2 - t * .3) | 0, r | 0, r | 0); }
   cx.restore();
 }
 // casas e castelos acesos à noite: janelas acesas exatamente sobre as janelas do desenho, e um halo redondo e suave
@@ -393,34 +408,36 @@ function desenhaLuz(sp, px, py, n) {
   cx.globalAlpha = n; cx.fillStyle = '#fff3b0'; for (const [wx, wy] of janelasDe(sp)) cx.fillRect(px + wx, py + wy, 1, 1);
 }
 function luzCasas(x0, y0, x1, y1) {
-  const n = OPT.noite ? darkness() : 0; if (n < .05) return;
+  const n = escuro(), CH = chaminesDe();
   cx.save();
   for (let y = Math.max(0, y0 | 0); y <= y1 && y < H; y++) for (let x = Math.max(0, x0 | 0); x <= x1 && x < W; x++) {
     const i = y * W + x, o = obj[i]; if (o !== OB.HOUSE) continue;
     const sp = objSprite(o, i); if (!sp) continue;
-    desenhaLuz(sp, x * T + 4 - (sp.width >> 1) + (o < 9 ? (h2(x, y, 3) * 5 | 0) - 2 : 0), y * T + 8 - sp.height + (o < 9 ? h2(x, y, 4) * 3 | 0 : 0), n);
+    const px = x * T + 4 - (sp.width >> 1) + (o < 9 ? (h2(x, y, 3) * 5 | 0) - 2 : 0), py = y * T + 8 - sp.height + (o < 9 ? h2(x, y, 4) * 3 | 0 : 0);
+    if (n >= .05) desenhaLuz(sp, px, py, n); if (CH.has(i)) fumaca(px, py, sp, n);
   }
   for (const v of vils.values()) { // castelos das cidades, no mesmo lugar em que são desenhados
     if (v.x < x0 - 6 || v.x > x1 + 6 || v.y < y0 - 6 || v.y > y1 + 6 || !cidade(v)) continue;
-    const c = casteloCidade(v.r < 4 ? v.r : 0); desenhaLuz(c, (v.x | 0) * T + 4 - (c.width >> 1), (v.y | 0) * T + 8 - c.height, n);
+    const c = casteloCidade(v.r < 4 ? v.r : 0); if (n >= .05) desenhaLuz(c, (v.x | 0) * T + 4 - (c.width >> 1), (v.y | 0) * T + 8 - c.height, n);
   }
   cx.restore();
 }
 // clima de tela cheia: chuva de tempos em tempos, neblina no pântano e neve nas terras geladas
 function clima() {
   if (calm) return;
-  const ctr = terAt(cam.x | 0, cam.y | 0), W_ = cv.width, H_ = cv.height, chove = (Math.floor(G.t / 3000) * 7919) % 4 === 0 && ctr !== TER.SNOW;
+  const ctr = terAt(cam.x | 0, cam.y | 0), W_ = cv.width, H_ = cv.height, chove = FORCA.chuva || ((Math.floor(G.t / 3000) * 7919) % 4 === 0 && ctr !== TER.SNOW), areia = FORCA.areia || (ctr === TER.SAND && (Math.floor(G.t / 3000) * 31) % 5 === 0);
   cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0);
   if (chove) { cx.strokeStyle = 'rgba(170,200,240,.45)'; cx.lineWidth = 1; cx.beginPath(); for (let k = 0; k < 70; k++) { const x = (k * 97.3 + frame * 3) % W_, y = (k * 53.1 + frame * 9) % H_; cx.moveTo(x, y); cx.lineTo(x - 3, y + 7); } cx.stroke(); }
-  if (ctr === TER.SWAMP) { cx.fillStyle = `rgba(200,225,200,${(.12 + .05 * Math.sin(frame / 90)).toFixed(3)})`; cx.fillRect(0, 0, W_, H_); }
-  if (ctr === TER.SNOW && season() !== 3) { cx.fillStyle = '#ffffff'; for (let k = 0; k < 40; k++) { const x = (k * 137.5 + Math.sin(frame / 30 + k) * 14) % W_, y = (k * 71.3 + frame * (1 + k % 3 * .4)) % H_; cx.fillRect(x | 0, y | 0, 2, 2); } }
+  if (ctr === TER.SWAMP || FORCA.neblina) { cx.fillStyle = `rgba(200,225,200,${(.12 + .05 * Math.sin(frame / 90)).toFixed(3)})`; cx.fillRect(0, 0, W_, H_); }
+  if (FORCA.neve || (ctr === TER.SNOW && season() !== 3)) { cx.fillStyle = '#ffffff'; for (let k = 0; k < 40; k++) { const x = (k * 137.5 + Math.sin(frame / 30 + k) * 14) % W_, y = (k * 71.3 + frame * (1 + k % 3 * .4)) % H_; cx.fillRect(x | 0, y | 0, 2, 2); } }
+  if (areia) { cx.fillStyle = `rgba(214,170,100,${(.22 + .06 * Math.sin(frame / 25)).toFixed(3)})`; cx.fillRect(0, 0, W_, H_); cx.fillStyle = '#e8c27a'; for (let k = 0; k < 90; k++) { const x = (k * 53.7 + frame * 11) % W_, y = (k * 97.1 + Math.sin(frame / 9 + k) * 6) % H_; cx.fillRect(x | 0, y | 0, 4, 1); } }
   cx.restore();
 }
 // vida no cenário (em coordenadas do mundo): pássaros e borboletas de dia, vagalumes à noite e fumaça das chaminés
 function vidaCenario(x0, y0, x1, y1) {
-  const n = OPT.noite ? darkness() : 0, q = season(), w = (x1 - x0) * T, h = (y1 - y0) * T;
+  const n = escuro(), q = season(), w = (x1 - x0) * T, h = (y1 - y0) * T;
   cx.save();
-  if (!calm && n < .35 && q !== 3) { // pássaros cruzam o céu
+  if (!calm && (FORCA.passaro || n < .35) && q !== 3) { // pássaros cruzam o céu
     cx.fillStyle = '#3a3550';
     for (let k = 0; k < 3; k++) { const bx = x0 * T + (frame * .7 + k * w / 3) % w, by = y0 * T + h * (.12 + .2 * h2(k, 5, 11)) + Math.sin(frame / 20 + k) * 2, f = (frame >> 3) + k & 1; cx.fillRect(bx | 0, by | 0, 3, 1); cx.fillRect((bx - 1) | 0, (by - (f ? 1 : 0)) | 0, 1, 1); cx.fillRect((bx + 3) | 0, (by - (f ? 1 : 0)) | 0, 1, 1); }
     for (let k = 0; k < 3; k++) { // borboletas batendo as asas
@@ -430,7 +447,7 @@ function vidaCenario(x0, y0, x1, y1) {
   }
   const j = G.mapas && G.mapas.porta[1], bxX = j !== undefined ? X(j) : 0, bxY = j !== undefined ? Y(j) : 0; // Floresta da Bruxa
   const vaga = (bx, by, a) => { cx.globalAlpha = a * .5; cx.fillStyle = '#eaff7a'; cx.fillRect((bx | 0) - 2, (by | 0) - 2, 5, 5); cx.globalAlpha = a; cx.fillStyle = '#fffbd0'; cx.fillRect(bx | 0, by | 0, 2, 2); };
-  if (!calm && n > .3) { // vagalumes piscando na grama, e mais em volta da Floresta da Bruxa
+  if (!calm && (FORCA.vaga || n > .3)) { // vagalumes piscando na grama, e mais em volta da Floresta da Bruxa
     for (let k = 0; k < 26; k++) vaga(x0 * T + w * h2(k, 3, 13) + Math.sin(frame / 60 + k) * 8, y0 * T + h * h2(k, 4, 17) + Math.cos(frame / 70 + k) * 6, .5 + .5 * Math.sin(frame / 14 + k * 1.7));
     if (j !== undefined) for (let k = 0; k < 30; k++) vaga((bxX + (h2(k, 6, 19) - .5) * 18 + Math.sin(frame / 50 + k) * 2) * T, (bxY + (h2(k, 7, 23) - .5) * 14 + Math.cos(frame / 60 + k) * 2) * T, .5 + .5 * Math.sin(frame / 12 + k * 2.3));
     cx.globalAlpha = 1;
@@ -438,11 +455,6 @@ function vidaCenario(x0, y0, x1, y1) {
   if (!calm && j !== undefined) { // bichos pequenos andando na Floresta da Bruxa (de dia e de noite)
     cx.fillStyle = '#8a6a4a';
     for (let k = 0; k < 6; k++) { const bx = (bxX + (h2(k, 8, 29) - .5) * 16 + Math.sin(frame / 80 + k) * 3) * T, by = (bxY + (h2(k, 9, 31) - .5) * 12) * T + Math.sin(frame / 40 + k), f = (frame >> 4) & 1; cx.fillRect(bx | 0, by | 0, 4, 2); cx.fillRect((bx | 0) + 4, (by | 0) - 1, 2, 2); cx.fillRect((bx | 0) + (f ? 0 : 1), (by | 0) + 2, 1, 1); }
-  }
-  if (n < .5) for (const v of vils.values()) { // fumaça subindo das chaminés da vila
-    if (v.x < x0 - 4 || v.x > x1 + 4 || v.y < y0 - 4 || v.y > y1 + 4) continue;
-    for (let k = 0; k < 3; k++) { const t = (frame + k * 40) % 120, r = 2 + t / 50; cx.globalAlpha = (1 - t / 120) * .35; cx.fillStyle = '#dcdce6'; cx.fillRect(((v.x | 0) * T + 14 + Math.sin(t / 15 + k) * 2 + t * .03) | 0, ((v.y | 0) * T - 14 - t * .22) | 0, r | 0, r | 0); }
-    cx.globalAlpha = 1;
   }
   cx.restore();
 }

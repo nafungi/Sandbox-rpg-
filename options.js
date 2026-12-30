@@ -76,7 +76,8 @@ function bindOptions() {
     'o-som': ['som', 'checked'], 'o-musica': ['musica', 'checked'], 'o-emoji': ['emoji', 'checked'], 'o-part': ['particulas', 'checked'], 'o-noite': ['noite', 'checked'],
     'o-aatk': ['autoAtk', 'checked'], 'o-arev': ['autoRev', 'checked'], 'o-aden': ['autoDen', 'checked'], 'o-vol': ['vol', 'value'], 'o-musvol': ['musVol', 'value'], 'o-botoes': ['botoes', 'value']
   };
-  const show = () => { for (const [id, [k, p]] of Object.entries(set)) $$(id)[p] = OPT[k]; };
+  const show = () => { for (const [id, [k, p]] of Object.entries(set)) $$(id)[p] = OPT[k]; $$('o-testes').hidden = mode !== 'criar'; for (const k of Object.keys(FORCA)) $$('o-t-' + k).checked = !!FORCA[k]; };
+  for (const k of Object.keys(FORCA)) $$('o-t-' + k).addEventListener('input', e => { FORCA[k] = e.target.checked ? 1 : 0; });
   for (const [id, [k, p]] of Object.entries(set)) $$(id).addEventListener('input', e => {
     OPT[k] = p === 'checked' ? e.target.checked : +e.target.value; try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { }
     applySound(); escalaBotoes(); refreshVisual(); if (k === 'musica' && OPT.musica) startMusic();
