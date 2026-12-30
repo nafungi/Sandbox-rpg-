@@ -175,7 +175,7 @@ function limpaBruxa() {
 function corrupt(cx_, cy_, rad, forca) {
   if (G.semCorr && !forca) return; // desligada nos testes do Criador
   disc(cx_, cy_, rad, i => {
-    const t = ter[i], o = obj[i]; if (i >= W * SH || t < 3 || t === TER.PEAK || t === TER.DARK || fixture(o) || abrigado(i) || orcServo(i) || naBruxa(i)) return;
+    const t = ter[i], o = obj[i]; if (i >= W * SH || t < 3 || t === TER.PEAK || t === TER.DARK || fixture(o) || ehVulcao(i) || abrigado(i) || orcServo(i) || naBruxa(i)) return;
     ter[i] = TER.DARK; own[i] = 0; fire[i] = 0; od[i] = TAINT;
     obj[i] = isTree(o) ? OB.DARKTREE : o === OB.HOUSE || isBuilding(o) || o === OB.RUIN ? OB.RUIN : rnd() < .04 ? OB.BONES : rnd() < .015 ? OB.TOMB : 0;
   });
@@ -243,7 +243,7 @@ function spread(E) {
     }
   }
   // se o mar barrar, atravessa para a terra livre mais próxima do castelo
-  let near_ = -1, nd = 1e9; for (let n = 0; n < 1500; n++) { const i = rnd() * W * SH | 0; if (ter[i] >= 3 && ter[i] !== TER.PEAK && ter[i] !== TER.DARK && !fixture(obj[i]) && !abrigado(i) && !naBruxa(i)) { const q = dist(X(i), Y(i), E.x, E.y); if (q < nd) nd = q, near_ = i; } }
+  let near_ = -1, nd = 1e9; for (let n = 0; n < 1500; n++) { const i = rnd() * W * SH | 0; if (ter[i] >= 3 && ter[i] !== TER.PEAK && ter[i] !== TER.DARK && !fixture(obj[i]) && !ehVulcao(i) && !abrigado(i) && !naBruxa(i)) { const q = dist(X(i), Y(i), E.x, E.y); if (q < nd) nd = q, near_ = i; } }
   if (near_ >= 0) corrupt(X(near_), Y(near_), 2);
 }
 // ---- a cada 1000 anos surge uma criatura mítica que guarda itens ----

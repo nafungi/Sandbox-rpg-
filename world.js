@@ -51,7 +51,7 @@ function generate(seed, shape) {
   }
   for (let i = W * SH; i < N; i++) { ter[i] = i < W * (SH + 8) ? TER.ABYSS : TER.ROCKU; obj[i] = od[i] = fire[i] = 0; own[i] = 0; }
   for (let i = 0; i < W * SH; i++) { const r = R(), k = R(), x = i % W, y = i / W | 0, clump = noise(x / 5, y / 5, s + 700); growWild(i, r, k, clump); }
-  Object.assign(G, { replanta: [], t: 0, seed: String(seed), shape, name: worldName(R), nextU: 1, nextV: 1, war: {}, log: [] });
+  Object.assign(G, { replanta: [], lava: {}, fluxos: [], brechas: [], brechaT: {}, t: 0, seed: String(seed), shape, name: worldName(R), nextU: 1, nextV: 1, war: {}, log: [] });
 }
 function growWild(i, r, k, clump) {
   const t = ter[i]; let o = 0;
