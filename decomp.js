@@ -40,6 +40,29 @@ function decompTick() {
   }
 }
 
+// ---------- lenhador e árvores caídas ----------
+const decCiclo = (x, y) => ((G.t + (G.apod || 0)) / DEC_TRONCO + h2(x, y, 61)) % 1;
+const decColhida = i => G.colhidas && G.colhidas[i] !== undefined && G.t - G.colhidas[i] < DEC_TRONCO;
+// há um tronco do cenário nesta casa? (mesma conta do desenho, em natureza.js)
+function decTemCaida(i) {
+  const t = ter[i]; if (i >= W * SH || obj[i] || own[i] || t < TER.SAND || t > TER.HILL || decColhida(i)) return false;
+  const x = X(i), y = Y(i), cai = t === TER.WOODS ? .022 : t === TER.GRASS ? .004 : t === TER.SNOW || t === TER.DRY ? .002 : 0;
+  return h2(x, y, 81) < cai && decCiclo(x, y) < .85;
+}
+// de dia o lenhador busca o tronco caído mais perto antes de cortar árvore em pé
+function catarTronco(u, i) {
+  if (darkness() >= .4) return false;
+  const soltos = new Set((G.restos || []).filter(r => r.tr === 1 && decIdade(r) > 30 && decIdade(r) < decEspera(r)).map(r => at(r.x, r.y)));
+  return go(u, find(i, u.k, j => !fire[j] && (soltos.has(j) || decTemCaida(j)), 1100), 'catar', 28);
+}
+function pegaTronco(u, i) {
+  const n = (G.restos || []).findIndex(r => r.tr === 1 && at(r.x, r.y) === i && decIdade(r) < decEspera(r));
+  if (n >= 0) G.restos.splice(n, 1);
+  else if (decTemCaida(i)) { const c = G.colhidas || (G.colhidas = {}); for (const k in c) if (G.t - c[k] >= DEC_TRONCO) delete c[k]; c[i] = G.t; }
+  else return; // outro chegou primeiro
+  u.carry = 1; u.cn = 3; puff(u.x, u.y - .3, '#b98246', 6, .8);
+}
+
 // ---------- o coveiro ----------
 const COV_NOME = 'Tião, o coveiro';
 const COV_FALAS = ['Mais um para a terra…', 'Descanse em paz, amigo.', 'Os fantasmas? Jogo cartas com eles.', 'Cova rasa dá retorno. Literalmente.', 'Essa pá já viu de tudo.'];
@@ -142,7 +165,8 @@ function decTronco(s, fase) {
 }
 // troncos caídos do cenário: ciclo calculado pela posição e pelo tempo, sem salvar nada
 function decCaida(s, x, y) {
-  const f = ((G.t + (G.apod || 0)) / DEC_TRONCO + h2(x, y, 61)) % 1;
+  if (decColhida(y * W + x)) return;
+  const f = decCiclo(x, y);
   const b = f < .85 ? decTronco(s, f < .45 ? 0 : f < .65 ? 1 : 2) : (decArt || decSprites()).broto;
   cx.drawImage(b, x * T + 4 - (b.width >> 1), y * T + 8 - b.height);
 }
