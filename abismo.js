@@ -1,4 +1,4 @@
-// Reino sob a Montanha: o Rei Anão, as estruturas novas e Ignaroth, o colosso de fogo da Forja Abissal.
+// Reino sob a Montanha: o Rei Anão, as estruturas novas e Balbog, o colosso de fogo da Forja Abissal.
 // Carrega depois de mapas.js. Só as funções de desenho usam a tela.
 
 // ---- Rei Anão: 5 missões em sequência; a última revela a criatura ----
@@ -7,10 +7,10 @@ const REI_ANAO = { id: 'thrain', r: 2, n: 'Rei Thorgar', rei: 1, q: [
   ['monstro', 8, 'Limpe os túneis: derrote 8 monstros'],
   ['pedra', 25, 'Junte 25 de pedra para reforçar os salões'],
   ['ferro', 6, 'Extraia 6 minérios de ferro para as armas do reino'],
-  ['abismo', 1, 'Derrote Ignaroth, o Colosso das Cinzas, na Forja Abissal (suba pela galeria oeste)']
+  ['abismo', 1, 'Derrote Balbog, o Colosso das Cinzas, na Forja Abissal (suba pela galeria oeste)']
 ] };
 NPCS.push(REI_ANAO); NPC[REI_ANAO.id] = REI_ANAO;
-const AVISO_ABISMO = 'Agora posso contar. Nas profundezas, além da galeria oeste, os deuses caídos acenderam uma forja. Dela se levantou Ignaroth, o Colosso das Cinzas, com uma lâmina em brasa e um chicote de fogo. Derrote essa criatura.';
+const AVISO_ABISMO = 'Agora posso contar. Nas profundezas, além da galeria oeste, os deuses caídos acenderam uma forja. Dela se levantou Balbog, o Colosso das Cinzas, com uma lâmina em brasa e um chicote de fogo. Derrote essa criatura.';
 // para onde a seta aponta: dentro do mapa, o próprio personagem; de fora, a entrada da montanha
 function npcAlvo(id) {
   const n = NPC[id], u = typeof meUnit === 'function' && meUnit();
@@ -25,7 +25,7 @@ function colossoCaiu(a, b) {
   event(`${b.n} tombou. A forja voltará a arder`, '#ff8a2b'); G.shake = 20;
   for (const { p, u } of heroes()) {
     if (!(p.id === a.pl || lutou(b, p.id) || dist(u.x, u.y, b.x, b.y) < 16)) continue;
-    p.gold += 2000; gainSolo(u, 2000 + xpNeed(u.lvl) * 1.5); mainAdd(p, 'abismo', 1); tell(p, 'Ignaroth caiu! +2000 de ouro e muito XP');
+    p.gold += 2000; gainSolo(u, 2000 + xpNeed(u.lvl) * 1.5); mainAdd(p, 'abismo', 1); tell(p, 'Balbog caiu! +2000 de ouro e muito XP');
     if (rnd() < .3) tell(p, gainGear(p, u, 'w', CHICOTE) ? `Você achou: ${WEAPONS[CHICOTE].n}` : 'O chicote caiu, mas a mochila está cheia');
   }
 }
@@ -76,7 +76,7 @@ function drawColosso(u) {
   for (let n = 0; n < 16; n++) { px -= 1.6 + (golpe ? 1 : 0); py = y - 9 + Math.min(n, 9) + Math.sin(n / 2 - frame / 7) * 3; R(OUT, px - 1, py - 1, 4, 4); R(n % 3 ? '#ff6a1f' : '#ffd23f', px, py, 2, 2); }
   const r = Math.max(0, u.hp / maxHp(u));
   R(OUT, x - 26, y - 54, 52, 5); R('#e8404f', x - 25, y - 53, Math.round(50 * r), 3); nivelTag(x + 28, y - 50, u.nv);
-  cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText(u.n || 'Ignaroth', x + 1, y - 56); cx.fillStyle = '#ffb02e'; cx.fillText(u.n || 'Ignaroth', x, y - 57);
+  cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText(u.n || 'Balbog', x + 1, y - 56); cx.fillStyle = '#ffb02e'; cx.fillText(u.n || 'Balbog', x, y - 57);
 }
 // enfeites do reino: forja, barris e braseiro (ids 43 a 45)
 const decoBase = decoSprites; decoArt = null;
