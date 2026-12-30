@@ -531,6 +531,11 @@ function casteloCidade(r) {
     muro(9, 38, 46, 20); ameias(9, 38, 46); // muralha da frente
     for (const x of [3, 49]) { muro(x, 28, 12, 30); b(OUT, x - 2, 25, 16, 4); b(luz, x - 1, 26, 14, 2); cone(x + 6, 25, 9, 17); janela(x + 5, 34); janela(x + 5, 46); }
     b(OUT, 25, 45, 14, 13); b(OUT, 27, 43, 10, 2); b('#5a3222', 26, 46, 12, 12); b('#5a3222', 28, 44, 8, 2); for (const x of [29, 32, 35]) b('#3a2018', x, 45, 1, 13); b('#ffd23f', 30, 52, 1, 2); b('#ffd23f', 33, 52, 1, 2); // portão
+    b(pedra, 24, 40, 18, 3); b(luz, 24, 40, 18, 1); b(luz, 30, 40, 4, 2); b('#ffd23f', 31, 41, 2, 1); // verga de pedra com chave do arco
+    b('#1a0e08', 27, 46, 10, 2); b('#1a0e08', 26, 46, 1, 12); b('#1a0e08', 37, 46, 1, 12); b('#2a1a10', 27, 48, 10, 1); // sombra dentro do arco e nas laterais
+    b('#c9c4d8', 27, 49, 1, 1); b('#c9c4d8', 36, 49, 1, 1); b('#c9c4d8', 27, 55, 1, 1); b('#c9c4d8', 36, 55, 1, 1); // rebites de ferro
+    b('rgba(255,180,60,.22)', 16, 39, 12, 13); b('#fff1a8', 20, 43, 2, 1); b('#fff1a8', 42, 43, 2, 1); // brilho das tochas
+    b('rgba(30,20,60,.35)', 22, 58, 22, 2); b('rgba(30,20,60,.2)', 20, 60, 26, 1); // sombra da muralha no chão
     for (const x of [19, 41]) { b(telha, x, 42, 4, 8); b('#ffd23f', x + 1, 44, 2, 2); }
   }
   return castelos[r] = c;
