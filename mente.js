@@ -1,0 +1,91 @@
+// Inteligência de NPCs e monstros: alvo, grupo, fuga e cura, memória curta, perigo e estilo dos bichos. Não usa a tela.
+const RAIVA_T = 1200; // memória curta: 1 min a 1×
+const chefao = u => !!(u.boss || u.wb || u.evil || u.escolta || u.totem || u.champ || u.eterno || u.deus);
+const lobo = u => u.k === K.WOLF || u.k === K.BLACKWOLF;
+// quem está atacando um morador vira alvo dele e dos guardas por perto, por pouco tempo
+function agredido(a, b) {
+  if (b.k > 3 || b.pl || b.av || a.k > 3 || a === b || b.party && b.party === a.party || a.id === b.ally) return;
+  if (!a.pl && (a.v === b.v || a.av)) return;
+  if (a.pl && (memDe(b, a.pl)?.c >= 40)) return; // amigo: perdoa o esbarrão
+  const r = [a.id, G.t + RAIVA_T], alerta = !b.raiva || b.raiva[0] !== a.id || b.raiva[1] < G.t + RAIVA_T - 100;
+  b.raiva = r; if (!alerta) return;
+  near(b, 10, w => { if (w.job === 'soldado' && !w.pl && w !== a && w.v === b.v) { w.raiva = r; if (!w.foe) { w.foe = a.id; w.hunt = 80; w.chamadoT = G.t + 120; w.path = null; emote(w, '😠', .5); } } return false; });
+}
+// escolhe o inimigo: perto, ferido, curandeiro ou quem o atacou há pouco
+function alvo(u, r) {
+  let best = null, bs = 1e9;
+  near(u, r, w => {
+    let s = dist(u.x, u.y, w.x, w.y) - (1 - w.hp / maxHp(w)) * 2.5 - (arcane(w) ? 1.5 : 0) - (w.id === u.foe ? 1 : 0) - (u.raiva && u.raiva[0] === w.id ? 2 : 0);
+    if (s < bs && hostile(u, w)) { bs = s; best = w; }
+    return false;
+  });
+  return best;
+}
+// ao entrar numa briga, chama os companheiros (matilha, mesmo bicho ou mesma vila)
+function chama(u, f) {
+  if (u.chamouT > G.t || u.pl || u.av || u.party || u.ally || u.raid) return;
+  u.chamouT = G.t + 200; let n = 0; const m = u.k > 3;
+  near(u, lobo(u) ? 12 : 8, w => {
+    if (n < 4 && !w.foe && !w.pl && !w.ally && !w.party && !w.raid && (m ? w.k === u.k && !chefao(w) : w.v === u.v && w.k < 4 && w.age >= ADULT && !peaceful(w)) && hostile(w, f)) { w.foe = f.id; w.hunt = 60; w.chamadoT = G.t + 80; w.path = null; n++; }
+    return false;
+  });
+  if (n && !m) emote(u, '📣', .5);
+}
+function curaAliado(u) {
+  if (u.curaT > G.t) return;
+  const s = near(u, 7, w => w.k < 4 && w.hp > 0 && w.hp < maxHp(w) * .45 && !hostile(u, w) && !(u.raiva && u.raiva[0] === w.id));
+  if (s) { u.curaT = G.t + 200; s.hp = Math.min(maxHp(s), s.hp + maxHp(s) * .3); puff(s.x, s.y - .5, '#b7f0ff', 6, .8); }
+}
+// com pouca vida recua para o curandeiro, um aliado ou a vila
+function recua(u, f) {
+  if (u.fugiuT > G.t || u.ally || u.party || u.raid || u.marcha || chefao(u) || u.mal) return false;
+  const m = u.k > 3, lim = m ? (isMon(u.k) || isPred(u.k) ? .2 : 0) : u.trait === 'corajoso' ? 0 : u.trait === 'medroso' ? .6 : .3;
+  if (u.hp >= maxHp(u) * lim || m && u.fugiu) return false;
+  let d = null;
+  if (!m) {
+    d = near(u, 16, w => w.k < 4 && arcane(w) && !hostile(u, w)) || near(u, 12, w => w.k < 4 && w.hp > maxHp(w) * .7 && w.v === u.v && !hostile(u, w));
+    const v = vils.get(u.v); if (!d && v) d = v;
+  }
+  if (d && dist(d.x, d.y, f.x, f.y) > dist(u.x, u.y, f.x, f.y) + 1) { u.fx = d.x; u.fy = d.y; u.flee = 60; }
+  else { u.fx = u.x + (u.x - f.x) * 6; u.fy = u.y + (u.y - f.y) * 6; u.flee = 30; }
+  u.foe = 0; u.path = null; u.fugiuT = G.t + 400; if (m) { u.fugiu = 1; u.hp += maxHp(u) * .15; } else emote(u, '😨', .5);
+  return true;
+}
+// aproximação: corpo a corpo cerca o alvo; arqueiros e magos recuam enquanto recarregam
+function posiciona(u, f, sp) {
+  const R = rangeOf(u); if (R < 3 || !(u.cd > 2) || chefao(u) || dist(u.x, u.y, f.x, f.y) >= 2.2) return;
+  const x = u.x + (u.x - f.x), y = u.y + (u.y - f.y); if (inside(x, y) && walk(at(x, y), u.k)) { u.moving = true; stepTo(u, x, y, sp); u.dir = f.x < u.x ? 2 : 0; }
+}
+function mira(u, f) {
+  if (rangeOf(u) > 1.3 || dist(u.x, u.y, f.x, f.y) < 1.8) return f;
+  const a = u.id * 2.4, x = f.x + Math.cos(a) * .9, y = f.y + Math.sin(a) * .9;
+  return inside(x, y) && walk(at(x, y), u.k) ? { x, y } : f;
+}
+// áreas perigosas deste instante: golpes de chefe, meteoros, tornados e vulcões
+let perigos = [];
+function perigosTick() {
+  perigos = [];
+  for (const u of units) if (u.zona) for (const [x, y] of u.zona.pts || [[u.zona.x, u.zona.y]]) perigos.push([x, y, (u.zona.r || 2.5) + .6, u]);
+  for (const h of haz) if (h.k === 't' || h.k === 'v') { const o = h.own && byId.get(h.own); if (!h.own || o) perigos.push([h.x, h.y, h.k === 'v' ? 7 : 3, o]); }
+  for (const f of fx) if (f.k === 'm') perigos.push([f.x, f.y, 4, null]);
+}
+function desvia(u, i, sp) {
+  if (u.pl || u.frozen > G.t || chefao(u) || u.voa || u.y >= SH && u.y < UY) return false;
+  if ((G.t + u.id) % 4 === 0) {
+    let dx = 0, dy = 0;
+    if (u.id % 5) for (const [x, y, r, dono] of perigos) if (dist(u.x, u.y, x, y) < r && (!dono || hostile(dono, u))) { dx = u.x - x || .5; dy = u.y - y || .5; break; }
+    if (!dx && !dy && fire[i] && !kind(u.k).burn) for (let d = 0; d < 8; d++) { const x = (u.x | 0) + DX[d], y = (u.y | 0) + DY[d]; if (inside(x, y) && !fire[at(x, y)] && walk(at(x, y), u.k)) { dx = DX[d]; dy = DY[d]; break; } }
+    if (dx || dy) { u.dv = [dx, dy]; u.dvT = G.t + 8; }
+  }
+  if (!(u.dvT > G.t)) return false;
+  const n = Math.hypot(u.dv[0], u.dv[1]) || 1; u.moving = true;
+  if (stepTo(u, u.x + u.dv[0] / n * 2, u.y + u.dv[1] / n * 2, sp * 1.4) === null) { u.dvT = 0; return false; }
+  return true;
+}
+// lobos andam em matilha; aranhas ficam de tocaia
+function estiloBicho(u, i) {
+  if (chefao(u) || u.mal || u.war || u.wave || u.ally) return false;
+  if (u.k === K.SPIDER && rnd() < .85) { u.path = null; u.act = 'espreitar'; u.w = 40 + rnd() * 60; return true; }
+  if (lobo(u) && !near(u, 5, lobo)) { const w = near(u, 24, lobo); if (w) return go(u, find(i, u.k, j => dist(X(j), Y(j), w.x, w.y) < 3, 1500), 'passear', 5); }
+  return false;
+}

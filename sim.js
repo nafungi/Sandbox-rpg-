@@ -94,6 +94,7 @@ function hostile(u, w) {
   if (w.hp <= 0 || u === w || w.hidden > G.t) return false;
   if ((u.y >= SH && u.y < UY) !== (w.y >= SH && w.y < UY)) return false; // dentro dos prédios ninguém de fora alcança
   if (u.party && u.party === w.party) return false;
+  if (u.raiva && u.raiva[0] === w.id && G.t < u.raiva[1]) return true; // memória curta de quem atacou
   if (u.sombrio && (w.mal || w.evil) || w.sombrio && (u.mal || u.evil)) return false; // recrutado pelo exército do mal
   if (u.ex && (w.ex === u.ex || w.pl === u.ex) || w.ex && u.pl === w.ex) return false;
   if (procurado(u, w) || procurado(w, u)) return true;
@@ -204,7 +205,7 @@ function golpeia(a, b, mul) {
   if (b.hp <= 0) return;
   if (b.k < 4 && rnd() < Math.min(.4, stat(b, 4) * .012)) { puff(b.x, b.y - .6, '#ffffff', 1); return; } // esquiva
   const def = b.k < 4 ? 10 / (10 + stat(b, 2) * .5 + ARMORS[b.ar || 0].def + (b.pl ? 4 : 0)) : 1; a.hidden = 0; const dano = atkOf(a) * (.6 + rnd() * .8) * def * mul * fase6Golpe(a, b); hurt(b, dano); fase6Feriu(a, b, dano); if (a.wp && WEAPONS[a.wp].myth) mythStrike(a, b);
-  const br = kind(a.k).burn; if (br && rnd() < br) ignite(at(b.x, b.y), 22);
+  agredido(a, b); const br = kind(a.k).burn; if (br && rnd() < br) ignite(at(b.x, b.y), 22);
   golpeEf(a, b); encantoGolpe(a, b);
   if (b.pl) (b.por || (b.por = {}))[a.id] = G.t + 200;
   if (b.k < 4 && !b.pl && !b.foe && b.age >= ADULT) { b.foe = a.id; b.hunt = 40; } if (isPrey(b.k)) b.path = null, b.act = '';
@@ -292,6 +293,7 @@ function chefeFase(u) {
   if (u.bruxa || u.zona) return; // a bruxa tem os três ataques dela em mapas.js
   const alvos = foes(9); if (!alvos.length) return;
   const f = u.hp / maxHp(u), fase = f < .33 ? 3 : f < .66 ? 2 : 1;
+  if (f < .5 && !u.virou) { u.virou = 1; u.haste = G.t + 400; say(`${u.n || kind(u.k).sg} parte para cima dos mais fracos!`, '#ff8a5a'); }
   if (fase > (u.fase || 1)) { u.fase = fase; say(`${u.n || kind(u.k).sg} ${fase === 3 ? 'está furioso' : 'mudou de tática'}!`, '#ff8a5a'); }
   if (G.t < (u.golpeT || 0)) return;
   if (u.abis) say(['Chuva de brasas!', 'Chicotada de fogo!', 'A lâmina cai!', 'Abalo da forja!'][((u.ataque ?? -1) + 1) % 4], '#ff8a2b');
@@ -301,7 +303,7 @@ function chefeFase(u) {
     if (units.filter(w => w.ally === u.id && w.hp > 0).length < 4) return summon(u, K[ef], 2 + (fase === 3), 30);
     [tipo, ef] = lista[(n + 1) % lista.length].split(':');
   }
-  const t = pick(alvos), c = EFEITOS[ef][1], [r, d] = ZONA[tipo];
+  const t = f < .5 ? alvos.reduce((a, b) => b.hp / maxHp(b) < a.hp / maxHp(a) ? b : a) : pick(alvos), c = EFEITOS[ef][1], [r, d] = ZONA[tipo];
   const pts = tipo === 'linha' ? [1, 2, 3, 4, 5].map(i => [u.x + (t.x - u.x) * i / 4, u.y + (t.y - u.y) * i / 4]) : tipo === 'onda' ? [[u.x, u.y]] : tipo === 'chuva' ? [0, 1, 2].map(i => { const w = i ? pick(alvos) : t; return [w.x + (i ? rnd() * 5 - 2.5 : 0), w.y + (i ? rnd() * 5 - 2.5 : 0)]; }) : [[t.x, t.y]];
   u.zona = { x: pts[0][0], y: pts[0][1], pts, r, d, pulo: tipo === 'pulo', t: G.t + 30, ef, c }; for (const [x, y] of pts) vfx('ring', x, y, c, { r, t: 30 });
 }
@@ -432,6 +434,7 @@ function live(u) {
   if (u.party && !u.pl && (G.t + u.id) % 20 === 0) companionCast(u);
   if (u.champ && u.foe && (G.t + u.id) % 20 === 0) champCast(u);
   if (u.pl) return playerLive(u, i, sp);
+  if (desvia(u, i, sp)) return;
   if (u.k < 4 && navega(u, sp)) return;
   if (!walk(i, u.k)) { // caiu na água ou ficou preso na rocha
     if (!u.deus) u.hp -= .12; u.moving = true; let best = -1, bd = 99;
@@ -447,9 +450,10 @@ function live(u) {
   if (u.hun > 160) u.hp -= .03; else if (!u.sick && u.hp < maxHp(u) && G.t % 20 === 0) u.hp = Math.min(maxHp(u), u.hp + .3);
   // briga
   if ((G.t + u.id) % 6 === 0 && !isPrey(u.k) && (u.age >= ADULT || u.k > 3)) {
-    const f = near(u, u.raid || u.fol ? 6 : u.k > 3 ? 7 : arcane(u) ? 6 : 4, w => hostile(u, w));
-    if (f) { u.foe = f.id; u.hunt = 40; } else if (u.act !== 'caçar') u.foe = 0;
-    if (f && u.k < 4 && u.trait !== 'corajoso' && !u.raid && !u.marcha && u.hp < maxHp(u) * (u.trait === 'medroso' ? .6 : .25)) { u.foe = 0; const v = vils.get(u.v); u.flee = 30; if (!walk(at(u.x * 2 - f.x, u.y * 2 - f.y) , u.k)) u.flee = 0; u.fx = u.x + (u.x - f.x) * 6; u.fy = u.y + (u.y - f.y) * 6; }
+    const f = alvo(u, u.raid || u.fol ? 6 : u.k === K.SPIDER && !u.foe ? 3.5 : u.k > 3 ? 7 : arcane(u) ? 6 : 4);
+    if (f) { if (u.k === K.SPIDER && !u.foe) u.haste = G.t + 30; u.foe = f.id; u.hunt = 40; chama(u, f); } else if (u.act !== 'caçar' && !(u.chamadoT > G.t)) u.foe = 0;
+    if (arcane(u)) curaAliado(u);
+    if (f) recua(u, f);
   }
   if (u.flee > 0) { u.flee--; u.moving = true; u.act = 'fugir'; if (stepTo(u, u.fx, u.fy, sp * 1.2) === null) u.flee = 0; if (!u.flee) u.act = ''; return; }
   u.moving = false;
@@ -468,8 +472,8 @@ function live(u) {
     const f = byId.get(u.foe);
     if (!f || f.hp <= 0 || --u.hunt < 0 || u.escolta && G.evil && dist(f.x, f.y, G.evil.rx || f.x, G.evil.ry || f.y) > 9) { u.foe = 0; if (u.act === 'caçar') u.act = ''; }
     else {
-      if (dist(u.x, u.y, f.x, f.y) < rangeOf(u)) { if (!u.cd) strike(u, f); if (f.hp <= 0) { u.foe = 0; if (u.act === 'caçar') u.act = ''; } }
-      else if (u.evil) u.foe = 0; else { u.moving = true; if (stepTo(u, f.x, f.y, sp * 1.15) === null) { u.foe = 0; u.act = ''; } }
+      if (dist(u.x, u.y, f.x, f.y) < rangeOf(u)) { if (!u.cd) strike(u, f); else posiciona(u, f, sp); if (f.hp <= 0) { u.foe = 0; if (u.act === 'caçar') u.act = ''; } }
+      else if (u.evil) u.foe = 0; else { u.moving = true; const m = mira(u, f); if (stepTo(u, m.x, m.y, sp * 1.15) === null) { u.foe = 0; u.act = ''; } }
       return;
     }
   }
@@ -513,7 +517,7 @@ function census() { // conta casas e vagas de cada vila
 }
 function index() { if (cells.length) for (const c of cells) c.length = 0; else cells = Array.from({ length: CW * CH }, () => []); byId.clear(); for (const u of units) { cells[(u.y / CS | 0) * CW + (u.x / CS | 0)].push(u); byId.set(u.id, u); } }
 function tick() {
-  G.t++; index(); tronos(); if (G.t % 30 === 0) census();
+  G.t++; index(); perigosTick(); tronos(); if (G.t % 30 === 0) census();
   for (const u of units) if (u.hp > 0) live(u);
   for (const u of units) if (u.hp <= 0 && !u.porPL && !u.pl && u.evil) u.hp = 1;
   for (const u of units) if (u.hp <= 0) { puff(u.x, u.y - .3, '#fff5e4', 6, .8); luto(u); buried(u); espectro(u); }
