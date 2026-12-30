@@ -323,7 +323,7 @@ function chefesDoMapa(n) {
   const morto = G.mapas.morto || (G.mapas.morto = {});
   for (const [mapa, id, k, x, y, nome, vida, o, marca] of [
     [0, 'rei', 'SOBERANO', 65, 22, 'O Rei Afogado', 1.6, { ilha: 1 }, 'ilha'], [1, 'cogu', 'COGUMELO', 55, 24, 'Cogumelo Colossal', 1.2, { mini: 1 }, 'mini'],
-    [1, 'bruxa', 'BRUXA', 40, 13, 'Morwenna, a bruxa', 1.5, { bruxa: 1 }, 'bruxa'], [3, 'dragao', 'DRAGON', 64, 36, 'Dragão Ancião', 2.4, { anciao: 1 }, 'anciao'], [2, 'colosso', 'DEMON', 43, 6, 'Ignaroth, o Colosso das Cinzas', 1, { abis: 1 }, 'abis']])
+    [1, 'bruxa', 'BRUXA', 40, 13, 'Morwenna, a bruxa', 1.5, { bruxa: 1 }, 'bruxa'], [3, 'dragao', 'DRAGON', 64, 36, 'Dragão Ancião', 2.4, { anciao: 1 }, 'anciao'], [2, 'colosso', 'DEMON', 43, 6, 'Balbog, o Colosso das Cinzas', 1, { abis: 1 }, 'abis']])
     if (mapa === n && !(morto[id] > G.t) && !units.some(u => u.reg === n + 1 && u[marca] && u.hp > 0)) { delete morto[id]; chefe(n, K[k], x, y, nome, vida, o); }
 }
 const heroisEm = () => { const s = new Set(); for (const u of units) if (u.pl && u.hp > 0 && u.y >= MY) s.add(regAt(u.x, u.y)); if (G.olha !== undefined) s.add(G.olha); return s; };
