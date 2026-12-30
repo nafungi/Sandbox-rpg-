@@ -38,12 +38,14 @@ function natArvore(o, i, x, y) {
   const q = h2(x, y, 72); // nas matas as coloridas são mais raras
   return q < (ter[i] === TER.WOODS ? .045 : .1) ? A.cores[h2(x, y, 74) * A.cores.length | 0] : null;
 }
+// árvores em volta: cogumelo pequeno só nasce no meio delas, nunca em campo aberto
+const natMata = i => [-W - 1, -W, -W + 1, -1, 1, W - 1, W, W + 1].filter(d => isTree(obj[i + d]) || obj[i + d] === OB.DARKTREE).length;
 function natChao(i, x, y) {
   const t = ter[i]; if (t < TER.SAND || t > TER.HILL || own[i]) return;
   const A = natArt || natSprites(), r = h2(x, y, 81), k = h2(x, y, 82), mata = t === TER.WOODS;
   const cai = mata ? .022 : t === TER.GRASS ? .004 : t === TER.SNOW || t === TER.DRY ? .002 : 0;
   if (r < cai) { const s = A.caidas[t === TER.DRY || k < .45 ? 1 : 0]; cx.drawImage(s, x * T + 4 - (s.width >> 1), y * T + 8 - s.height); return; }
-  if (mata && r < .16) {
+  if ((mata || t === TER.GRASS) && r < (mata ? .4 : .15) && natMata(i) >= (mata ? 2 : 3)) {
     for (let n = 0; n < 1 + (k * 3 | 0); n++) cx.drawImage(A.cogus[h2(x, y, 83) * A.cogus.length | 0], x * T + (h2(x, y, 84 + n) * 4 | 0) - 2 + n * 3, y * T + (h2(x, y, 88 + n) * 4 | 0));
   } else if (r > .94) {
     for (let n = 0; n < 2 + (k * 3 | 0); n++) { const px = x * T + (h2(x, y, 90 + n) * 7 | 0), py = y * T + (h2(x, y, 95 + n) * 7 | 0); cx.fillStyle = '#666c84'; cx.fillRect(px, py + 1, 2, 1); cx.fillStyle = n & 1 ? '#c9cedb' : '#949bb0'; cx.fillRect(px, py, 2, 1); }
