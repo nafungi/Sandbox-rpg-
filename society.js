@@ -8,9 +8,10 @@ function setWar(a, b, on) { const k = key(a, b); if (on && G.semGuerra) return; 
 const adults = r => units.filter(u => u.k === r && u.age >= ADULT && u.hp > 0);
 const raceAlive = r => units.some(u => u.k === r);
 
+const centralDe = v => typeof cidade === 'function' && cidade(v); // a cidade central cresce mais
 function births(v) {
-  if (v.a < 2 || v.pop >= v.cap + 6 || v.food < v.pop * .5 + 3 || units.length >= MAXPOP + 140) return;
-  const R = POVO(v.r); if (rnd() > .0013 * 1.1 * R.birth * Math.min(v.a, 14) * (G.popN[v.r] < 40 ? 1.5 : G.popN[v.r] > 170 ? .45 : 1)) return;
+  if (v.a < 2 || v.pop >= v.cap + (centralDe(v) ? 16 : 6) || v.food < v.pop * .5 + 3 || units.length >= MAXPOP + 140) return;
+  const R = POVO(v.r); if (rnd() > (centralDe(v) ? 1.6 : 1) * .0013 * 1.1 * R.birth * Math.min(v.a, 14) * (G.popN[v.r] < 40 ? 1.5 : G.popN[v.r] > 170 ? .45 : 1)) return;
   const ma = pick(units.filter(u => u.v === v.id && u.mate && byId.has(u.mate) && u.age < RACES[u.k].life * .75)); if (!ma) return;
   const pa = byId.get(ma.mate), k = rnd() < .5 ? ma.k : pa.k, o = k === ma.k ? pa.k : ma.k; v.food -= 2;
   child(ma); child(pa);
@@ -81,7 +82,9 @@ function newYear() {
 function kings() {
   for (let r = 0; r < 4; r++) {
     const q = G.realms[r], c = [...vils.values()].filter(v => v.r === r && !(r && G.central && v.id === G.central.v)), big = c.length ? c.reduce((a, b) => b.pop > a.pop ? b : a) : null, cur = vils.get(q.cap);
-    q.cap = !r && G.central && vils.get(G.central.v) ? G.central.v : cur && cur.r === r && !(r && G.central && cur.id === G.central.v) && cur.pop + 5 >= big.pop ? cur.id : big ? big.id : 0; // a capital só muda se outra ficar bem maior
+    const sede = vils.get(q.sede);
+    q.cap = !r && G.central && vils.get(G.central.v) ? G.central.v : r && sede && sede.r === r ? sede.id : cur && cur.r === r && !(r && G.central && cur.id === G.central.v) ? cur.id : big ? big.id : 0; // a capital só muda se for destruída
+    if (typeof fixaSedes === 'function') fixaSedes();
     if (G.t < (q.luto_king || 0)) { q.king = 0; continue; }
     const k = byId.get(q.king); if (k && k.hp > 0 && k.k === r && (!inFree(k) || isRoyal(k))) continue;
     let a = adults(r).filter(u => !u.av && !inFree(u) && u.v && u.id !== q.queen); const young = a.filter(u => u.age < RACES[r].life * .5); if (young.length) a = young; q.king = 0; if (!a.length) continue;

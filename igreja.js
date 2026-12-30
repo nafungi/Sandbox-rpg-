@@ -9,19 +9,31 @@ const igCidade = v => typeof cidade === 'function' && cidade(v); // cidade tem t
 const igBase = m => { const l = []; for (let y = -1; y <= 0; y++) for (let x = -m; x <= (y ? m : IG_PADRE); x++) l.push([x, y]); return l; };
 const IG_PE_CIDADE = igBase(2), IG_PE_VILA = igBase(1);
 const igPe = v => igCidade(v) ? IG_PE_CIDADE : IG_PE_VILA; // o que o templo e o sacerdote ocupam
-const igCasa = v => v.ig > 0 && v.r < 4;
-function igLivre(v, x, y) {
+// de quem é o templo: o do povo; o Reino Central (humano) tem igreja; cidades livres não têm
+const igFe = v => v.r < 4 ? v.r : G.central && G.central.v === v.id ? 0 : -1;
+const igCasa = v => v.ig > 0 && igFe(v) >= 0;
+// quao: 0 = terreno vazio; 1 = pode tirar casa ou estrada; 2 = qualquer chão seco. Assim nenhuma vila fica sem templo.
+function igLivre(v, x, y, quao) {
   if (x < 4 || y < 8 || x > W - 5 || y > SH - 3) return false;
-  return igPe(v).every(([a, b]) => { const j = at(x + a, y + b), o = obj[j]; return ter[j] >= 3 && ter[j] <= 7 && (!own[j] || own[j] === v.id) && (!o || isTree(o) || o === OB.FLOWER || o === OB.BUSH || o === OB.ROCK); });
+  return igPe(v).every(([a, b]) => {
+    const j = at(x + a, y + b), o = obj[j]; if (ter[j] < 3 || ter[j] > 7 || o === OB.CAMP || isBuilding(o) || o === OB.PORTAL || o === OB.STAIRS) return false;
+    if (quao > 1) return true;
+    if (own[j] && own[j] !== v.id && !quao) return false;
+    return !o || isTree(o) || o === OB.FLOWER || o === OB.BUSH || o === OB.ROCK || quao > 0 && (o === OB.HOUSE || o === OB.ROAD || o === OB.FARM || o === OB.DECO);
+  });
 }
 function igrejaTick() {
-  if (G.t % 100 !== 1) return;
+  if (G.t % 100 !== 1 && !(G.t % 10 === 0 && [...vils.values()].some(v => !v.ig && igFe(v) >= 0))) return;
   for (const v of vils.values()) {
-    if (v.r > 3 || v.y >= SH) continue;
+    if (igFe(v) < 0 || v.y >= SH) continue;
+    // uma vez erguido o templo não muda de lugar; só sai se o chão sumir (água, lava) ou uma construção for posta em cima
+    if (v.ig > 0 && igLivre(v, X(v.ig), Y(v.ig), 2)) { igLimpa(v); continue; }
     const vx = v.x | 0, vy = v.y | 0, lojas = [shopSpot(v), tavernSpot(v)];
-    const serve = (x, y) => igLivre(v, x, y) && lojas.every(s => s < 0 || Math.abs(X(s) - x) > 4 || Math.abs(Y(s) - y + 1) > 2) && (!muroDe(v) || igPe(v).every(([a, b]) => Math.round(formaMuro(v.r, x + a - vx, y + b - vy)) !== muroR(v))) && igPe(v).every(([a, b]) => !noCastelo(x + a - vx, y + b - vy));
-    if (v.ig > 0 && serve(X(v.ig), Y(v.ig))) { igLimpa(v); continue; }
-    const p = IG_LUGARES.find(([a, b]) => serve(vx + a, vy + b));
+    const fora = (x, y) => igPe(v).every(([a, b]) => !noCastelo(x + a - vx, y + b - vy)) && lojas.every(s => s < 0 || Math.abs(X(s) - x) > 4 || Math.abs(Y(s) - y + 1) > 2)
+      && ![...vils.values()].some(w => w !== v && w.ig > 0 && Math.abs(X(w.ig) - x) < 7 && Math.abs(Y(w.ig) - y) < 4);
+    const semMuro = (x, y) => !muroDe(v) || igPe(v).every(([a, b]) => Math.round(formaMuro(v.r, x + a - vx, y + b - vy)) !== muroR(v));
+    let p;
+    for (const quao of [0, 1, 2]) if ((p = IG_LUGARES.find(([a, b]) => igLivre(v, vx + a, vy + b, quao) && fora(vx + a, vy + b) && (quao > 1 || semMuro(vx + a, vy + b))))) break;
     v.ig = p ? at(vx + p[0], vy + p[1]) : 0; if (v.ig) igLimpa(v);
   }
 }
@@ -152,8 +164,8 @@ function igVida(r, px, py, cid) {
   if (r === 3) { chama(14, 34); sobe('#7dffb0', 14, 14, 4, 16, 8, 90); }
 }
 let igHumanas = [], igTemplos = [], igQuadro = -1;
-function drawFe(y, x0, x1) {
-  if (igQuadro !== frame) { igQuadro = frame; igTemplos = [...vils.values()].filter(v => v.r < 4 && v.y < SH); igHumanas = igTemplos.filter(v => v.r === 0); }
+function drawFe(y, x0, x1, igFim) {
+  if (igQuadro !== frame) { igQuadro = frame; igTemplos = [...vils.values()].filter(v => igFe(v) >= 0 && v.y < SH); igHumanas = igTemplos.filter(v => igFe(v) === 0); }
   if (!igTemplos.length) return;
   const A = igSprites();
   // cruzes pelo caminho: beira de estrada perto das vilas humanas (lugar fixo, nada é salvo)
@@ -164,13 +176,14 @@ function drawFe(y, x0, x1) {
     cx.fillStyle = 'rgba(30,20,60,.22)'; cx.fillRect(x * T + 1, y * T + 7, 7, 2); cx.drawImage(A.cruz, x * T + 1, y * T);
   }
   for (const v of igTemplos) {
-    if (!v.ig || Y(v.ig) !== y) continue;
-    const cid = igCidade(v), c = (cid ? A.templos : A.capelas)[v.r], px = X(v.ig) * T + 4 - (c.width >> 1), py = y * T + 8 - c.height;
+    if (!v.ig || y !== Math.min(Y(v.ig), igFim)) continue;
+    const fe = igFe(v), base = Y(v.ig);
+    const cid = igCidade(v), c = (cid ? A.templos : A.capelas)[fe], px = X(v.ig) * T + 4 - (c.width >> 1), py = base * T + 8 - c.height;
     cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(px + 3, py + c.height - 3, c.width - 4, 5); cx.drawImage(c, px, py);
-    igVida(v.r, px, py, cid);
-    const qx = (X(v.ig) + IG_PADRE) * T + 4, qy = y * T + 8;
-    cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(qx - 4, qy - 1, 9, 2); const s = A.gente[v.r]; cx.drawImage(s, qx - (s.width >> 1), qy - s.height);
-    if (typeof nomeFixo === 'function') nomeFixo(FES[v.r].nome, qx, qy - s.height - 1);
+    igVida(fe, px, py, cid);
+    const qx = (X(v.ig) + IG_PADRE) * T + 4, qy = base * T + 8;
+    cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(qx - 4, qy - 1, 9, 2); const s = A.gente[fe]; cx.drawImage(s, qx - (s.width >> 1), qy - s.height);
+    if (typeof nomeFixo === 'function') nomeFixo(FES[fe].nome, qx, qy - s.height - 1);
   }
 }
 
@@ -196,17 +209,17 @@ const FES = [
 let igPalavra = 0, feCasa = 0;
 const padreFala = () => { if (!feCasa) { const [p, e] = PALAVRAS[igPalavra % PALAVRAS.length]; return `${p} ${e}`; } const l = FES[feCasa].falas; return l[igPalavra % l.length]; };
 const feVila = u => u && u.y < SH ? [...vils.values()].find(v => igCasa(v) && Math.hypot(X(v.ig) + IG_PADRE + .5 - u.x, Y(v.ig) + .8 - u.y) < 3.5) : null;
-const padrePerto = u => { const v = feVila(u); if (v) feCasa = v.r; return !!v; };
+const padrePerto = u => { const v = feVila(u); if (v) feCasa = igFe(v); return !!v; };
 function padreRetrato() { const q = document.createElement('canvas'); q.width = q.height = 11; const g = q.getContext('2d'); g.fillStyle = '#4d3159'; g.fillRect(0, 0, 11, 11); g.drawImage(igSprites().gente[feCasa], 1, 2); return q.toDataURL(); }
 const padreAcoes = () => [[feCasa ? 'Outra fala' : 'Outra passagem', () => { igPalavra++; }], feCasa ? [FES[feCasa].bencao, () => cmd('fe')] : ['Tocar o sino', () => playSnd(EFFECT, 'bell', 3)]];
 // bênção pequena dos templos (roda no anfitrião), uma a cada 2 minutos
 function bencaoFe(p, u) {
-  const v = feVila(u); if (!v || !v.r) return tell(p, 'Chegue perto do sacerdote');
+  const v = feVila(u); const fe = v ? igFe(v) : -1; if (fe < 1) return tell(p, 'Chegue perto do sacerdote');
   if (u.feT > G.t) return tell(p, `Os espíritos descansam: espere ${Math.ceil((u.feT - G.t) / 20)} s`);
   u.feT = G.t + 2400;
-  if (v.r === 1) { u.hp = maxHp(u); u.ef = {}; u.sick = 0; }
-  else { u.feAtk = v.r === 2 ? 1.15 : 1.25; u.feAte = G.t + (v.r === 2 ? 1200 : 500); }
-  puff(u.x, u.y - .6, ['', '#7ed68f', '#ffd84a', '#d93a2c'][v.r], 16, 1); tell(p, FES[v.r].bencao);
+  if (fe === 1) { u.hp = maxHp(u); u.ef = {}; u.sick = 0; }
+  else { u.feAtk = fe === 2 ? 1.15 : 1.25; u.feAte = G.t + (fe === 2 ? 1200 : 500); }
+  puff(u.x, u.y - .6, ['', '#7ed68f', '#ffd84a', '#d93a2c'][fe], 16, 1); tell(p, FES[fe].bencao);
 }
 
 if (typeof EFFECT !== 'undefined') Object.assign(EFFECT, {
@@ -220,7 +233,7 @@ let sinoPerto = null, sinoDia = null;
 function sinoTick() {
   if (typeof cam === 'undefined' || typeof cv === 'undefined' || under) return;
   const x = cam.x / T, y = cam.y / T, v = [...vils.values()].find(v => igCasa(v) && Math.hypot(X(v.ig) - x, Y(v.ig) - y) < 9), dia = nightness() < .3;
-  if (v && (sinoPerto !== v.r || !v.r && dia && sinoDia === false)) playSnd(EFFECT, FES[v.r].som, 45);
-  sinoPerto = v ? v.r : null; sinoDia = dia;
+  if (v && (sinoPerto !== igFe(v) || !igFe(v) && dia && sinoDia === false)) playSnd(EFFECT, FES[igFe(v)].som, 45);
+  sinoPerto = v ? igFe(v) : null; sinoDia = dia;
 }
 if (typeof document !== 'undefined' && typeof EFFECT !== 'undefined') setInterval(sinoTick, 1000);

@@ -114,7 +114,12 @@ function guerraMorte(a, b) {
   else if (b.k < 4 && atWar(h.k, b.k)) { p.batalha = (p.batalha || 0) + 1; if (p.batalha >= 5) { p.batalha = 0; premio(p, h, 90, 'Batalha vencida'); } }
 }
 // ---- cidades e muralhas ----
-const cidade = v => !!v && (v.r < 4 && G.realms[v.r].cap === v.id || !!G.central && G.central.v === v.id);
+// a cidade central de cada reino (sede) é escolhida uma vez e nunca troca. Só ela tem muralha, castelo e templo completo.
+// Se for destruída, outra vira capital (q.cap), mas sem essas estruturas.
+function fixaSedes() {
+  G.realms.forEach((q, r) => { if (q.sede) return; const id = !r ? G.central && G.central.v : q.cap; if (id && vils.has(id)) q.sede = id; });
+}
+const cidade = v => !!v && G.realms.some(q => q.sede === v.id);
 const muroDe = v => Math.max(v.muro || 0, cidade(v) ? 1 : 0);
 const muroMax = v => 150 * muroDe(v);
 const muroVida = v => v.mhp === undefined ? muroMax(v) : Math.min(v.mhp, muroMax(v));

@@ -229,7 +229,7 @@ function draw() {
     }
     for (const [v, n, vida, R, povo] of muros) drawMuro(v.x | 0, v.y | 0, n, vida, y, R, povo);
     for (const v of castelos_) if (y === Math.min(v.y | 0, y1)) { const c = casteloCidade(v.r < 4 ? v.r : 0), px = (v.x | 0) * T + 4 - (c.width >> 1), py = (v.y | 0) * T + 8 - c.height; cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(px + 2, py + c.height - 3, c.width, 4); cx.drawImage(c, px, py); }
-    if (!under && typeof drawFe === 'function') drawFe(y, x0, x1);
+    if (!under && typeof drawFe === 'function') drawFe(y, x0, x1, y1);
     for (const [x, i, s] of stalls.get(y) || []) cx.drawImage(s, x * T - 4, y * T - 4);
     rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) { drawUnit(u); if (!u.corpo && temEf(u, 'queim')) cx.drawImage(S.fire[(frame >> 3) % 2], u.x * T - 4 | 0, u.y * T - 8 | 0); }
   }
