@@ -301,6 +301,7 @@ function popula(n) {
     for (const [x, y] of [[22, 20], [30, 30], [42, 16], [52, 30], [60, 18]]) bando(n, K.GHOST, 2, x, y, { n: 'Espectro das Brumas' });
     for (const [x, y] of [[36, 26], [48, 22], [58, 28]]) bando(n, K.CAVALEIRO, 2, x, y);
   } else if (n === 1) {
+    M.irritou = 0;
     for (const [x, y] of [[29, 27], [52, 19], [30, 16]]) bando(n, K.GOBLIN, 3, x, y);
     for (const [x, y] of [[19, 14], [62, 33], [16, 34]]) bando(n, K.GOBLIN, 2, x, y);
     for (const [x, y] of [[46, 34], [32, 20], [50, 26], [64, 11]]) bando(n, K.FADA, 2, x, y);
