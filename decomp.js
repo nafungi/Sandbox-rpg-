@@ -1,10 +1,13 @@
 // Decomposição: corpo, ossos, adubo (flores, capim, cogumelo), troncos que apodrecem e carniceiros.
 // G.restos = [{x, y, k, m, t, c, tr}]: a fase sai da idade (G.t - t + c), sem mexer a cada tick.
-const DEC_CORPO = 1200, DEC_OSSO = 3000, DEC_FIM = 7800, DEC_MAX = 120, DEC_TRONCO = 9600;
+const DEC_CORPO = 1200, DEC_OSSO = 3800, DEC_FIM = 8600, DEC_MAX = 700, DEC_TRONCO = 9600;
 const decIdade = r => G.t - r.t + (r.c || 0);
 const decEspera = r => r.tr ? 3600 : DEC_OSSO;
 const decTemCorvo = r => !r.tr && (r.t + (r.x * 10 | 0)) % 3 === 0;
-function decNovo(r) { const l = G.restos || (G.restos = []); l.push(r); if (l.length > DEC_MAX) l.splice(0, l.length - DEC_MAX); }
+function decNovo(r) { const l = G.restos || (G.restos = []); l.push(r); if (l.length > DEC_MAX) l.splice(Math.max(0, l.findIndex(q => decIdade(q) >= decEspera(q))), 1); } // cheio: some o adubo antes de um esqueleto
+// pela rede vai cada resto como lista curta
+const decPacote = () => (G.restos || []).map(r => [r.x, r.y, r.k, r.m, r.t, r.c || 0, r.tr || 0]);
+const decAbre = l => (l || []).map(([x, y, k, m, t, c, tr]) => ({ x, y, k, m, t, c, tr }));
 function deixaResto(u) {
   if (u.pl || u.totem || u.ttl || u.k === K.GHOST || kind(u.k).water) return; // jogador tem o próprio corpo (G.corpos)
   const i = at(u.x, u.y); if (ter[i] <= TER.SHOAL) return;
