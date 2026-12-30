@@ -133,7 +133,7 @@ function mataDaBruxa(i) {
     const d = dist(X(j), Y(j), cxx, cyy), r = rnd(); ter[j] = TER.WOODS; obj[j] = 0; od[j] = rnd() * 250;
     if (d < 2.5) { if (r < .25) { obj[j] = OB.DECO; od[j] = DC.COGUP; } }
     else if (r < .5) obj[j] = pick([OB.OAK, OB.OAK, OB.PINE]);
-    else if (r < .6) { obj[j] = OB.DECO; od[j] = DC.ARVORE; }
+    else if (r < .6) { obj[j] = OB.DECO; od[j] = pick([DC.COGU, DC.COGU2, DC.ARVORE]); }
     else if (r < .7) { obj[j] = OB.DECO; od[j] = DC.COGUP; }
   });
   redraw(cxx, cyy, 12);

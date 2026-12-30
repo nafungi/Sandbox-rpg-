@@ -150,16 +150,17 @@ const naBruxa = i => {
   const a = X(i) - X(j), b = Y(i) - Y(j); if (a > 8 || a < -8 || b > 8 || b < -8) return false;
   const t = Math.atan2(b, a); return Math.hypot(a, b) <= 6.2 + .9 * Math.sin(3 * t + j % 7) + .5 * Math.sin(5 * t + j % 11);
 };
-// a casinha fica quase escondida entre as árvores (também refaz jogos já salvos, sem os cogumelos grandes)
+// a casinha fica quase escondida entre as árvores (os cogumelos do tamanho de árvore ficam; só os ultra gigantes saíram)
 function enfeitaBruxa() {
   const M = G.mapas, j = M && M.porta[1]; if (j === undefined) return;
-  M.cogus = 2; limpaBruxa(); const cx_ = X(j), cy_ = Y(j);
+  const repor = M.cogus === 2; M.cogus = 3; limpaBruxa(); const cx_ = X(j), cy_ = Y(j); // a 1.181 tirou cogumelos demais
   const solto_ = i => !fixture(obj[i]) && obj[i] !== OB.HOUSE && obj[i] !== OB.PORTAL && obj[i] !== OB.CAMP && obj[i] !== OB.STAIRS && ter[i] >= 3 && ter[i] !== TER.PEAK && ter[i] !== TER.HILL;
   const planta = i => { ter[i] = TER.WOODS; obj[i] = h2(X(i), Y(i), 61) < .6 ? OB.OAK : OB.PINE; od[i] = h2(X(i), Y(i), 62) * 250; };
-  disc(cx_, cy_, 12, i => { if (obj[i] === OB.DECO && (od[i] === DC.COGU || od[i] === DC.COGU2)) planta(i); });
+  const cogu_ = i => obj[i] === OB.DECO && (od[i] === DC.COGU || od[i] === DC.COGU2);
+  if (repor) disc(cx_, cy_, 10, i => { const r = h2(X(i), Y(i), 63); if (isTree(obj[i]) && !own[i] && dist(X(i), Y(i), cx_, cy_) >= 2.5 && r < .14) { obj[i] = OB.DECO; od[i] = r < .07 ? DC.COGU : DC.COGU2; } });
   for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) {
     if (!inside(cx_ + a, cy_ + b) || cy_ + b >= SH - 1 || !a && !b || !a && b === 1) continue; // a porta fica à vista
-    const i = at(cx_ + a, cy_ + b); if (solto_(i) && !own[i] && (Math.abs(a) > 1 || b) ) planta(i);
+    const i = at(cx_ + a, cy_ + b); if (solto_(i) && !cogu_(i) && !own[i] && (Math.abs(a) > 1 || b) ) planta(i);
   }
   const d = M.porta[2]; // a entrada dos anões não fica tampada por árvores
   if (d !== undefined) for (let b = 0; b <= 3; b++) for (let a = -3; a <= 3; a++) if (inside(X(d) + a, Y(d) + b)) { const i = at(X(d) + a, Y(d) + b); if (isTree(obj[i])) obj[i] = 0; }
