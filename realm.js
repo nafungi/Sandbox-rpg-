@@ -55,6 +55,7 @@ const mainOf = p => (G.main || (G.main = {}))[p.id] || (G.main[p.id] = { i: 0, c
 const sideOf = p => (G.side || (G.side = {}))[p.id] || (G.side[p.id] = {});
 // cada um fica ao lado da capital do seu povo: o general ao sul, os outros dois a oeste e a leste
 function npcSpot(id) {
+  if (NPC[id].rei) return G.mapas && typeof regX === 'function' ? at(regX(2) + 40, regY(2) + 19) : -1;
   const n = NPC[id], C = G.central, papel = n.q ? NPCS.filter(w => w.r === n.r && w.q).indexOf(n) + 1 : 0;
   let v = !n.r && C ? vils.get(C.v) : vils.get(G.realms[n.r] && G.realms[n.r].cap);
   if (!v || v.r !== n.r && !(C && v.id === C.v && !n.r)) v = [...vils.values()].find(q => q.r === n.r && !(C && q.id === C.v)); if (!v) return -1;
@@ -84,7 +85,7 @@ function sideCmd(p, u, x) {
   const S = sideOf(p), s = S[n.id] || (S[n.id] = { i: 0, c: 0, on: 0 }), q = n.q[s.i]; if (!q) return;
   if (a === 1 && !s.on) { s.on = 1; s.c = 0; return tell(p, `Missão aceita: ${q[2]}`); }
   if (a !== 2 || !s.on || s.c < q[1]) return;
-  const ouro = 30 + s.i * 25; p.gold += ouro; p.done = (p.done || 0) + 1; s.i++; s.c = 0; s.on = 0; gain(u, 25 + u.lvl * 8); tell(p, `${n.n}: +${ouro} de ouro`);
+  const ouro = (30 + s.i * 25) * (n.rei ? 4 : 1); p.gold += ouro; p.done = (p.done || 0) + 1; s.i++; s.c = 0; s.on = 0; gain(u, (25 + u.lvl * 8) * (n.rei ? 4 : 1)); tell(p, `${n.n}: +${ouro} de ouro`);
 }
 // ---- matar muitos de um povo começa uma guerra ----
 const KILL_WAR = 5;

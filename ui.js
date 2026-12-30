@@ -112,7 +112,7 @@ function missList() {
   if (!p) return rows;
   const sp = i => i >= 0 ? [X(i) + .5, Y(i) + .5] : null, S = (net.guest ? net.p && net.p.side : G.side && G.side.eu) || {}, main = mainInfo();
   if (main.on && main.q) { const g = NPCS.find(n => !n.q && n.r === (me ? me.k : 0)); rows.push({ key: 'main', n: `Principal: ${main.q[2]} (${Math.floor(main.c)} de ${main.q[1]})`, gold: 60 + main.i * 30, xp: 40 + lvl * 14, pos: g ? sp(npcSpot(g.id)) : null }); }
-  for (const n of NPCS) { const st = n.q && S[n.id]; if (st && st.on) { const q = n.q[st.i]; rows.push({ key: 'side' + n.id, n: `${n.n}: ${q[2]} (${Math.floor(st.c)} de ${q[1]})`, gold: 30 + st.i * 25, xp: 25 + lvl * 8, pos: sp(npcSpot(n.id)) }); } }
+  for (const n of NPCS) { const st = n.q && S[n.id]; if (st && st.on) { const q = n.q[st.i]; rows.push({ key: 'side' + n.id, n: `${n.n}: ${q[2]} (${Math.floor(st.c)} de ${q[1]})`, gold: (30 + st.i * 25) * (n.rei ? 4 : 1), xp: (25 + lvl * 8) * (n.rei ? 4 : 1), pos: sp(npcAlvo(n.id)) }); } }
   if (p.quest) rows.push({ key: 'pessoal', n: `${p.quest.t} (${Math.floor(p.quest.c)} de ${p.quest.m})`, gold: p.quest.pay || 25, xp: 16 + lvl * 14, pos: null });
   const b = worldBoss(); if (b) rows.push({ key: 'boss', evento: 1, uid: b.id, n: `Derrotem ${WBOSS[b.k].n}`, gold: BOSS_GOLD, xp: Math.round(BOSS_XP * 1.2), pos: [b.x, b.y] });
   const m = G.mis; if (m && m.k !== 'chefe') rows.push({ key: 'evento', evento: 1, n: `${m.t} (${Math.min(Math.floor(m.c), m.m)} de ${m.m})`, gold: m.pay, xp: Math.round((120 + lvl * 20) * 1.2 / Math.sqrt(Math.max(1, heroes().length))), pos: m.at || null });

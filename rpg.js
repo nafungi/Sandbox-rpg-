@@ -33,10 +33,12 @@ WEAPONS.push(...TYPES_W.flatMap(([base, adj, range, magic, ico]) => TIERS_W.map(
 WEAPONS.push({ n: 'Cajado dos magos', atk: 20, range: 5.5, price: 9000, magic: 1, myth: 'magos', col: '#7fd3ff', ico: 'staff', leg: 1, d: 'Lendário: a cada golpe, um raio arcano atinge os inimigos próximos' });
 // lendária do Rei Afogado (só cai): cura a cada golpe e às vezes solta um lamento espectral em volta do alvo
 WEAPONS.push({ n: 'Espada do Rei Afogado', atk: 22, range: 2.2, price: 0, myth: 'afogado', col: '#2fd6b0', ico: 'rsword', leg: 1, d: 'Lendária: cura a cada golpe e às vezes solta um lamento espectral em volta do alvo' });
+// só cai do Colosso das Cinzas
+const CHICOTE = WEAPONS.push({ n: 'Chicote de Fogo dos Deuses Caídos', atk: 24, range: 3.4, price: 0, myth: 'chicote', col: '#ff6a1f', ico: 'whip', leg: 1, d: 'Lendário: alcança longe e o fogo salta para até três inimigos' }) - 1;
 const ESPADA = WEAPONS.findIndex(w => w.myth === 'malakar'); // a Espada de Malakar
 const INVOCA = [['Legião de ossos', 'SKEL', 4, 8], ['Demônios do vazio', 'DEMON', 2, 20], ['Dragão sombrio', 'DRAGON', 1, 60]]; // nome, bicho, quantos, recarga
 const ESPADA_REI = WEAPONS.findIndex(w => w.myth === 'afogado'); // só cai do Rei Afogado
-const MYTHS = WEAPONS.map((w, i) => w.myth && w.myth !== 'malakar' && w.myth !== 'afogado' ? i : 0).filter(Boolean);
+const MYTHS = WEAPONS.map((w, i) => w.myth && w.myth !== 'malakar' && w.myth !== 'afogado' && w.myth !== 'chicote' ? i : 0).filter(Boolean);
 // o poder de cada arma mítica, a cada golpe
 function mythStrike(a, b) {
   const W_ = WEAPONS[a.wp], m = W_.myth, atk = atkOf(a), col = W_.col;
@@ -47,6 +49,7 @@ function mythStrike(a, b) {
   if (m === 'inverno') { b.frozen = G.t + 30; vfx('bubble', b.x, b.y - .5, col, { t: 30 }); return; }
   if (m === 'afogado') { a.hp = Math.min(maxHp(a), a.hp + atk * .15); if (rnd() > .35) return; const l = others(3.5); ring(b, col, 3, 26); boom([b, ...l], col, '#e6fff8'); for (const w of l) extra(w, atk * .6); return; }
   if (m === 'malakar') { if (rnd() < .5) { const l = others(5); ring(b, col, 3.5, 30); if (l.length) bolts(b, l, col); boom([b, ...l], col, '#ffffff'); for (const w of l) extra(w, atk * .7); } return; }
+  if (m === 'chicote') { aplica(b, 'queim', 4, atk * .12, a); if (rnd() > .5) return; const l = others(4); bolts(b, l, col); boom([b, ...l], col, '#ffd23f'); for (const w of l) { aplica(w, 'queim', 3, atk * .1, a); extra(w, atk * .5); } return; }
   if (rnd() > .35) return;
   if (m === 'trovao') { const l = others(4); bolts(b, l, col); boom([b, ...l], col, '#ffffff'); for (const w of l) extra(w, atk * .6); G.shake = 5; }
   else if (m === 'aurora') { const l = others(6).slice(0, 2); proj('arrow', a, [b, ...l], col); for (const w of l) extra(w, atk * .7); }
