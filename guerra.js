@@ -191,7 +191,7 @@ function invasor(u, i) {
     u.moving = false; u.act = 'atacar a muralha'; danoMuro(u, v);
     return true;
   }
-  if ((G.t + u.id) % 10 === 0) { const gente = near(u, 9, w => w.k < 4 && !w.mal && w.hp > 0) || near(u, 9, w => w.k > 3 && !isMon(w.k) && w.hp > 0); u.foe = gente ? gente.id : 0; }
+  if ((G.t + u.id) % 10 === 0) { const gente = near(u, 9, w => w.k < 4 && !w.mal && w.hp > 0 && !(w.hidden > G.t)) || near(u, 9, w => w.k > 3 && !isMon(w.k) && w.hp > 0); u.foe = gente ? gente.id : 0; }
   const f = u.foe && byId.get(u.foe);
   if (f && f.hp > 0) { if (dist(u.x, u.y, f.x, f.y) < 1.4) { u.path = null; if (!u.cd) strike(u, f); return true; } return stepTo(u, f.x, f.y, speedOf(u)) !== null; }
   if (d > 2) return stepTo(u, v.x + .5, v.y + .5, speedOf(u)) !== null;
@@ -210,10 +210,10 @@ function invasaoTick() {
     if (v && !vivos.length) { event(`${v.n} resistiu à invasão`, '#8fd14f'); for (const [p, u] of herois()) if (dist(u.x, u.y, v.x, v.y) < 16 && !u.sombrio) { reputa(p.id, v.r, 8); premio(p, u, 100, `Você defendeu ${v.n}`); } }
     for (const u of vivos) delete u.inv; G.inv = null; return;
   }
-  // moradores: soldados e quem tem classe lutam; os outros correm para o centro
+  // moradores: soldados e quem tem classe lutam; o medo dos outros é decidido em mente.js (reage)
   for (const w of units) if (w.v === v.id && !w.pl && !w.mal && w.hp > 0 && !w.party && !w.ex) {
     const f = near(w, w.job === 'soldado' || w.cls ? 12 : 6, q => q.inv === v.id); if (!f) continue;
-    if (w.job === 'soldado' || w.cls) { w.foe = f.id; w.hunt = 60; } else { w.flee = 60; w.fx = v.x + .5; w.fy = v.y + .5; }
+    if (w.job === 'soldado' || w.cls) { w.foe = f.id; w.hunt = 60; }
   }
 }
 // ---- guerras entre nações longe do jogador: resolvidas por conta ----
