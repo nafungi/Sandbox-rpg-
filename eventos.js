@@ -34,7 +34,7 @@ function bossTick() {
   u.hun = 0;
   if (year() - u.born >= BOSS_YEARS) { u.fled = 1; u.hp = 0; event(`${u.n} voltou para as sombras`, '#c9bfd6'); G.mis = null; return; }
   if (G.t % 160 || !near(u, 9, w => w.k < 4)) return;
-  const B = WBOSS[u.k], around = r => units.filter(w => w.k < 4 && dist(w.x, w.y, u.x, u.y) < r), dmg = (r, d) => { for (const w of around(r)) { hurt(w, d * (w.pl ? .5 : 1)); if (w.hp <= 0) kill(u, w); } };
+  const B = WBOSS[u.k], around = r => units.filter(w => w.k < 4 && dist(w.x, w.y, u.x, u.y) < r), dmg = (r, d) => { for (const w of around(r)) { hurt(w, d * forcaNv(u) * (w.pl ? .5 : 1)); if (w.hp <= 0) kill(u, w); } };
   vfx('ring', u.x, u.y, B.col, { r: 5, t: 36 }); G.shake = 10;
   if (u.k === K.SKEL || u.k === K.SPIDER) { if (units.filter(w => w.k === u.k).length < 9) for (let n = 0; n < 3; n++) spawn(u.k, u.x | 0, u.y | 0); if (u.k === K.SPIDER) for (const w of around(5)) w.sick = 200; }
   else if (u.k === K.DEMON) { disc(u.x | 0, u.y | 0, 4, i => { if (rnd() < .3) ignite(i, 20); }); dmg(5, 10); }
