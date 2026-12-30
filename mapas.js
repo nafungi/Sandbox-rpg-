@@ -550,7 +550,7 @@ function drawVulcao(x, y) {
 function drawDeco(i, x, y) {
   if (od[i] === DC.VULCAO) return drawVulcao(x, y);
   if (od[i] >= DC.PONTE && od[i] < DC.PONTE + 6) { const s_ = (decoArt || (decoArt = decoSprites()))[od[i]]; cx.fillStyle = '#2f8bbd'; cx.fillRect(x * T, y * T, T, T); if (s_) cx.drawImage(s_, x * T, y * T); return; }
-  const d = od[i], s = (decoArt || (decoArt = decoSprites()))[d]; if (!s) return;
+  const d = od[i], s = (decoArt || (decoArt = decoSprites()))[d]; if (!s || d === DC.COGUP && natMata(i) < 2) return;
   if (d === DC.LAJE || d === DC.LAJE + 1) { cx.drawImage(s, x * T, y * T); return; }
   const solto_ = d === DC.ESPINHO, px = x * T + 4 - (s.width >> 1), py = y * T + 8 - s.height;
   if (!solto_) { cx.fillStyle = 'rgba(30,20,60,.22)'; cx.fillRect(px + 1, py + s.height - 2, s.width - 2, 2); }
