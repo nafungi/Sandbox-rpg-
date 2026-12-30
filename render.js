@@ -9,12 +9,12 @@ const RGB = [ // [base, claro, escuro]
   ['#236f9f', '#2878a8', '#1f6793'], ['#2f8bbd', '#3896c7', '#2a81b2'], ['#58b7d3', '#74c9dd', '#4babca'],
   ['#efd598', '#fae6b8', '#dcbd7c'], ['#cfc05f', '#e0d379', '#b9a84c'], ['#7cc653', '#96d968', '#69b248'],
   ['#5aa84c', '#70bc58', '#4a9445'], ['#eaf3f9', '#ffffff', '#cfe0ec'], ['#949ab0', '#adb3c6', '#7b8199'], ['#c3c8d8', '#f4f7fc', '#a4aabf'],
-  ['#241a33', '#2e2240', '#1c1428'], ['#5b4d66', '#6a5b76', '#4d4058'], ['#77856a', '#8a977a', '#66745c'], ['#2f4a45', '#3b5a50', '#243a3a'], ['#5f7040', '#70804a', '#4e5e36'], ['#6e5138', '#84654a', '#553d2a']
+  ['#241a33', '#2e2240', '#1c1428'], ['#5b4d66', '#6a5b76', '#4d4058'], ['#77856a', '#8a977a', '#66745c'], ['#2f4a45', '#3b5a50', '#243a3a'], ['#434f2c', '#4f5d36', '#374220'], ['#6e5138', '#84654a', '#553d2a']
 ].map(r => r.map(c => { const n = parseInt(c.slice(1), 16); return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; }));
 // cores próprias de cada mapa novo (o que não estiver aqui usa a cor normal)
 const cor = c => { const n = parseInt(c.slice(1), 16); return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; };
 const REGPAL = [
-  { 1: ['#14454a', '#1b565a', '#10383e'], 3: ['#8f9a7a', '#a3ad8a', '#747f64'], 4: ['#6a7a50', '#7a8a5c', '#566440'], 5: ['#3f6a48', '#4a7a52', '#33583c'], 6: ['#2c5240', '#356048', '#234234'], 14: ['#3f5a3a', '#4c6a44', '#30482e'] },
+  { 1: ['#14454a', '#1b565a', '#10383e'], 3: ['#8f9a7a', '#a3ad8a', '#747f64'], 4: ['#6a7a50', '#7a8a5c', '#566440'], 5: ['#3f6a48', '#4a7a52', '#33583c'], 6: ['#2c5240', '#356048', '#234234'], 14: ['#2c3f28', '#374d31', '#22331f'] },
   { 2: ['#6a58c8', '#8a78e0', '#5846b0'], 4: ['#b59ad0', '#cbb0e4', '#977cb4'], 5: ['#4aa878', '#60c08c', '#3a9066'], 6: ['#2f7a6a', '#3c8e7a', '#246256'], 9: ['#24382c', '#345040', '#182820'] },
   { 10: ['#5a525e', '#6c6472', '#48424c'], 11: ['#9a8272', '#ac9482', '#846e60'], 13: ['#4a2a5a', '#5a3670', '#3a2048'] },
   { 0: ['#8fc8f0', '#c4e4fa', '#7ab4e4'], 3: ['#d8c89a', '#ecdcb0', '#bca878'] },
@@ -225,7 +225,7 @@ function draw() {
         if (o !== OB.FLOWER) { cx.fillStyle = 'rgba(30,20,60,.22)'; cx.fillRect(px + 1, py + sp.height - 2, sp.width, 2); }
         cx.drawImage(sp, px, py); if (sp === S.camp) cx.drawImage(S.fire[(frame >> 3) % 2], x * T, y * T - 3);
       }
-      if (fire[i]) cx.drawImage(S.fire[(frame + x * 5 >> 3) % 2], x * T, y * T);
+      if (fire[i]) { cx.drawImage(S.fire[(frame + x * 5 >> 3) % 2], x * T, y * T); const fu = (frame * .6 + x * 13 + y * 7) % 28; cx.fillStyle = `rgba(70,66,80,${(.45 - fu / 70).toFixed(2)})`; cx.fillRect(x * T + 5 + (fu / 9 | 0), y * T - (fu / 2 | 0), 3, 2); } // fumaça de cada chama
     }
     for (const [v, n, vida, R, povo] of muros) drawMuro(v.x | 0, v.y | 0, n, vida, y, R, povo);
     for (const v of castelos_) if (y === Math.min(v.y | 0, y1)) { const c = casteloCidade(v.r < 4 ? v.r : 0), px = (v.x | 0) * T + 4 - (c.width >> 1), py = (v.y | 0) * T + 8 - c.height; cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(px + 2, py + c.height - 3, c.width, 4); cx.drawImage(c, px, py); }
@@ -315,7 +315,66 @@ function drawVoando(u) {
   for (const s of [-1, 1]) { cx.fillStyle = '#7a1f2b'; cx.beginPath(); cx.moveTo(x + s * 2, y - 6); cx.lineTo(x + s * 15, y - 10 - asa); cx.lineTo(x + s * 11, y - 4 - (asa >> 1)); cx.lineTo(x + s * 8, y - 6); cx.lineTo(x + s * 3, y - 2); cx.fill(); }
   drawUnit.ar = 1; drawUnit(u); drawUnit.ar = 0; cx.restore();
 }
+// pegadas molhadas: quem sai da água e pisa no chão deixa marcas que secam em poucos segundos
+const PEG = [];
+function molhado(u) {
+  if (u.k > 3 || calm || u.corpo) return;
+  const t = terAt(u.x | 0, u.y | 0);
+  if (t === undefined) return;
+  if (t < 3) { u.agua = frame; return; }
+  if (u.moving && u.agua !== undefined && frame - u.agua < 300 && frame % 10 === 0) { PEG.push({ x: u.x, y: u.y, f: frame, d: u.dir }); if (PEG.length > 160) PEG.shift(); }
+}
+function pegadasDesenha() {
+  for (let k = PEG.length - 1; k >= 0; k--) {
+    const p = PEG[k], idade = frame - p.f; if (idade > 240) { PEG.splice(k, 1); continue; }
+    const a = (.55 * (1 - idade / 240)).toFixed(2), px = p.x * T + (p.d === 2 ? 2 : -2) | 0, py = p.y * T + 6 | 0;
+    cx.fillStyle = `rgba(40,70,110,${a})`; cx.fillRect(px, py, 2, 1); cx.fillRect(px + 1, py + 2, 2, 1);
+  }
+}
+// poças nas trilhas e no chão firme enquanto chove
+function pocas(x0, y0, x1, y1) {
+  if (!chovendo()) return;
+  for (let k = 0; k < 14; k++) {
+    const tx = x0 + h2(k, 11, 37) * (x1 - x0) | 0, ty = y0 + h2(k, 12, 41) * (y1 - y0) | 0, t = terAt(tx, ty);
+    if (t !== 4 && t !== 5 && t !== 6) continue;
+    const px = tx * T + 2, py = ty * T + 10;
+    cx.fillStyle = 'rgba(120,160,210,.5)'; cx.fillRect(px + 2, py, 12, 3); cx.fillRect(px + 4, py - 1, 8, 1);
+    if ((frame + k * 11) % 50 < 6) { cx.fillStyle = 'rgba(230,245,255,.85)'; cx.fillRect(px + 6 + k % 4, py + 1, 3, 1); }
+  }
+}
+// patinhos nadando nos rios (do tamanho das galinhas) com filhotes, e pintinhos perto das vilas
+function patosEFilhotes(x0, y0, x1, y1) {
+  if (escuro() > .5) return;
+  for (let k = 0; k < 24; k++) {
+    const tx = x0 + h2(k, 13, 43) * (x1 - x0) | 0, ty = y0 + h2(k, 14, 47) * (y1 - y0) | 0;
+    if (terAt(tx, ty) !== 2) continue;
+    const px = tx * T + 3, py = ty * T + 9 + ((frame >> 5) + k & 1);
+    cx.fillStyle = '#f4f1e8'; cx.fillRect(px, py, 5, 2); cx.fillRect(px + 4, py - 2, 2, 2);
+    cx.fillStyle = '#2f9a5a'; cx.fillRect(px + 4, py - 3, 2, 1); cx.fillStyle = '#ffb02e'; cx.fillRect(px + 6, py - 1, 1, 1);
+    if (k % 3 === 0) { const fx = px - 4 - ((frame >> 4) % 3); cx.fillStyle = '#ffe066'; cx.fillRect(fx, py + 1, 2, 2); cx.fillRect(fx - 3, py + 2, 2, 2); }
+  }
+}
+// crianças brincando de bola e um cachorro perto de cada vila (de dia)
+function criancasECaes(x0, y0, x1, y1) {
+  if (escuro() > .5) return;
+  for (const v of vils.values()) {
+    if (v.x < x0 || v.x > x1 || v.y < y0 || v.y > y1) continue;
+    const bx = v.x * T + 10 | 0, by = v.y * T + 16 | 0, s = v.id % 7;
+    for (let c = 0; c < 2; c++) {
+      const ph = frame / 8 + c * 2.6 + s, px = bx + (c ? 8 : -8) + Math.sin(ph) * 2 | 0, py = by - (Math.abs(Math.sin(ph * 1.2)) * 4 | 0);
+      cx.fillStyle = c ? '#ff8ad8' : '#4fb0ff'; cx.fillRect(px, py, 3, 3);
+      cx.fillStyle = '#f3d9b5'; cx.fillRect(px, py - 2, 3, 2);
+      cx.fillStyle = '#3b2d54'; cx.fillRect(px, py + 3, 1, 1); cx.fillRect(px + 2, py + 3, 1, 1);
+    }
+    cx.fillStyle = '#ffd23f'; cx.fillRect(bx + (Math.sin(frame / 8 + s) * 6 | 0), by + 4 - (Math.abs(Math.cos(frame / 8 + s)) * 5 | 0), 2, 2);
+    const dog = Math.sin(frame / 20 + s), dx = v.x * T + 22 + (dog * 10 | 0), dy = v.y * T + 19 | 0, fl = Math.cos(frame / 20 + s) < 0;
+    cx.fillStyle = '#8a6a4a'; cx.fillRect(dx, dy, 4, 2); cx.fillRect(fl ? dx - 1 : dx + 4, dy - 1, 2, 2); cx.fillRect(fl ? dx + 4 : dx - 1, dy - 2, 1, 1);
+    cx.fillRect(dx, dy + 2, 1, 1); cx.fillRect(dx + 3, dy + 2, 1, 1);
+    for (let c = 0; c < 2; c++) { const pc = (frame >> 4) + c & 1; cx.fillStyle = '#ffe066'; cx.fillRect(v.x * T - 14 + c * 3, v.y * T + 20 + pc, 2, 2); cx.fillStyle = '#e8a030'; cx.fillRect(v.x * T - 14 + c * 3, v.y * T + 22 + pc, 1, 1); } // pintinhos ciscando
+  }
+}
 function drawUnit(u) {
+  molhado(u);
   if (u.mt && !u.fixo && !u.corpo && typeof drawMontado === 'function') return drawMontado(u);
   if (u.resto) return drawResto(u.resto);
   if (u.corpo) return drawCorpo(u.corpo);
@@ -508,6 +567,7 @@ function vidaCenario(x0, y0, x1, y1) {
       cx.fillStyle = k % 2 ? '#ffd23f' : '#ff8ad8'; cx.fillRect(bx | 0, by | 0, f ? 2 : 1, 1); cx.fillRect((bx | 0) + (f ? 0 : 1), (by | 0) + 1, 1, 1);
     }
   }
+  if (!calm) { pegadasDesenha(); pocas(x0, y0, x1, y1); criancasECaes(x0, y0, x1, y1); patosEFilhotes(x0, y0, x1, y1); }
   const j = G.mapas && G.mapas.porta[1], bxX = j !== undefined ? X(j) : 0, bxY = j !== undefined ? Y(j) : 0; // Floresta da Bruxa
   const vaga = (bx, by, a) => { cx.globalAlpha = a * .5; cx.fillStyle = '#eaff7a'; cx.fillRect((bx | 0) - 2, (by | 0) - 2, 5, 5); cx.globalAlpha = a; cx.fillStyle = '#fffbd0'; cx.fillRect(bx | 0, by | 0, 2, 2); };
   if (!calm && (FORCA.vaga || n > .3)) { // vagalumes piscando na grama, e mais em volta da Floresta da Bruxa
