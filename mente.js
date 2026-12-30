@@ -95,3 +95,43 @@ function estiloBicho(u, i) {
   if (lobo(u) && !near(u, 5, lobo)) { const w = near(u, 24, lobo); if (w) return go(u, find(i, u.k, j => dist(X(j), Y(j), w.x, w.y) < 3, 1500), 'passear', 5); }
   return false;
 }
+// medo e coragem dos moradores: em ataque ou invasão cada um luta, se abriga em casa ou foge. Nada de histórico.
+const civil = u => u.k < 4 && u.v && vils.has(u.v) && u.y < SH && !(u.pl || u.av || u.party || u.ally || u.ex || u.fol || u.raid || u.trade || u.marcha || u.mal || u.coveiro || u.hero || u.fixo || u.eterno || u.deus || u.boss || u.wb || u.champ || u.escolta || u.reg || u.lair || u.den || monarcas.has(u.id));
+function coragem(u) {
+  if (u.job === 'soldado' && u.age >= ADULT && u.hp >= maxHp(u) * .25) return 1; // guerreiro não se esconde
+  let c = .5 + (u.trait === 'corajoso' ? .35 : u.trait === 'medroso' ? -.35 : 0) + ((u.id * 37) % 21 - 10) / 50;
+  c += u.job === 'soldado' || u.cls ? .4 : u.job === 'cacador' ? .2 : u.job === 'mago' ? .15 : u.job === 'mineiro' ? .1 : 0;
+  if (u.age < ADULT) c -= .6;
+  if (u.hp < maxHp(u) * .5) c -= .3;
+  return c;
+}
+const ameaca = (u, w) => (isMon(w.k) || isPred(w.k) || w.mal || w.inv || w.raid && atWar(u.k, w.k)) && !w.den && hostile(u, w);
+// devolve true quando o medo está comandando o morador neste instante
+function reage(u, i, sp) {
+  if (!civil(u)) { u.abrigo = 0; return false; }
+  if ((G.t + u.id) % 8 === 0 && !(u.act === 'caçar')) {
+    const v = vils.get(u.v), m = near(u, G.inv && G.inv.v === u.v ? 10 : 6, w => ameaca(u, w));
+    if (m) {
+      v.alarme = G.t + 300;
+      const c = coragem(u) + (near(u, 6, w => w.job === 'soldado' && w.v === u.v) ? .15 : 0) - (chefao(m) && u.job !== 'soldado' ? .3 : 0);
+      if (u.act === 'dormir' || u.act === 'comer' || u.act === 'conversar' || u.act === 'passear') { u.act = ''; u.path = null; }
+      if (c >= .7) { u.abrigo = 0; if (!u.foe) { u.foe = m.id; u.hunt = 60; u.path = null; emote(u, 'bravo', .3); } return false; }
+      u.foe = 0;
+      const h = homeOf(u, v), hx = X(h) + .5, hy = Y(h) + .5;
+      // casa serve de abrigo se não está em chamas e a ameaça não está no caminho
+      if (c >= .3 && !fire[h] && dist(u.x, u.y, hx, hy) < 16 && dist(hx, hy, m.x, m.y) > dist(u.x, u.y, hx, hy) * .6) {
+        if (!(u.abrigo > G.t)) { u.path = dist(u.x, u.y, hx, hy) > 1.5 ? find(i, u.k, j => dist(X(j), Y(j), X(h), Y(h)) <= 1, 2500) : null; u.pi = 1; u.act = 'abrigar'; }
+        u.abrigo = G.t + 200; u.flee = 0;
+      } else { u.abrigo = 0; u.path = null; u.flee = 30; u.fx = u.x + (u.x - m.x || .5) * 5; u.fy = u.y + (u.y - m.y || .5) * 5; emote(u, 'medo', .3); }
+    }
+  }
+  if (u.abrigo) {
+    const h = u.home;
+    if (G.t >= u.abrigo || fire[h]) { u.abrigo = 0; u.act = ''; return false; }
+    if (dist(u.x, u.y, X(h) + .5, Y(h) + .5) <= 1.5) { u.hidden = G.t + 3; u.act = 'abrigar'; u.moving = false; u.path = null; u.foe = 0; return true; }
+    if (u.path && u.pi < u.path.length) { const t = u.path[u.pi]; u.moving = true; const r = stepTo(u, X(t) + .5, Y(t) + .5, sp * 1.2); if (r) u.pi++; return true; }
+    u.abrigo = 0; u.act = ''; return false; // não achou caminho
+  }
+  if (u.flee > 0 && !u.foe) { u.flee--; u.moving = true; u.act = 'fugir'; if (stepTo(u, u.fx, u.fy, sp * 1.2) === null) u.flee = 0; if (!u.flee) u.act = ''; return true; }
+  return false;
+}
