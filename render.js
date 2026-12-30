@@ -8,7 +8,7 @@ const RGB = [ // [base, claro, escuro]
   ['#236f9f', '#2878a8', '#1f6793'], ['#2f8bbd', '#3896c7', '#2a81b2'], ['#58b7d3', '#74c9dd', '#4babca'],
   ['#efd598', '#fae6b8', '#dcbd7c'], ['#cfc05f', '#e0d379', '#b9a84c'], ['#7cc653', '#96d968', '#69b248'],
   ['#5aa84c', '#70bc58', '#4a9445'], ['#eaf3f9', '#ffffff', '#cfe0ec'], ['#949ab0', '#adb3c6', '#7b8199'], ['#c3c8d8', '#f4f7fc', '#a4aabf'],
-  ['#241a33', '#2e2240', '#1c1428'], ['#5b4d66', '#6a5b76', '#4d4058'], ['#77856a', '#8a977a', '#66745c'], ['#2f4a45', '#3b5a50', '#243a3a'], ['#5f7040', '#70804a', '#4e5e36']
+  ['#241a33', '#2e2240', '#1c1428'], ['#5b4d66', '#6a5b76', '#4d4058'], ['#77856a', '#8a977a', '#66745c'], ['#2f4a45', '#3b5a50', '#243a3a'], ['#5f7040', '#70804a', '#4e5e36'], ['#6e5138', '#84654a', '#553d2a']
 ].map(r => r.map(c => { const n = parseInt(c.slice(1), 16); return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; }));
 // cores próprias de cada mapa novo (o que não estiver aqui usa a cor normal)
 const cor = c => { const n = parseInt(c.slice(1), 16); return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; };
@@ -24,7 +24,7 @@ const REGPAL = [
 ].map(m => { const o = []; for (const t in m) o[t] = m[t].map(cor); return o; });
 const hex = c => { const n = parseInt(c.slice(1), 16); return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; };
 const CLIFF = [hex('#5f647c'), hex('#50546b'), hex('#6f748c')], SHORE = [hex('#a5764a'), hex('#8a5d3c')], FOAM = hex('#d3f3f6'), SHADE = hex('#3f7f42');
-const LIFT = [0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 0, 0, 0, 0];
+const LIFT = [0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 0, 0, 0, 0, 0];
 let under = 0; // qual mapa está na tela
 const layer = () => under >= 3 ? { x: regX(under - 3) * T, y: regY(under - 3) * T, w: MW * T, h: MH * T } : under === 2 ? { y: SH * T, h: (UY - SH) * T } : under ? { y: UY * T, h: (H - UY) * T } : { y: 0, h: SH * T };
 // deslocamento por pixel: transforma as bordas quadradas dos tiles em contornos orgânicos
@@ -47,6 +47,8 @@ function paintLand(x0 = 0, y0 = 0, x1 = W - 1, y1 = H - 1) {
       if (up1 > 2) c = SHORE[0]; else if (B[k - bw * 2] > 2 || up3 > 2) c = SHORE[1];
       else if (B[k - 1] > 2 || B[k + 1] > 2 || B[k + bw] > 2 || B[k - bw * 4] > 2) c = FOAM;
       else if (Y % 4 === 0 && h2(X >> 2, Y >> 2, 9) > .93) c = P[1]; else if ((X + Y & 1) && noise(X / 18, Y / 12, 21) > .6) c = P[2];
+    } else if (t === 15) { // cratera: chão mais baixo, com barranco em cima e borda clara embaixo
+      if (B[k - bw * 3] !== 15) c = P[2]; else if (B[k + bw * 2] !== 15) c = P[1]; else if (r > .93) c = P[r > .97 ? 1 : 2];
     } else {
       const tone = noise(X / 13, Y / 13, 33); if (tone > .64 && (X + Y & 1 || tone > .7)) c = P[1]; else if (tone < .33 && (X + Y & 1 || tone < .27)) c = P[2];
       const cell = h2(X >> 2, Y >> 2, 7), a = X & 3, b = Y & 3;
@@ -340,6 +342,13 @@ function drawFx(f, s) {
   const x = f.x * T, y = f.y * T;
   if (f.k === 'v') return drawSpell(f);
   if (f.k === 'bal') return;
+  if (f.k === 'z' && f.arc) { // flecha ou magia em arco
+    const q = 1 - f.t / f.m, X2 = f.x2 * T, Y2 = f.y2 * T, p = q_ => [x + (X2 - x) * q_, y + (Y2 - y) * q_ - Math.sin(Math.max(0, q_) * Math.PI) * f.arc], [a, b] = p(q);
+    for (let n = 1; n < 5; n++) { const [c, d] = p(q - n * .05); cx.fillStyle = f.c === 1 ? '#b7a0ff' : f.c === 2 ? '#ff8a2b' : '#c9a15a'; if (q > n * .05) cx.fillRect(c | 0, d | 0, f.c ? 3 : 2, f.c ? 3 : 2); }
+    cx.fillStyle = f.c === 1 ? '#ffffff' : f.c === 2 ? '#ffd23f' : '#fff5e4'; cx.fillRect((a | 0) - 1, (b | 0) - 1, f.c ? 5 : 3, f.c ? 5 : 3); return;
+  }
+  if (f.k === 'arv') { const q = 1 - f.t / f.m, a = f.d * q * q * 1.5; cx.save(); cx.translate(x, y); cx.rotate(a); cx.globalAlpha = Math.min(1, f.t / 8); cx.fillStyle = '#6b4428'; cx.fillRect(-1, -9, 3, 9); cx.fillStyle = '#3f8f45'; cx.fillRect(-5, -17, 11, 9); cx.fillStyle = '#57a845'; cx.fillRect(-3, -20, 7, 5); cx.restore(); return; }
+  if (f.k === 'agua') { const q = 1 - f.t / f.m; cx.save(); cx.strokeStyle = f.c || '#d3f3f6'; cx.lineWidth = 2; cx.globalAlpha = 1 - q; for (const k of [1, .6, .3]) { cx.beginPath(); cx.ellipse(x, y, q * 30 * k + 2, q * 18 * k + 1, 0, 0, 7); cx.stroke(); } cx.restore(); return; }
   if (f.k === 'z') { const t = 1 - f.t / f.m, X = f.x2 * T, Y = f.y2 * T; if (f.c === 3 || f.c === 4) { cx.fillStyle = f.c === 3 ? '#bfeaff' : '#ffe14a'; for (let n = 0; n <= 10; n++) { const q = n / 10, j = f.c === 4 && n % 10 ? (n % 2 ? 3 : -3) : 0; cx.fillRect(x + (X - x) * q + j - 1 | 0, y + (Y - y) * q + j - 1 | 0, 3, 3); } } else if (f.c === 2) { cx.fillStyle = '#ff8a2b'; for (let n = 0; n < 7; n++) cx.fillRect(x + (X - x) * Math.min(1, t + n * .09) - 2 | 0, y + (Y - y) * Math.min(1, t + n * .09) + Math.sin(n * 2 + f.t) * 3 - 2 | 0, 5, 5); } else { cx.fillStyle = f.c ? '#b7a0ff' : '#fff5d6'; for (let n = 0; n < 4; n++) cx.fillRect(x + (X - x) * t - (X - x) * n * .03 | 0, y + (Y - y) * t - (Y - y) * n * .03 | 0, f.c ? 3 : 2, f.c ? 3 : 1); } return; }
   if (f.k === 'p') { cx.fillStyle = f.col; const z = f.t > 10 ? 2 : 1; cx.fillRect(Math.round(x), Math.round(y), z, z); }
   else if (f.k === 'd') { cx.fillStyle = '#9fd4ff'; cx.fillRect(Math.round(x), Math.round(y - f.t * 3), 1, 4); }
@@ -425,7 +434,7 @@ function luzCasas(x0, y0, x1, y1) {
 // clima de tela cheia: chuva de tempos em tempos, neblina no pântano e neve nas terras geladas
 function clima() {
   if (calm) return;
-  const ctr = terAt(cam.x | 0, cam.y | 0), W_ = cv.width, H_ = cv.height, chove = FORCA.chuva || ((Math.floor(G.t / 3000) * 7919) % 4 === 0 && ctr !== TER.SNOW), areia = FORCA.areia || (ctr === TER.SAND && (Math.floor(G.t / 3000) * 31) % 5 === 0);
+  const ctr = terAt(cam.x | 0, cam.y | 0), W_ = cv.width, H_ = cv.height, chove = chovendo() && (ctr !== TER.SNOW || FORCA.chuva || G.chuvaT > G.t), areia = FORCA.areia || (ctr === TER.SAND && (Math.floor(G.t / 3000) * 31) % 5 === 0);
   cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0);
   if (chove) { cx.strokeStyle = 'rgba(170,200,240,.45)'; cx.lineWidth = 1; cx.beginPath(); for (let k = 0; k < 70; k++) { const x = (k * 97.3 + frame * 3) % W_, y = (k * 53.1 + frame * 9) % H_; cx.moveTo(x, y); cx.lineTo(x - 3, y + 7); } cx.stroke(); }
   if (ctr === TER.SWAMP || FORCA.neblina) { cx.fillStyle = `rgba(200,225,200,${(.12 + .05 * Math.sin(frame / 90)).toFixed(3)})`; cx.fillRect(0, 0, W_, H_); }

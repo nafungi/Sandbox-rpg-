@@ -64,6 +64,23 @@ const TST_ACOES = {
     G.purge = null; paintLand(); miniDirty = true; return 'Corrupção limpa';
   }
 };
+// física: dispara cada efeito no meio da tela
+const TST_FIS = [['empurrao', 'Empurrão'], ['projetil', 'Projéteis em arco'], ['fogo', 'Fogo com vento e chuva'], ['terreno', 'Terreno (lentidão e gelo)'], ['destroi', 'Destruir o mapa']];
+function tstAlvo() { return [cam.x / T, cam.y / T]; }
+function tstPerto(x, y, teste) { for (let r = 0; r < 60; r++) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (Math.max(Math.abs(a), Math.abs(b)) === r && inside(x + a | 0, y + b | 0) && (y + b | 0) < SH && teste(at(x + a, y + b))) return [(x + a | 0) + .5, (y + b | 0) + .5]; return null; }
+const margem = i => ter[i] >= 3 && ter[i] <= 7 && [1, -1, W, -W, 2, -2, 2 * W, -2 * W].some(d => ter[i + d] <= TER.SHOAL);
+function tstGente(n, x, y) { const l = []; for (let a = 0; a < n; a++) { const p = tstChao(x + rnd() * 4 - 2, y + rnd() * 4 - 2, 0); if (p) l.push(spawn(0, p[0], p[1], { age: ADULT + 4 })); } index(); return l; }
+const TST_FISICA = {
+  f_empurrao: (x, y) => { G.fis = { ...G.fis, empurrao: 1 }; let l = units.filter(u => Math.hypot(u.x - x, u.y - y) < 5); if (!l.length) l = tstGente(6, x, y); for (const u of l) empurra(u, x, y, 4); vfx('ring', x, y, '#fff5e4', { r: 5, t: 24 }); return 'Empurrão'; },
+  f_flechas: (x, y) => { G.fis = { ...G.fis, projetil: 1 }; const a = tstChao(x - 4, y, 0), alvos = tstGente(4, x + 3, y); if (!a || !alvos.length) return 'Não há chão aqui'; const u = spawn(1, a[0], a[1], { age: ADULT + 4 }); index(); alvos.forEach((b, n) => disparo(u, b, n ? 1 : .5)); return 'Flechas disparadas'; },
+  f_furacao: (x, y) => { G.fis = { ...G.fis, destroi: 1 }; divine('tornado', x | 0, y | 0); return 'Furacão'; },
+  f_explosao: (x, y) => { G.fis = { ...G.fis, destroi: 1 }; explode(x, y, 3); return 'Explosão'; },
+  f_agua: (x, y) => { const p = tstPerto(x, y, i => ter[i] <= TER.SHOAL); if (!p) return 'Não há água'; cam.x = p[0] * T; cam.y = p[1] * T; explode(p[0], p[1], 3); return 'Explosão na água'; },
+  f_cratera: (x, y) => { G.fis = { ...G.fis, destroi: 1 }; const p = tstPerto(x, y, margem); if (!p) return 'Não há margem aqui'; cam.x = p[0] * T; cam.y = p[1] * T; explode(p[0], p[1], 3); return 'Cratera na margem: a água vai entrar'; },
+  f_fogo: (x, y) => { G.fis = { ...G.fis, fogo: 1 }; G.secoT = G.t + 600; G.chuvaT = 0; const p = tstPerto(x, y, i => isTree(obj[i])); if (!p) return 'Não há árvores'; G.ventoF = { a: rnd() * 6.28, t: G.t + 1200 }; disc(p[0] | 0, p[1] | 0, 1, i => ignite(i, 90)); cam.x = p[0] * T; cam.y = p[1] * T; const v = vento(); return 'Fogo com vento para ' + (Math.abs(v.x) > Math.abs(v.y) ? (v.x > 0 ? 'leste' : 'oeste') : (v.y > 0 ? 'sul' : 'norte')); },
+  f_chuva: () => { G.secoT = 0; G.chuvaT = G.t + 1200; return 'Chuva por um tempo'; },
+  f_gelo: (x, y) => { G.fis = { ...G.fis, terreno: 1, empurrao: 1 }; disc(x | 0, y | 0, 7, i => { if (i < W * SH && ter[i] >= 4 && ter[i] <= 6) { ter[i] = TER.SNOW; if (obj[i] !== OB.HOUSE && obj[i] < OB.FARM) obj[i] = 0; } }); G.geloT = G.t + 2400; redraw(x | 0, y | 0, 9); return 'Chão de gelo: ande ou empurre para escorregar'; }
+};
 (() => {
   const box = $('o-testes'), grupo = (titulo, html) => { const d = document.createElement('details'); d.innerHTML = `<summary>${titulo}</summary>${html}`; box.append(d); return d; };
   const botoes = l => '<div class="row" style="flex-wrap:wrap">' + l.map(([id, n]) => `<button type="button" data-tst="${id}">${n}</button>`).join('') + '</div>';
@@ -75,16 +92,19 @@ const TST_ACOES = {
   const ir = grupo('Ir a um lugar', '<div class="row" style="flex-wrap:wrap"><select id="tst-lugar"></select><button type="button" id="tst-ir">Ir</button></div>');
   grupo('Personagem', botoes([['ouro', '+Ouro'], ['nivel', '+10 níveis'], ['armas', 'Todas as armas'], ['montarias', 'Todas as montarias']]));
   grupo('Corrupção e guerra', '<label class="chk"><input type="checkbox" id="tst-corr">Corrupção se espalha</label><label class="chk"><input type="checkbox" id="tst-guer">Guerras podem acontecer</label>' + botoes([['limpar', 'Limpar corrupção'], ['guerra', 'Guerra entre todos'], ['paz', 'Fazer a paz']]));
+  grupo('Física e destruição', TST_FIS.map(([k, n]) => `<label class="chk"><input type="checkbox" data-fis="${k}">${n}</label>`).join('') + botoes([['f_empurrao', 'Empurrar'], ['f_flechas', 'Flechas'], ['f_furacao', 'Furacão'], ['f_explosao', 'Explosão'], ['f_agua', 'Explosão na água'], ['f_cratera', 'Cratera com água'], ['f_fogo', 'Fogo e vento'], ['f_chuva', 'Chuva'], ['f_gelo', 'Gelo']]));
+  box.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.fis; if (k) G.fis = { ...G.fis, [k]: e.target.checked ? 1 : 0 }; });
   let lugares = [];
   const atualiza = () => {
     $('tst-corr').checked = !G.semCorr; $('tst-guer').checked = !G.semGuerra;
+    for (const c of box.querySelectorAll('[data-fis]')) c.checked = FIS(c.dataset.fis);
     lugares = tstLugares(); $('tst-lugar').replaceChildren(...lugares.map(([n], i) => new Option(n, i)));
   };
   ir.ontoggle = atualiza; $('popt').addEventListener('click', atualiza);
   $('tst-corr').onchange = e => { G.semCorr = e.target.checked ? 0 : 1; };
   $('tst-guer').onchange = e => { G.semGuerra = e.target.checked ? 0 : 1; if (G.semGuerra) toast(TST_ACOES.paz()); };
   const pronto = () => comecou || (toast('Comece um jogo primeiro'), false);
-  box.addEventListener('click', e => { const id = e.target.dataset && e.target.dataset.tst; if (id && pronto()) feito(TST_ACOES[id]()); });
+  box.addEventListener('click', e => { const id = e.target.dataset && e.target.dataset.tst; if (id && pronto()) feito(TST_FISICA[id] ? TST_FISICA[id](...tstAlvo()) : TST_ACOES[id]()); });
   $('tst-criar').onclick = () => { if (!pronto()) return; const [n, k, o] = TST_BICHOS[$('tst-bicho').value], q = +$('tst-qtd').value; let r; for (let a = 0; a < q; a++) r = tstNasce(k, cam.x / T, cam.y / T, { ...o }); feito(r, `Criado: ${q} × ${n}`); };
   $('tst-chamar').onclick = () => { if (!pronto()) return; const [n, f] = TST_CHEFES[$('tst-chefe').value]; feito(f(cam.x / T, cam.y / T), 'Chamado: ' + n); };
   $('tst-ir').onclick = () => { if (!pronto()) return; const l = lugares[$('tst-lugar').value]; if (l) feito(l[1](), l[0]); };

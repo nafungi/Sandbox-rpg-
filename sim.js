@@ -38,7 +38,7 @@ const maxHp = u => u.totem ? TOTEM_VIDA : u.escolta ? GUARDA_VIDA * forcaRei(u) 
 const zonePow = i => i >= W * UY ? 1.4 : ter[i] === TER.DARK ? 1.5 : ter[i] === TER.GRAVE ? 1.35 : ter[i] === TER.SWAMP ? 1.25 : ter[i] === TER.SNOW || ter[i] === TER.HILL || ter[i] === TER.PEAK ? 1.2 : 1;
 const GUARDA_VIDA = 3000, TOTEM_VIDA = 3000;
 const forcaRei = u => u.mal && typeof reiForca === 'function' ? reiForca(u) : 1; // melhorias da árvore do Rei do Mal
-const speedOf = u => (u.k < 4 ? .065 + Math.min(stat(u, 4), 26) * .006 : kind(u.k).sp) * (u.sick ? .7 : 1) * (u.haste > G.t ? 1.6 : 1) * (obj[at(u.x, u.y)] === OB.ROAD ? 1.3 : 1) * (u.mal && typeof reiPassoMal === 'function' ? reiPassoMal(u) : 1) * .6;
+const speedOf = u => (u.k < 4 ? .065 + Math.min(stat(u, 4), 26) * .006 : kind(u.k).sp) * (u.sick ? .7 : 1) * (u.haste > G.t ? 1.6 : 1) * (obj[at(u.x, u.y)] === OB.ROAD ? 1.3 : 1) * (typeof passoChao === 'function' ? passoChao(u) : 1) * (u.mal && typeof reiPassoMal === 'function' ? reiPassoMal(u) : 1) * .6;
 const realmOf = r => G.realms[r] || { lvl: 0 };
 const arcane = u => u.job === 'mago';
 const rangeOf = u => u.evil ? 4 : u.feit ? 6 : u.wp && WEAPONS[u.wp].range ? WEAPONS[u.wp].range : u.cls && CLASSES[u.cls].range ? CLASSES[u.cls].range : arcane(u) ? 5 : u.k === 1 && u.st ? 3.4 : kind(u.k).range || 1.15;
@@ -188,9 +188,14 @@ function strike(a, b, mul = 1) {
   if (b.evil && a.cerco !== undefined && b.hp < maxHp(b) * .3) { a.hit = G.t; a.cd = 9; return; }
   conflict(a, b); mundoGolpe(a, b); reiFuria(a, b); if (a.furia > G.t) mul *= 1.4; if (b.wb && a.pl) (b.hit_ = b.hit_ || {})[a.pl] = 1;
   const R = rangeOf(a), far = dist(a.x, a.y, b.x, b.y) > 1.3;
-  if (far) big({ k: 'z', x: a.x, y: a.y - .4, x2: b.x, y2: b.y - .4, t: 6, m: 6, c: arcane(a) || a.feit || a.totem ? 1 : a.k === 15 ? 2 : 0 });
+  const voa = far && FIS('projetil');
+  if (far && !voa) big({ k: 'z', x: a.x, y: a.y - .4, x2: b.x, y2: b.y - .4, t: 6, m: 6, c: arcane(a) || a.feit || a.totem ? 1 : a.k === 15 ? 2 : 0 });
   if (a.pl && b.k < 4 && !b.pl) { b.anger = G.t + YEAR * 3; emote(b, '😠'); }
   a.hit = G.t; a.cd = arcane(a) || a.feit ? 15 : 9; a.dir = b.x < a.x ? 2 : 0;
+  if (voa) disparo(a, b, mul); else golpeia(a, b, mul);
+}
+function golpeia(a, b, mul) {
+  if (b.hp <= 0) return;
   if (b.k < 4 && rnd() < Math.min(.4, stat(b, 4) * .012)) { puff(b.x, b.y - .6, '#ffffff', 1); return; } // esquiva
   const def = b.k < 4 ? 10 / (10 + stat(b, 2) * .5 + ARMORS[b.ar || 0].def + (b.pl ? 4 : 0)) : 1; a.hidden = 0; const dano = atkOf(a) * (.6 + rnd() * .8) * def * mul * fase6Golpe(a, b); hurt(b, dano); fase6Feriu(a, b, dano); if (a.wp && WEAPONS[a.wp].myth) mythStrike(a, b);
   const br = kind(a.k).burn; if (br && rnd() < br) ignite(at(b.x, b.y), 22);
@@ -198,6 +203,7 @@ function strike(a, b, mul = 1) {
   if (b.pl) (b.por || (b.por = {}))[a.id] = G.t + 200;
   if (b.k < 4 && !b.pl && !b.foe && b.age >= ADULT) { b.foe = a.id; b.hunt = 40; } if (isPrey(b.k)) b.path = null, b.act = '';
   if (b.hp <= 0) kill(a, b);
+  else if (dano >= maxHp(b) * .18 || a.boss || a.wb || mul >= 1.5) empurra(b, a.x, a.y, dist(a.x, a.y, b.x, b.y) > 1.3 ? .6 : 1.2);
 }
 // monstro mais forte (dungeon, Rei do Mal) dá mais XP: a força é a vida máxima em relação à base da espécie
 const forcaMon = b => Math.min(4, maxHp(b) / kind(b.k).hp);
@@ -253,7 +259,7 @@ function chefeFase(u) {
     u.zona = null; const pts = z.pts || [[z.x, z.y]], r = z.r || 2.5;
     if (z.pulo && inside(z.x, z.y) && walk(at(z.x, z.y), u.k)) { puff(u.x, u.y - .5, z.c, 12, 1.5); u.x = z.x; u.y = z.y; u.path = null; }
     for (const [x, y] of pts) vfx('ring', x, y, z.c, { r, t: 16 });
-    for (const w of units.filter(w => w.k < 4 && w.hp > 0 && pts.some(([x, y]) => dist(w.x, w.y, x, y) < r) && hostile(u, w))) { hurt(w, maxHp(w) * (z.d || .18)); aplica(w, z.ef, z.ef === 'atord' ? 1.5 : 4, maxHp(w) * .02, u); if (w.hp <= 0) kill(u, w); }
+    for (const w of units.filter(w => w.k < 4 && w.hp > 0 && pts.some(([x, y]) => dist(w.x, w.y, x, y) < r) && hostile(u, w))) { hurt(w, maxHp(w) * (z.d || .18)); empurra(w, z.pulo ? z.x : u.x, z.pulo ? z.y : u.y, 1.8); aplica(w, z.ef, z.ef === 'atord' ? 1.5 : 4, maxHp(w) * .02, u); if (w.hp <= 0) kill(u, w); }
   }
   if (u.bruxa || u.zona) return; // a bruxa tem os três ataques dela em mapas.js
   const alvos = foes(9); if (!alvos.length) return;
@@ -461,10 +467,14 @@ const burning = new Set();
 function ignite(i, t = 40) { if (i >= 0 && i < N && ter[i] > 2 && !fire[i]) { fire[i] = t; burning.add(i); if (own[i]) flare(i); } }
 function fires() {
   if (G.t % 10 === 0) for (let i = 0; i < N; i++) if (fire[i]) burning.add(i);
+  const fis = FIS('fogo'), V = vento(), chuva = fis && chovendo();
   for (const i of burning) {
     if (!fire[i]) { burning.delete(i); continue; }
-    if (rnd() < .12) puff(X(i) + .5, Y(i), rnd() < .5 ? '#5a5068' : '#8a8296', 1, 1);
-    for (let d = 0; d < 4; d++) { const x = X(i) + DX[d], y = Y(i) + DY[d]; if (inside(x, y) && rnd() < .0085 && burns(obj[at(x, y)])) ignite(at(x, y)); }
+    const ar = fis && i < W * SH;
+    if (ar && chuva && rnd() < .06) { fire[i] = 0; burning.delete(i); puff(X(i) + .5, Y(i), '#d8dee8', 4, 1); continue; }
+    if (rnd() < .12) { puff(X(i) + .5, Y(i), rnd() < .5 ? '#5a5068' : '#8a8296', 1, 1); if (ar && fx.length) fx[fx.length - 1].vx += V.x * V.f * .08; }
+    for (let d = 0; d < 4; d++) { const x = X(i) + DX[d], y = Y(i) + DY[d], m = ar ? Math.max(.2, 1 + 2 * V.f * (DX[d] * V.x + DY[d] * V.y)) : 1; if (inside(x, y) && rnd() < .0085 * m && burns(obj[at(x, y)])) ignite(at(x, y)); }
+    if (ar && rnd() < .006 * V.f) { const x = X(i) + Math.round(V.x * 2), y = Y(i) + Math.round(V.y * 2); if (inside(x, y) && burns(obj[at(x, y)])) ignite(at(x, y)); } // fagulha levada pelo vento
     if (--fire[i] === 0) { burning.delete(i); const o = obj[i]; if (o === OB.HOUSE || isBuilding(o)) obj[i] = OB.RUIN; else if (burns(o)) obj[i] = 0; }
   }
 }
@@ -484,7 +494,7 @@ function tick() {
   for (const v of vils.values()) { repovoa(v); if (!v.pop && !protegidas.has(v.id)) endVillage(v); else { develop(v); village(v); } }
   if (G.t % YEAR === 0) { newYear(); evYear(); }
   bossTick(); modeTick(); evilTick(); marchaTick(); cercoTick(); reisMenores(); dominioTick(); sagaTick(); centralTick(); mythTick(); noturnos();
-  nature(); fires(); hazards(); players(); chatter(); affects(); avTick(); mundoTick(); guerraTick(); mapasTick(); fase6Tick();
+  nature(); fires(); hazards(); players(); chatter(); affects(); avTick(); mundoTick(); guerraTick(); mapasTick(); fase6Tick(); fisicaTick();
   for (const f of fx) if (f.k === 'm' && --f.t === 0) impact(f.x, f.y, f.god);
 }
 function endVillage(v) {
