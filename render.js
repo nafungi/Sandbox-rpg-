@@ -186,6 +186,16 @@ function draw() {
   if (under === 6) { // Reino Alto: nuvens em volta das ilhas
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (ter[y * W + x] === TER.ABYSS && h2(x, y, 61) > .9) { const px = x * T + ((frame >> 3) + y * 5) % 16 - 8, py = y * T; cx.fillStyle = 'rgba(196,228,250,.9)'; cx.fillRect(px - 4, py + 3, 20, 5); cx.fillStyle = 'rgba(255,255,255,.92)'; cx.fillRect(px, py, 11, 7); cx.fillRect(px - 5, py + 3, 20, 3); }
   }
+  if (!under && G.lava) { // lava escorrida: brilha enquanto quente e vira crosta escura
+    const vis = []; for (const k in G.lava) { const i = +k, x = i % W, y = i / W | 0; if (x >= x0 && x <= x1 && y >= y0 && y <= y1) vis.push([x, y, (G.t - G.lava[k]) / LAVA_QUENTE]); }
+    cx.fillStyle = '#5a1c28'; for (const [x, y] of vis) cx.fillRect(x * T - 1, y * T - 1, T + 2, T + 2); // contorno só na borda da mancha
+    for (const [x, y, q] of vis) {
+      const px = x * T, py = y * T, onda = (frame >> 3) + x * 3 + y * 5;
+      cx.fillStyle = q >= 1 ? '#34242c' : q < .6 ? '#f0602a' : '#c93a2c'; cx.fillRect(px, py, T, T);
+      if (q >= 1) { cx.fillStyle = '#7a3a30'; if (h2(x, y, 71) > .6) cx.fillRect(px + 2, py + 3, 3, 1); continue; }
+      cx.fillStyle = '#ffd23f'; cx.fillRect(px + onda % 6, py + (onda >> 1) % 6, 2, 2); cx.fillStyle = '#ff8a2b'; cx.fillRect(px + (onda + 3) % 6, py + (onda + 2) % 7, 3, 1);
+    }
+  }
   // brilho da água
   cx.fillStyle = '#c9eef5'; const wt = calm ? 0 : frame >> 4;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (under !== 2 && ter[y * W + x] <= 2 && h2(x, y, wt + (x * 7 + y * 3 >> 3)) > .985) cx.fillRect(x * T + 2, y * T + 4, 4, 1);

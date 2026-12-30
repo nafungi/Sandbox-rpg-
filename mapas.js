@@ -610,6 +610,11 @@ function drawVulcao(x, y) {
   cx.drawImage(A.c, ox, oy);
   cx.globalAlpha = .18 + .1 * Math.sin(frame / 14); bola(tx, ty, 9, '#ff8a2b'); cx.globalAlpha = 1;
   A.fios.forEach((p, n) => { for (let k = 0; k < 2; k++) { const q = p[((frame >> 3) + n * 7 + k * 17) % (p.length + 6)]; if (q) R(ox + q[0], oy + q[1], 1, 2, '#ffe98a'); } });
+  for (const b of G.brechas || []) { // brecha na lateral: lava desce da cratera até o furo
+    if (b.v !== at(x, y)) continue; const bx = b.x * T, by = b.y * T, n = 14;
+    for (let k = 3; k <= n; k++) { const q = k / n, lx = tx + (bx - tx) * q + Math.sin(k * 2.3) * 1.5, ly = ty + (by - ty) * q; R(lx - 2, ly, 5, 4, '#8e2430'); R(lx - 1, ly, 3, 4, (k + (frame >> 3)) % 5 ? '#f0602a' : '#ffd23f'); }
+    bola(bx, by, 4, '#35233c'); bola(bx, by, 3, '#ff8a2b'); bola(bx, by, 1, '#ffd23f');
+  }
   for (let n = 0; n < 7; n++) {
     const q = (frame / 170 + n / 7) % 1, r = 3 + q * 6 | 0, sx = tx + Math.sin(q * 7 + n * 2) * 3 + q * q * 18, sy = ty - 4 - q * 38;
     cx.globalAlpha = Math.min(.92, (1 - q) * 1.5); bola(sx, sy, r, '#4a3a52'); bola(sx - 1, sy - 1, r - 1, q < .18 ? '#b0603a' : '#75667e'); bola(sx - 2, sy - 2, Math.max(1, r - 3), q < .18 ? '#ff8a2b' : '#9a8da2');
