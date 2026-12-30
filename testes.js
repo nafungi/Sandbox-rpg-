@@ -2,7 +2,7 @@
 const TST_CHEFES = [
   ...Object.keys(WBOSS).filter(k => !WBOSS[k].evil).map(k => [WBOSS[k].n, (x, y) => summonBoss(x, y, +k)]),
   ['Rei do Mal', (x, y) => { if (G.evil) return 'O Rei do Mal já está no mapa (veja em "Ir a um lugar")'; awaken(x | 0, y | 0); if (!G.evil) return 'Escolha um chão firme'; }],
-  ...[['O Rei Afogado', 'SOBERANO', 1.6, { ilha: 1 }], ['Morwenna, a bruxa', 'BRUXA', 1.5, { bruxa: 1 }], ['Cogumelo Colossal', 'COGUMELO', 1.2, { mini: 1 }], ['Dragão Ancião', 'DRAGON', 2.4, { anciao: 1 }]]
+  ...[['Diego, o Rei Afogado', 'SOBERANO', 1.6, { ilha: 1 }], ['Morwenna, a bruxa', 'BRUXA', 1.5, { bruxa: 1 }], ['Cogumelo Colossal', 'COGUMELO', 1.2, { mini: 1 }], ['Dragão Ancião', 'DRAGON', 2.4, { anciao: 1 }]]
     .map(([n, k, vida, o]) => [n, (x, y) => tstNasce(K[k], x, y, { n, boss: 1, ...o }, u => { u.pow = vida; })]),
   ...MINIS.map(([id, k, n, , , , forca]) => [n, (x, y) => tstNasce(K[k], x, y, { n, boss: 1, mini: id }, u => { u.pow = (u.pow || 1) * forca; u.home = [u.x | 0, u.y | 0]; })]),
   ['Ignaroth, o Colosso das Cinzas', (x, y) => tstNasce(K.DEMON, x, y, { n: 'Ignaroth, o Colosso das Cinzas', boss: 1, abis: 1 })],
@@ -33,7 +33,7 @@ function tstVai(x, y, mapa) {
 }
 function tstLugares() {
   const M = G.mapas || { porta: [] }, l = [...vils.values()].map(v => [v.n, () => tstVai(v.x, v.y)]);
-  for (const [n, nome, dx, dy] of [[1, 'Floresta da Bruxa', 40, 16], [3, 'Montanha do dragão', 64, 36], [0, 'Ilha das Brumas', 60, 22], [2, 'Reino sob a Montanha', 40, 24]]) {
+  for (const [n, nome, dx, dy] of [[1, 'Floresta da Bruxa', 40, 16], [3, 'Montanha do dragão', 64, 36], [0, 'Ilha das Sombras', 60, 22], [2, 'Reino sob a Montanha', 40, 24]]) {
     const i = M.porta[n]; if (i === undefined) continue;
     l.push([nome + ': entrada', () => tstVai(X(i) + .5, Y(i) + 3)], [nome + ': dentro', () => tstVai(regX(n) + dx, regY(n) + dy, n)]);
   }
