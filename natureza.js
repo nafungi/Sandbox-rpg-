@@ -13,7 +13,7 @@ function natSprites() {
     cores: cores.map(p => spr(copa, p)),
     gigantes: [verde, { ...verde, l: '#6cc06a', g: '#36935a', d: '#1f6a52' }, ...cores.slice(0, 3)].map(p => spr(gig, p)),
     caidas: [spr(viva, { ...verde, k: '#54301f', w: '#d9a86a' }), spr(morta, { t: '#9a8a78', T: '#6e6054', k: '#4a3f38', w: '#c9b89a' })],
-    cogus: [c('r', { r: '#e8402a' }), c('b', { b: '#b98246' }), c('p', { p: '#b56ae0' }), c('y', { y: '#f2b83a' })]
+    cogus: [c('r', { r: '#e8402a' }), c('v', { v: '#c8283c' })]
   };
   return natArt;
 }
