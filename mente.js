@@ -15,7 +15,9 @@ function agredido(a, b) {
 function escolheAlvo(u, r) {
   let best = null, bs = 1e9;
   near(u, r, w => {
-    let s = dist(u.x, u.y, w.x, w.y) - (1 - w.hp / maxHp(w)) * 2.5 - (arcane(w) ? 1.5 : 0) - (w.id === u.foe ? 1 : 0) - (u.raiva && u.raiva[0] === w.id ? 2 : 0);
+    const d = dist(u.x, u.y, w.x, w.y);
+    if (d - (arcane(w) ? 1.5 : 0) - (w.id === u.foe ? 1 : 0) - (u.raiva && u.raiva[0] === w.id ? 2 : 0) - 2.5 > bs + .001) return false; // nem ferido ele ganharia: nem calcula a vida
+    let s = d - (1 - w.hp / maxHp(w)) * 2.5 - (arcane(w) ? 1.5 : 0) - (w.id === u.foe ? 1 : 0) - (u.raiva && u.raiva[0] === w.id ? 2 : 0);
     if (s < bs && hostile(u, w)) { bs = s; best = w; }
     return false;
   });
