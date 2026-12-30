@@ -116,19 +116,31 @@ function anelMuro(R) {
   for (const l in linhas) linhas[l].sort((a, b) => a[1] - b[1]);
   return muroAneis[R] = linhas;
 }
+// orcs: quadrada, com estacas tortas e desiguais
+function quadroMuro(R) {
+  if (muroAneis['q' + R]) return muroAneis['q' + R]; const linhas = {}, raio = R * T, acaso = n => (Math.imul(n + 7, 2654435761) >>> 24) / 256;
+  let k = 0;
+  for (let lado = 0; lado < 4; lado++) for (let p = -raio; p < raio; p += 4 + (acaso(k) * 4 | 0), k++) {
+    if (Math.abs(p) <= 10) continue; const torto = (acaso(k + 99) * 3 | 0) - 1;
+    const [x, y] = lado === 0 ? [p, -raio + torto] : lado === 1 ? [raio + torto, p] : lado === 2 ? [-p, raio + torto] : [-raio + torto, -p];
+    const l = Math.floor((y + 4) / T); (linhas[l] || (linhas[l] = [])).push([x, y, k, false]);
+  }
+  for (const l in linhas) linhas[l].sort((a, b) => a[1] - b[1]);
+  return muroAneis['q' + R] = linhas;
+}
 function drawMuro(cx_, cy_, n, vida, y, R, povo) {
-  const pts = anelMuro(R)[y - cy_]; if (!pts) return; const M = MURO_MAT[povo] || MURO_MAT[0];
+  const pts = (povo === 3 ? quadroMuro : anelMuro)(R)[y - cy_]; if (!pts) return; const M = MURO_MAT[povo] || MURO_MAT[0];
   const lista = [];
   for (const [dx, dy, k, torre] of pts) {
     const px = cx_ * T + 4 + dx - 2, base = cy_ * T + 4 + dy + 3; if (!inside(px / T, base / T) || ter[at(px / T, base / T)] <= 2) continue;
     if (vida <= 0 || vida < .5 && k % 5 < 2) { if (k % 2) { cx.fillStyle = OUT; cx.fillRect(px, base - 3, 4, 3); cx.fillStyle = M.c; cx.fillRect(px + 1, base - 2, 2, 2); } continue; }
     lista.push([px, base, k, torre, M.alt + n * 2 + (torre ? 4 : 0)]);
   }
-  if (povo === 3) { // orcs: estacas baixas e separadas
+  if (povo === 3) { // orcs: estacas baixas, cada uma de um tamanho, algumas com a ponta torta
     for (const [px, base, k] of lista) {
-      if (k % 2) continue; const h = 3 + n + (k % 6 ? 0 : 1);
-      cx.fillStyle = OUT; cx.fillRect(px, base - h, 4, h + 1); cx.fillRect(px + 1, base - h - 2, 2, 2);
-      cx.fillStyle = M.c; cx.fillRect(px + 1, base - h, 2, h); cx.fillStyle = M.l; cx.fillRect(px + 1, base - h - 1, 1, h);
+      const h = 3 + n + (k * 7 + 3) % 4, ponta = px + 1 + (k * 5 % 3 ? 0 : k % 2 ? 1 : -1);
+      cx.fillStyle = OUT; cx.fillRect(px, base - h, 4, h + 1); cx.fillRect(ponta, base - h - 2, 2, 2);
+      cx.fillStyle = k % 3 ? M.c : M.s; cx.fillRect(px + 1, base - h, 2, h); cx.fillStyle = M.l; cx.fillRect(ponta, base - h - 1, 1, 2);
     }
     return;
   }

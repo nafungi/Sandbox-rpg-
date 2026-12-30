@@ -135,7 +135,7 @@ function mataDaBruxa(i) {
 const muroR = v => v.raio || MURO_R;
 const noCastelo = (dx, dy) => Math.abs(dx) <= 4 && dy >= -7 && dy <= 1;
 function enfeitaCidade(v, pop) {
-  const R = muroR(v), quer = Math.max(8, Math.min(70, Math.round(pop / 4))), marcaF = 100000 + R * 100 + quer; // muralha redonda
+  const R = muroR(v), quer = Math.max(8, Math.min(70, Math.round(pop / 4))), marcaF = 100000 + R * 100 + quer + (v.r === 3 ? 100000 : 0); // muralha redonda; a dos orcs, quadrada
   if (v.feito === marcaF) return; v.feito = marcaF;
   const vx = v.x | 0, vy = v.y | 0, loja = shopSpot(v), tav = tavernSpot(v);
   const livre = j => ter[j] >= 3 && ter[j] <= 7 && !fire[j] && (!own[j] || own[j] === v.id);
@@ -144,7 +144,7 @@ function enfeitaCidade(v, pop) {
   const longeLoja = j => [loja, tav].every(s => s < 0 || Math.abs(X(j) - X(s)) > 2 || Math.abs(Y(j) - Y(s)) > 1);
   let casas = 0; const lotes = [];
   for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
-    const h = Math.hypot(dx, dy); if (Math.round(h) > R || !inside(vx + dx, vy + dy) || vy + dy >= SH) continue; const j = at(vx + dx, vy + dy);
+    const h = v.r === 3 ? Math.max(Math.abs(dx), Math.abs(dy)) : Math.hypot(dx, dy); if (Math.round(h) > R || !inside(vx + dx, vy + dy) || vy + dy >= SH) continue; const j = at(vx + dx, vy + dy);
     if (casa(j)) casas++;
     const borda = Math.round(h) === R;
     if (borda || noCastelo(dx, dy) && (dx || dy)) { if (isTree(obj[j]) || obj[j] === OB.FLOWER || obj[j] === OB.BUSH || obj[j] === OB.DECO) obj[j] = 0; continue; }
@@ -154,7 +154,7 @@ function enfeitaCidade(v, pop) {
   lotes.sort((a, b) => dist(X(a), Y(a), vx, vy) - dist(X(b), Y(b), vx, vy));
   for (const j of lotes) { if (casas >= quer) break; if (livre(j) && solto_(j) && roomy(j) && longeLoja(j)) { obj[j] = OB.DECO; od[j] = DC.CASA0 + (v.r < 4 ? v.r : 0); own[j] = v.id; casas++; } }
   for (let dy = 1 - R; dy < R; dy++) for (let dx = 1 - R; dx < R; dx++) {
-    if (Math.hypot(dx, dy) > R - 1 || !inside(vx + dx, vy + dy) || vy + dy >= SH || noCastelo(dx, dy) || Math.abs(dx) <= 1 || Math.abs(dy) <= 1) continue;
+    if ((v.r === 3 ? Math.max(Math.abs(dx), Math.abs(dy)) : Math.hypot(dx, dy)) > R - 1 || !inside(vx + dx, vy + dy) || vy + dy >= SH || noCastelo(dx, dy) || Math.abs(dx) <= 1 || Math.abs(dy) <= 1) continue;
     const j = at(vx + dx, vy + dy), r = h2(vx + dx, vy + dy, 41);
     if (obj[j] || !livre(j) || !longeLoja(j) || casa(j - 1) || casa(j + 1)) continue;
     if (r < .17) obj[j] = h2(vx + dx, vy + dy, 42) < .65 ? OB.OAK : OB.PINE; else if (r < .27) obj[j] = OB.FLOWER; else if (r < .31) { obj[j] = OB.BUSH; od[j] = 0; } else continue;
@@ -166,7 +166,7 @@ function enfeitaCidade(v, pop) {
 function limpaBiomas(v) {
   const R = muroR(v) + 2, vx = v.x | 0, vy = v.y | 0; if (vy >= SH) return; let mudou = 0;
   for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
-    if (Math.hypot(dx, dy) > R || !inside(vx + dx, vy + dy) || vy + dy >= SH) continue; const j = at(vx + dx, vy + dy);
+    if ((v.r === 3 ? Math.max(Math.abs(dx), Math.abs(dy)) : Math.hypot(dx, dy)) > R || !inside(vx + dx, vy + dy) || vy + dy >= SH) continue; const j = at(vx + dx, vy + dy);
     if (ter[j] !== TER.GRAVE && ter[j] !== TER.SWAMP) continue;
     ter[j] = TER.GRASS; mudou = 1; if (obj[j] === OB.TOMB || obj[j] === OB.BONES || obj[j] === OB.REED || obj[j] === OB.DARKTREE) obj[j] = 0;
   }
