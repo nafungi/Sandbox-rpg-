@@ -355,22 +355,29 @@ function patosEFilhotes(x0, y0, x1, y1) {
   }
 }
 // crianças brincando de bola e um cachorro perto de cada vila (de dia)
+// crianças de verdade (os mesmos desenhos pequenos dos NPCs de cada raça) brincando perto das vilas, de dia.
+// Cada raça tem 3 brincadeiras com interação: bola (passam e voltam), pega-pega (uma persegue a outra) e ciranda (de mãos dadas).
+// A brincadeira troca a cada 10 s, e cada vila começa numa diferente.
+const BRINCA = [['Bola na praça', 'Pega-pega', 'Ciranda'], ['Bola de flor', 'Pique entre as árvores', 'Roda das folhas'], ['Pedrinhas', 'Pique na mina', 'Roda de pedra'], ['Bola de couro', 'Pega-pega com grito', 'Roda de guerra']];
 function criancasECaes(x0, y0, x1, y1) {
   if (escuro() > .5) return;
   for (const v of vils.values()) {
     if (v.x < x0 || v.x > x1 || v.y < y0 || v.y > y1) continue;
-    const bx = v.x * T + 10 | 0, by = v.y * T + 16 | 0, s = v.id % 7;
-    for (let c = 0; c < 2; c++) {
-      const ph = frame / 8 + c * 2.6 + s, px = bx + (c ? 8 : -8) + Math.sin(ph) * 2 | 0, py = by - (Math.abs(Math.sin(ph * 1.2)) * 4 | 0);
-      cx.fillStyle = c ? '#ff8ad8' : '#4fb0ff'; cx.fillRect(px, py, 3, 3);
-      cx.fillStyle = '#f3d9b5'; cx.fillRect(px, py - 2, 3, 2);
-      cx.fillStyle = '#3b2d54'; cx.fillRect(px, py + 3, 1, 1); cx.fillRect(px + 2, py + 3, 1, 1);
+    const r = v.r < 4 ? v.r : 0, frames = S.unit[r], cx0 = v.x * T + 10, cy0 = v.y * T + 16, jogo = (frame / 600 + v.id | 0) % 3, s = v.id % 7;
+    const kid = (px, py, dx, hop) => { const f = frames[(dx < 0 ? 2 : 0) + ((frame >> 4) & 1)], w = Math.round(f.width * .7), h = Math.round(f.height * .7); cx.drawImage(f, (px | 0) - (w >> 1), (py | 0) - h - hop, w, h); };
+    const ball = (px, py) => { cx.fillStyle = '#ffd23f'; cx.fillRect(px | 0, py | 0, 2, 2); };
+    if (jogo === 0) { // bola: uma joga para a outra, que pega e joga de volta
+      const t = (frame / 25 + s) % 2, toB = t < 1, p = toB ? t : 2 - t, ax = cx0 - 9, bx = cx0 + 9, hop = (Math.sin(frame / 12) > .6) ? 2 : 0;
+      kid(ax, cy0, toB ? 1 : -1, toB ? hop : 0); kid(bx, cy0, toB ? -1 : 1, toB ? 0 : hop);
+      ball(ax + (bx - ax) * p, cy0 - 4 - Math.sin(p * Math.PI) * 5);
+    } else if (jogo === 1) { // pega-pega: uma persegue a outra em volta
+      const a = frame / 22 + s, bx = cx0 + Math.cos(a) * 10, by = cy0 + Math.sin(a) * 4, ax = cx0 + Math.cos(a - .6) * 10, ay = cy0 + Math.sin(a - .6) * 4;
+      kid(ax, ay, bx - ax, 0); kid(bx, by, bx - ax, Math.abs(Math.sin(frame / 10)) * 2 | 0);
+    } else { // ciranda: três de mãos dadas girando
+      const a = frame / 30 + s, pts = [0, 1, 2].map(k => [cx0 + Math.cos(a + k * 2.09) * 8, cy0 + Math.sin(a + k * 2.09) * 4]);
+      cx.fillStyle = '#c9a15a'; for (let k = 0; k < 3; k++) { const [x1_, y1_] = pts[k], [x2_, y2_] = pts[(k + 1) % 3]; cx.fillRect(Math.min(x1_, x2_) | 0, (y1_ + y2_) / 2 | 0, Math.abs(x2_ - x1_) | 0 || 1, 1); }
+      for (const [px, py] of pts) kid(px, py, cx0 - px, 0);
     }
-    cx.fillStyle = '#ffd23f'; cx.fillRect(bx + (Math.sin(frame / 8 + s) * 6 | 0), by + 4 - (Math.abs(Math.cos(frame / 8 + s)) * 5 | 0), 2, 2);
-    const dog = Math.sin(frame / 20 + s), dx = v.x * T + 22 + (dog * 10 | 0), dy = v.y * T + 19 | 0, fl = Math.cos(frame / 20 + s) < 0;
-    cx.fillStyle = '#8a6a4a'; cx.fillRect(dx, dy, 4, 2); cx.fillRect(fl ? dx - 1 : dx + 4, dy - 1, 2, 2); cx.fillRect(fl ? dx + 4 : dx - 1, dy - 2, 1, 1);
-    cx.fillRect(dx, dy + 2, 1, 1); cx.fillRect(dx + 3, dy + 2, 1, 1);
-    for (let c = 0; c < 2; c++) { const pc = (frame >> 4) + c & 1; cx.fillStyle = '#ffe066'; cx.fillRect(v.x * T - 14 + c * 3, v.y * T + 20 + pc, 2, 2); cx.fillStyle = '#e8a030'; cx.fillRect(v.x * T - 14 + c * 3, v.y * T + 22 + pc, 1, 1); } // pintinhos ciscando
   }
 }
 function drawUnit(u) {
