@@ -117,7 +117,23 @@ function guerraMorte(a, b) {
 // a cidade central de cada reino (sede) é escolhida uma vez e nunca troca. Só ela tem muralha, castelo e templo completo.
 // Se for destruída, outra vira capital (q.cap), mas sem essas estruturas.
 function fixaSedes() {
-  G.realms.forEach((q, r) => { if (q.sede) return; const id = !r ? G.central && G.central.v : q.cap; if (id && vils.has(id)) q.sede = id; });
+  const refaz = !G.sedeSep; // jogos salvos: separa uma vez as capitais que nasceram uma dentro da outra
+  G.realms.forEach((q, r) => {
+    if (r && (!G.central || !vils.has(G.central.v))) return;
+    let v = vils.get(q.sede); if (q.sede && !(refaz && r && v && !longeSedes(v, r) && !G.saga)) return;
+    v = v || vils.get(!r ? G.central && G.central.v : q.cap); if (!v) return;
+    if (r && !G.saga && !longeSedes(v, r)) v = outraSede(r) || v;
+    q.sede = q.cap = v.id;
+  });
+  if (G.central && vils.has(G.central.v)) G.sedeSep = 1;
+}
+const longeSedes = (v, r) => G.realms.every((q, i) => { const s = i !== r && vils.get(i ? q.sede : G.central && G.central.v); return !s || dist(v.x, v.y, s.x, s.y) >= SEDE_SEP; });
+// a maior vila do povo longe das outras capitais; sem nenhuma, funda uma nova
+function outraSede(r) {
+  let v = null; for (const w of vils.values()) if (w.r === r && longeSedes(w, r) && (!v || w.pop > v.pop)) v = w;
+  if (v) return v;
+  for (let n = 0; n < 300; n++) { const i = goodSpot(RACES[r], true); if (i >= 0 && longeSedes({ x: X(i), y: Y(i) }, r)) { v = band(r, i, 8); index(); return v; } }
+  return null;
 }
 const cidade = v => !!v && G.realms.some(q => q.sede === v.id);
 const muroDe = v => Math.max(v.muro || 0, cidade(v) ? 1 : 0);

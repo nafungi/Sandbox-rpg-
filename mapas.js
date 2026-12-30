@@ -123,6 +123,7 @@ function portaSuperficie(n, M) {
   }
   if (i < 0) return;
   if (n > 1) limpaVolta(i, 1);
+  if (n === 2) disc(X(i), Y(i) + 2, 3, j => { if (isTree(obj[j])) obj[j] = 0; });
   obj[i] = OB.PORTAL; od[i] = n; M.porta[n] = i; if (!n) ruinaPorta(i); if (n === 1) enfeitaBruxa(); redraw(X(i), Y(i), 6);
 }
 function mataDaBruxa(i) {
@@ -132,7 +133,7 @@ function mataDaBruxa(i) {
     const d = dist(X(j), Y(j), cxx, cyy), r = rnd(); ter[j] = TER.WOODS; obj[j] = 0; od[j] = rnd() * 250;
     if (d < 2.5) { if (r < .25) { obj[j] = OB.DECO; od[j] = DC.COGUP; } }
     else if (r < .5) obj[j] = pick([OB.OAK, OB.OAK, OB.PINE]);
-    else if (r < .6) { obj[j] = OB.DECO; od[j] = pick([DC.COGU, DC.COGU2, DC.ARVORE]); }
+    else if (r < .6) { obj[j] = OB.DECO; od[j] = DC.ARVORE; }
     else if (r < .7) { obj[j] = OB.DECO; od[j] = DC.COGUP; }
   });
   redraw(cxx, cyy, 12);
@@ -422,9 +423,10 @@ const portaArt = {};
 function estrutura(k) {
   if (portaArt[k]) return portaArt[k];
   if (!k) return portaArt[k] = casteloRuina(true);
+  if (k === 2) return portaArt[k] = portaoAnao();
   const c = document.createElement('canvas'); c.width = 24; c.height = 28; const g = c.getContext('2d'), b = (col, x, y, w, h) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
   const bloco = (col, x, y, w, h) => { b(OUT, x - 1, y - 1, w + 2, h + 2); b(col, x, y, w, h); b('rgba(255,255,255,.25)', x, y, w, 1); };
-  if (k === 2 || k === 10) { // portão de pedra dos anões
+  if (k === 10) { // portão de pedra (saída no mapa dos anões)
     bloco('#6e6a7e', 2, 10, 20, 17); bloco('#8a8598', 5, 6, 14, 4); bloco('#1c1018', 7, 15, 10, 12); for (const x of [3, 19]) { bloco('#aaa3bd', x, 11, 2, 16); b('#ffb02e', x, 8, 2, 3); } b('#ffd23f', 11, 8, 2, 2);
   } else if (k === 3 || k === 11) { // escadaria para as nuvens
     for (let s = 0; s < 6; s++) bloco('#dfe6f0', 3 + s * 2, 25 - s * 4, 18 - s * 4 + 2, 3); b('#ffffff', 4, 1, 16, 5); b('#ffffff', 7, 0, 9, 8); b('#c4e4fa', 4, 5, 16, 1);
@@ -436,6 +438,22 @@ function estrutura(k) {
     bloco('#9aa0b2', 3, 9, 4, 18); bloco('#9aa0b2', 17, 9, 4, 18); bloco('#9aa0b2', 5, 5, 14, 4); b('#6fe0d0', 11, 6, 2, 2); b('#3f9a57', 3, 12, 2, 5); b('#3f9a57', 16, 8, 3, 2);
   }
   return portaArt[k] = c;
+}
+// entrada do subsolo dos anões: rosto de um rei anão talhado na rocha sobre portas de bronze
+function portaoAnao() {
+  return tela(48, 44, b => {
+    const faixa = (cor, y, l, a = 1) => { b(OUT, 23 - (l >> 1), y - 1, l + 2, a + 2); b(cor, 24 - (l >> 1), y, l, a); };
+    for (const [y, l, a] of [[4, 14, 4], [8, 24, 5], [13, 34, 7], [20, 40, 10], [30, 44, 13]]) faixa('#6e6a7e', y, l, a);
+    for (const [y, l, a] of [[4, 14, 4], [8, 24, 5], [13, 34, 7], [20, 40, 10], [30, 44, 13]]) { b('#6e6a7e', 24 - (l >> 1), y, l, a); b('#8a8598', 24 - (l >> 1), y, l, 1); }
+    b(OUT, 17, 3, 14, 7); b('#c99a3a', 18, 4, 12, 5); b('#ffd23f', 18, 4, 12, 1); b('#ffd23f', 23, 2, 2, 7); // elmo
+    b(OUT, 14, 3, 3, 5); b('#e8dcc0', 15, 4, 1, 3); b(OUT, 31, 3, 3, 5); b('#e8dcc0', 32, 4, 1, 3); // chifres
+    b('#b8b2c6', 19, 9, 10, 4); b(OUT, 20, 10, 2, 2); b(OUT, 26, 10, 2, 2); b('#ffb02e', 21, 10, 1, 1); b('#ffb02e', 26, 10, 1, 1); b('#8a8598', 23, 11, 2, 3);
+    b(OUT, 16, 13, 16, 6); b('#d6d2e0', 17, 13, 14, 4); b('#d6d2e0', 19, 17, 10, 2); for (const x of [20, 23, 26]) b('#8a8598', x, 14, 1, 5); // barba
+    b(OUT, 14, 24, 20, 20); b(OUT, 17, 21, 14, 3); b('#c99a3a', 15, 25, 18, 18); b('#c99a3a', 18, 22, 12, 3); // arco dourado
+    b('#1c1018', 17, 27, 14, 17); b('#1c1018', 19, 25, 10, 2); b('#ff8a2a', 21, 36, 6, 8); b('#ffd23f', 23, 39, 2, 5); // luz da forja
+    for (const x of [17, 27]) { b('#8a5a30', x, 27, 4, 17); b('#b5763f', x, 27, 1, 17); for (const y of [30, 39]) b('#ffd23f', x, y, 4, 1); } // portas de bronze
+    for (const x of [7, 37]) { b(OUT, x - 1, 30, 6, 14); b('#aaa3bd', x, 31, 4, 12); b(OUT, x - 2, 27, 8, 4); b('#c99a3a', x - 1, 28, 6, 2); b('#ff8a2a', x, 24, 4, 4); b('#ffd23f', x + 1, 22, 2, 5); } // braseiros
+  });
 }
 // casinha da bruxa no meio da mata: marca onde fica o acesso ao mapa dela
 let casaBruxa_ = null;
@@ -544,7 +562,6 @@ function drawDeco(i, x, y) {
   const d = od[i], s = (decoArt || (decoArt = decoSprites()))[d]; if (!s || d === DC.COGUP && natMata(i) < 2) return;
   if (d === DC.LAJE || d === DC.LAJE + 1) { cx.drawImage(s, x * T, y * T); return; }
   const solto_ = d === DC.ESPINHO, px = x * T + 4 - (s.width >> 1), py = y * T + 8 - s.height;
-  if ((d === DC.COGU || d === DC.COGU2) && cogumeloGigante(i)) { cx.drawImage(s, x * T + 4 - s.width, y * T + 8 - s.height * 2, s.width * 2, s.height * 2); return; } // cogumelos gigantes da mata da bruxa
   if (!solto_) { cx.fillStyle = 'rgba(30,20,60,.22)'; cx.fillRect(px + 1, py + s.height - 2, s.width - 2, 2); }
   cx.drawImage(s, px, py);
   if (d === DC.FLORM || d === DC.COGU2 || d === DC.BRUXA) { const q = (frame / 60 + h2(x, y, 3)) % 1; cx.fillStyle = d === DC.FLORM ? '#bff8ff' : '#e6b0ff'; cx.globalAlpha = 1 - q; cx.fillRect(Math.round(x * T + 4 + Math.sin(q * 9 + x) * 4), Math.round(y * T - q * 14), 1, 1); cx.globalAlpha = 1; }

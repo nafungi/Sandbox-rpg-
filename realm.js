@@ -125,6 +125,8 @@ const isRoyal = u => !!G.central && (G.central.king === u.id || G.central.queen 
 function foundCentral() {
   let best = -1, bd = 1e9; for (let i = 0; i < W * SH; i++) { if (ter[i] < 3 || ter[i] > 7 || obj[i] === OB.CAMP) continue; const d = (X(i) - W / 2) ** 2 + (Y(i) - SH / 2) ** 2; if (d < bd) { bd = d; best = i; } }
   if (best < 0) return null; const near_ = vilNear(X(best), Y(best), 14); if (near_ && (near_.r === 0 || near_.r === FREE)) return near_;
+  const perto = i => [...vils.values()].some(w => w.r !== 0 && w.r !== FREE && dist(X(i), Y(i), w.x, w.y) < SEDE_SEP);
+  if (perto(best)) { let b2 = -1, d2 = 1e9; for (let i = 0; i < W * SH; i += 7) { if (ter[i] < 3 || ter[i] > 7 || obj[i] === OB.CAMP) continue; const d = (X(i) - W / 2) ** 2 + (Y(i) - SH / 2) ** 2; if (d < d2 && !perto(i)) { d2 = d; b2 = i; } } if (b2 >= 0) best = b2; }
   obj[best] = 0; const v = found(spawn(0, X(best), Y(best)), FREE); v.food = 60; v.wood = 40; for (const r of [0, 0, 1, 2, 0, 1]) spawn(r, X(best), Y(best), { v: v.id }); return v;
 }
 // cada povo tem a sua capital com rei e rainha. A dos humanos é o Reino Central, com Pedro e Gabrielle

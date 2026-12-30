@@ -150,18 +150,19 @@ const naBruxa = i => {
   const a = X(i) - X(j), b = Y(i) - Y(j); if (a > 8 || a < -8 || b > 8 || b < -8) return false;
   const t = Math.atan2(b, a); return Math.hypot(a, b) <= 6.2 + .9 * Math.sin(3 * t + j % 7) + .5 * Math.sin(5 * t + j % 11);
 };
-// cogumelos gigantes em volta da casinha (posições fixas; serve também para jogos já salvos)
-const COGUS_BRUXA = [[-4, -1], [4, -2], [-3, 3], [3, 3], [0, -4]];
-const cogumeloGigante = i => { const j = G.mapas && G.mapas.porta[1]; return j !== undefined && COGUS_BRUXA.some(([a, b]) => i === j + a + b * W); };
+// a casinha fica quase escondida entre as árvores (também refaz jogos já salvos, sem os cogumelos grandes)
 function enfeitaBruxa() {
   const M = G.mapas, j = M && M.porta[1]; if (j === undefined) return;
-  M.cogus = 1; limpaBruxa(); const cx_ = X(j), cy_ = Y(j);
-  COGUS_BRUXA.forEach(([a, b], n) => {
-    if (!inside(cx_ + a, cy_ + b) || cy_ + b >= SH - 1) return;
-    const i = at(cx_ + a, cy_ + b); if (fixture(obj[i]) || obj[i] === OB.HOUSE || obj[i] === OB.PORTAL) return;
-    ter[i] = TER.WOODS; obj[i] = OB.DECO; od[i] = n & 1 ? DC.COGU2 : DC.COGU;
-    if (isTree(obj[i + W])) obj[i + W] = 0; // árvore da frente não esconde o cogumelo
-  });
+  M.cogus = 2; limpaBruxa(); const cx_ = X(j), cy_ = Y(j);
+  const solto_ = i => !fixture(obj[i]) && obj[i] !== OB.HOUSE && obj[i] !== OB.PORTAL && obj[i] !== OB.CAMP && obj[i] !== OB.STAIRS && ter[i] >= 3 && ter[i] !== TER.PEAK && ter[i] !== TER.HILL;
+  const planta = i => { ter[i] = TER.WOODS; obj[i] = h2(X(i), Y(i), 61) < .6 ? OB.OAK : OB.PINE; od[i] = h2(X(i), Y(i), 62) * 250; };
+  disc(cx_, cy_, 12, i => { if (obj[i] === OB.DECO && (od[i] === DC.COGU || od[i] === DC.COGU2)) planta(i); });
+  for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) {
+    if (!inside(cx_ + a, cy_ + b) || cy_ + b >= SH - 1 || !a && !b || !a && b === 1) continue; // a porta fica à vista
+    const i = at(cx_ + a, cy_ + b); if (solto_(i) && !own[i] && (Math.abs(a) > 1 || b) ) planta(i);
+  }
+  const d = M.porta[2]; // a entrada dos anões não fica tampada por árvores
+  if (d !== undefined) for (let b = 0; b <= 3; b++) for (let a = -3; a <= 3; a++) if (inside(X(d) + a, Y(d) + b)) { const i = at(X(d) + a, Y(d) + b); if (isTree(obj[i])) obj[i] = 0; }
   // jogo salvo com a área quadrada antiga: as quinas voltam a ficar corrompidas
   if (G.evil) for (let b = -6; b <= 6; b++) for (let a = -6; a <= 6; a++) if (inside(cx_ + a, cy_ + b) && !naBruxa(at(cx_ + a, cy_ + b)) && Math.hypot(a, b) > 6) corrupt(cx_ + a, cy_ + b, 0);
   terrDirty = true; redraw(cx_, cy_, 9);

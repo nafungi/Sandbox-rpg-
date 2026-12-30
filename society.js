@@ -239,7 +239,13 @@ function hazards() {
   haz = haz.filter(h => h.t > 0);
 }
 // ---- criação do mundo ----
+const SEDE_SEP = 36; // as muralhas das cidades centrais chegam a 16 de raio
 function goodSpot(R, far) {
+  if (far) for (let n = 0; n < 200; n++) { // um reino nunca nasce dentro do outro (nem no centro, reservado aos humanos)
+    const i = randomSpot(R.home.slice(0, 1)); if (i < 0) break; const x = X(i), y = Y(i);
+    if (vilNear(x, y, SEDE_SEP) || lairNear(x, y, 14) || (R !== RACES[0] && !G.saga && dist(x, y, W / 2, SH / 2) < SEDE_SEP)) continue;
+    let open = 0; for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) if (inside(x + a, y + b) && walk(at(x + a, y + b), 0)) open++; if (open > 60) return i;
+  }
   let best = -1, bs = -1;
   for (let n = 0; n < 60; n++) { const i = randomSpot(R.home.slice(0, 1)), j = i < 0 ? randomSpot([5, 4, 6, 7]) : i; if (j < 0) continue; const v = vilNear(X(j), Y(j), 60), d = v ? dist(X(j), Y(j), v.x, v.y) : 60; let open = 0; for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) if (inside(X(j) + a, Y(j) + b) && walk(at(X(j) + a, Y(j) + b), 0)) open++; const sc = (far ? Math.min(d, 55) : 40 - Math.min(d, 40)) + open; if (sc > bs && d > 13 && !lairNear(X(j), Y(j), n < 45 ? 19 : 14)) { bs = sc; best = j; } }
   return best;
@@ -251,7 +257,7 @@ function populate() {
   RACES.forEach((R, r) => { for (let g = 0; g < 2; g++) { const i = goodSpot(R, true); if (i >= 0) band(r, i); } }); freeCity();
   G.home = { 0: 1, 1: 1, 2: 1, 3: 1, wild: 1 }; for (let k = 4; k < 11; k++) for (let g = 0; g < (k === 4 ? 5 : 2); g++) herd(k, isPred(k) ? 2 : 4);
 }
-const society = () => ({ marcos: [], restos: [], colhidas: {}, apod: 0, coveiroId: 0, coveiroT: 0, camps: [], rel: { '0-3': -24, '1-3': -24, '2-3': -24 }, ally: {}, realms: [0, 1, 2, 3].map(() => ({ lvl: 0, king: 0, cap: 0 })), popN: [18, 18, 18, 18], gone: {}, home: {}, trades: 0, mixed: 0, dens: [], lairs: [], cool: {}, mis: null, evil: null, purge: null, modo: 'coop', round: null, saga: null, central: null, dark: null, champs: null, events: true, nextEv: 9, ev: null, diff: 1, nextMyth: 0, myHouses: {}, rooms: {}, folds: {}, corpos: [], main: {}, side: {}, trono: {}, fichas: {}, tomadas: [] });
+const society = () => ({ marcos: [], restos: [], colhidas: {}, apod: 0, coveiroId: 0, coveiroT: 0, camps: [], rel: { '0-3': -24, '1-3': -24, '2-3': -24 }, ally: {}, realms: [0, 1, 2, 3].map(() => ({ lvl: 0, king: 0, cap: 0 })), popN: [18, 18, 18, 18], gone: {}, home: {}, trades: 0, mixed: 0, dens: [], lairs: [], cool: {}, mis: null, evil: null, purge: null, modo: 'coop', round: null, saga: null, central: null, sedeSep: 0, dark: null, champs: null, events: true, nextEv: 9, ev: null, diff: 1, nextMyth: 0, myHouses: {}, rooms: {}, folds: {}, corpos: [], main: {}, side: {}, trono: {}, fichas: {}, tomadas: [] });
 function newWorld(seed, shape, peopled = true, events = true) {
   generate(seed, shape); Object.assign(G, society(), { events }); units = []; vils = new Map(); fx = []; bigFx = []; haz = []; PL.clear(); burning.clear(); terrDirty = true;
   if (shape === 'saga') { G.saga = { ch: 0 }; paintSaga(); peopled = true; }
@@ -284,5 +290,5 @@ function restore(d) {
     for (let i = 0; i < W * SH; i++) if (obj[i] >= OB.WALL && obj[i] <= OB.FLOOR) obj[i] = 0; units = units.filter(u => !u.den);
     makeBiomes(); makeDens(); fillLairs();
   }
-  if (!G.mapas) makeMaps(); else { if (!(G.mapas.v >= 2)) mapasV2(G.mapas); if (G.mapas.v < 3) { montaMapa(1, G.mapas); G.mapas.v = 3; } if (G.mapas.v < 4) { montaMapa(0, G.mapas); ruinaPorta(G.mapas.porta[0]); G.mapas.v = 4; } if (G.mapas.v < 5) { montaMapa(2, G.mapas); G.mapas.v = 5; } if (!G.mapas.rios) riosEPontes(); else if (G.mapas.pontes !== 2) consertaPontes(); if (!G.mapas.sai[8]) montaMapa(8, G.mapas); } if (!G.mapas.cogus) enfeitaBruxa(); if (!oreCount()[0]) fillOres(); index(); if (!d.G.roads) { G.roads = {}; developAll(); } return true;
+  if (!G.mapas) makeMaps(); else { if (!(G.mapas.v >= 2)) mapasV2(G.mapas); if (G.mapas.v < 3) { montaMapa(1, G.mapas); G.mapas.v = 3; } if (G.mapas.v < 4) { montaMapa(0, G.mapas); ruinaPorta(G.mapas.porta[0]); G.mapas.v = 4; } if (G.mapas.v < 5) { montaMapa(2, G.mapas); G.mapas.v = 5; } if (!G.mapas.rios) riosEPontes(); else if (G.mapas.pontes !== 2) consertaPontes(); if (!G.mapas.sai[8]) montaMapa(8, G.mapas); } if (G.mapas.cogus !== 2) enfeitaBruxa(); if (!oreCount()[0]) fillOres(); index(); if (!d.G.roads) { G.roads = {}; developAll(); } return true;
 }
