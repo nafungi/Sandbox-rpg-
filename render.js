@@ -128,8 +128,25 @@ function quadroMuro(R) {
   for (const l in linhas) linhas[l].sort((a, b) => a[1] - b[1]);
   return muroAneis['q' + R] = linhas;
 }
+// elfos em hexágono, anões em quadrado: estacas seguidas em cada lado
+function poliMuro(R, povo) {
+  const chave = 'p' + povo + ':' + R; if (muroAneis[chave]) return muroAneis[chave];
+  const linhas = {}, r = R * T, h = r * .866, V = povo === 1 ? [[r, 0], [r / 2, h], [-r / 2, h], [-r, 0], [-r / 2, -h], [r / 2, -h]] : [[r, r], [-r, r], [-r, -r], [r, -r]];
+  let k = 0;
+  V.forEach(([ax, ay], i) => {
+    const [bx, by] = V[(i + 1) % V.length], n = Math.round(Math.hypot(bx - ax, by - ay) / 2.5);
+    for (let s = 0; s < n; s++, k++) {
+      const x = Math.round(ax + (bx - ax) * s / n), y = Math.round(ay + (by - ay) * s / n); if (Math.abs(x) <= 10 || Math.abs(y) <= 10 && povo !== 1) continue;
+      if (povo === 1 && Math.abs(y) <= 10 && Math.abs(x) > r - 8) continue; // portões leste e oeste nas pontas
+      const l = Math.floor((y + 4) / T), torre = s < 2 || s > n - 2 || Math.abs(x) <= 14 || Math.abs(y) <= 14;
+      (linhas[l] || (linhas[l] = [])).push([x, y, k, torre]);
+    }
+  });
+  for (const l in linhas) linhas[l].sort((a, b) => a[1] - b[1]);
+  return muroAneis[chave] = linhas;
+}
 function drawMuro(cx_, cy_, n, vida, y, R, povo) {
-  const pts = (povo === 3 ? quadroMuro : anelMuro)(R)[y - cy_]; if (!pts) return; const M = MURO_MAT[povo] || MURO_MAT[0];
+  const pts = (povo === 3 ? quadroMuro(R) : povo === 1 || povo === 2 ? poliMuro(R, povo) : anelMuro(R))[y - cy_]; if (!pts) return; const M = MURO_MAT[povo] || MURO_MAT[0];
   const lista = [];
   for (const [dx, dy, k, torre] of pts) {
     const px = cx_ * T + 4 + dx - 2, base = cy_ * T + 4 + dy + 3; if (!inside(px / T, base / T) || ter[at(px / T, base / T)] <= 2) continue;
