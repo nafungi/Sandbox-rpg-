@@ -4,6 +4,7 @@ const cv = document.getElementById('game'), cx = cv.getContext('2d');
 const land = document.createElement('canvas'); land.width = PW; land.height = PH; const lg = land.getContext('2d');
 const bord = document.createElement('canvas'); bord.width = PW; bord.height = PH; const bg = bord.getContext('2d');
 const cam = { x: PW / 2, y: PH / 2, s: 3 }; let dpr = 1, frame = 0;
+function cor_(c) { const n = parseInt(c.slice(1), 16); return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; }
 const RGB = [ // [base, claro, escuro]
   ['#236f9f', '#2878a8', '#1f6793'], ['#2f8bbd', '#3896c7', '#2a81b2'], ['#58b7d3', '#74c9dd', '#4babca'],
   ['#efd598', '#fae6b8', '#dcbd7c'], ['#cfc05f', '#e0d379', '#b9a84c'], ['#7cc653', '#96d968', '#69b248'],
@@ -24,6 +25,7 @@ const REGPAL = [
 ].map(m => { const o = []; for (const t in m) o[t] = m[t].map(cor); return o; });
 const hex = c => { const n = parseInt(c.slice(1), 16); return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0; };
 const CLIFF = [hex('#5f647c'), hex('#50546b'), hex('#6f748c')], SHORE = [hex('#a5764a'), hex('#8a5d3c')], FOAM = hex('#d3f3f6'), SHADE = hex('#3f7f42');
+const LAVAC = ['#4a1c24', '#a8301f', '#e8531f', '#ff8a2b', '#ffc23f'].map(cor_), BASAL = [['#4b3b44', '#5f4d55', '#3b2e37'], ['#5f4650', '#795b60', '#48343f'], ['#775560', '#957072', '#5a404c'], ['#8f6868', '#ad857b', '#6c4c54'], ['#2c2029', '#3a2a33']].map(a => a.map(cor_));
 const LIFT = [0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 0, 0, 0, 0, 0];
 let under = 0; // qual mapa está na tela
 const layer = () => under >= 3 ? { x: regX(under - 3) * T, y: regY(under - 3) * T, w: MW * T, h: MH * T } : under === 2 ? { y: SH * T, h: (UY - SH) * T } : under ? { y: UY * T, h: (H - UY) * T } : { y: 0, h: SH * T };
@@ -47,6 +49,17 @@ function paintLand(x0 = 0, y0 = 0, x1 = W - 1, y1 = H - 1) {
       if (up1 > 2) c = SHORE[0]; else if (B[k - bw * 2] > 2 || up3 > 2) c = SHORE[1];
       else if (B[k - 1] > 2 || B[k + 1] > 2 || B[k + bw] > 2 || B[k - bw * 4] > 2) c = FOAM;
       else if (Y % 4 === 0 && h2(X >> 2, Y >> 2, 9) > .93) c = P[1]; else if ((X + Y & 1) && noise(X / 18, Y / 12, 21) > .6) c = P[2];
+    } else if (t === 11 && Y < SH * T) { // lava: como a água, com crosta escura nas beiradas
+      if (B[k - bw] !== 11 || B[k - 1] !== 11 || B[k + 1] !== 11 || B[k + bw] !== 11) c = LAVAC[0];
+      else if (B[k - bw * 3] !== 11 || B[k - 3] !== 11 || B[k + 3] !== 11 || B[k + bw * 3] !== 11) c = LAVAC[1];
+      else { const n = noise(X / 6, Y / 4, 47); c = LAVAC[n > .66 ? 4 : n > .48 ? 3 : n < .28 ? 1 : 2]; }
+    } else if (t === 10 && Y < SH * T) { // basalto: a montanha do vulcão (com degraus) e a rocha que a lava deixa
+      const alt = (xx, yy) => { let a = 0; for (const c_ of G.vulcoes || []) { const d = Math.hypot(xx / T - c_ % W - .5, (yy / T - (c_ / W | 0) - .5) * 1.33) + (noise(xx / 9, yy / 9, 63) - .5) * 1.6; a = Math.max(a, d < 2.4 ? 3 : d < 3.8 ? 2 : d < 5.2 ? 1 : 0); } return a; };
+      const n = alt(X, Y), risco = noise(X / 3, Y / 9, 67);
+      c = BASAL[Math.min(3, n)][risco > .66 ? 1 : risco < .34 ? 2 : 0];
+      if (alt(X, Y + 3) < n || B[k + bw * 3] !== 10 && B[k + bw * 3] !== 11) c = BASAL[4][h2(X >> 1, 0, 3) > .6 ? 1 : 0];
+      else if (alt(X, Y - 2) < n || B[k - bw] !== 10 && B[k - bw] !== 11) c = BASAL[Math.min(3, n)][1];
+      else if (alt(X - 2, Y) < n) c = BASAL[Math.min(3, n)][1]; else if (alt(X + 3, Y) < n) c = BASAL[4][0];
     } else if (t === 15) { // cratera: chão mais baixo, com barranco em cima e borda clara embaixo
       if (B[k - bw * 3] !== 15) c = P[2]; else if (B[k + bw * 2] !== 15) c = P[1]; else if (r > .93) c = P[r > .97 ? 1 : 2];
     } else {
@@ -186,15 +199,9 @@ function draw() {
   if (under === 6) { // Reino Alto: nuvens em volta das ilhas
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (ter[y * W + x] === TER.ABYSS && h2(x, y, 61) > .9) { const px = x * T + ((frame >> 3) + y * 5) % 16 - 8, py = y * T; cx.fillStyle = 'rgba(196,228,250,.9)'; cx.fillRect(px - 4, py + 3, 20, 5); cx.fillStyle = 'rgba(255,255,255,.92)'; cx.fillRect(px, py, 11, 7); cx.fillRect(px - 5, py + 3, 20, 3); }
   }
-  if (!under && G.lava) { // lava escorrida: brilha enquanto quente e vira crosta escura
-    const vis = []; for (const k in G.lava) { const i = +k, x = i % W, y = i / W | 0; if (x >= x0 && x <= x1 && y >= y0 && y <= y1) vis.push([x, y, (G.t - G.lava[k]) / LAVA_QUENTE]); }
-    cx.fillStyle = '#5a1c28'; for (const [x, y] of vis) cx.fillRect(x * T - 1, y * T - 1, T + 2, T + 2); // contorno só na borda da mancha
-    for (const [x, y, q] of vis) {
-      const px = x * T, py = y * T, onda = (frame >> 3) + x * 3 + y * 5;
-      cx.fillStyle = q >= 1 ? '#34242c' : q < .6 ? '#f0602a' : '#c93a2c'; cx.fillRect(px, py, T, T);
-      if (q >= 1) { cx.fillStyle = '#7a3a30'; if (h2(x, y, 71) > .6) cx.fillRect(px + 2, py + 3, 3, 1); continue; }
-      cx.fillStyle = '#ffd23f'; cx.fillRect(px + onda % 6, py + (onda >> 1) % 6, 2, 2); cx.fillStyle = '#ff8a2b'; cx.fillRect(px + (onda + 3) % 6, py + (onda + 2) % 7, 3, 1);
-    }
+  if (!under) for (let y = y0; y <= Math.min(y1, SH - 1); y++) for (let x = x0; x <= x1; x++) { // lava borbulhando
+    if (ter[y * W + x] !== TER.CAVE) continue; const f = ((calm ? 0 : frame >> 4) + x * 7 + y * 13) % 11;
+    if (f < 3) { cx.fillStyle = f === 1 ? '#fff0a0' : '#ffd23f'; cx.fillRect(x * T + (x * 5 + y) % 5, y * T + (y * 3 + x) % 5, f === 1 ? 3 : 2, f === 1 ? 3 : 2); }
   }
   // brilho da água
   cx.fillStyle = '#c9eef5'; const wt = calm ? 0 : frame >> 4;
@@ -224,7 +231,7 @@ function draw() {
     for (const v of castelos_) if (y === Math.min(v.y | 0, y1)) { const c = casteloCidade(v.r < 4 ? v.r : 0), px = (v.x | 0) * T + 4 - (c.width >> 1), py = (v.y | 0) * T + 8 - c.height; cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(px + 2, py + c.height - 3, c.width, 4); cx.drawImage(c, px, py); }
     if (!under && typeof drawFe === 'function') drawFe(y, x0, x1);
     for (const [x, i, s] of stalls.get(y) || []) cx.drawImage(s, x * T - 4, y * T - 4);
-    rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) drawUnit(u);
+    rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) { drawUnit(u); if (!u.corpo && temEf(u, 'queim')) cx.drawImage(S.fire[(frame >> 3) % 2], u.x * T - 4 | 0, u.y * T - 8 | 0); }
   }
   if (!under) { vidaCenario(x0, y0, x1, y1); clima(); }
   if (!calm && !under) { cx.fillStyle = 'rgba(22,30,70,.11)'; for (const c of clouds) { c.x += .06; if (c.x > PW + 80) c.x = -140; for (let k = 0; k < 5; k++) cx.fillRect(Math.round(c.x + [14, 6, 0, 8, 22][k]), Math.round(c.y + k * 7), Math.round(c.w - [34, 12, 0, 10, 40][k]), 7); } }
@@ -536,7 +543,7 @@ function labels(v) {
 const mini = document.getElementById('mini'), mg = mini.getContext('2d'), mb = document.createElement('canvas'); mb.width = mini.width = W; mb.height = mini.height = H; const mbg = mb.getContext('2d'); let miniDirty = true;
 function drawMini() {
   if (mini.height !== SH) mini.height = SH;
-  if (miniDirty) { const im = mbg.createImageData(W, H), p = new Uint32Array(im.data.buffer); for (let i = 0; i < N; i++) p[i] = obj[i] === OB.ROAD ? hex('#c9a066') : isTree(obj[i]) ? hex('#3f8f45') : obj[i] === OB.DARKTREE ? hex('#1c3330') : RGB[ter[i]][0]; mbg.putImageData(im, 0, 0); miniDirty = false; }
+  if (miniDirty) { const im = mbg.createImageData(W, H), p = new Uint32Array(im.data.buffer); for (let i = 0; i < N; i++) p[i] = obj[i] === OB.ROAD ? hex('#c9a066') : isTree(obj[i]) ? hex('#3f8f45') : obj[i] === OB.DARKTREE ? hex('#1c3330') : i < W * SH && ter[i] === TER.CAVE ? hex('#f0602a') : i < W * SH && ter[i] === TER.ROCKU ? hex('#5f4650') : RGB[ter[i]][0]; mbg.putImageData(im, 0, 0); miniDirty = false; }
   const L_ = layer(), top = L_.y / T, rows = L_.h / T, left = (L_.x || 0) / T, cols = (L_.w || PW) / T, off = (SH - rows) >> 1, ofx = (W - cols) >> 1; mg.fillStyle = '#1c1428'; mg.fillRect(0, 0, W, SH); mg.drawImage(mb, left, top, cols, rows, ofx, off, cols, rows);
   for (const u of units) if ((u.k < 4 || under) && u.y >= top && u.y < top + rows && u.x >= left && u.x < left + cols) { mg.fillStyle = u.k < 4 ? RACES[u.k].col : '#ff6f61'; mg.fillRect((u.x | 0) - left + ofx, (u.y | 0) - top + off, 1, 1); }
   if (!under && G.mapas) for (let n = 0; n < 4; n++) { const i = G.mapas.porta[n]; if (i !== undefined) { mg.fillStyle = OUT; mg.fillRect(X(i) - 3, Y(i) - 3, 7, 7); mg.fillStyle = ['#6fe0d0', '#e08bff', '#d9a066', '#ffffff'][n]; mg.fillRect(X(i) - 2, Y(i) - 2, 5, 5); } }

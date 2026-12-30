@@ -270,7 +270,7 @@ const load = (s, a, OW, rows) => { const old = new a.constructor(OW * rows); unp
 function restore(d) {
   if (!d || ![1, 2, 3, 4].includes(d.v)) return false;
   const OW = d.v === 4 ? d.W : 160;
-  for (const [s, a] of [[d.ter, ter], [d.obj, obj], [d.od, od], [d.own, own]]) load(s, a, OW, d.H || (d.v >= 3 ? MY : SH)); fire.fill(0); delete G.mapas; G.marcos = []; delete G.replanta; delete G.lava; delete G.fluxos; delete G.brechas; delete G.brechaT; burning.clear(); Object.assign(G, society(), d.G); units = d.units; vils = new Map(d.vils.map(v => [v.id, v])); fx = []; bigFx = []; haz = d.haz || []; PL.clear(); for (const p of d.pl || []) PL.set(p.id, p); terrDirty = true;
+  for (const [s, a] of [[d.ter, ter], [d.obj, obj], [d.od, od], [d.own, own]]) load(s, a, OW, d.H || (d.v >= 3 ? MY : SH)); fire.fill(0); delete G.mapas; G.marcos = []; delete G.replanta; delete G.lava; delete G.lavaBase; delete G.cic; delete G.vulcoes; delete G.brechaT; burning.clear(); Object.assign(G, society(), d.G); units = d.units; vils = new Map(d.vils.map(v => [v.id, v])); fx = []; bigFx = []; haz = d.haz || []; PL.clear(); for (const p of d.pl || []) PL.set(p.id, p); terrDirty = true;
   if (d.v === 1) { // mundo do primeiro rascunho: completa o que não existia
     G.home = { 0: 1, 1: 1, 2: 1, 3: 1, wild: 1 }; G.nextEv = year() + 5; const lv = eraOf(); G.realms.forEach(q => q.lvl = lv);
     for (const u of units) if (u.k < 4) { Object.assign(u, { st: rollStats(u.k), trait: pick(Object.keys(TRAITS)), lvl: 1, xp: 0, pts: 0, mate: 0, mix: -1 }); u.hp = maxHp(u); } else u.n = kind(u.k).sg;

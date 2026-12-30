@@ -8,7 +8,7 @@ const dist = (a, b, c, d) => Math.max(Math.abs(a - c), Math.abs(b - d));
 const walk = (i, k) => {
   const t = ter[i]; if (i >= W * SH) return i < W * MY ? t === TER.CAVE : t === TER.SAND || t === TER.DRY || t === TER.GRASS || t === TER.WOODS || t === TER.SNOW || t === TER.CAVE || t >= TER.GRAVE;
   const B = k > 3 && BEASTS[k - 4]; if (B) { if (B.water) return t <= 2; if (B.fly) return true; }
-  return t >= 3 && t <= 7 || t >= TER.GRAVE || k === 2 && t === 8;
+  return t >= 3 && t <= 7 || t >= TER.GRAVE || t === TER.ROCKU && i < W * SH || k === 2 && t === 8;
 };
 const buildable = i => ter[i] >= 3 && ter[i] <= 7 && obj[i] < OB.FARM && !fire[i];
 function say(text, col) { G.log.unshift({ y: year(), text, col }); if (G.log.length > 40) G.log.pop(); }
