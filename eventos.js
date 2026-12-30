@@ -10,12 +10,12 @@ const BOSS_YEARS = 40, BOSS_XP = 500, BOSS_GOLD = 200, BOSS_EVERY = 200; // um c
 const heroes = () => [...PL.values()].map(p => ({ p, u: p.uid && byId.get(p.uid) })).filter(h => h.u && h.u.hp > 0);
 function gainSolo(u, n) { u.sharing = 1; gain(u, n); u.sharing = 0; }
 const worldBoss = () => units.find(u => u.wb && !u.evil && u.hp > 0);
-function summonBoss(x, y) {
-  if (worldBoss()) return;
+function summonBoss(x, y, tipo) {
+  if (worldBoss() && tipo === undefined) return;
   if (x === undefined) { const i = nearVil(20); if (i < 0) return; x = X(i); y = Y(i); }
   x = Math.max(1, Math.min(W - 2, x)); y = Math.max(1, Math.min(SH - 2, y));
   if (!walk(at(x, y), 0)) { let best = -1, bd = 1e9; for (let i = 0; i < W * SH; i++) { const d = (X(i) - x) ** 2 + (Y(i) - y) ** 2; if (d < bd && walk(i, 0)) { bd = d; best = i; } } if (best < 0) return; x = X(best); y = Y(best); }
-  const k = +pick(Object.keys(WBOSS).filter(q => !WBOSS[q].evil)), B = WBOSS[k], u = spawn(k, x, y, { wb: 1, n: B.n, born: year(), hit_: {} }); u.hp = B.hp;
+  const k = tipo ?? +pick(Object.keys(WBOSS).filter(q => !WBOSS[q].evil)), B = WBOSS[k], u = spawn(k, x, y, { wb: 1, n: B.n, born: year(), hit_: {} }); u.hp = B.hp;
   event(`CHEFE: ${B.n} despertou. Unam-se!`, B.col); G.shake = 20; big({ k: 'b', x: u.x, y: u.y, t: 9, s: rnd() * 1e6 | 0 });
   G.mis = { k: 'chefe', t: `Derrotem ${B.n}`, c: 0, m: 1, end: year() + BOSS_YEARS, pay: 0 };
 }
@@ -149,7 +149,8 @@ function limpaBruxa() {
   const j = G.mapas && G.mapas.porta[1]; if (j === undefined) return;
   disc(X(j), Y(j), 6, i => { if (naBruxa(i) && tainted(i)) { ter[i] = TER.WOODS; obj[i] = obj[i] === OB.DARKTREE ? OB.OAK : obj[i] === OB.RUIN ? OB.RUIN : 0; od[i] = rnd() * 250; terrDirty = true; redraw(X(i), Y(i), 1); } });
 }
-function corrupt(cx_, cy_, rad) {
+function corrupt(cx_, cy_, rad, forca) {
+  if (G.semCorr && !forca) return; // desligada nos testes do Criador
   disc(cx_, cy_, rad, i => {
     const t = ter[i], o = obj[i]; if (i >= W * SH || t < 3 || t === TER.PEAK || t === TER.DARK || fixture(o) || abrigado(i) || orcServo(i) || naBruxa(i)) return;
     ter[i] = TER.DARK; own[i] = 0; fire[i] = 0; od[i] = TAINT;
@@ -160,7 +161,7 @@ function corrupt(cx_, cy_, rad) {
 // território conquistado pelos monstros (o rei não sai do castelo)
 function conquer(x, y) { const E = G.evil; corrupt(x, y, 1); if (E) E.r = Math.min(220, Math.max(E.r, dist(x, y, E.x, E.y) + 1)); }
 function buildCastle(E) {
-  corrupt(E.x, E.y, CASTLE + 3); E.castle = 1;
+  corrupt(E.x, E.y, CASTLE + 3, 1); E.castle = 1;
   for (let b = -CASTLE; b <= CASTLE; b++) for (let a = -CASTLE; a <= CASTLE; a++) {
     const x = E.x + a, y = E.y + b, A = Math.abs(a), B = Math.abs(b); if (!inside(x, y) || y >= SH) continue;
     const i = at(x, y); if (ter[i] !== TER.DARK || fixture(obj[i])) continue;

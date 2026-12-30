@@ -320,7 +320,7 @@ function chefesDoMapa(n) {
     [1, 'bruxa', 'BRUXA', 40, 13, 'Morwenna, a bruxa', 1.5, { bruxa: 1 }, 'bruxa'], [3, 'dragao', 'DRAGON', 64, 36, 'Dragão Ancião', 2.4, { anciao: 1 }, 'anciao']])
     if (mapa === n && !(morto[id] > G.t) && !units.some(u => u.reg === n + 1 && u[marca] && u.hp > 0)) { delete morto[id]; chefe(n, K[k], x, y, nome, vida, o); }
 }
-const heroisEm = () => { const s = new Set(); for (const u of units) if (u.pl && u.hp > 0 && u.y >= MY) s.add(regAt(u.x, u.y)); return s; };
+const heroisEm = () => { const s = new Set(); for (const u of units) if (u.pl && u.hp > 0 && u.y >= MY) s.add(regAt(u.x, u.y)); if (G.olha !== undefined) s.add(G.olha); return s; };
 const povoado = n => units.some(u => u.reg === n + 1);
 function esvazia(ativos) { const antes = units.length; units = units.filter(u => !u.reg || ativos.has(u.reg - 1)); if (G.inv && G.inv.dentro !== undefined && !ativos.has(G.inv.dentro)) delete G.inv.dentro; if (units.length !== antes) index(); }
 
