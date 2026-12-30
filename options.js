@@ -102,14 +102,15 @@ const EFFECT = {
   boom: t => { hiss(.7, 600, .45, t); slide(120, 35, .6, 'sine', .25, t); },
   thunder: t => { hiss(.15, 5000, .3, t, 'highpass'); hiss(.8, 350, .4, t + .05); },
   fall: t => slide(1400, 300, .7, 'sine', .08, t),
-  magic: t => { slide(500, 1100, .22, 'triangle', .09, t); slide(750, 1500, .22, 'sine', .06, t + .08); }
+  magic: t => { slide(500, 1100, .22, 'triangle', .09, t); slide(750, 1500, .22, 'sine', .06, t + .08); },
+  step: t => hiss(.05, 260, .07, t, 'lowpass')
 };
 const lastPlay = {};
 function playSnd(set, n, gap) {
   if (!OPT.som || !AC || AC.state !== 'running' || !set[n]) return;
   const k = (set === VOICE ? 'v' : 'e') + n; if (AC.currentTime - (lastPlay[k] || -9) < gap) return; lastPlay[k] = AC.currentTime; set[n](AC.currentTime + .01);
 }
-let heard = null;
+let heard = null, stepD = 0;
 // ouve o que está na tela: bichos, golpes, efeitos e o que acontece com o seu personagem
 function soundTick() {
   if (!OPT.som || !AC || AC.state !== 'running' || typeof cv === 'undefined' || $('dlg').open) return;
@@ -120,8 +121,9 @@ function soundTick() {
     if (f.k === 'b') playSnd(EFFECT, 'thunder', .3); else if (f.k === 'm') playSnd(EFFECT, 'fall', .4); else if (f.k === 'r') playSnd(EFFECT, 'boom', .3); else if (f.k === 'v' && !['drop', 'ring', 'flash'].includes(f.v)) playSnd(EFFECT, f.v === 'boom' ? 'boom' : 'magic', .25); }
   const u = mode === 'aventura' && meUnit(), p = u && meInfo();
   if (!u) { if (heard && mode === 'aventura') playSnd(EFFECT, 'death', 2); heard = null; return; }
-  const now = { id: u.id, lvl: u.lvl, hp: u.hp, gold: p ? Math.floor(p.gold) : 0, room: under === 2 };
+  const now = { id: u.id, lvl: u.lvl, hp: u.hp, gold: p ? Math.floor(p.gold) : 0, room: under === 2, x: u.x, y: u.y };
   if (heard && heard.id === now.id) {
+    const md = Math.hypot(now.x - heard.x, now.y - heard.y); if (md < 1.5) stepD += md; if (stepD > .9) { stepD = 0; playSnd(EFFECT, 'step', .25); }
     if (now.lvl > heard.lvl) playSnd(EFFECT, 'level', 1);
     if (now.gold > heard.gold) playSnd(EFFECT, 'coin', .3);
     if (now.hp < heard.hp - 1) playSnd(EFFECT, 'hurt', .5);

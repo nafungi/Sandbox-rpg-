@@ -212,6 +212,7 @@ function draw() {
     for (const [x, i, s] of stalls.get(y) || []) cx.drawImage(s, x * T - 4, y * T - 4);
     rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) drawUnit(u);
   }
+  if (!under) { vidaCenario(x0, y0, x1, y1); clima(); }
   if (!calm && !under) { cx.fillStyle = 'rgba(22,30,70,.11)'; for (const c of clouds) { c.x += .06; if (c.x > PW + 80) c.x = -140; for (let k = 0; k < 5; k++) cx.fillRect(Math.round(c.x + [14, 6, 0, 8, 22][k]), Math.round(c.y + k * 7), Math.round(c.w - [34, 12, 0, 10, 40][k]), 7); } }
   for (const f of fx) drawFx(f, s);
   const goal = G.saga && SAGA.chapters[G.saga.ch]; if (goal) { const x = goal[1] * T + T / 2, y = goal[2] * T + T / 2; cx.fillStyle = 'rgba(255,207,90,.35)'; cx.fillRect(x - 3, y - 70, 6, 70); cx.fillStyle = '#ffcf5a'; cx.fillRect(x - 3, y - 80 + (frame >> 3) % 3, 6, 6); }
@@ -335,6 +336,7 @@ function drawFx(f, s) {
   else if (f.k === 'd') { cx.fillStyle = '#9fd4ff'; cx.fillRect(Math.round(x), Math.round(y - f.t * 3), 1, 4); }
   else if (f.k === 'b') { const R = rng(f.s); let a = x + 10, b = y - 130; while (b < y) { const n = a + (R() * 14 - 7) - (a - x) * .2, step = 9; cx.fillStyle = f.t > 5 ? '#ffffff' : '#ffe14a'; cx.fillRect(Math.round(Math.min(a, n)), Math.round(b), Math.abs(n - a) + 2 | 0, 2); cx.fillRect(Math.round(n), Math.round(b), 2, step); a = n; b += step; } }
   else if (f.k === 'm') { const k = f.t, a = Math.round(x + k * 6), b = Math.round(y - k * 9); for (let n = 9; n > 0; n--) { cx.fillStyle = n > 6 ? '#e8402a' : n > 3 ? '#ff8a2b' : '#ffd23f'; const z = 11 - n; cx.fillRect(a + n * 3 - z / 2 | 0, b - n * 4 - z / 2 | 0, z, z); } cx.fillStyle = OUT; cx.fillRect(a - 7, b - 6, 14, 12); cx.fillRect(a - 6, b - 7, 12, 14); cx.fillStyle = '#6b4a5a'; cx.fillRect(a - 6, b - 6, 12, 12); cx.fillStyle = '#94707f'; cx.fillRect(a - 3, b - 4, 5, 4); }
+  else if (f.k === 'n') { const yy = Math.round(y - 14 - (f.m - f.t) * .4); cx.font = 'bold 7px monospace'; cx.textAlign = 'center'; cx.globalAlpha = Math.min(1, f.t / 12); cx.fillStyle = OUT; cx.fillText(f.v, Math.round(x) + 1, yy + 1); cx.fillStyle = f.c; cx.fillText(f.v, Math.round(x), yy); cx.globalAlpha = 1; cx.textAlign = 'left'; }
   else if (f.k === 'r') { const r = (f.m - f.t) * 2.6; cx.strokeStyle = `rgba(255,225,150,${f.t / f.m})`; cx.lineWidth = 3; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.stroke(); }
 }
 function stepFx() { for (const f of [...fx]) { if (f.k === 'v') { f.t--; stepSpell(f); continue; } if (f.k === 'm') { if (net.guest && --f.t === 0) { fx.push({ k: 'r', x: f.x, y: f.y, t: 18, m: 18 }); G.shake = 14; } continue; } f.t--; if (f.k === 'p') { f.x += f.vx; f.y += f.vy; f.vy += f.g ?? .004; } } fx = fx.filter(f => f.t > 0); }
@@ -365,6 +367,48 @@ function nightTint() {
     for (let k = 0; k < (q === 3 ? 90 : 30); k++) { const sp = 1 + k % 3 * .5, x = (k * 137.5 + Math.sin(frame / 30 + k) * 18 + (q === 2 ? frame * .8 : 0)) % W_, y = (k * 71.3 + frame * sp) % H_; cx.fillRect(x, y, z, q === 3 ? z : z * .7); }
   }
   if (n) { cx.fillStyle = `rgba(10,14,60,${(n * .55).toFixed(3)})`; cx.fillRect(0, 0, W_, H_); }
+  cx.restore();
+}
+// clima de tela cheia: chuva de tempos em tempos, neblina no pântano e neve nas terras geladas
+function clima() {
+  if (calm) return;
+  const ctr = terAt(cam.x | 0, cam.y | 0), W_ = cv.width, H_ = cv.height, chove = (Math.floor(G.t / 3000) * 7919) % 4 === 0 && ctr !== TER.SNOW;
+  cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0);
+  if (chove) { cx.strokeStyle = 'rgba(170,200,240,.45)'; cx.lineWidth = 1; cx.beginPath(); for (let k = 0; k < 70; k++) { const x = (k * 97.3 + frame * 3) % W_, y = (k * 53.1 + frame * 9) % H_; cx.moveTo(x, y); cx.lineTo(x - 3, y + 7); } cx.stroke(); }
+  if (ctr === TER.SWAMP) { cx.fillStyle = `rgba(200,225,200,${(.12 + .05 * Math.sin(frame / 90)).toFixed(3)})`; cx.fillRect(0, 0, W_, H_); }
+  if (ctr === TER.SNOW && season() !== 3) { cx.fillStyle = '#ffffff'; for (let k = 0; k < 40; k++) { const x = (k * 137.5 + Math.sin(frame / 30 + k) * 14) % W_, y = (k * 71.3 + frame * (1 + k % 3 * .4)) % H_; cx.fillRect(x | 0, y | 0, 2, 2); } }
+  cx.restore();
+}
+// vida no cenário (em coordenadas do mundo): pássaros e borboletas de dia, vagalumes à noite e fumaça das chaminés
+function vidaCenario(x0, y0, x1, y1) {
+  const n = OPT.noite ? darkness() : 0, q = season(), w = (x1 - x0) * T, h = (y1 - y0) * T;
+  cx.save();
+  if (!calm && n < .35 && q !== 3) { // pássaros cruzam o céu
+    cx.fillStyle = '#3a3550';
+    for (let k = 0; k < 3; k++) { const bx = x0 * T + (frame * .7 + k * w / 3) % w, by = y0 * T + h * (.12 + .2 * h2(k, 5, 11)) + Math.sin(frame / 20 + k) * 2, f = (frame >> 3) + k & 1; cx.fillRect(bx | 0, by | 0, 3, 1); cx.fillRect((bx - 1) | 0, (by - (f ? 1 : 0)) | 0, 1, 1); cx.fillRect((bx + 3) | 0, (by - (f ? 1 : 0)) | 0, 1, 1); }
+    for (let k = 0; k < 3; k++) { // borboletas batendo as asas
+      const bx = x0 * T + w * h2(k, 1, 7) + Math.sin(frame / 40 + k * 2) * 12, by = y0 * T + h * h2(k, 2, 9) + Math.cos(frame / 50 + k) * 6, f = (frame >> 3) & 1;
+      cx.fillStyle = k % 2 ? '#ffd23f' : '#ff8ad8'; cx.fillRect(bx | 0, by | 0, f ? 2 : 1, 1); cx.fillRect((bx | 0) + (f ? 0 : 1), (by | 0) + 1, 1, 1);
+    }
+  }
+  if (!calm && n > .3) { // vagalumes piscando na grama
+    for (let k = 0; k < 22; k++) { const bx = x0 * T + w * h2(k, 3, 13) + Math.sin(frame / 60 + k) * 8, by = y0 * T + h * h2(k, 4, 17) + Math.cos(frame / 70 + k) * 6, a = .5 + .5 * Math.sin(frame / 14 + k * 1.7);
+      cx.globalAlpha = a * .25; cx.fillStyle = '#eaff7a'; cx.fillRect((bx | 0) - 1, (by | 0) - 1, 3, 3); cx.globalAlpha = a; cx.fillRect(bx | 0, by | 0, 1, 1); }
+    cx.globalAlpha = 1;
+  }
+  if (n < .5) for (const v of vils.values()) { // fumaça subindo das chaminés da vila
+    if (v.x < x0 - 4 || v.x > x1 + 4 || v.y < y0 - 4 || v.y > y1 + 4) continue;
+    for (let k = 0; k < 3; k++) { const t = (frame + k * 40) % 120, r = 2 + t / 50; cx.globalAlpha = (1 - t / 120) * .35; cx.fillStyle = '#dcdce6'; cx.fillRect(((v.x | 0) * T + 14 + Math.sin(t / 15 + k) * 2 + t * .03) | 0, ((v.y | 0) * T - 14 - t * .22) | 0, r | 0, r | 0); }
+    cx.globalAlpha = 1;
+  }
+  if (n > .25) for (const v of vils.values()) { // à noite: brilho quente, janelas e tochas acesas
+    if (v.x < x0 - 4 || v.x > x1 + 4 || v.y < y0 - 4 || v.y > y1 + 4) continue;
+    const gx = (v.x | 0) * T + 8, gy = (v.y | 0) * T + 4, g = cx.createRadialGradient(gx, gy, 2, gx, gy, 30);
+    g.addColorStop(0, `rgba(255,190,100,${(.3 * n).toFixed(3)})`); g.addColorStop(1, 'rgba(255,190,100,0)'); cx.fillStyle = g; cx.fillRect(gx - 30, gy - 30, 60, 60);
+    for (let k = 0; k < 4; k++) { const wx = gx + (h2(k, v.x | 0, 21) - .5) * 44 | 0, wy = gy + (h2(k, v.y | 0, 23) - .5) * 26 | 0; cx.globalAlpha = n * (k % 2 ? .95 : .7); cx.fillStyle = '#ffd27a'; cx.fillRect(wx, wy, 2, 3); }
+    for (let k = 0; k < 2; k++) { cx.globalAlpha = n * (.6 + .4 * Math.sin(frame / 6 + k * 3)); cx.fillStyle = '#ff9a2b'; cx.fillRect(gx - 16 + k * 26, gy + 4, 2, 2); cx.fillStyle = '#ffe14a'; cx.fillRect(gx - 16 + k * 26, gy + 3, 2, 1); }
+    cx.globalAlpha = 1;
+  }
   cx.restore();
 }
 function bubbles(v) { cx.textAlign = 'left';
