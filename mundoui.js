@@ -40,7 +40,7 @@
 // seta em volta do herói apontando para quem vai pagar uma missão cumprida
 function setaMissao() {
   const u = mode === 'aventura' && meUnit(); if (!u || u.y >= SH) return;
-  const alvos = NPCS.filter(n => { const s = npcEstado(n.id), q = npcMissao(n.id, s); return s.on && q && s.c >= q[1]; }).map(n => npcSpot(n.id)).filter(i => i >= 0).map(i => [X(i) + .5, Y(i) + .5]);
+  const alvos = NPCS.filter(n => { const s = npcEstado(n.id), q = npcMissao(n.id, s); return s.on && q && s.c >= q[1]; }).map(n => npcAlvo(n.id)).filter(i => i >= 0).map(i => [X(i) + .5, Y(i) + .5]);
   if (!alvos.length) return;
   const [x, y] = alvos.sort((a, b) => Math.hypot(a[0] - u.x, a[1] - u.y) - Math.hypot(b[0] - u.x, b[1] - u.y))[0]; if (Math.hypot(x - u.x, y - u.y) < 3) return;
   cx.save(); cx.translate(u.x * T, u.y * T - 6); cx.rotate(Math.atan2(y - u.y, x - u.x)); cx.translate(16 + ((frame >> 3) & 1), 0);

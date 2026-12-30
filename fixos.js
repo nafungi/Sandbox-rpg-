@@ -10,7 +10,7 @@ function falaNpc(id) {
   const manda = a => () => n.q ? cmd('lado', NPCS.indexOf(n) * 10 + a) : cmd('geral', a);
   if (!q) return [`${oi}Você cumpriu todas as minhas missões. Obrigado, herói.`, []];
   if (!s.on && !n.q && (meUnit() || {}).lvl < q[3]) return [`${oi}Você ainda não está pronto. Volte no nível ${q[3]} para a próxima missão.`, []];
-  if (!s.on) return [`${oi}${n.q ? 'Missão secundária' : 'Missão principal'} ${s.i + 1} de ${total}: ${q[2]}.`, [['Aceitar missão', manda(1)]]];
+  if (!s.on) return [`${oi}${n.rei && s.i === 4 ? AVISO_ABISMO + ' ' : ''}${n.rei ? 'Missão do rei' : n.q ? 'Missão secundária' : 'Missão principal'} ${s.i + 1} de ${total}: ${q[2]}.`, [['Aceitar missão', manda(1)]]];
   if (s.c < q[1]) return [`${q[2]} (${Math.floor(s.c)} de ${q[1]}). Volte quando terminar.`, []];
   return ['Muito bem! Missão cumprida.', [['Receber recompensa', manda(2)]]];
 }

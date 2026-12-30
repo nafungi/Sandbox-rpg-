@@ -10,7 +10,7 @@ const DC = { COGU: 0, COGU2: 1, COGUP: 2, ESPINHO: 3, FLORM: 4, ARVORE: 5, BRUXA
 
 // ---- montagem ----
 function makeMaps() {
-  const M = G.mapas = { porta: [], sai: [], trilhas: [], mini: {}, noite: 0, v: 4 };
+  const M = G.mapas = { porta: [], sai: [], trilhas: [], mini: {}, noite: 0, v: 5 };
   units = units.filter(u => u.y < MY);
   for (const n of [0, 1, 2, 3, 8]) montaMapa(n, M);
   for (let n = 0; n < 4; n++) portaSuperficie(n, M);
@@ -52,6 +52,12 @@ function montaMapa(n, M) {
     deco(40, 16, DC.CASTELO0 + 2); deco(33, 26, DC.LOJA); deco(47, 26, DC.ESTATUA); put(40, 26, OB.WELL);
     for (const x of [23, 31, 49, 57]) { put(x, 13, OB.TORCH); put(x, 38, OB.TORCH); }
     for (let y = 20; y < 45; y++) put(40, y, OB.ROAD);
+    for (const [x, y] of [[25, 23], [55, 23], [25, 29], [55, 29], [29, 14], [35, 14], [45, 14], [51, 14], [29, 37], [35, 37], [45, 37], [51, 37], [6, 24], [74, 24]]) deco(x, y, DC.CASA0 + 2); // mais casas
+    for (const [x, y, id] of [[29, 22, 43], [51, 22, 43], [28, 30, 43], [36, 31, 44], [44, 31, 44], [52, 30, 44], [37, 19, 45], [43, 19, 45], [38, 34, 45], [42, 34, 45], [30, 26, DC.PILAR], [50, 26, DC.PILAR], [34, 20, DC.ESTATUA], [46, 20, DC.ESTATUA]]) deco(x, y, id);
+    // Forja Abissal: sala distante ao norte, alcançada pela galeria oeste
+    reta(8, 10, 8, 5, TER.CAVE); reta(8, 5, 31, 5, TER.CAVE); bolha(42, 6, 13, 4, TER.CAVE, .1);
+    for (const x of [33, 39, 45, 51]) { deco(x, 3, 45); deco(x, 9, x % 2 ? DC.PILAR : 45); }
+    for (const [x, y] of [[50, 6], [53, 5], [36, 8], [48, 9]]) put(x, y, OB.BONES);
     entra = [40, 43]; sai = [40, 46];
   } else if (n === 3) { // Reino Alto: ilhas no céu ligadas por pontes
     bolha(22, 28, 17, 13, TER.SNOW, .2); bolha(22, 28, 14, 10, TER.GRASS, .2); bolha(55, 14, 13, 9, TER.SNOW, .25); bolha(64, 36, 11, 8, TER.SNOW, .3); reta(30, 24, 50, 16, TER.SAND); reta(55, 14, 64, 36, TER.SAND); reta(36, 32, 60, 36, TER.SAND);
@@ -317,7 +323,7 @@ function chefesDoMapa(n) {
   const morto = G.mapas.morto || (G.mapas.morto = {});
   for (const [mapa, id, k, x, y, nome, vida, o, marca] of [
     [0, 'rei', 'SOBERANO', 65, 22, 'O Rei Afogado', 1.6, { ilha: 1 }, 'ilha'], [1, 'cogu', 'COGUMELO', 55, 24, 'Cogumelo Colossal', 1.2, { mini: 1 }, 'mini'],
-    [1, 'bruxa', 'BRUXA', 40, 13, 'Morwenna, a bruxa', 1.5, { bruxa: 1 }, 'bruxa'], [3, 'dragao', 'DRAGON', 64, 36, 'Dragão Ancião', 2.4, { anciao: 1 }, 'anciao']])
+    [1, 'bruxa', 'BRUXA', 40, 13, 'Morwenna, a bruxa', 1.5, { bruxa: 1 }, 'bruxa'], [3, 'dragao', 'DRAGON', 64, 36, 'Dragão Ancião', 2.4, { anciao: 1 }, 'anciao'], [2, 'colosso', 'DEMON', 43, 6, 'Ignaroth, o Colosso das Cinzas', 1, { abis: 1 }, 'abis']])
     if (mapa === n && !(morto[id] > G.t) && !units.some(u => u.reg === n + 1 && u[marca] && u.hp > 0)) { delete morto[id]; chefe(n, K[k], x, y, nome, vida, o); }
 }
 const heroisEm = () => { const s = new Set(); for (const u of units) if (u.pl && u.hp > 0 && u.y >= MY) s.add(regAt(u.x, u.y)); if (G.olha !== undefined) s.add(G.olha); return s; };
@@ -376,7 +382,8 @@ function bruxaGolpe(u) { // três ataques em rodízio: poça venenosa, lacaios e
 function mapasTick() {
   if (!G.mapas) return;
   for (const u of units) {
-    if (u.mini && u.home && u.foe && dist(u.x, u.y, u.home[0], u.home[1]) > 12) { u.foe = 0; u.path = null; u.x = u.home[0] + .5; u.y = u.home[1] + .5; }
+    if (u.abis && u.hp > 0) colossoTick(u);
+    if ((u.mini || u.abis) && u.home && u.foe && dist(u.x, u.y, u.home[0], u.home[1]) > 12) { u.foe = 0; u.path = null; u.x = u.home[0] + .5; u.y = u.home[1] + .5; }
     if (u.bruxa && u.hp > 0) { if ((G.t + u.id) % 10 === 0) { const z = u.zona; if (z && G.t >= z.t) chefeFase(u); else bruxaGolpe(u); } }
   }
   if (G.t % 20 === 0) { const ativos = heroisEm(); esvazia(ativos); for (const n of ativos) if (!povoado(n)) popula(n); else chefesDoMapa(n); }
@@ -390,6 +397,7 @@ function mapasMorte(a, b) {
   if (b.bruxa) { morto.bruxa = G.t + VOLTA_MAIOR; event(`${b.n} foi derrotada`, '#8dff9a'); if (p) { premio(p, a, 500, 'A bruxa caiu'); if (rnd() < .5) ganhaPet(p, 'fadinha'); else tell(p, 'Nenhum pet desta vez. A bruxa volta um dia'); } }
   if (b.ilha) { morto.rei = G.t + VOLTA_MAIOR; event('O Rei Afogado voltou às profundezas', '#8dd0c0'); if (p) { premio(p, a, 800, 'O Rei Afogado caiu'); if (gainGear(p, a, 'j', AMULETO_BRUMAS)) tell(p, 'Você achou o Amuleto das Brumas'); addItem(p, 'm', PEROLA); if (gainGear(p, a, 'w', ESPADA_REI)) tell(p, 'Você achou a Espada do Rei Afogado'); else tell(p, 'A Espada do Rei Afogado ficou para trás: sua mochila está cheia'); } }
   if (b.anciao) { morto.dragao = G.t + VOLTA_MAIOR; event(`${b.n} foi derrotado`, '#ffd23f'); if (p) { premio(p, a, 800, 'O dragão caiu'); if (rnd() < .4) ganhaPet(p, 'dragao'); else tell(p, 'O filhote do ninho fugiu. Tente de novo quando o dragão voltar'); } }
+  if (b.abis) colossoCaiu(a, b);
   if (b.mini === 1) morto.cogu = G.t + VOLTA_MENOR;
   if (p && b.k === K.CAVALEIRO && rnd() < .15) addItem(p, 'm', PEROLA);
   if (p && b.k === K.HARPIA && p.alto >= 0 && p.alto < 6 && ++p.alto === 6) premio(p, a, 600, 'Missão do Reino Alto cumprida');
