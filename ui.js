@@ -157,7 +157,7 @@ function panels() {
 const DO = { cortar: 'cortando lenha', colher: 'colhendo comida', plantar: 'abrindo uma lavoura', construir: 'construindo uma casa', melhorar: 'melhorando uma casa', minerar: 'tirando pedra', cultivar: 'cuidando da lavoura', dormir: 'dormindo', brincar: 'brincando', comer: 'almoçando', conversar: 'conversando', vigiar: 'de vigia', entregar: 'levando carga para a vila', passear: 'passeando', descansar: 'descansando', marchar: 'marchando para a guerra', incendiar: 'atacando casas', voltar: 'voltando para casa', 'procurar terra': 'procurando onde viver', nadar: 'tentando sair daqui', 'caçar': 'caçando', pastar: 'pastando', comerciar: 'viajando para trocar', negociar: 'negociando', fugir: 'fugindo', seguir: 'seguindo seu líder', curar: 'curando alguém', rondar: 'rondando uma vila', voar: 'voando' };
 function rowsOf(o) { return Object.entries(o).map(([a, b]) => { const d = document.createElement('div'), s = document.createElement('span'), e = document.createElement('b'); s.textContent = a; e.textContent = b; d.append(s, e); return d; }); }
 const raceName = u => u.k > 3 ? kind(u.k).sg : (u.mix >= 0 && RACES[u.mix] ? `${RACES[u.k].sg} e ${RACES[u.mix].meio.toLowerCase()}` : RACES[u.k].sg);
-const roleOf = u => u.k > 3 ? '' : (G.realms[u.k].king === u.id ? 'Líder, ' : reiMenor(u) ? 'Rei menor, ' : '') + (u.av && !u.pl ? 'Aventureiro' : u.of && OFICIOS[u.of] ? OFICIOS[u.of][0] : JOB_NAME[u.job] || RANK(u.lvl));
+const roleOf = u => u.k > 3 ? '' : (G.realms[u.k].king === u.id ? 'Líder, ' : reiMenor(u) ? 'Rei menor, ' : '') + (u.bardo ? 'Bardo' : u.av && !u.pl ? 'Aventureiro' : u.of && OFICIOS[u.of] ? OFICIOS[u.of][0] : JOB_NAME[u.job] || RANK(u.lvl));
 let cardKey = null;
 // ficha enxuta do NPC (outra pessoa, fora do modo Criador): nome, idade, reino, o que segura e poderes; o resto vira ícones
 const npcFicha = u => u.k < 4 && u.pl !== 'eu' && mode !== 'criar';
@@ -543,16 +543,16 @@ function use(e) { const [a, b] = toWorld(...pos(e)), x = Math.floor(a), y = Math
   const d = Math.max(Math.abs(x - last[0]), Math.abs(y - last[1])); if (d < tool.gap) return; const n = Math.floor(d / tool.gap), l = last; for (let k = 1; k <= n; k++) tool.f(Math.round(l[0] + (x - l[0]) * k / n), Math.round(l[1] + (y - l[1]) * k / n)); last = [x, y]; }
 function pickAt(e) {
   const [px, py] = pos(e), b = boxes.find(o => px >= o.x && px <= o.x + o.w && py >= o.y && py <= o.y + 20); if (b) { sel = { v: b.v }; onlyOne('card'); return card(); }
-  const [x, y] = toWorld(px, py); if (mode === 'deus' && pincelMarcha.vai) return marchaToque(Math.floor(x), Math.floor(y)); if (mode === 'aventura' && meUnit() && !e.shiftKey) { if (tapAdventure(x, y)) return; if (inside(x, y) && !units.some(w => w !== meUnit() && Math.hypot(w.x - x, w.y - .5 - y) < .9)) { sel = null; card(); if (!livre) { cmd('ir', at(x, y)); puff(x, y, '#ffffff', 8, 1); } return; } } let best = null, bd = Math.max(1.1, 14 * dpr / cam.s / T); for (const u of units) { const d = Math.hypot(u.x - x, u.y - .5 - y); if (d < bd) { bd = d; best = u; } }
+  const [x, y] = toWorld(px, py); if (mode === 'deus' && pincelMarcha.vai) return marchaToque(Math.floor(x), Math.floor(y)); if (mode === 'aventura' && meUnit() && !e.shiftKey) { if (tapAdventure(x, y)) return; if (inside(x, y) && !units.some(w => w !== meUnit() && !emCasa(w) && Math.hypot(w.x - x, w.y - .5 - y) < .9)) { sel = null; card(); if (!livre) { cmd('ir', at(x, y)); puff(x, y, '#ffffff', 8, 1); } return; } } let best = null, bd = Math.max(1.1, 14 * dpr / cam.s / T); for (const u of units) { if (emCasa(u)) continue; const d = Math.hypot(u.x - x, u.y - .5 - y); if (d < bd) { bd = d; best = u; } }
   if (best) sel = { u: best }; else { const v = inside(x, y) && vils.get(own[at(x, y)]); sel = v ? { v } : null; } if (mode === 'deus' && best && podeMandar(best)) return escolheUm(best); if (sel) onlyOne('card'); card(); marchaBar();
 }
 // na aventura, tocar num inimigo marca o alvo; tocar na barraca abre a loja
 function tapAdventure(x, y) {
   const u = meUnit(), p = meInfo(); if (!p) return false;
   const npc = under ? '' : npcPerto(x, y, u); if (npc) { abrirFixo(npc); return true; }
-  const rei = units.find(w => papelReal(w) && Math.hypot(w.x - x, w.y - .5 - y) < .9 && Math.hypot(w.x - u.x, w.y - u.y) < GENERAL_R); if (rei) { abrirFixo(papelReal(rei)); return true; }
+  const rei = units.find(w => papelReal(w) && !emCasa(w) && Math.hypot(w.x - x, w.y - .5 - y) < .9 && Math.hypot(w.x - u.x, w.y - u.y) < GENERAL_R); if (rei) { abrirFixo(papelReal(rei)); return true; }
   for (const v of under ? [] : vils.values()) { const i = shopSpot(v); if (i >= 0 && Math.abs(x - X(i) - .5) < 1.3 && y > Y(i) - 1.3 && y < Y(i) + 1.2) { if (Math.hypot(X(i) + .5 - u.x, Y(i) + .5 - u.y) <= SHOP_R) openPane('shop'); else toast('Chegue perto da barraca para comprar e vender'); return true; } }
-  let best = null, bd = Math.max(1.2, 20 * dpr / cam.s / T); for (const w of units) { if (w === u) continue; const d = Math.hypot(w.x - x, w.y - .5 - y); if (d < bd) { bd = d; best = w; } }
+  let best = null, bd = Math.max(1.2, 20 * dpr / cam.s / T); for (const w of units) { if (emCasa(w)) continue; if (w === u) continue; const d = Math.hypot(w.x - x, w.y - .5 - y); if (d < bd) { bd = d; best = w; } }
   const enemy = w => w.k > 3 || atWar(u.k, w.k) || w.raid;
   if (best && !enemy(best) && Math.hypot(best.x - x, best.y - .5 - y) < .9) return false; // tocar em alguém abre a ficha
   if (best && enemy(best)) { cmd('alvo', p.target === best.id ? 0 : best.id); return true; }

@@ -234,7 +234,7 @@ function cercoTick() {
   const gente = units.filter(u => u.v === v.id && u.k === r && !u.pl && !u.marcha && !u.party && !u.av && u.age >= ADULT && !monarcas.has(u.id));
   if (gente.length < 6) return; // a vila não fica vazia
   const tropa = gente.sort((a, b) => (b.job === 'soldado') - (a.job === 'soldado') || b.lvl - a.lvl).slice(0, Math.min(pc >= GUERRA_TOTAL ? CERCO_TROPA + 2 : CERCO_TROPA, gente.length - 5));
-  if (pc >= REIS_LUTAM) tropa.push(...units.filter(u => u.v === v.id && u.k === r && !u.pl && !u.marcha && monarcas.has(u.id)));
+  if (pc >= REIS_LUTAM) tropa.push(...units.filter(u => u.v === v.id && u.k === r && !u.pl && !u.marcha && !u.eterno && monarcas.has(u.id)));
   for (const u of tropa) { u.cerco = r; u.marcha = G.t + CERCO_DURA; u.alvo = alvo; u.hp = maxHp(u); u.hun = 0; u.path = null; u.act = ''; u.raid = 0; u.trade = 0; u.fol = 0; }
   event(`${RACES[r].n} enviam tropas para cercar o Rei do Mal`, RACES[r].col);
 }

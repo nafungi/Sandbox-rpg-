@@ -96,8 +96,10 @@ function estiloBicho(u, i) {
   return false;
 }
 // medo e coragem dos moradores: em ataque ou invasão cada um luta, se abriga em casa ou foge. Nada de histórico.
-const civil = u => u.k < 4 && u.v && vils.has(u.v) && u.y < SH && !(u.pl || u.av || u.party || u.ally || u.ex || u.fol || u.raid || u.trade || u.marcha || u.mal || u.coveiro || u.hero || u.fixo || u.eterno || u.deus || u.boss || u.wb || u.champ || u.escolta || u.reg || u.lair || u.den || monarcas.has(u.id));
+const civil = u => u.k < 4 && u.v && vils.has(u.v) && u.y < SH && !(u.pl || u.av || u.party || u.ally || u.ex || u.fol || u.raid || u.trade || u.marcha || u.mal || u.coveiro || u.hero || u.fixo || u.deus || u.boss || u.wb || u.champ || u.escolta || u.reg || u.lair || u.den);
+const real = u => monarcas.has(u.id) || !!u.eterno;
 function coragem(u) {
+  if (real(u) && u.age >= ADULT) return 1; // reis e rainhas lutam
   if (u.job === 'soldado' && u.age >= ADULT && u.hp >= maxHp(u) * .25) return 1; // guerreiro não se esconde
   let c = .5 + (u.trait === 'corajoso' ? .35 : u.trait === 'medroso' ? -.35 : 0) + ((u.id * 37) % 21 - 10) / 50;
   c += u.job === 'soldado' || u.cls ? .4 : u.job === 'cacador' ? .2 : u.job === 'mago' ? .15 : u.job === 'mineiro' ? .1 : 0;
@@ -143,7 +145,7 @@ function sossego(u, v, i) {
   // na chuva vão para casa; guerreiros e quem tem ofício de atendimento continuam fora
   // à noite cada um entra em casa (some) até amanhecer; só os guerreiros ficam fora
   const c = (clock() + (u.id % 17) / 1000) % 1, noite = c > .6 || c < .02;
-  if ((noite || chuva && !u.of && !u.carry) && u.job !== 'soldado') {
+  if ((noite || chuva && !u.of && !u.carry) && (u.job !== 'soldado' || real(u))) {
     const h = homeOf(u, v), d = dist(u.x, u.y, X(h) + .5, Y(h) + .5); if (fire[h] || d > 40) return;
     if (!(u.abrigo > G.t)) { u.path = d > 1.5 ? find(i, u.k, j => dist(X(j), Y(j), X(h), Y(h)) <= 1, noite ? 5000 : 2500) : null; u.pi = 1; u.act = 'abrigar'; }
     u.abrigo = G.t + 40;
@@ -152,8 +154,18 @@ function sossego(u, v, i) {
 // devolve true quando o medo, o fogo ou a chuva estão comandando o morador neste instante
 function reage(u, i, sp) {
   if (!civil(u)) { u.abrigo = 0; return false; }
+  // Pedro e Gabrielle não saem da cidade para lutar
+  const cid = u.eterno && vils.get(u.v), RC = cid ? Math.max(VILA_R, muroR(cid)) : 0;
+  if (cid) {
+    const f = u.foe && byId.get(u.foe); if (f && dist(f.x, f.y, cid.x, cid.y) > RC) u.foe = 0;
+    if (dist(u.x, u.y, cid.x, cid.y) > RC) {
+      u.foe = u.abrigo = u.flee = 0;
+      if (!(u.act === 'voltar' && u.path && u.pi < u.path.length) && !go(u, find(i, u.k, j => dist(X(j), Y(j), cid.x, cid.y) < 4, N), 'voltar')) return false;
+      const t = u.path[u.pi]; u.moving = true; const r = stepTo(u, X(t) + .5, Y(t) + .5, sp); if (r) u.pi++; return true;
+    }
+  }
   if ((G.t + u.id) % 8 === 0 && !(u.act === 'caçar')) {
-    const v = vils.get(u.v), m = near(u, G.inv && G.inv.v === u.v ? 10 : 6, w => ameaca(u, w));
+    const v = vils.get(u.v), m = near(u, G.inv && G.inv.v === u.v ? 10 : 6, w => ameaca(u, w) && (!cid || dist(w.x, w.y, cid.x, cid.y) <= RC));
     if (m) {
       v.alarme = G.t + 300;
       const c = coragem(u) + (near(u, 6, w => w.job === 'soldado' && w.v === u.v) ? .15 : 0) - (chefao(m) && u.job !== 'soldado' ? .3 : 0);
