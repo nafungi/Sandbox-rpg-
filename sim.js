@@ -181,7 +181,9 @@ function flare(i) {
   h[id && vils.has(id) ? 'v' + id : 'c' + (x >> 3) + '.' + (y >> 3)] = [x, y, G.t + HOT];
 }
 // só conta luta que envolve gente: entre povos, ou contra monstros (caça e bichos não contam)
-function conflict(a, b) { if (b.k < 4 && (a.k < 4 || isMon(a.k)) || a.k < 4 && isMon(b.k)) flare(at(b.x, b.y)); }
+// quem atacou o chefe (ou o pet dele) participa da luta por um minuto
+const lutou = (b, p) => b.part?.[p] !== undefined && G.t - b.part[p] < 1200;
+function conflict(a, b) { const pl = a.pl || a.ally && byId.get(a.ally)?.pl; if (pl && ehChefe(b)) (b.part || (b.part = {}))[pl] = G.t; if (b.k < 4 && (a.k < 4 || isMon(a.k)) || a.k < 4 && isMon(b.k)) flare(at(b.x, b.y)); }
 // o golpe básico pode deixar um efeito, conforme a classe ou o bicho
 const GOLPE_EF = { guerreiro: ['sang', .2], assassino: ['sang', .25], arqueiro: ['ven', .15], mago: ['queim', .15], necromante: ['mald', .15] };
 function golpeEf(a, b) {
@@ -227,7 +229,16 @@ function purificarArea(a) {
 // quem derrota um chefe sobe de nível e pode ficar com a arma dele; o chefe que mata um NPC fica mais forte
 function chefeNivel(a, b) {
   if (ehChefe(a) && b.k < 4 && !b.pl && (a.nv || 1) < 20) { const antes = maxHp(a); a.nv = (a.nv || 1) + 1; a.hp = Math.min(maxHp(a), a.hp + maxHp(a) - antes); puff(a.x, a.y - .8, '#e8404f', 8, 1); }
-  if (!ehChefe(b) || a.k > 3 || a.pl) return;
+  if (!ehChefe(b)) return;
+  // jogador que lutou leva a arma, mesmo sem dar o golpe final (chefes do mundo e míticos já premiam em bossDown e mythDown)
+  const luta = b.wb || b.myth ? [] : heroes().filter(h => h.p.id === a.pl || lutou(b, h.p.id));
+  for (const { p, u } of luta) {
+    if (b.mini && rnd() > .35) continue;
+    const i = b.wp || pick(MYTHS); if (!gainGear(p, u, 'w', i)) p.gold += 300;
+    tell(p, bagOf(p).some(s => s.t === 'w' && s.i === i) || u.wp === i ? `Você levou do chefe: ${WEAPONS[i].n}` : 'Mochila cheia: você levou 300 de ouro do chefe');
+  }
+  // morador ou aventureiro só se beneficia se nenhum jogador lutou nem está por perto
+  if (a.k > 3 || a.pl || heroes().some(h => lutou(b, h.p.id) || dist(h.u.x, h.u.y, b.x, b.y) < 16)) return;
   const nome = b.wb ? WBOSS[b.k].n : b.myth || b.mini ? b.n : `um chefe (${kind(b.k).sg})`;
   for (let n = b.wb || b.myth ? 3 : b.mini ? 1 : 2; n > 0; n--) gain(a, xpNeed(a.lvl) - a.xp);
   a.cacou = 1;

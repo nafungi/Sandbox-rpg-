@@ -25,7 +25,8 @@ function bossDown(b) {
   const all = heroes(), near0 = all.filter(h => b.hit_?.[h.p.id] || dist(h.u.x, h.u.y, b.x, b.y) < 20), grpKeys = new Set(near0.map(h => h.u.party).filter(Boolean)), near_ = all.filter(h => near0.includes(h) || h.u.party && grpKeys.has(h.u.party) && dist(h.u.x, h.u.y, b.x, b.y) < 16); // o grupo perto do chefe (16 casas) também recebe
   say(`${b.n} foi derrotado!`, '#ffe98a'); event(`${b.n} caiu!`, '#ffe98a');
   for (const { p, u } of near_) { p.gold += BOSS_GOLD; gainSolo(u, BOSS_XP * 1.2 / near_.length + u.lvl * 10 + xpNeed(u.lvl) * .3); tell(p, `${b.n} caiu! +${BOSS_GOLD} de ouro e XP dividido entre ${near_.length}`); }
-  if (near_.length) { const h = pick(near_), w = pick(MYTHS); if (gainGear(h.p, h.u, 'w', w)) tell(h.p, `O chefe deixou: ${WEAPONS[w].n}`); else h.p.gold += 300; }
+  const luta = near_.filter(h => b.hit_?.[h.p.id] || lutou(b, h.p.id));
+  for (const h of luta.length ? luta : near_.length ? [pick(near_)] : []) { const w = pick(MYTHS); if (gainGear(h.p, h.u, 'w', w)) tell(h.p, `O chefe deixou: ${WEAPONS[w].n}`); else h.p.gold += 300; }
   for (const v of vils.values()) v.gold += 30;
   if (G.mis && G.mis.k === 'chefe') { G.mis = null; G.nextMis = year() + 6; }
 }
