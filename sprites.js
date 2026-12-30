@@ -43,17 +43,18 @@ function vbody(kind, race, W0, wh) {
   if (kind === 'castle') { for (let x = 0; x < W0; x += 2) put(x, 0, 'S'); for (let x = 2; x < W0 - 2; x += 5) rect(x, 3, 2, 2, 'y'); rect(mid - 2, wh - 5, 5, 5, 'd'); }
   return rows;
 }
-// torre (ou cabana) do mago, uma por povo
+// torre do mago: uma por povo, nas cores das casas dele, sempre com roxo (P/q) para marcar que é do mago
 function torresMago() {
+  const P = '#c04dff', q = '#7b2d9e';
   return [
-    // humanos: torre de pedra com chapéu azul estrelado
-    spr(['......y......', '......b......', '.....bbb.....', '.....byb.....', '....bbbbb....', '...bbybbbb...', '..bbbbbbbyb..', '.BBBBBBBBBBB.', '..sssssssss..', '..sSsyyysSs..', '..sssyyysss..', '..ssSssssss..', '..sssssSsss..', '...sssssss...', '...syysSss...', '...syysssS...', '...sssssss...', '..sssdddsss..', '..sSsdddsSs..', '..sssdddsss..'], { y: '#ffe27a', b: '#4a6fd9', B: '#2f479c', s: '#c9ced8', S: '#8a8fa3', d: '#4a2a22' }),
-    // elfos: tronco retorcido com copa e cristal
-    spr(['......c......', '.....ccc.....', '......c......', '....ttttt....', '..tttTTtttt..', '.ttTTttttTTt.', 'ttttttttttttt', '.TTtttTTtttT.', '....wwwww....', '...wwyywww...', '....wyywWw...', '....wwwWww...', '.....wwWw....', '....wwWww....', '...wyywwww...', '...wyywWww...', '...wwwWwww...', '..wwwdddwww..', '..wWwdddwWw..', '.wwWwdddwwww.'], { c: '#9ff4ff', t: '#3cc2a0', T: '#1f8f83', w: '#d9c9a0', W: '#a8926a', y: '#e6b0ff', d: '#4a2a22' }),
-    // anões: torre baixa e larga de rocha, cúpula de cobre e runas
-    spr(['.......kk.......', '.....ccccCC.....', '...ccccccccCC...', '..ccccccccccCC..', '.cccccccccccCCC.', 'gggggggggggggggg', '.ssSssssSssssSs.', '.sssyysssssyyss.', '.sSsyysoossyysS.', '.ssssssoosssssss', '.SssSssssssSsss.', '.sssssddddsssss.', '.sosssddddsssos.', '.sssSsddddsSsss.', 'gggggddddddggggg'], { k: '#3a2a20', c: '#d9782b', C: '#a9551c', g: '#575c6e', s: '#9a8f88', S: '#6f665f', y: '#ffd23f', o: '#7fe8ff', d: '#3a2418' }),
-    // orcs: cabana torta de couro, chifres e fogo roxo
-    spr(['b...........b', 'bb....p....bb', '.bb..ppp..bb.', '..b...k...b..', '......kk.....', '.....hhhk....', '....hhhhh....', '...hhHhhhh...', '...hhhhhHhh..', '..hHhhbbhhh..', '..hhhbkkbhhh.', '.hhhhhbbhhHh.', '.hHhhhhhhhhhh', '.hhhhdddhhhh.', 'phhhdddddhhhp', 'khHhdddddhHhk'], { b: '#e8dcc0', p: '#c04dff', k: '#3a2418', h: '#8c5236', H: '#5f3320', d: '#1f1018' })
+    // humanos: torre enxaimel, telhado vermelho pontudo, orbe e estandarte roxos
+    spr(['.......PP.......', '......PPPP......', '.......kk.......', '.......rr.......', '......rRrr......', '.....rrRRrr.....', '....rrrRRrrr....', '...rrrrrrrrrr...', '..rrrrrrrrrrrr..', '..kkkkkkkkkkkk..', '...kwwwPPwwwk...', '...kwwPPPPwwk...', '...kkkkkkkkkk...', '...kwkwwwwkwk...', '...kwwkPPkwwk...', '...kwwkPPkwwk...', '...kkkkqqkkkk...', '...kwwwwwwwwk...', '...kwwkddkwwk...', '...kwwddddwwk...', '...kwwddddwwk...'], { ...CASA_PAL[0], P, q }),
+    // elfos: árvore-torre esguia de copas em camadas, janelas em arco e cristal roxo
+    spr(['.......P........', '......PPP.......', '......qPq.......', '.......t........', '.....ttttt......', '...tttTTtttt....', '..ttTTttttTTt...', '...TTTTTTTTT....', '......wwww......', '.....wwPPww.....', '..tt.wwPPwW.....', '.ttttwwwwwWtt...', '..TT.wwwwWtttt..', '......wwwW.TT...', '.....wwPPwW.....', '.....wwPPwW.....', '....wwwwwwWW....', '....wwwddwWW....', '...wwwddddwWW...', '...wWwddddwWW...', '..TTwwddddwwTT..'], { ...CASA_PAL[1], P, q }),
+    // anões: bastião largo de blocos de pedra com ameias, fogo de forja e grandes cristais roxos
+    spr(['.......PP.........', '...P..PPPq....P...', '..PPq.PPPq...PPq..', '..PPq.PPqq...PPq..', 'ss.ss.ss.ss.ss.ss.', 'ssssssssssssssssss', 'SSSSSSSSSSSSSSSSSS', '.sssSsssssSssssSs.', '.sSsssPPPPPPsssss.', '.sssssPkPPkPssSss.', '.SSSSSSSSSSSSSSSS.', '.syySsssssssSsyys.', '.syysssddddsssyys.', '.ssssSddddddSssss.', 'SSSSSddddddddSSSSS', 'sssSsddddddddsSsss', 'sSsssddddddddsssSs'], { ...CASA_PAL[2], P, q }),
+    // orcs: tenda alta de couro com estacas, presas, caveira e chamas roxas
+    spr(['.k......P......k.', '..k....PPP....k..', '...k...PqP...k...', '....k...k...k....', '.....k..k..k.....', 'b.....nnnnn.....b', 'bb...nnNNNnn...bb', '.bb.nnnNNNnnn.bb.', '....nnbbbbbnn....', '...nnbbbbbbbnn...', '...nNbPPbPPbNn...', '..nnNbbbkbbbNnn..', '..nnNNbkbkbNNnn..', 'P.nnnnnnnnnnnnn.P', 'PnnmnnndddnnnmnnP', 'qnnnnndddddnnnnnq', 'knnnndddddddnnnnk', 'knnnndddddddnnnnk'], { ...CASA_PAL[3], P, q })
   ];
 }
 function vilBuilding(kind, race) {
