@@ -1,0 +1,91 @@
+// Funções de teste do modo Criador (dentro de Opções). Vale também para o "personagem de teste" criado por aqui.
+const TST_CHEFES = [
+  ...Object.keys(WBOSS).filter(k => !WBOSS[k].evil).map(k => [WBOSS[k].n, (x, y) => summonBoss(x, y, +k)]),
+  ['Rei do Mal', (x, y) => { if (G.evil) return 'O Rei do Mal já está no mapa (veja em "Ir a um lugar")'; awaken(x | 0, y | 0); if (!G.evil) return 'Escolha um chão firme'; }],
+  ...[['O Rei Afogado', 'SOBERANO', 1.6, { ilha: 1 }], ['Morwenna, a bruxa', 'BRUXA', 1.5, { bruxa: 1 }], ['Cogumelo Colossal', 'COGUMELO', 1.2, { mini: 1 }], ['Dragão Ancião', 'DRAGON', 2.4, { anciao: 1 }]]
+    .map(([n, k, vida, o]) => [n, (x, y) => tstNasce(K[k], x, y, { n, boss: 1, ...o }, u => { u.pow = vida; })]),
+  ...MINIS.map(([id, k, n, , , , forca]) => [n, (x, y) => tstNasce(K[k], x, y, { n, boss: 1, mini: id }, u => { u.pow = (u.pow || 1) * forca; u.home = [u.x | 0, u.y | 0]; })]),
+  ...MYTH_BEASTS.map(([n, k]) => [n, (x, y) => tstNasce(K[k], x, y, { n, boss: 1 }, u => { u.myth = year() + 40; })])
+];
+const TST_BICHOS = [
+  ...RACES.map((R, k) => ['Morador: ' + R.sg, k]), ...RACES.map((R, k) => ['Soldado: ' + R.sg, k, { job: 'soldado' }]),
+  ...BEASTS.map((b, i) => [b.sg, i + 4]),
+  ['Feiticeiro do Rei', K.SKEL, { mal: 1, feit: 1, n: 'Feiticeiro do Rei' }], ['Demônio Voador', K.DEMON, { mal: 1, voa: 1, n: 'Demônio Voador' }],
+  ['Guarda do Rei', K.OGRE, { mal: 1, capitao: 1, n: 'Guarda do Rei' }], ['Totem do Mal', K.SKEL, { mal: 1, totem: 1, n: 'Totem do Mal' }]
+];
+// casa mais próxima em que a criatura consegue ficar
+function tstChao(x, y, k) {
+  x |= 0; y |= 0;
+  for (let r = 0; r < 40; r++) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (Math.max(Math.abs(a), Math.abs(b)) === r && inside(x + a, y + b) && walk(at(x + a, y + b), k)) return [x + a, y + b];
+  return null;
+}
+function tstNasce(k, x, y, o, depois) {
+  const p = tstChao(x, y, k); if (!p) return 'Não há chão para isso aqui perto';
+  const reg = p[1] >= MY ? { reg: regAt(p[0], p[1]) + 1, home: p } : {};
+  const u = spawn(k, p[0], p[1], { ...(k < 4 ? { age: ADULT + 4 } : {}), ...reg, ...o }); if (depois) depois(u); u.hp = maxHp(u); index();
+}
+function tstVai(x, y, mapa) {
+  if (mapa === undefined) delete G.olha; else { G.olha = mapa; if (!povoado(mapa)) popula(mapa); }
+  const u = mode === 'aventura' && meUnit();
+  if (u) { const p = tstChao(x, y, u.k); if (!p) return 'Não há chão lá'; teleport(u, p[0], p[1]); u.gate = G.t + 60; index(); return; }
+  showLayer(camadaDe(x, y)); cam.x = x * T; cam.y = y * T;
+}
+function tstLugares() {
+  const M = G.mapas || { porta: [] }, l = [...vils.values()].map(v => [v.n, () => tstVai(v.x, v.y)]);
+  for (const [n, nome, dx, dy] of [[1, 'Floresta da Bruxa', 40, 16], [3, 'Montanha do dragão', 64, 36], [0, 'Ilha das Brumas', 60, 22], [2, 'Reino sob a Montanha', 40, 24]]) {
+    const i = M.porta[n]; if (i === undefined) continue;
+    l.push([nome + ': entrada', () => tstVai(X(i) + .5, Y(i) + 3)], [nome + ': dentro', () => tstVai(regX(n) + dx, regY(n) + dy, n)]);
+  }
+  if (G.evil) l.push(['Castelo do Rei do Mal', () => tstVai(G.evil.x, G.evil.y + 8)]);
+  return l;
+}
+// personagem: se ainda não há um, cria o de teste
+function tstHeroi(f) {
+  if (!meUnit()) {
+    if (mode !== 'criar') return 'Seu personagem não está vivo';
+    enter({ race, name: 'Testador', style, cls, special: spSkill }); PL.get('eu').testador = 1;
+  }
+  const r = f(PL.get('eu'), meUnit()); cardKey = null; bagKey = ''; panels(); save(); return r;
+}
+const tstPula = alvo => { let t = Math.floor(G.t / DAY) * DAY + Math.round(DAY * alvo); if (t <= G.t) t += DAY; G.t = t; };
+const TST_ACOES = {
+  amanhecer: () => { tstPula(.08); return 'Amanheceu'; },
+  anoitecer: () => { tstPula(.62); return 'Anoiteceu'; },
+  estacao: () => { G.t = (Math.floor(G.t / SEASON_LEN) + 1) * SEASON_LEN + Math.round(DAY * .1); return 'Estação: ' + SEASONS[season()]; },
+  anos: () => { for (let n = 0; n < YEAR * 10; n++) tick(); fx = []; return 'Passaram 10 anos'; },
+  ouro: () => tstHeroi((p, u) => CODIGOS.OURO(p, u)),
+  nivel: () => tstHeroi((p, u) => CODIGOS.NIVEL(p, u)),
+  armas: () => tstHeroi(p => { WEAPONS.forEach((w, i) => { if (!bagOf(p).some(it => it.t === 'w' && it.i === i)) bagOf(p).push({ t: 'w', i, n: 1 }); }); return 'Todas as armas na mochila'; }),
+  montarias: () => tstHeroi(p => { for (const m of MONTARIAS) ganhaMont(p, m[0]); return 'Todas as montarias: escolha no Inventário, em Aventuras'; }),
+  guerra: () => { G.semGuerra = 0; for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) { setWar(a, b, true); G.rel[key(a, b)] = -70; } return 'Guerra entre todos os povos'; },
+  paz: () => { for (const k of Object.keys(G.war)) { delete G.war[k]; G.rel[k] = 0; } return 'Paz feita'; },
+  limpar: () => {
+    const E = G.evil; for (let i = 0; i < W * SH; i++) if (tainted(i) && !(E && dist(X(i), Y(i), E.x, E.y) <= CASTLE + 3)) { ter[i] = TER.GRASS; obj[i] = 0; od[i] = rnd() * 250 | 0; }
+    G.purge = null; paintLand(); miniDirty = true; return 'Corrupção limpa';
+  }
+};
+(() => {
+  const box = $('o-testes'), grupo = (titulo, html) => { const d = document.createElement('details'); d.innerHTML = `<summary>${titulo}</summary>${html}`; box.append(d); return d; };
+  const botoes = l => '<div class="row" style="flex-wrap:wrap">' + l.map(([id, n]) => `<button type="button" data-tst="${id}">${n}</button>`).join('') + '</div>';
+  const escolha = (id, lista) => `<select id="${id}">${lista.map((x, i) => `<option value="${i}">${x[0]}</option>`).join('')}</select>`;
+  const feito = (r, ok) => { toast(r || ok); $('opts').close(); };
+  grupo('Criar criatura', `<div class="row" style="flex-wrap:wrap">${escolha('tst-bicho', TST_BICHOS)}<select id="tst-qtd" aria-label="Quantidade"><option>1</option><option>5</option><option>10</option></select><button type="button" id="tst-criar">Criar</button></div>`);
+  grupo('Chamar chefe', `<div class="row" style="flex-wrap:wrap">${escolha('tst-chefe', TST_CHEFES)}<button type="button" id="tst-chamar">Chamar</button></div>`);
+  grupo('Pular o tempo', botoes([['amanhecer', 'Amanhecer'], ['anoitecer', 'Anoitecer'], ['estacao', 'Próxima estação'], ['anos', '+10 anos']]));
+  const ir = grupo('Ir a um lugar', '<div class="row" style="flex-wrap:wrap"><select id="tst-lugar"></select><button type="button" id="tst-ir">Ir</button></div>');
+  grupo('Personagem', botoes([['ouro', '+Ouro'], ['nivel', '+10 níveis'], ['armas', 'Todas as armas'], ['montarias', 'Todas as montarias']]));
+  grupo('Corrupção e guerra', '<label class="chk"><input type="checkbox" id="tst-corr">Corrupção se espalha</label><label class="chk"><input type="checkbox" id="tst-guer">Guerras podem acontecer</label>' + botoes([['limpar', 'Limpar corrupção'], ['guerra', 'Guerra entre todos'], ['paz', 'Fazer a paz']]));
+  let lugares = [];
+  const atualiza = () => {
+    $('tst-corr').checked = !G.semCorr; $('tst-guer').checked = !G.semGuerra;
+    lugares = tstLugares(); $('tst-lugar').replaceChildren(...lugares.map(([n], i) => new Option(n, i)));
+  };
+  ir.ontoggle = atualiza; $('popt').addEventListener('click', atualiza);
+  $('tst-corr').onchange = e => { G.semCorr = e.target.checked ? 0 : 1; };
+  $('tst-guer').onchange = e => { G.semGuerra = e.target.checked ? 0 : 1; if (G.semGuerra) toast(TST_ACOES.paz()); };
+  const pronto = () => comecou || (toast('Comece um jogo primeiro'), false);
+  box.addEventListener('click', e => { const id = e.target.dataset && e.target.dataset.tst; if (id && pronto()) feito(TST_ACOES[id]()); });
+  $('tst-criar').onclick = () => { if (!pronto()) return; const [n, k, o] = TST_BICHOS[$('tst-bicho').value], q = +$('tst-qtd').value; let r; for (let a = 0; a < q; a++) r = tstNasce(k, cam.x / T, cam.y / T, { ...o }); feito(r, `Criado: ${q} × ${n}`); };
+  $('tst-chamar').onclick = () => { if (!pronto()) return; const [n, f] = TST_CHEFES[$('tst-chefe').value]; feito(f(cam.x / T, cam.y / T), 'Chamado: ' + n); };
+  $('tst-ir').onclick = () => { if (!pronto()) return; const l = lugares[$('tst-lugar').value]; if (l) feito(l[1](), l[0]); };
+})();

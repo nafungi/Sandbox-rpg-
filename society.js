@@ -4,7 +4,7 @@ const pairOk = (a, b) => a !== b && a < 4 && b < 4;
 const relOf = (a, b) => G.rel[key(a, b)] || 0;
 const allied = (a, b) => pairOk(a, b) && !!G.ally[key(a, b)];
 function shift(a, b, n) { if (pairOk(a, b)) G.rel[key(a, b)] = Math.max(-100, Math.min(100, relOf(a, b) + n)); }
-function setWar(a, b, on) { const k = key(a, b); if (on) { G.war[k] = G.t + YEAR * (12 + rnd() * 18); if (G.ally[k]) delete G.ally[k]; if (typeof sfx === 'function') sfx('war'); } else { delete G.war[k]; if (typeof sfx === 'function') sfx('peace'); } }
+function setWar(a, b, on) { const k = key(a, b); if (on && G.semGuerra) return; if (on) { G.war[k] = G.t + YEAR * (12 + rnd() * 18); if (G.ally[k]) delete G.ally[k]; if (typeof sfx === 'function') sfx('war'); } else { delete G.war[k]; if (typeof sfx === 'function') sfx('peace'); } }
 const adults = r => units.filter(u => u.k === r && u.age >= ADULT && u.hp > 0);
 const raceAlive = r => units.some(u => u.k === r);
 
@@ -100,7 +100,7 @@ function diplomacy() {
     shift(a, b, ((b === 3 ? -24 : 2) - relOf(a, b)) * .04 + (rnd() - .5) * 11 - near * .6 + 4);
     for (const r of [a, b]) { const q = byId.get(G.realms[r].king); if (q) shift(a, b, q.trait === 'agressivo' ? -2 : q.trait === 'bondoso' ? 1.6 : 0); }
     if (G.war[k]) { if (G.t > G.war[k]) { setWar(a, b, false); G.rel[k] = -12; say(`${A} e ${B} fazem as pazes`, '#fff5d6'); } }
-    else if (year() > 14 && relOf(a, b) < -65 && rnd() < .05) {
+    else if (!G.semGuerra && year() > 14 && relOf(a, b) < -65 && rnd() < .05) {
       setWar(a, b, true); say(`${A} e ${B} entram em guerra`, '#ff6f91');
       for (const c of alive) for (const [x, y] of [[a, b], [b, a]]) if (c !== a && c !== b && allied(c, x) && !allied(c, y) && !atWar(c, y) && rnd() < .5) { setWar(c, y, true); say(`${RACES[c].n} entram na guerra ao lado dos ${RACES[x].n}`, RACES[c].col); }
     }
