@@ -120,9 +120,10 @@ const muroMax = v => 150 * muroDe(v);
 const muroVida = v => v.mhp === undefined ? muroMax(v) : Math.min(v.mhp, muroMax(v));
 // muralha redonda de pé barra monstros e tropas do mal (o Rei do Mal e a guarda dele passam)
 const centroMuro = v => [(v.x | 0) + .5, (v.y | 0) + .5];
+const distMuro = (v, x, y) => { const [a, b] = centroMuro(v); return v.r === 3 ? Math.max(Math.abs(x - a), Math.abs(y - b)) : Math.hypot(x - a, y - b); }; // orcs: muralha quadrada
 const intruso = u => (u.mal || isMon(u.k)) && u.k !== K.DRAGON && !u.pl && !u.ally && !u.evil && !u.escolta && !u.totem && !u.deus && !u.myth && u.y < SH;
 function muroEm(x, y, folga) {
-  for (const v of vils.values()) { if (!muroDe(v) || muroVida(v) <= 0) continue; const [a, b] = centroMuro(v), R = muroR(v) + folga; if (Math.abs(x - a) <= R && Math.abs(y - b) <= R && Math.hypot(x - a, y - b) <= R) return v; }
+  for (const v of vils.values()) { if (!muroDe(v) || muroVida(v) <= 0) continue; const [a, b] = centroMuro(v), R = muroR(v) + folga; if (Math.abs(x - a) <= R && Math.abs(y - b) <= R && distMuro(v, x, y) <= R) return v; }
   return null;
 }
 function danoMuro(u, v) {
@@ -134,7 +135,7 @@ function barraMuro(u, nx, ny) {
   if (!intruso(u)) return false;
   for (const v of vils.values()) {
     if (!muroDe(v) || muroVida(v) <= 0) continue; const [a, b] = centroMuro(v), R = muroR(v) + .5; if (Math.abs(nx - a) > R || Math.abs(ny - b) > R) continue;
-    const d = Math.hypot(nx - a, ny - b); if (d > R || d >= Math.hypot(u.x - a, u.y - b)) continue; // sair pode
+    const d = distMuro(v, nx, ny); if (d > R || d >= distMuro(v, u.x, u.y)) continue; // sair pode
     if (u.mal) { u.act = 'atacar a muralha'; danoMuro(u, v); }
     return true;
   }
@@ -144,7 +145,7 @@ function barraMuro(u, nx, ny) {
 function expulsaMuro(u) {
   if (!intruso(u)) return; const v = muroEm(u.x, u.y, 0); if (!v) return;
   const [a, b] = centroMuro(v), g = Math.atan2(u.y - b, u.x - a);
-  for (let n = 0; n < 16; n++) { const t = g + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * .4, x = a + Math.cos(t) * (muroR(v) + 1.5), y = b + Math.sin(t) * (muroR(v) + 1.5); if (inside(x, y) && y < SH && walk(at(x, y), u.k)) { u.x = x; u.y = y; u.path = null; u.foe = 0; return; } }
+  for (let n = 0; n < 16; n++) { const t = g + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * .4, q = (muroR(v) + 1.5) / (v.r === 3 ? Math.max(Math.abs(Math.cos(t)), Math.abs(Math.sin(t))) : 1), x = a + Math.cos(t) * q, y = b + Math.sin(t) * q; if (inside(x, y) && y < SH && walk(at(x, y), u.k)) { u.x = x; u.y = y; u.path = null; u.foe = 0; return; } }
 }
 // ---- invasões: primeiro a muralha, depois os moradores, por último os animais ----
 function invade(v, n, by) {
@@ -160,7 +161,7 @@ function invade(v, n, by) {
 }
 function invasor(u, i) {
   const v = vils.get(u.inv); if (!v || u.rally && G.t < u.rally.t) return false; // ordem do rei vale mais
-  const [cmx, cmy] = centroMuro(v), d = Math.hypot(u.x - cmx, u.y - cmy);
+  const [cmx, cmy] = centroMuro(v), d = distMuro(v, u.x, u.y);
   if (muroDe(v) && muroVida(v) > 0 && d > muroR(v)) {
     u.path = null; u.foe = 0;
     if (d > muroR(v) + 1.6) { if (stepTo(u, cmx, cmy, speedOf(u)) === null) return false; u.moving = true; return true; }
