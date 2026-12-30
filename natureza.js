@@ -6,13 +6,27 @@ function natSprites() {
   const t = { t: '#7a4a2a', T: '#54301f' };
   const cores = [['#ffc1de', '#f07ab0', '#b84a86'], ['#ffd27a', '#f08a2e', '#b8561c'], ['#fff3a0', '#efc92f', '#b08a1a'], ['#d9b8ff', '#9a68d8', '#66429c'], ['#ff9a86', '#e04438', '#96242c'], ['#b8fff0', '#3fc4b4', '#22807e']].map(([l, g, d]) => ({ l, g, d, ...t }));
   const verde = { l: '#8fd14f', g: '#4fa83d', d: '#2f7a3b', ...t };
-  const viva = ['..........gg..', '.........gllg.', '.tttttttgglgdg', 'kwtttttttggggd', 'kwTTTTTTTgdgdd', '.TTTTTTT..dd..'];
-  const morta = ['....t.........', '...t......t...', '.tttttttttt.t.', 'kwtttttttttt..', 'kwTTTTTTTTTT..', '.TTTTTTTTTT...'];
+  const viva = [
+    '...........llgg...',
+    '.r........lgggggd.',
+    'r.r......lggglgggd',
+    '.rrhhhhhhtgglgggdd',
+    '..rtttTttttgggggdd',
+    '.rrTTTTTTTTdggddd.',
+    'r.r.........dddd..'];
+  const morta = [
+    '............b.....',
+    '.r.......b..b...b.',
+    'r.r.......b.b..b..',
+    '.rrhhhhhhhhbbbbbbb',
+    '..rtttTtttttb.....',
+    '.rrTTTTTTTTT.b....',
+    'r.r...........bb..'];
   const c = (cap, p) => spr(['.' + cap.repeat(2) + '.', cap + 'w' + cap + cap, '.ss.', '.ss.'], { ...p, w: '#ffffff', s: '#eee2c4' });
   natArt = {
     cores: cores.map(p => spr(copa, p)),
     gigantes: [verde, { ...verde, l: '#6cc06a', g: '#36935a', d: '#1f6a52' }, ...cores.slice(0, 3)].map(p => spr(gig, p)),
-    caidas: [spr(viva, { ...verde, k: '#54301f', w: '#d9a86a' }), spr(morta, { t: '#9a8a78', T: '#6e6054', k: '#4a3f38', w: '#c9b89a' })],
+    caidas: [spr(viva, { ...verde, r: '#8a5a30', h: '#a8713f' }), spr(morta, { r: '#7d6e60', h: '#c2b29a', t: '#9a8a78', T: '#6e6054', b: '#8a7a68' })],
     cogus: [c('r', { r: '#e8402a' }), c('v', { v: '#c8283c' })]
   };
   return natArt;
