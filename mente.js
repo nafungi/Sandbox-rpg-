@@ -98,6 +98,7 @@ function estiloBicho(u, i) {
 // medo e coragem dos moradores: em ataque ou invasão cada um luta, se abriga em casa ou foge. Nada de histórico.
 const civil = u => u.k < 4 && u.v && vils.has(u.v) && u.y < SH && !(u.pl || u.av || u.party || u.ally || u.ex || u.fol || u.raid || u.trade || u.marcha || u.mal || u.coveiro || u.hero || u.fixo || u.eterno || u.deus || u.boss || u.wb || u.champ || u.escolta || u.reg || u.lair || u.den || monarcas.has(u.id));
 function coragem(u) {
+  if (u.job === 'soldado' && u.age >= ADULT && u.hp >= maxHp(u) * .25) return 1; // guerreiro não se esconde
   let c = .5 + (u.trait === 'corajoso' ? .35 : u.trait === 'medroso' ? -.35 : 0) + ((u.id * 37) % 21 - 10) / 50;
   c += u.job === 'soldado' || u.cls ? .4 : u.job === 'cacador' ? .2 : u.job === 'mago' ? .15 : u.job === 'mineiro' ? .1 : 0;
   if (u.age < ADULT) c -= .6;

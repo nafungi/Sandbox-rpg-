@@ -48,7 +48,8 @@ function routine(u, v, i) {
   if (temeHeroi(u)) return true;
   if (u.job === 'soldado') {
     const m = near(u, VILA_R + 6, w => (isMon(w.k) || isPred(w.k)) && !w.den && hostile(u, w)); if (m) { u.foe = m.id; u.hunt = 80; u.act = ''; u.path = null; return true; }
-    if (rnd() < .5 || clock() > .86) { const c = find(at(v.x, v.y), u.k, t => { const d = dist(X(t), Y(t), v.x, v.y); return d >= VILA_R - 1 && d <= VILA_R + 2 && rnd() < .05; }, 1200); if (c) return goNear(u, i, c[c.length - 1], 1, 'vigiar', 30); }
+    const noite = clock() > .78 || clock() < .05; // de noite todos ficam de prontidão
+    if (noite || rnd() < .5) { const c = find(at(v.x, v.y), u.k, t => { const d = dist(X(t), Y(t), v.x, v.y); return d >= VILA_R - 1 && d <= VILA_R + 2 && rnd() < .05; }, 1200); if (c) return goNear(u, i, c[c.length - 1], 1, 'vigiar', 30); if (noite) { u.act = 'vigiar'; u.w = 30; u.path = null; return true; } }
     return false;
   }
   // cada um tem o seu horário: os trabalhadores madrugam, os preguiçosos se atrasam
