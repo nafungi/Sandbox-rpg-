@@ -742,6 +742,7 @@ function loop(t) {
   if (t - prev < 13) return void requestAnimationFrame(loop); // telas de 120 Hz: desenha e anima no máximo ~72 vezes por segundo
   const dt = Math.min(100, t - prev); prev = t; const busy = !$('dlg').open;
   if (keys.size && mode !== 'aventura') { const m = dt * .5 * dpr / cam.s; if (keys.has('arrowleft') || keys.has('a')) cam.x -= m; if (keys.has('arrowright') || keys.has('d')) cam.x += m; if (keys.has('arrowup') || keys.has('w')) cam.y -= m; if (keys.has('arrowdown') || keys.has('s')) cam.y += m; }
+  if (net.guest) guestSmooth(dt);
   const u = mode === 'aventura' && meUnit();
   if (mode === 'aventura') {
     let a = (keys.has('d') || keys.has('arrowright')) - (keys.has('a') || keys.has('arrowleft')), b = (keys.has('s') || keys.has('arrowdown')) - (keys.has('w') || keys.has('arrowup')); if (joy) { a = joy.a; b = joy.b; } input.x = a; input.y = b; const p = !net.guest && PL.get('eu'); if (p) { p.x = a; p.y = b; p.hold = input.hold; } if (net.guest) pushInput();

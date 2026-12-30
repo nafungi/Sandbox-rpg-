@@ -38,7 +38,7 @@ function hostPeers(peers) {
       if (net.godPeer && net.godPeer !== q.peer || mode === 'deus') { send({ k: 'X', to: q.peer, why: 'deus' }); continue; }
       if (net.godPeer !== q.peer) { net.godPeer = q.peer; net.godSeq = 0; G.dark = G.dark || newDark(); say('Um jogador é o Rei do Mal', '#c04dff'); }
       net.godView = [Number(g.cx) || 0, Number(g.cy) || 0]; net.godSel = Number(g.s) || 0;
-      for (const e of Array.isArray(g.q) ? g.q.slice(-8) : []) if (Array.isArray(e) && e[0] > net.godSeq) { net.godSeq = e[0]; godCast(String(e[1]), Number(e[2]), Number(e[3])); }
+      for (const e of Array.isArray(g.q) ? g.q.slice(-8) : []) if (Array.isArray(e) && e[0] > net.godSeq) { net.godSeq = e[0]; if (e[1] === 'chat') chatPost('Rei do Mal', e[2]); else godCast(String(e[1]), Number(e[2]), Number(e[3])); }
       if (g.need && !(net.godSnap > performance.now() - 6000)) { net.godSnap = performance.now(); snapshot(q.peer); }
       continue;
     }
@@ -53,7 +53,7 @@ function hostPeers(peers) {
       p.seqIn = 0;
     }
     const num = v => Math.max(-1, Math.min(1, Number(v) || 0)); p.x = num(g.x); p.y = num(g.y); p.hold = g.h ? 1 : 0; p.sel = Number(g.s) || 0;
-    for (const e of Array.isArray(g.q) ? g.q.slice(-8) : []) if (Array.isArray(e) && e[0] > p.seqIn) { p.seqIn = e[0]; if (p.q.length < 8) p.q.push([String(e[1]), e[1] === 'nome' ? String(e[2]).slice(0, 40) : Number(e[2]) | 0]); }
+    for (const e of Array.isArray(g.q) ? g.q.slice(-8) : []) if (Array.isArray(e) && e[0] > p.seqIn) { p.seqIn = e[0]; if (e[1] === 'chat') chatPost(p.name, e[2]); else if (p.q.length < 8) p.q.push([String(e[1]), e[1] === 'nome' ? String(e[2]).slice(0, 40) : Number(e[2]) | 0]); }
     if (g.need && !(p.snapAt > performance.now() - 6000)) { p.snapAt = performance.now(); snapshot(q.peer); }
   }
   if (net.godPeer && !peers.some(q => q.peer === net.godPeer && q.presence && q.presence.g)) { net.godPeer = ''; G.dark = null; }
@@ -73,9 +73,9 @@ function hostPump() {
   if (net.t % 2 === 0 && spare()) {
     const shown = new Set(); for (const p of guests) { const u = byId.get(p.uid); if (u) for (const w of units) if (Math.abs(w.x - u.x) < 26 && Math.abs(w.y - u.y) < 19) shown.add(w); }
     if (net.godPeer && net.godView) for (const w of units) if (Math.abs(w.x - net.godView[0]) < 30 && Math.abs(w.y - net.godView[1]) < 20) shown.add(w);
-    const l = [...shown].slice(0, 160), rest = units.filter(u => !shown.has(u)), n = Math.max(0, (leve() ? 110 : 170) - l.length); net.roll = (net.roll || 0) % Math.max(1, rest.length); l.push(...rest.slice(net.roll, net.roll + n)); net.roll += n; send({ k: 'U', t: G.t, d: packUnits(l) });
+    const l = [...shown].slice(0, 160), rest = units.filter(u => !shown.has(u)), n = Math.max(30, 90 - l.length); net.roll = (net.roll || 0) % Math.max(1, rest.length); l.push(...rest.slice(net.roll, net.roll + n)); net.roll += n; send({ k: 'U', t: G.t, d: packUnits(l) });
     const f = bigFx.splice(0).slice(0, 16).map(f => ({ ...f, x: +f.x.toFixed(2), y: +f.y.toFixed(2) })); if (f.length || haz.length || net.hz) send({ k: 'F', f, h: haz.slice(0, 8).map(h => ({ k: h.k, x: +h.x.toFixed(2), y: +h.y.toFixed(2), t: h.t })) }); net.hz = haz.length;
-    if (net.t % 4 === 0) for (const p of guests) { const u = byId.get(p.uid), s = p.sel && byId.get(p.sel); send({ k: 'P', to: p.peer, u: u ? detail(u) : null, s: s ? detail(s) : null, p: { bag: p.uid ? bagOf(p) : p.bag, target: p.target | 0, blood: p.blood, team: team(p), sp: p.sp, race: p.race, gold: p.gold, cd2: p.cd2, mago: p.mago, magoQ: p.magoQ, prof: p.prof, forja: p.forja, encanto: p.encanto, pets: p.pets, pet: p.pet, ad: p.ad, alto: p.alto, ordem: p.ordem, style: p.style, score: p.score | 0, lives: p.lives, dead: p.dead, out: p.out, troca: p.dead ? racasPara(p) : [], quest: p.quest, main: G.main && G.main[p.id], side: G.side && G.side[p.id], trono: G.trono && G.trono[p.id], done: p.done || 0, n: p.n, msg: p.msg, room: roomState(p), up: p.up, ask: p.ask && p.ask.t > G.t ? p.ask : null, cd: p.cd, wait: p.wait } }); }
+    if (net.t % 4 === 0) for (const p of guests) { const u = byId.get(p.uid), s = p.sel && byId.get(p.sel); const msg = { k: 'P', to: p.peer, u: u ? detail(u) : null, s: s ? detail(s) : null, p: { bag: p.uid ? bagOf(p) : p.bag, target: p.target | 0, blood: p.blood, team: team(p), sp: p.sp, race: p.race, gold: p.gold, cd2: p.cd2, mago: p.mago, magoQ: p.magoQ, prof: p.prof, forja: p.forja, encanto: p.encanto, pets: p.pets, pet: p.pet, ad: p.ad, alto: p.alto, ordem: p.ordem, style: p.style, score: p.score | 0, lives: p.lives, dead: p.dead, out: p.out, troca: p.dead ? racasPara(p) : [], quest: p.quest, main: G.main && G.main[p.id], side: G.side && G.side[p.id], trono: G.trono && G.trono[p.id], done: p.done || 0, n: p.n, msg: p.msg, room: roomState(p), up: p.up, ask: p.ask && p.ask.t > G.t ? p.ask : null, cd: p.cd, wait: p.wait } }; const j = JSON.stringify(msg, (k, v) => k === 'x' || k === 'y' ? undefined : v); if (j !== p.lastP || net.t % 20 === 0) { p.lastP = j; send(msg); } }
     if (net.godPeer && net.t % 4 === 0) { const s = net.godSel && byId.get(net.godSel); send({ k: 'P', to: net.godPeer, u: null, s: s ? detail(s) : null, p: null }); }
   }
   if (net.shadow && net.t % 4 === 1 && spare()) { // só os tiles que mudaram, mais uma varredura lenta para corrigir perdas
@@ -87,14 +87,14 @@ function hostPump() {
 }
 // ---- convidado ----
 // enquanto espera o mundo, 'need' muda a cada 7 s: o anfitrião só relê a presença quando ela muda, e um pedaço pode se perder
-function pushInput(force) { if (!net.guest || !net.room) return; const g = { k: meuCodigo(), nm: net.opts.name, r: net.opts.race, st: net.opts.style, cl: net.opts.cls, sp: net.opts.special, god: net.opts.god ? 1 : 0, cx: net.opts.god ? Math.round(cam.x / T) : 0, cy: net.opts.god ? Math.round(cam.y / T) : 0, x: +input.x.toFixed(2), y: +input.y.toFixed(2), h: input.hold ? 1 : 0, q: net.out.slice(-8), s: sel && sel.u ? sel.u.id : 0, need: net.ready ? 0 : 1 + ((performance.now() - net.since) / 7000 | 0), pg: (performance.now() - (net.pgAt || 0) > 2000 ? net.pgAt = Math.round(performance.now()) : net.pgAt), ms: net.ping || 0 }, j = JSON.stringify(g); if (force || j !== net.lastG) { net.lastG = j; net.room.presence({ g }).catch(() => {}); } }
+function pushInput(force) { if (!net.guest || !net.room) return; const g = { k: meuCodigo(), nm: net.opts.name, r: net.opts.race, st: net.opts.style, cl: net.opts.cls, sp: net.opts.special, god: net.opts.god ? 1 : 0, cx: net.opts.god ? Math.round(cam.x / T) : 0, cy: net.opts.god ? Math.round(cam.y / T) : 0, x: +input.x.toFixed(1), y: +input.y.toFixed(1), h: input.hold ? 1 : 0, q: net.out.slice(-8), s: sel && sel.u ? sel.u.id : 0, need: net.ready ? 0 : 1 + ((performance.now() - net.since) / 7000 | 0), pg: (performance.now() - (net.pgAt || 0) > 2000 ? net.pgAt = Math.round(performance.now()) : net.pgAt), ms: net.ping || 0 }, j = JSON.stringify(g); const agora = performance.now(); if (force || j !== net.lastG && agora - (net.sentAt || 0) >= 90) { net.lastG = j; net.sentAt = agora; net.room.presence({ g }).catch(() => {}); } }
 function guestPump() { pushInput(); if (net.ready && performance.now() - net.heard > 9000) netLost('silencio'); else if (!net.ready && performance.now() - net.heard > 25000) netLost('vazia'); }
 async function hear(m) {
   const d = m.data; if (!d || !net.guest || net.hostPeer && m.peer !== net.hostPeer) return; const mine = !d.to || d.to === myPeer(); if (!mine) return;
   if (d.k === 'G') { const ms = Math.round(performance.now() - d.pg); net.ping = Math.max(0, ms); return; }
   try {
     if (d.k === 'S' || d.k === 'V') { const q = net.parts[d.k + d.id] = net.parts[d.k + d.id] || []; q[d.i] = d.d; if (q.filter(x => x !== undefined).length < d.n) return; delete net.parts[d.k + d.id]; for (const k in net.parts) if (+k.slice(1) < d.id - 6) delete net.parts[k]; const o = JSON.parse(await ungz(un64(q.join('')))); net.heard = performance.now(); if (d.k === 'S') { net.hostPeer = m.peer; guestWorld(o); } else if (net.ready) applySocial(o); return; }
-    if (d.k === 'X') return netLost(d.why); if (d.k === 'U') net.heard = performance.now(); if (!net.ready) { net.heard = performance.now(); return; }
+    if (d.k === 'C') return chatShow(d.n, d.t); if (d.k === 'X') return netLost(d.why); if (d.k === 'U') net.heard = performance.now(); if (!net.ready) { net.heard = performance.now(); return; }
     if (d.k === 'U') applyUnits(d); else if (d.k === 'T') applyTiles(un64(d.d)); else if (d.k === 'F') { for (const f of d.f) fx.push({ ...f }); haz = d.h; } else if (d.k === 'P') applyMe(d);
   } catch (e) { console.warn('rede', e); }
 }
@@ -115,4 +115,18 @@ function applyTiles(b) {
   if (r) redraw(r[0], r[1], 4), redraw(r[2], r[3], 4);
 }
 function applyMe(d) { for (const e of [d.u, d.s]) if (e) { const u = byId.get(e.id); if (u) { const { x, y, ...rest } = e; Object.assign(u, rest); } } if (d.u) { net.me = d.u; const u = byId.get(d.u.id); if (u) u.pl = 'eu'; } else net.me = null; net.p = d.p; }
-function guestTick() { G.t++; const now = performance.now(); let gone = false; for (const u of units) { if (u.tx !== undefined) { u.x += (u.tx - u.x) * .32; u.y += (u.ty - u.y) * .32; } if (now - u.seen > 5000) { u.hp = 0; gone = true; } } if (gone) { units = units.filter(u => u.hp > 0); index(); } }
+function guestTick() { G.t++; const now = performance.now(); let gone = false; for (const u of units) if (now - u.seen > 9000) { u.hp = 0; gone = true; } if (gone) { units = units.filter(u => u.hp > 0); index(); } }
+// chamado a cada quadro: os outros deslizam até a posição recebida; o meu herói anda já, sem esperar o anfitrião
+function guestSmooth(dt) {
+  const a = 1 - Math.exp(-dt / 130), me = net.me && !net.opts.god && byId.get(net.me.id), now = performance.now();
+  for (const u of units) if (u !== me && u.tx !== undefined) { u.x += (u.tx - u.x) * a; u.y += (u.ty - u.y) * a; }
+  if (!me || me.tx === undefined) return;
+  const m = Math.hypot(input.x, input.y), ex = me.tx - me.x, ey = me.ty - me.y;
+  if (m > .15 && !me.frozen && me.hp > .02) {
+    const dry = walk(at(me.x, me.y), me.k), v = speedOf(me) * 1.7 * (me.carry ? .9 : 1) * (me.mt ? MONTARIAS[me.mt - 1][2] : 1) * (dry ? 1 : me.boat ? 1.3 : .55), s = v * dt / 50 / Math.max(1, m), dx = input.x * s, dy = input.y * s;
+    const ok = (x, y) => inside(x, y) && y < SH === me.y < SH && (walk(at(x, y), me.k) || !dry || y < SH && ter[at(x, y)] <= 2);
+    if (ok(me.x + dx, me.y)) me.x += dx; if (ok(me.x, me.y + dy)) me.y += dy;
+    me.moving = true; if (Math.abs(input.x) > .05) me.dir = input.x < 0 ? 2 : 0; net.andou = now;
+    if (Math.hypot(ex, ey) > v * 14 + .6) { me.x += ex * a * .5; me.y += ey * a * .5; } // o anfitrião discorda (parede, empurrão): volta aos poucos
+  } else if (now - (net.andou || 0) > (net.ping || 100) + 350) { me.x += ex * a; me.y += ey * a; }
+}
