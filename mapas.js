@@ -423,7 +423,19 @@ function estrutura(k) {
   }
   return portaArt[k] = c;
 }
-function drawPorta(i, x, y) { const k = od[i] & 31; if (k === 1) return; const s = estrutura(k); cx.drawImage(s, x * T + 4 - (s.width >> 1), y * T + 8 - s.height); }
+// casinha da bruxa no meio da mata: marca onde fica o acesso ao mapa dela
+let casaBruxa_ = null;
+function casaBruxa() {
+  return casaBruxa_ || (casaBruxa_ = tela(32, 32, b => {
+    b(OUT, 21, 3, 6, 12); b('#6a6f84', 22, 4, 4, 10); // chaminé
+    for (let n = 0; n < 13; n++) { const w = 4 + n * 2 + (n > 10 ? 4 : 0), x = 16 - (w >> 1) - (n < 4 ? 4 - n : 0); b(OUT, x - 1, 3 + n, w + 2, 2); } // chapéu torto
+    for (let n = 0; n < 13; n++) { const w = 4 + n * 2 + (n > 10 ? 4 : 0), x = 16 - (w >> 1) - (n < 4 ? 4 - n : 0); b(n % 4 === 3 ? '#35204a' : '#6a3f86', x, 3 + n, w, 1); }
+    b(OUT, 5, 16, 22, 16); b('#6a5a50', 6, 16, 20, 15); for (const y of [19, 23, 27]) b('#4a3d38', 6, y, 20, 1);
+    b(OUT, 12, 20, 8, 12); b('#2a1420', 13, 21, 6, 10); b('#8dff5a', 17, 26, 1, 1); // porta
+    for (const x of [7, 21]) { b(OUT, x - 1, 20, 6, 6); b('#8dff5a', x, 21, 4, 4); b(OUT, x + 2, 21, 1, 4); }
+  }));
+}
+function drawPorta(i, x, y) { const k = od[i] & 31; if (k === 1) { const s = casaBruxa(), px = x * T + 4 - 16, py = y * T + 8 - 32; cx.fillStyle = 'rgba(30,20,60,.3)'; cx.fillRect(px + 4, py + 30, 24, 3); cx.drawImage(s, px, py); for (let n = 0; n < 3; n++) { const q = (frame / 90 + n / 3) % 1; cx.globalAlpha = 1 - q; cx.fillStyle = '#c9a6e8'; cx.fillRect(Math.round(px + 23 + Math.sin(q * 7 + n) * 3), Math.round(py + 3 - q * 16), 2, 2); } cx.globalAlpha = 1; return; } const s = estrutura(k); cx.drawImage(s, x * T + 4 - (s.width >> 1), y * T + 8 - s.height); }
 // ruínas do reino caído: pedra quebrada, musgo e entulho
 function tela(w, h, pinta) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), b = (col, x, y, l, a) => { g.fillStyle = col; g.fillRect(x, y, l, a); };
