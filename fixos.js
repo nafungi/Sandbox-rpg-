@@ -15,6 +15,7 @@ function falaNpc(id) {
   return ['Muito bem! Missão cumprida.', [['Receber recompensa', manda(2)]]];
 }
 const FIXOS = {
+  padre: { get n() { return FES[feCasa].nome; }, retrato: () => padreRetrato(), fala: () => [padreFala(), padreAcoes()] },
   coveiro: { n: 'Tião, o coveiro', retrato: () => 'coveiro', fala: () => [covFala(), [['Conta outra', covOutra]]] },
   ...Object.fromEntries(NPCS.map(n => [n.id, { n: n.n, retrato: () => n.id === 'luiz' ? 'luiz' : retratoNpc(n.id), fala: () => falaNpc(n.id) }])),
   pedro: { n: 'Rei Pedro', retrato: () => 'pedro', fala: () => ['Bem-vindo ao Reino Central. O General Luiz tem missões para quem quer defender o nosso povo.', []] },
@@ -133,6 +134,7 @@ function alcance(u) {
   for (const n of NPCS) { const i = npcSpot(n.id); if (i >= 0) add(n.id, X(i) + .5, Y(i) + .8, GENERAL_R); }
   for (const [id, q] of [['pedro', C && byId.get(C.king)], ['gabriele', C && byId.get(C.queen)]]) if (q && q.hp > 0) add(id, q.x, q.y, GENERAL_R);
   const r = l.sort((a, b) => a[0] - b[0]).map(a => a[1]); menorVila = vilaDoRei(u); const k = menorU(); if (k && Math.hypot(k.x - u.x, k.y - u.y) < GENERAL_R) { RETRATOS.menor = retratoDe(k); r.push('menor'); }
+  if (typeof padrePerto === 'function' && padrePerto(u)) r.push('padre');
   const c = covEu(); if (c && Math.hypot(c.x - u.x, c.y - u.y) < GENERAL_R) { if (!RETRATOS.coveiro) { const q = document.createElement('canvas'); q.width = q.height = 14; const g = q.getContext('2d'); g.fillStyle = '#4d3159'; g.fillRect(0, 0, 14, 14); g.drawImage(covSprite()[0], 1, 1); RETRATOS.coveiro = q.toDataURL(); } r.push('coveiro'); }
   return r;
 }

@@ -46,7 +46,7 @@ const speedOf = u => (u.k < 4 ? .065 + Math.min(stat(u, 4), 26) * .006 : kind(u.
 const realmOf = r => G.realms[r] || { lvl: 0 };
 const arcane = u => u.job === 'mago';
 const rangeOf = u => u.evil ? 4 : u.feit ? 6 : u.wp && WEAPONS[u.wp].range ? WEAPONS[u.wp].range : u.cls && CLASSES[u.cls].range ? CLASSES[u.cls].range : arcane(u) ? 5 : u.k === 1 && u.st ? 3.4 : kind(u.k).range || 1.15;
-const atkOf = u => atkBase(u) * (u.pl ? forjaArma(u) : u.afin ? 1 + .08 * afinNv(u) : 1);
+const atkOf = u => atkBase(u) * (u.feAte > G.t ? u.feAtk : 1) * (u.pl ? forjaArma(u) : u.afin ? 1 + .08 * afinNv(u) : 1);
 function atkBase(u) {
   if (u.k > 3) return forcaNv(u) * forcaRei(u) * (u.bencao > G.t ? 1.5 : 1) * (bravo(u) ? 1.5 : 1) * (u.abis ? 32 : u.wb ? WBOSS[u.k].atk : kind(u.k).atk * (1 + ((u.pow || 1) - 1) * .5)) * (scales(u) ? 1 + (threat(u) - 1) * (u.wb ? .25 : .6) : 1);
   const v = vils.get(u.v), w = WEAPONS[u.wp || 0]; let a = (arcane(u) || w.magic || u.cls && CLASSES[u.cls].magic ? stat(u, 3) * .5 : stat(u, 1) * .42) + w.atk;
@@ -361,6 +361,7 @@ function think(u) {
 const topLevel = v => !v ? 0 : v.r === FREE ? Math.max(0, ...G.realms.map(q => q.lvl)) : Math.min(cidade(v) ? 3 : 1, realmOf(v.r).lvl); // só as capitais evoluem até torre
 const mineable = j => obj[j] === OB.ROCK || ter[j] !== 8 && (ter[j + 1] === 8 || ter[j - 1] === 8);
 function roomy(j) {
+  if (typeof igrejaOcupa === 'function' && igrejaOcupa(j)) return false;
   if (X(j) < 1 || Y(j) < 2 || X(j) > W - 2 || Y(j) > SH - 2) return false;
   for (let b = -1; b <= 1; b++) for (let a = -2; a <= 2; a++) { const o = obj[j + b * W + a]; if (o === OB.HOUSE || o === OB.CAMP || isBuilding(o)) return false; }
   return true;
@@ -533,7 +534,7 @@ function tick() {
   for (const v of vils.values()) { repovoa(v); if (!v.pop && !protegidas.has(v.id)) endVillage(v); else { develop(v); village(v); } }
   if (G.t % YEAR === 0) { newYear(); evYear(); }
   bossTick(); modeTick(); evilTick(); marchaTick(); cercoTick(); reisMenores(); dominioTick(); sagaTick(); centralTick(); mythTick(); noturnos();
-  nature(); fires(); hazards(); players(); chatter(); affects(); avTick(); mundoTick(); guerraTick(); mapasTick(); fase6Tick(); fisicaTick(); decompTick();
+  nature(); fires(); hazards(); players(); chatter(); affects(); avTick(); mundoTick(); guerraTick(); mapasTick(); fase6Tick(); fisicaTick(); decompTick(); if (typeof igrejaTick === 'function') igrejaTick();
   for (const f of fx) if (f.k === 'm' && --f.t === 0) impact(f.x, f.y, f.god);
 }
 function endVillage(v) {
