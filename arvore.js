@@ -81,7 +81,7 @@ function castTree(u, id) {
     case 'area': ok = list(3.5 + n.row * .6, dmg * 1.3); break;
     case 'cadeia': ok = list(7.5, dmg * 1.3, 3 + n.row); break;
     case 'salva': ok = list(8, dmg, 3 + n.row); break;
-    case 'meteoro': ok = list(10, dmg * 1.7); if (ok) { G.shake = 12; for (const w of tg) puff(w.x, w.y - .5, EL[el][1], 14, 2); } break;
+    case 'meteoro': ok = list(10, dmg * 1.7); if (ok) { G.shake = 12; for (const w of tg) puff(w.x, w.y - .5, EL[el][1], 14, 2); for (const w of tg.slice(0, 3)) explode(w.x, w.y, 1.2); } break;
     case 'escudo': for (const w of friends(5)) { w.shield = G.t + (40 + n.row * 20) * g; tg.push(w); } break;
     case 'cura': { const n_ = reviver(u, 6, 1), l = friends(6).filter(w => w.hp < maxHp(w) * .93); ok = n_ > 0 || l.length > 0; for (const w of l) { w.hp = Math.min(maxHp(w), w.hp + maxHp(w) * (.25 + n.row * .12) * LVF[L - 1]); w.sick = 0; tg.push(w); } break; }
     case 'veloz': u.haste = G.t + (100 + n.row * 40) * g; break;

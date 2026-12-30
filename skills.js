@@ -71,7 +71,7 @@ function cast(u, id) {
   else if (id === 'lobos') { if (units.some(w => w.ally === u.id)) return false; summon(u, K.BLACKWOLF, 2, 20); }
   else if (id === 'salto') { const p = u.pl && PL.get(u.pl); let a = p ? +p.x || 0 : 0, b = p ? +p.y || 0 : 0; if (Math.hypot(a, b) < .2) a = u.dir ? -1 : 1; const m = Math.hypot(a, b); ok = false; for (let d = 7; d >= 2; d--) { const x = u.x + a / m * d, y = u.y + b / m * d; if (inside(x, y) && walk(at(x, y), u.k)) { puff(u.x, u.y - .4, '#b7a0ff', 10, 1); u.x = x; u.y = y; u.path = null; puff(x, y - .4, '#b7a0ff', 10, 1); ok = true; break; } } }
   else if (id === 'nevasca') { ok = all(6, w => { w.frozen = G.t + 60; puff(w.x, w.y - .6, '#d9f2ff', 8, .8); hit(w, power * 1.3); }); if (ok) for (let n = 0; n < 40; n++) puff(u.x + rnd() * 12 - 6, u.y + rnd() * 10 - 5, '#ffffff', 1, .5); }
-  else if (id === 'meteoros') ok = all(9, w => { puff(w.x, w.y - .5, '#ff8a2b', 16, 2); ignite(at(w.x, w.y), 25); hit(w, power * 2.6); G.shake = 10; });
+  else if (id === 'meteoros') ok = all(9, w => { puff(w.x, w.y - .5, '#ff8a2b', 16, 2); ignite(at(w.x, w.y), 25); hit(w, power * 2.6); explode(w.x, w.y, 1); G.shake = 10; });
   else if (id === 'dragao') ok = all(7.5, w => { puff(w.x, w.y - .4, '#ffd23f', 12, 2); ignite(at(w.x, w.y), 30); hit(w, power * 3); });
   else if (id === 'exercito') { if (units.some(w => w.ally === u.id)) return false; summon(u, K.SKEL, 5, 30); }
   else if (id === 'tempo') { ok = all(14, w => { w.frozen = G.t + 120; puff(w.x, w.y - .6, '#b7a0ff', 4, .3); }); }
