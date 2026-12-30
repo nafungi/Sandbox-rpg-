@@ -14,7 +14,7 @@ function divine(id, x, y, r) { DIVINE = true; try { POWERS[id](x, y, r); } final
 function smite(x, y, r, d) { for (const u of units) if (Math.hypot(u.x - x, u.y - y) < r) { hurt(u, d); empurra(u, x, y, 1); } }
 function impact(x, y, god) {
   const R = god ? 9 : 5, C = god ? 4.8 : 2.6;
-  disc(x, y, R, (i, d) => { if (d <= C && ter[i] > 2) { setTer(i, d < C * .6 ? 4 : 3); if (!fixture(obj[i]) && !ehVulcao(i)) obj[i] = 0; } else if (rnd() < .5 && burns(obj[i])) ignite(i); });
+  disc(x, y, R, (i, d) => { if (d <= C && ter[i] > 2 && !ehVulcao(i)) { setTer(i, d < C * .6 ? 4 : 3); if (!fixture(obj[i]) && !ehVulcao(i)) obj[i] = 0; } else if (rnd() < .5 && burns(obj[i])) ignite(i); });
   for (const u of units) { const d = Math.hypot(u.x - x, u.y - y); if (d < R + .5) u.hp -= (god ? 320 : 45) * (1 - d / (R + 1)); }
   puff(x, y, '#ff8a2b', 24, 3); puff(x, y, '#ffd23f', 14, 2); fx.push({ k: 'r', x, y, t: 18, m: 18 }); explode(x, y, god ? 3 : 1.8); redraw(x, y, R + 2); G.shake = god ? 26 : 14;
 }
@@ -29,7 +29,7 @@ const POWERS = {
   plague(x, y, r) { const g = DIVINE; plague(x + .5, y + .5, g ? r * 2 + 6 : r + 1); if (g) for (const u of units) if (u.k < 4 && dist(u.x, u.y, x, y) <= r * 2 + 6) { u.sick = 900; u.hp -= 6; } puff(x + .5, y + .5, '#a5d84f', 10, .8); },
   tornado(x, y) { for (let n = 0; n < (DIVINE ? 3 : 1); n++) haz.push({ k: 't', x: x + .5, y: y + .5, vx: (rnd() - .5) * .2, vy: (rnd() - .5) * .15, t: DIVINE ? 600 : 260, god: DIVINE }); },
   quake(x, y, r) { const g = DIVINE, R = r + (g ? 12 : 4); G.shake = g ? 45 : 24; disc(x, y, R, i => { if (obj[i] === OB.HOUSE && rnd() < (g ? .85 : .45)) obj[i] = OB.RUIN; else if (rnd() < (g ? .14 : .06) && ter[i] >= 4 && ter[i] <= 7 && obj[i] < OB.FARM) setTer(i, rnd() < .5 ? 8 : 4); }); for (const u of units) if (dist(u.x, u.y, x, y) < R) u.hp -= g ? 20 + rnd() * 30 : 4 * rnd(); redraw(x, y, R + 3); if (FIS('destroi')) for (let n = g ? 7 : 3; n > 0; n--) explode(x + .5 + (rnd() - .5) * R * 1.6, y + .5 + (rnd() - .5) * R, 1); },
-  volcano(x, y) { const g = DIVINE; disc(x, y, g ? 5 : 3, (i, d) => { if (obj[i] !== OB.CAMP) setTer(i, d < (g ? 2.8 : 1.6) ? 9 : 8); }); let c = -1; for (const [dx, dy] of [[0, 0], [0, 2], [2, 0], [-2, 0], [0, -2]]) if (c < 0 && inside(x + dx, y + dy) && y + dy < SH && !fixture(obj[at(x + dx, y + dy)])) c = at(x + dx, y + dy); if (c >= 0) { disc(x, y, 7, i => { if (i < W * SH && obj[i] && obj[i] < OB.FARM) obj[i] = 0; }); obj[c] = OB.DECO; od[c] = DC.VULCAO; fire[c] = 0; (G.brechaT || (G.brechaT = {}))[c] = G.t + 200; } redraw(x, y, 8); if (g) { smite(x + .5, y + .5, 8, 70); for (let n = 1; n <= 5; n++) big({ k: 'm', x: x + (rnd() - .5) * 20 | 0, y: y + (rnd() - .5) * 16 | 0, t: 20 + n * 25, m: 20 + n * 25 }); } haz.push({ k: 'v', x, y, t: g ? 600 : 300, god: g }); G.shake = g ? 36 : 20; },
+  volcano(x, y) { const g = DIVINE; if (!G.vulcoes) migraVulcao(); const c = ergueVulcao(x, y); if (c < 0) return; (G.brechaT || (G.brechaT = {}))[c] = G.t + 200; if (g) { smite(x + .5, y + .5, 8, 70); for (let n = 1; n <= 5; n++) big({ k: 'm', x: x + (rnd() - .5) * 20 | 0, y: y + (rnd() - .5) * 16 | 0, t: 20 + n * 25, m: 20 + n * 25 }); } haz.push({ k: 'v', x, y, t: g ? 600 : 300, god: g }); G.shake = g ? 36 : 20; },
   portal(x, y) { haz.push({ k: 'p', x: x + .5, y: y + .5, t: DIVINE ? 600 : 215, god: DIVINE }); },
   chefe(x, y) { summonBoss(x, y); },
   cata(x, y) { catastrophe(x, y); },

@@ -11,7 +11,7 @@ function vento() {
 function passoChao(u) {
   if (!FIS('terreno') || u.voa || u.y >= SH || u.k > 3 && BEASTS[u.k - 4] && (BEASTS[u.k - 4].fly || BEASTS[u.k - 4].water)) return 1;
   const i = at(u.x, u.y), t = ter[i];
-  return t === TER.SNOW ? (gelado(i) ? 1 : .8) : t === TER.SWAMP ? .65 : t === TER.CRATERA ? .7 : t <= TER.SHOAL ? .55 : 1;
+  return t === TER.SNOW ? (gelado(i) ? 1 : .8) : t === TER.SWAMP ? .65 : t === TER.CRATERA ? .7 : t <= TER.SHOAL ? .55 : t === BASALTO ? .75 : 1;
 }
 
 // ---- empurrão e gelo ----
@@ -100,11 +100,11 @@ function explode(x, y, r) {
     disc(cx, cy, R, (i, d) => {
       if (i >= W * SH) return; const o = obj[i];
       if (ter[i] <= TER.SHOAL) { agua++; return; }
-      if (fixture(o) || o === OB.PORTAL || o === OB.DECO) return;
+      if (fixture(o) || o === OB.PORTAL || o === OB.DECO || ehVulcao(i)) return;
       if (isTree(o) || o === OB.DARKTREE) { tomba(i); obj[i] = 0; }
       else if (o === OB.HOUSE) { obj[i] = OB.RUIN; destrocos(X(i) + .5, Y(i) + .3); }
       else if (d <= r) obj[i] = 0;
-      if (d <= r && ter[i] !== TER.PEAK && obj[i] !== OB.RUIN) { ter[i] = TER.CRATERA; fire[i] = 0; }
+      if (d <= r && ter[i] !== TER.PEAK && obj[i] !== OB.RUIN) { if (ter[i] !== TER.CRATERA) (G.cic || (G.cic = {}))[i] = [ter[i], G.t, 0]; ter[i] = TER.CRATERA; fire[i] = 0; }
     });
     if (agua) respingo(x, y, Math.min(60, 20 + agua * 3));
     destrocos(x, y); redraw(cx, cy, R + 2); if (typeof miniDirty !== 'undefined') miniDirty = true;
@@ -126,65 +126,114 @@ function fisicaTick() {
   lavaTick(); seculo();
 }
 
-// ---- vulcão: estrutura do mapa. Explosão ou magia na lateral abre uma brecha e a lava escorre; a montanha fica ----
-const ehVulcao = i => obj[i] === OB.DECO && od[i] === DC.VULCAO;
-const LAVA_QUENTE = 1200, LAVA_FIM = 2400; // 1 min quente e mais 1 min de crosta escura, a 1×
-function abreVulcao(x, y, r = 1) {
-  let c = -1; const m = Math.ceil(r);
-  for (let b = -4 - m; b <= 4 + m && c < 0; b++) for (let a = -7 - m; a <= 7 + m; a++) {
-    const vx = (x | 0) + a, vy = (y | 0) + b; if (!inside(vx, vy) || vy >= SH || !ehVulcao(at(vx, vy))) continue;
-    if (Math.hypot((x - vx - .5) / (6 + r), (y - vy - 1) / (3.5 + r)) <= 1) { c = at(vx, vy); break; }
-  }
-  if (c < 0) return false;
-  const esfria = G.brechaT || (G.brechaT = {}); if (esfria[c] > G.t) return false; esfria[c] = G.t + 60;
-  const cx = X(c) + .5, cy = Y(c) + 1; let a = Math.hypot(x - cx, y - cy) < 1.5 ? rnd() * 6.28 : Math.atan2((y - cy) * 1.7, x - cx);
-  const px = cx + Math.cos(a) * 4.5, py = cy + Math.sin(a) * 2.6;
-  (G.fluxos || (G.fluxos = [])).push({ x: px, y: py, a, b: a, n: 16 + (rnd() * 8 | 0) });
-  (G.brechas || (G.brechas = [])).push({ v: c, x: px, y: py, t: G.t + LAVA_QUENTE });
-  puff(px, py, '#ff8a2b', 24, 3); puff(px, py, '#5a5068', 10, 2); G.shake = Math.max(G.shake || 0, 12); say('A lateral do vulcão se rompeu: a lava está escorrendo', '#ff8a2b');
+// ---- vulcão e lava: são terreno. Na superfície, os códigos 10 e 11 (que no subsolo são rocha e caverna) viram basalto e lava ----
+const BASALTO = TER.ROCKU, LAVA = TER.CAVE, RAIO_V = 6;
+const ehVulcao = i => i >= 0 && i < W * SH && (ter[i] === BASALTO || ter[i] === LAVA); // rocha e lava: nada constrói nem corrompe
+const LAVA_QUENTE = 1500, FILHOS = 11; // ticks até esfriar (1 min 15 s a 1×) e alcance de cada corrente
+function pinta(i) { const x = X(i), y = Y(i); if (typeof paintLand === 'function') { paintLand(x - 1, y - 1, x + 1, y + 1); miniDirty = true; } }
+function ergueVulcao(x, y) {
+  const cx = x | 0, cy = y | 0, c = at(cx, cy); if (!inside(cx, cy) || cy >= SH) return -1;
+  (G.vulcoes || (G.vulcoes = [])).push(c);
+  disc(cx, cy, RAIO_V + 2, (i, d) => {
+    if (i >= W * SH || fixture(obj[i]) || obj[i] === OB.PORTAL || obj[i] === OB.DECO) return;
+    const q = Math.hypot((X(i) - cx) / RAIO_V, (Y(i) - cy) / (RAIO_V * .75)) + (h2(X(i) >> 1, Y(i) >> 1, 57) - .5) * .35;
+    if (q > 1) return;
+    ter[i] = q < .24 ? LAVA : BASALTO; obj[i] = 0; od[i] = 0; fire[i] = 0; if (G.lava) delete G.lava[i]; if (G.cic) delete G.cic[i];
+  });
+  redraw(cx, cy, RAIO_V + 4);
+  return c;
+}
+const vulcaoDe = (x, y, folga) => (G.vulcoes || []).find(c => Math.hypot(x - X(c) - .5, (y - Y(c) - .5) * 1.3) <= RAIO_V + folga);
+function derrama(i, n = FILHOS) { // põe lava numa casa; devolve falso se ela não passa
+  if (i < 0 || i >= W * SH) return false; const t = ter[i];
+  if (t <= TER.SHOAL) { endurece(i); return false; }
+  if (t === LAVA || t === TER.PEAK || fixture(obj[i]) || obj[i] === OB.PORTAL || obj[i] === OB.DECO) return false;
+  if (burns(obj[i])) { ignite(i, 60); return false; } // primeiro pega fogo; a lava entra depois que queimar
+  const antes = G.cic && G.cic[i]; // chão que havia antes (cratera ou crosta de outra lava): é para ele que volta
+  if (t !== BASALTO || antes) (G.lavaBase || (G.lavaBase = {}))[i] = antes ? antes[0] : t;
+  (G.lava || (G.lava = {}))[i] = [G.t, n, 0]; ter[i] = LAVA; obj[i] = 0; if (G.cic) delete G.cic[i]; if (t < TER.SAND || own[i]) terrDirty = true; pinta(i);
   return true;
 }
-// erupção: lava por três lados e fogo em volta. A cada 100 anos cada vulcão tem 30% de chance
-function erupcao(c) {
-  const cx = X(c) + .5, cy = Y(c) + 1, giro = rnd() * 6.28;
-  for (let k = 0; k < 3; k++) {
-    const a = giro + k * 2.1, px = cx + Math.cos(a) * 4.5, py = cy + Math.sin(a) * 2.6;
-    (G.fluxos || (G.fluxos = [])).push({ x: px, y: py, a, b: a, n: 14 + (rnd() * 10 | 0) });
-    (G.brechas || (G.brechas = [])).push({ v: c, x: px, y: py, t: G.t + LAVA_QUENTE });
-    puff(px, py, '#ff8a2b', 16, 3);
+function endurece(i) { // lava e água se encontram: vira rocha
+  ter[i] = BASALTO; obj[i] = 0; fire[i] = 0; if (G.lava) delete G.lava[i]; if (G.lavaBase) delete G.lavaBase[i]; if (G.cic) delete G.cic[i]; pinta(i);
+  puff(X(i) + .5, Y(i) + .5, '#e8ecf5', 8, 2.5);
+}
+function jorra(c, a) { // abre um canal da cratera até a beira, no rumo a
+  let ultimo = -1;
+  for (let d = 0; d <= RAIO_V + 1; d += .5) {
+    const x = X(c) + .5 + Math.cos(a) * d + Math.sin(d * 1.3) * .6, y = Y(c) + .5 + Math.sin(a) * d * .75; if (!inside(x, y) || y >= SH) break;
+    const i = at(x, y); if (ter[i] === LAVA || i === ultimo) continue;
+    if (!derrama(i, 1)) break; ultimo = i;
   }
-  haz.push({ k: 'v', x: X(c), y: Y(c), t: 200 }); puff(cx, cy - 4, '#5a5068', 40, 4); puff(cx, cy - 4, '#ffd23f', 30, 4); G.shake = Math.max(G.shake || 0, 24); say('O vulcão entrou em erupção!', '#ff8a2b');
+  if (ultimo >= 0 && G.lava[ultimo]) G.lava[ultimo] = [G.t, FILHOS, 0];
+}
+function abreVulcao(x, y, r = 1) {
+  const c = vulcaoDe(x, y, r); if (c === undefined) return false;
+  const esfria = G.brechaT || (G.brechaT = {}); if (esfria[c] > G.t) return false; esfria[c] = G.t + 60;
+  const a = Math.hypot(x - X(c) - .5, y - Y(c) - .5) < 1.5 ? rnd() * 6.28 : Math.atan2((y - Y(c) - .5) / .75, x - X(c) - .5);
+  jorra(c, a); puff(x, y, '#ff8a2b', 24, 3); puff(x, y, '#5a5068', 10, 2); G.shake = Math.max(G.shake || 0, 12); say('A lateral do vulcão se rompeu: a lava está escorrendo', '#ff8a2b');
+  return true;
+}
+// erupção: lava por três lados. A cada 100 anos cada vulcão tem 30% de chance
+function erupcao(c) {
+  const giro = rnd() * 6.28; for (let k = 0; k < 3; k++) jorra(c, giro + k * 2.1);
+  haz.push({ k: 'v', x: X(c), y: Y(c), t: 200 }); puff(X(c) + .5, Y(c) - 1, '#5a5068', 40, 4); puff(X(c) + .5, Y(c) - 1, '#ffd23f', 30, 4); G.shake = Math.max(G.shake || 0, 24); say('O vulcão entrou em erupção!', '#ff8a2b');
 }
 function seculo() {
   if (G.t % YEAR || year() < 2 || (year() - 1) % 100) return;
-  for (let i = 0; i < W * SH; i++) if (ehVulcao(i) && rnd() < .3) erupcao(i);
+  for (const c of G.vulcoes || []) if (rnd() < .3) erupcao(c);
 }
-function poeLava(x, y) {
-  if (!inside(x, y) || y >= SH) return false; const i = at(x, y);
-  if (ter[i] <= TER.SHOAL) { puff(X(i) + .5, Y(i) + .5, '#e8ecf5', 10, 2); return false; }
-  if (ehVulcao(i) || fixture(obj[i])) return true;
-  (G.lava || (G.lava = {}))[i] = G.t;
-  if (isTree(obj[i]) || obj[i] === OB.DARKTREE) { (G.replanta || (G.replanta = [])).push([i, obj[i], G.t + LAVA_FIM + REBROTA]); obj[i] = 0; puff(X(i) + .5, Y(i), '#ffd23f', 6, 2); }
-  else if (obj[i] === OB.HOUSE) { obj[i] = OB.RUIN; destrocos(X(i) + .5, Y(i) + .3); }
-  else if (obj[i] && obj[i] < OB.HOUSE) obj[i] = 0;
-  for (const j of [i + 1, i - 1, i + W, i - W]) if (rnd() < .25 && burns(obj[j])) ignite(j);
-  return true;
+// salvos antigos: o desenho de vulcão vira montanha de verdade
+function migraVulcao() { // converte também o que o mapa gerado trouxer
+  G.vulcoes = G.vulcoes || []; for (const i in G.lava) if (!Array.isArray(G.lava[i])) delete G.lava[i];
+  for (let i = 0; i < W * SH; i++) if (obj[i] === OB.DECO && od[i] === DC.VULCAO) { obj[i] = 0; ergueVulcao(X(i), Y(i)); }
+}
+function corre() { // a lava se espalha como água, cada vez menos, para longe do vulcão
+  const chuva = chovendo();
+  for (const k of Object.keys(G.lava || {})) {
+    const i = +k, L = G.lava[k]; if (ter[i] !== LAVA) { delete G.lava[k]; continue; }
+    const viz = [i + 1, i - 1, i + W, i - W].filter(j => j >= 0 && j < W * SH);
+    if (viz.some(j => ter[j] <= TER.SHOAL)) { for (const j of viz) if (ter[j] <= TER.SHOAL) endurece(j); endurece(i); continue; }
+    for (const j of viz) if (burns(obj[j]) && rnd() < .5) ignite(j, 60);
+    if (chuva) { L[0] -= 8; if (rnd() < .06) puff(X(i) + .5, Y(i), '#d8dee8', 2, 2); }
+    if (G.t - L[0] > LAVA_QUENTE) { // esfria
+      const base = G.lavaBase && G.lavaBase[i]; delete G.lava[k]; ter[i] = BASALTO;
+      if (base !== undefined) { (G.cic || (G.cic = {}))[i] = [base, G.t, 1]; delete G.lavaBase[i]; }
+      pinta(i); continue;
+    }
+    if (L[2] >= (L[1] > 8 ? 2 : 1) || L[1] <= 0 || rnd() > .4) continue;
+    const v = vulcaoDe(X(i), Y(i), 40), ox = v === undefined ? 0 : X(i) - X(v), oy = v === undefined ? 0 : Y(i) - Y(v), n = Math.hypot(ox, oy) || 1;
+    let melhor = -1, nota = 0;
+    for (const j of viz) { if (ter[j] === LAVA || ter[j] === TER.PEAK) continue; const q = rnd() * (.25 + Math.max(0, ((X(j) - X(i)) * ox + (Y(j) - Y(i)) * oy) / n)); if (q > nota) { nota = q; melhor = j; } }
+    if (melhor >= 0 && derrama(melhor, L[1] - 1)) L[2]++;
+  }
+}
+// o que foi destruído se recupera aos poucos; onde a água cobriu não, e onde a lava queimou só depois de chover
+function recupera() {
+  const C = G.cic || (G.cic = {});
+  for (let i = 0; i < W * SH; i++) if (ter[i] === TER.CRATERA && !C[i]) { const l = [i - 1, i + 1, i - W, i + W, i - 3, i + 3, i - 3 * W, i + 3 * W].find(j => j >= 0 && j < W * SH && ter[j] >= TER.SAND && ter[j] <= TER.SNOW); C[i] = [l === undefined ? TER.GRASS : ter[l], G.t, 0]; }
+  const chuva = chovendo();
+  for (const k in C) {
+    const i = +k, c = C[k], [orig, t0, lava] = c;
+    if (ter[i] !== (lava ? BASALTO : TER.CRATERA)) { delete C[k]; continue; }
+    if (lava && chuva) c[3] = 1;
+    if (G.t - t0 < 2400 || lava && !c[3] || rnd() > .07 || [i - 1, i + 1, i - W, i + W].some(j => ter[j] === LAVA)) continue;
+    delete C[k]; ter[i] = orig; fire[i] = 0;
+    if (!obj[i]) { const r = rnd(), o = orig === TER.SAND ? (r < .06 ? OB.PALM : 0) : r < .16 ? (orig === TER.SNOW ? OB.PINE : OB.OAK) : r < .3 ? OB.BUSH : r < .42 && orig !== TER.SNOW ? OB.FLOWER : 0; obj[i] = o; od[i] = o === OB.BUSH ? 1 : rnd() * 250; }
+    pinta(i); if (rnd() < .3) puff(X(i) + .5, Y(i) + .5, '#8fd14f', 3, 1);
+  }
 }
 function lavaTick() {
-  if (G.fluxos && G.fluxos.length && G.t % 6 === 0) G.fluxos = G.fluxos.filter(f => {
-    const viva = poeLava(f.x | 0, f.y | 0); if (!viva) return false;
-    poeLava(f.x - Math.sin(f.a) * .9 | 0, f.y + Math.cos(f.a) * .9 | 0); // largura
-    f.a += (rnd() - .5) * .7 + (f.b - f.a) * .3; f.x += Math.cos(f.a) * .8; f.y += Math.sin(f.a) * .8;
-    return --f.n > 0;
-  });
-  if (!G.lava || G.t % 10) return;
-  for (const i in G.lava) {
-    const idade = G.t - G.lava[i]; if (idade > LAVA_FIM) delete G.lava[i];
-    else if (idade < LAVA_QUENTE && rnd() < .01) puff(X(+i) + .5, Y(+i), '#ff8a2b', 2, 1.5);
+  if (!G.vulcoes || G.t % 10 === 0) migraVulcao();
+  if (G.t % 8 === 0) corre();
+  if (G.t % 100 === 0) recupera();
+  if (G.t % 10) return;
+  G.vulcoes = G.vulcoes.filter(c => ehVulcao(c)); // se o Criador pintar por cima, o vulcão deixa de existir
+  for (const c of G.vulcoes) { puff(X(c) + .5, Y(c), '#75667e', 2, 3); if (rnd() < .3) puff(X(c) + .5, Y(c) + .5, '#ffd23f', 3, 3.5); }
+  for (const u of units) { // quem pisa na lava ou chega perto pega fogo
+    if (u.y >= SH || u.voa || u.k > 3 && BEASTS[u.k - 4] && BEASTS[u.k - 4].fly) continue;
+    const i = at(u.x, u.y);
+    if (ter[i] === LAVA) { hurt(u, maxHp(u) * .06); aplica(u, 'queim', 4, maxHp(u) * .02); }
+    else if (fire[i] && !kind(u.k).burn || (ter[i + 1] === LAVA || ter[i - 1] === LAVA || ter[i + W] === LAVA || ter[i - W] === LAVA) && rnd() < .5) aplica(u, 'queim', 3, maxHp(u) * .015);
   }
-  for (const u of units) {
-    const q = u.y < SH && G.lava[at(u.x, u.y)]; if (q === undefined || q === false || G.t - q >= LAVA_QUENTE || u.voa || u.k > 3 && BEASTS[u.k - 4] && BEASTS[u.k - 4].fly) continue;
-    hurt(u, maxHp(u) * .06); aplica(u, 'queim', 3, maxHp(u) * .01);
-  }
-  if (G.brechas) G.brechas = G.brechas.filter(b => b.t > G.t);
 }
