@@ -346,6 +346,31 @@ function nivelTag(x, y, n) {
   if (!(n > 1)) return;
   cx.save(); cx.font = '5px sans-serif'; cx.textAlign = 'left'; cx.fillStyle = OUT; cx.fillText(n, x + 1, y + 1); cx.fillStyle = '#ffe98a'; cx.fillText(n, x, y); cx.restore();
 }
+// meteoro: rocha irregular com rachaduras em brasa e a face da frente incandescente
+let meteoroArt = null;
+function meteoroSprite() {
+  const c = document.createElement('canvas'), N = 20; c.width = c.height = N; const g = c.getContext('2d'), m = new Uint8Array(N * N);
+  const dentro = (x, y) => { const dx = x - 9.5, dy = y - 9.5, a = Math.atan2(dy, dx); return Math.hypot(dx, dy) < 7.6 + Math.sin(a * 3 + 1) * 1.1 + Math.sin(a * 5) * .8; };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (dentro(x, y)) m[y * N + x] = 1;
+  for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
+    const i = y * N + x; if (!m[i]) continue;
+    const frente = (9.5 - x) + (y - 9.5), borda = !m[i - 1] || !m[i + 1] || !m[i - N] || !m[i + N];
+    g.fillStyle = borda ? frente > 3 ? '#ffd23f' : frente > -3 ? '#e8402a' : OUT : frente > 7 ? '#ff8a2b' : h2(x >> 1, y >> 1, 41) > .62 ? '#35233c' : frente > 1 ? '#7a4a4e' : '#56404c';
+    g.fillRect(x, y, 1, 1);
+  }
+  for (const [x, y] of [[6, 11], [7, 10], [8, 10], [9, 9], [10, 10], [11, 11], [9, 8], [9, 7], [10, 6], [12, 11], [13, 9], [7, 13], [8, 14]]) { g.fillStyle = '#ff8a2b'; g.fillRect(x, y, 1, 1); }
+  g.fillStyle = '#ffd23f'; g.fillRect(9, 9, 1, 1); g.fillRect(7, 10, 1, 1);
+  return c;
+}
+function drawMeteoro(f, x, y) {
+  const k = f.t, a = Math.round(x + k * 6), b = Math.round(y - k * 9);
+  for (let n = 11; n > 0; n--) {
+    const tremor = Math.sin(frame / 3 + n * 1.7) * n * .35, z = Math.max(2, 13 - n), X = a + n * 3 + tremor, Y = b - n * 4.3 + tremor * .6;
+    cx.fillStyle = n > 8 ? '#75667e' : n > 6 ? '#c93a2c' : n > 3 ? '#ff8a2b' : '#ffd23f'; cx.globalAlpha = n > 8 ? .6 : 1;
+    cx.fillRect(Math.round(X - z / 2), Math.round(Y - z / 4), z, Math.ceil(z / 2)); cx.fillRect(Math.round(X - z / 4), Math.round(Y - z / 2), Math.ceil(z / 2), z);
+  }
+  cx.globalAlpha = 1; cx.drawImage(meteoroArt || (meteoroArt = meteoroSprite()), a - 10, b - 10);
+}
 function drawFx(f, s) {
   const x = f.x * T, y = f.y * T;
   if (f.k === 'v') return drawSpell(f);
@@ -361,7 +386,7 @@ function drawFx(f, s) {
   if (f.k === 'p') { cx.fillStyle = f.col; const z = f.t > 10 ? 2 : 1; cx.fillRect(Math.round(x), Math.round(y), z, z); }
   else if (f.k === 'd') { cx.fillStyle = '#9fd4ff'; cx.fillRect(Math.round(x), Math.round(y - f.t * 3), 1, 4); }
   else if (f.k === 'b') { const R = rng(f.s); let a = x + 10, b = y - 130; while (b < y) { const n = a + (R() * 14 - 7) - (a - x) * .2, step = 9; cx.fillStyle = f.t > 5 ? '#ffffff' : '#ffe14a'; cx.fillRect(Math.round(Math.min(a, n)), Math.round(b), Math.abs(n - a) + 2 | 0, 2); cx.fillRect(Math.round(n), Math.round(b), 2, step); a = n; b += step; } }
-  else if (f.k === 'm') { const k = f.t, a = Math.round(x + k * 6), b = Math.round(y - k * 9); for (let n = 9; n > 0; n--) { cx.fillStyle = n > 6 ? '#e8402a' : n > 3 ? '#ff8a2b' : '#ffd23f'; const z = 11 - n; cx.fillRect(a + n * 3 - z / 2 | 0, b - n * 4 - z / 2 | 0, z, z); } cx.fillStyle = OUT; cx.fillRect(a - 7, b - 6, 14, 12); cx.fillRect(a - 6, b - 7, 12, 14); cx.fillStyle = '#6b4a5a'; cx.fillRect(a - 6, b - 6, 12, 12); cx.fillStyle = '#94707f'; cx.fillRect(a - 3, b - 4, 5, 4); }
+  else if (f.k === 'm') drawMeteoro(f, x, y);
   else if (f.k === 'n') { const yy = Math.round(y - 14 - (f.m - f.t) * .4); cx.font = 'bold 7px monospace'; cx.textAlign = 'center'; cx.globalAlpha = Math.min(1, f.t / 12); cx.fillStyle = OUT; cx.fillText(f.v, Math.round(x) + 1, yy + 1); cx.fillStyle = f.c; cx.fillText(f.v, Math.round(x), yy); cx.globalAlpha = 1; cx.textAlign = 'left'; }
   else if (f.k === 'r') { const r = (f.m - f.t) * 2.6; cx.strokeStyle = `rgba(255,225,150,${f.t / f.m})`; cx.lineWidth = 3; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.stroke(); }
 }

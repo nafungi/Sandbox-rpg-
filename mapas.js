@@ -537,15 +537,84 @@ function artePontes() {
     ['PPPPPPPP', 'PPPPPPPP', 'pppPpppP', 'PPPPPPPP', 'pPpppPpp', 'PPPPPPPP', 'PPPPPPPP', 'PPPPPPPP'],
     ['c..c..c.', 'cccccccc', 'm.mm.mm.', 'm.mm.mm.', 'm.mm.mm.', 'm.mm.mm.', 'cccccccc', 'c..c..c.']].flatMap(r => [spr(r, P, false), spr(em(r), P, false)]);
 }
-// cone de rocha com cratera de lava, filetes escorrendo e fumaça (só visual, desenhado sobre a montanha)
+// vulcão em pixel art: o desenho é montado uma vez; brilho, fumaça e brasas animam por cima
+let vulcaoArt = null;
+// vulcões já desenhados: em volta deles não nascem enfeites (troncos, cogumelos, pedrinhas)
+const vulcoes = new Set();
+function vulcaoPerto(x, y) {
+  for (const i of vulcoes) { if (obj[i] !== OB.DECO || od[i] !== DC.VULCAO) vulcoes.delete(i); else if (Math.abs(x - X(i)) < 8 && y - Y(i) < 7 && Y(i) - y < 6) return true; }
+  return false;
+}
+function vulcaoSprite() {
+  const c = document.createElement('canvas'), LW = 112, LH = 76, CX = 56, TOPO = 14, R = rng(4177); c.width = LW; c.height = LH;
+  const g = c.getContext('2d'), px = (x, y, col, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  const onda = (v, s) => { const i = Math.floor(v), f = v - i; return h2(i, s, 91) * (1 - f) + h2(i + 1, s, 91) * f; };
+  // chão queimado, se desfazendo nas bordas
+  for (let y = 16; y < LH; y++) for (let x = 0; x < LW; x++) {
+    const d = Math.hypot((x - CX) / 55, (y - 48) / (y < 48 ? 30 : 27)) + (onda(x / 5, y >> 2) - .5) * .35 + (onda(y / 4, 33) - .5) * .2;
+    if (d < .93 || d < 1.12 && (x + y) % 2 === 0 && h2(x, y, 5) > d - .55) px(x, y, d < .6 ? 'rgba(48,32,40,.85)' : d < .93 ? 'rgba(62,42,46,.7)' : 'rgba(62,42,46,.55)');
+    if (d < 1 && h2(x, y, 23) > .985) px(x, y, h2(x, y, 24) > .7 ? '#ff8a2b' : '#8a5a4a');
+  }
+  // montanha: silhueta irregular, luz pela esquerda, sulcos descendo da cratera
+  const tom = ['#b8937f', '#977269', '#7a5a62', '#5f4555', '#483249', '#35233c'], m = new Uint8Array(LW * LH);
+  const base = x => 62 + Math.round((onda(x / 6, 3) - .5) * 7 + (onda(x / 2.3, 4) - .5) * 3 - Math.pow(Math.abs(x - CX) / 48, 2) * 7);
+  for (let y = TOPO; y < LH; y++) {
+    const t = (y - TOPO) / 48, meia = 12 + 34 * Math.pow(t, 1.3), e = meia + (onda(y / 4, 1) - .5) * 7, d = meia + (onda(y / 4, 2) - .5) * 7;
+    for (let x = 0; x < LW; x++) {
+      if (x < CX - e || x > CX + d || y > base(x)) continue; m[y * LW + x] = 1;
+      const u = (x - CX) / meia, sulco = onda(u * 6 + onda(y / 7, 8) * 1.4 + 20, 7), dobra = onda(u * 6 + onda(y / 7, 8) * 1.4 + 20.35, 7);
+      let v = 2.3 + u * 1.7 + (dobra - sulco) * 4.5 + t * .5 + (h2(x, y, 9) - .5) * .9;
+      px(x, y, tom[Math.max(0, Math.min(5, Math.round(v)))]);
+    }
+  }
+  for (let y = TOPO; y < LH - 1; y++) for (let x = 1; x < LW - 1; x++) { const i = y * LW + x; if (m[i] && (!m[i - 1] || !m[i + 1] || !m[i + LW])) px(x, y, OUT); }
+  // cristas e valas na rocha: um fio escuro com a beirada clara do lado da luz
+  for (const [x0, y0, vx] of [[-11, 6, -.75], [-6, 17, -.45], [-2, 30, -.15], [6, 12, .45], [10, 7, .85], [5, 28, .25], [-18, 34, -.5], [19, 32, .55]]) {
+    for (let y = TOPO + y0, x = CX + x0; y < LH; y++) {
+      x += vx + (R() - .5) * 1.3; const X = Math.round(x); if (!m[y * LW + X] || !m[y * LW + X - 2] || !m[y * LW + X + 2]) break;
+      px(X, y, '#35233c', 2, 1); px(X - 1, y, x0 < 0 ? '#b8937f' : '#7a5a62');
+    }
+  }
+  // lava escorrendo: caminhos tortos que afinam
+  const fios = [], corre = (x, y, fim, vx, larg) => {
+    const p = [];
+    for (; y < fim; y++) {
+      if (R() < .14) vx += (R() - .5) * .9; x += vx * .7 + (R() - .5) * .8;
+      const q = (y - TOPO) / (fim - TOPO), w = Math.max(1, Math.round(larg * (1 - q * .6) + (R() - .5))), X = Math.round(x - w / 2);
+      if (!m[y * LW + Math.round(x)]) break;
+      px(X - 1, y, '#8e2430'); px(X + w, y, '#8e2430'); px(X, y, q < .4 ? '#ff8a2b' : q < .75 ? '#f0602a' : '#c93a2c', w, 1);
+      if (w > 1 && q < .55) px(X + (w >> 1), y, '#ffd23f');
+      p.push([Math.round(x), y]);
+    }
+    const [ex, ey] = p[p.length - 1] || [0, 0]; if (ex) { px(ex - 2, ey, '#8e2430', 5, 2); px(ex - 1, ey, '#f0602a', 3, 1); }
+    fios.push(p);
+  };
+  corre(CX - 8, TOPO + 4, 49, -1.25, 3); corre(CX + 1, TOPO + 5, 61, .1, 4); corre(CX + 8, TOPO + 4, 44, 1.15, 3); corre(CX + 1, TOPO + 25, 54, .8, 2);
+  // cratera: borda quebrada, parede escura e poço de lava
+  const oval = (cy, rx, ry, col) => { for (let y = -ry; y <= ry; y++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y / (ry + .5)) ** 2))); px(CX - w, cy + y, col, w * 2, 1); } };
+  oval(TOPO, 14, 5, OUT); oval(TOPO, 13, 4, '#977269'); oval(TOPO, 11, 3, '#35233c'); oval(TOPO + 1, 9, 2, '#c93a2c'); oval(TOPO + 1, 7, 1, '#ff8a2b'); px(CX - 4, TOPO + 1, '#ffd23f', 8, 1); px(CX - 1, TOPO + 1, '#fff5c0', 3, 1);
+  for (const [dx, dy, w, h] of [[-13, -3, 3, 3], [-9, -6, 4, 3], [7, -5, 3, 2], [11, -3, 3, 4]]) { px(CX + dx - 1, TOPO + dy - 1, OUT, w + 2, h + 1); px(CX + dx, TOPO + dy, '#977269', w, h); px(CX + dx + w - 1, TOPO + dy, '#5f4555', 1, h); }
+  for (const x of [CX - 7, CX + 1, CX + 8]) { px(x - 1, TOPO + 3, '#ff8a2b', 3, 3); px(x, TOPO + 3, '#ffd23f', 1, 2); }
+  // pedras soltas no pé
+  for (const [x, y, r] of [[13, 61, 4], [24, 66, 3], [39, 65, 2], [68, 66, 3], [83, 63, 5], [97, 60, 3], [53, 68, 2]]) {
+    for (let b = -r; b <= r * .6; b++) { const w = Math.round(Math.sqrt(r * r - b * b)); px(x - w - 1, y + b, OUT, w * 2 + 2, 1); px(x - w, y + b, b < -r / 3 ? '#977269' : '#5f4555', w * 2, 1); }
+    px(x - r, y + Math.ceil(r * .6), OUT, r * 2, 1); px(x - r + 1, y - r + 1, '#b8937f', 2, 1);
+  }
+  return { c, fios, CX, TOPO };
+}
 function drawVulcao(x, y) {
-  const cxx = x * T + 4, base = y * T + 28, alt = 48, R = (x0, y0, w, h, c) => { cx.fillStyle = c; cx.fillRect(Math.round(x0), Math.round(y0), w, h); };
-  for (let l = 0; l < alt; l += 2) { const m = 9 + (l / alt) * 31 + h2(x, l, 11) * 3, yy = base - alt + l; R(cxx - m - 1, yy, m * 2 + 2 | 0, 2, '#2a1a2e'); R(cxx - m, yy, m | 0, 2, '#7a5a5e'); R(cxx, yy, m | 0, 2, '#56404c'); }
-  const pulsa = (frame >> 4) % 2;
-  R(cxx - 10, base - alt - 3, 20, 5, '#2a1a2e'); R(cxx - 8, base - alt - 2, 16, 4, '#e8402a'); R(cxx - 5 + pulsa, base - alt - 1, 10, 2, '#ffd23f');
-  for (const [dx, comp, incl] of [[-6, 26, -.35], [1, 36, .08], [6, 20, .5]]) for (let l = 0; l < comp; l += 2) { const xx = cxx + dx + l * incl + Math.sin(l / 4 + dx) * 1.5; R(xx, base - alt + 2 + l, 3, 2, (l + (frame >> 2)) % 10 < 3 ? '#ffd23f' : '#ff6a2b'); }
-  for (let n = 0; n < 5; n++) { const q = (frame / 110 + n / 5) % 1, s = 4 + q * 10 | 0; cx.globalAlpha = .7 * (1 - q); R(cxx - s / 2 + Math.sin(q * 6 + n) * 4 + q * 8, base - alt - 6 - q * 34, s, s, '#8d8494'); }
-  for (let n = 0; n < 4; n++) { const q = (frame / 45 + n / 4) % 1; cx.globalAlpha = 1 - q; R(cxx + (n - 1.5) * 9 * q, base - alt - 2 - Math.sin(q * 3.14) * 18, 2, 2, '#ff8a2b'); }
+  vulcoes.add(at(x, y));
+  const A = vulcaoArt || (vulcaoArt = vulcaoSprite()), ox = x * T + 4 - A.CX, oy = y * T + 36 - A.c.height, tx = ox + A.CX, ty = oy + A.TOPO;
+  const R = (x0, y0, w, h, col) => { cx.fillStyle = col; cx.fillRect(Math.round(x0), Math.round(y0), w, h); };
+  const bola = (bx, by, r, col) => { for (let b = -r; b <= r; b++) { const w = Math.round(Math.sqrt(r * r - b * b) + .3); R(bx - w, by + b, w * 2, 1, col); } };
+  cx.drawImage(A.c, ox, oy);
+  cx.globalAlpha = .18 + .1 * Math.sin(frame / 14); bola(tx, ty, 9, '#ff8a2b'); cx.globalAlpha = 1;
+  A.fios.forEach((p, n) => { for (let k = 0; k < 2; k++) { const q = p[((frame >> 3) + n * 7 + k * 17) % (p.length + 6)]; if (q) R(ox + q[0], oy + q[1], 1, 2, '#ffe98a'); } });
+  for (let n = 0; n < 7; n++) {
+    const q = (frame / 170 + n / 7) % 1, r = 3 + q * 6 | 0, sx = tx + Math.sin(q * 7 + n * 2) * 3 + q * q * 18, sy = ty - 4 - q * 38;
+    cx.globalAlpha = Math.min(.92, (1 - q) * 1.5); bola(sx, sy, r, '#4a3a52'); bola(sx - 1, sy - 1, r - 1, q < .18 ? '#b0603a' : '#75667e'); bola(sx - 2, sy - 2, Math.max(1, r - 3), q < .18 ? '#ff8a2b' : '#9a8da2');
+  }
+  for (let n = 0; n < 6; n++) { const q = (frame / 55 + n / 6) % 1, dx = (n - 2.5) * 9; cx.globalAlpha = 1 - q * q; R(tx + dx * q, ty - Math.sin(q * 2.6) * (16 + n * 2), 2, 2, q < .5 ? '#ffd23f' : '#ff6a2b'); }
   cx.globalAlpha = 1;
 }
 function drawDeco(i, x, y) {

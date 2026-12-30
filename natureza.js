@@ -41,7 +41,7 @@ function natArvore(o, i, x, y) {
 // árvores em volta: cogumelo pequeno só nasce no meio delas, nunca em campo aberto
 const natMata = i => [-W - 1, -W, -W + 1, -1, 1, W - 1, W, W + 1].filter(d => isTree(obj[i + d]) || obj[i + d] === OB.DARKTREE).length;
 function natChao(i, x, y) {
-  const t = ter[i]; if (t < TER.SAND || t > TER.HILL || own[i]) return;
+  const t = ter[i]; if (t < TER.SAND || t > TER.HILL || own[i] || vulcaoPerto(x, y)) return;
   const A = natArt || natSprites(), r = h2(x, y, 81), k = h2(x, y, 82), mata = t === TER.WOODS;
   const cai = mata ? .022 : t === TER.GRASS ? .004 : t === TER.SNOW || t === TER.DRY ? .002 : 0;
   if (r < cai) { const s = A.caidas[t === TER.DRY || k < .45 ? 1 : 0]; decCaida(s, x, y); return; }
