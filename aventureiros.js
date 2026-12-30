@@ -1,9 +1,9 @@
 // Aventureiros: NPCs que jogam como players (masmorras, duplas, trocas, evolução).
 const AV_MAX = 24; // no mapa inteiro
 const avs = () => units.filter(u => u.av && u.hp > 0);
-function avSpawn() {
-  const v = pick([...vils.values()]); if (!v) return;
-  const r = v.r < 4 ? v.r : rnd() * 4 | 0, i = find(at(v.x, v.y), r, j => walk(j, r) && !obj[j] && !fire[j], 200); if (!i) return;
+function avSpawn(onde) { // onde: [x, y] escolhido no modo Criador
+  const v = onde ? vilNear(onde[0], onde[1], 999) || pick([...vils.values()]) : pick([...vils.values()]); if (!v) return;
+  const r = v.r < 4 ? v.r : rnd() * 4 | 0, i = find(onde ? at(onde[0], onde[1]) : at(v.x, v.y), r, j => walk(j, r) && !obj[j] && !fire[j], 200); if (!i) return;
   const j = i[i.length - 1], u = spawn(r, X(j), Y(j), { av: 1, v: v.id, age: 17 + rnd() * 8, trait: 'corajoso', gold: 30, loot: [{ t: pick(['w', 'a']), i: 1 + (rnd() * 3 | 0), req: 1 }], avl: 1 });
   setClass(u, pick(Object.keys(CLASSES))); u.job = u.cls === 'mago' ? 'mago' : ''; u.wp = CLASSES[u.cls].wp; u.ar = 0; u.hp = maxHp(u);
 }

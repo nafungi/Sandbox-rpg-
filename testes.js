@@ -109,3 +109,19 @@ const TST_FISICA = {
   $('tst-chamar').onclick = () => { if (!pronto()) return; const [n, f] = TST_CHEFES[$('tst-chefe').value]; feito(f(cam.x / T, cam.y / T), 'Chamado: ' + n); };
   $('tst-ir').onclick = () => { if (!pronto()) return; const l = lugares[$('tst-lugar').value]; if (l) feito(l[1](), l[0]); };
 })();
+
+// paleta do Criador: todos os seres do jogo (bichos novos em BEASTS entram sozinhos) e os chefes
+(() => {
+  const no = new Set([...TABS.bichos[1], ...TABS.seres[1]].map(t => t.id)), arte = k => S.unit[k][0];
+  const item = (id, n, i, f, tip, gap = 3) => ({ id, n, i, f, tip, one: 1, gap, r: 1 }), poe = (k, o) => (x, y) => { const e = tstNasce(k, x, y, { ...o }); if (e) toast(e); };
+  const novos = [
+    item('x-soldado', 'Soldado', arte(0), (x, y) => poe(pick([0, 1, 2, 3]), { job: 'soldado' })(x, y), 'Soldado de um povo ao acaso.'),
+    item('x-aventureiro', 'Aventureiro', arte(1), (x, y) => avSpawn([x, y]), 'Herói que explora, luta e forma grupos.'),
+    ...BEASTS.map((b, i) => i + 4).filter(k => !no.has('b' + k)).map(k => item('b' + k, kind(k).sg, arte(k), poe(k), kind(k).water ? 'Solte na água.' : 'Toque para soltar.')),
+    ...TST_BICHOS.filter(([, , o]) => o && o.mal).map(([n, k, o]) => item('x-' + n, n, arte(k), poe(k, o), 'Criatura do Rei do Mal.'))
+  ];
+  TABS.seres[1].push(...novos);
+  TABS.chefes = ['Chefes', TST_CHEFES.map(([n, f], i) => item('c-' + i, n, arte(K.GOLEM), (x, y) => { const e = f(x, y); if (e) toast(e); }, 'Toque para chamar ' + n + '.', 10))];
+  for (const t of [...novos, ...TABS.chefes[1]]) TOOL_NAMES[t.id] = t.n;
+  if (mode !== 'deus') setTab(tab);
+})();
