@@ -730,7 +730,9 @@ function carregaSlot(n) {
 }
 $('psave').onclick = () => { $('pinfo').textContent = ''; if (net.guest || !comecou) return void (slots(null), $('pinfo').textContent = 'Crie um jogo antes de salvar.'); slots(slotModo === 'salvar' ? null : 'salvar'); };
 $('pload').onclick = () => { $('pinfo').textContent = ''; if (net.guest || net.host) return void (slots(null), $('pinfo').textContent = 'Feche a sala antes de carregar.'); slots(slotModo === 'carregar' ? null : 'carregar'); };
-function resize() { screenShape(); dpr = Math.min(3, devicePixelRatio || 1); cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr); }
+// Modo leve: desenha em resolução menor (no máximo 2 pontos por pixel da tela, em vez de 3)
+function aplicaLeve() { const a = dpr; resize(); if (dpr !== a) cam.s = Math.max(ZMIN(), Math.min(ZMAX(), Math.round(cam.s * dpr / a))); }
+function resize() { screenShape(); dpr = Math.min(OPT.leve ? 2 : 3, devicePixelRatio || 1); cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr); }
 addEventListener('resize', resize);
 // o iPhone às vezes avisa antes de terminar de girar, e o teclado pode deixar a página rolada
 const reshape = () => { if (/INPUT/.test(document.activeElement && document.activeElement.tagName)) return; scrollTo(0, 0); resize(); };
