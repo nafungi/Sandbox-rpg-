@@ -142,9 +142,16 @@ const EVIL_MINIONS = 20, TAINT = 254, CASTLE = 6;
 // multiplayer: vida do rei e da guarda, e exército por vila, sobem com o número de jogadores (solo = 1x)
 const jogFator = () => { const n = net.room ? [...PL.values()].filter(p => p.peer).length + (net.godPeer ? 1 : 0) : 1; return n >= 3 ? 2 : n === 2 ? 1.5 : 1; };
 const villain = () => units.find(u => u.evil && u.hp > 0);
+// a região da Floresta da Bruxa (mata em volta da passagem na superfície) nunca é corrompida
+const naBruxa = i => { const j = G.mapas && G.mapas.porta[1]; return j !== undefined && dist(X(i), Y(i), X(j), Y(j)) <= 12; };
+// limpa o que já estava corrompido ali em jogos salvos
+function limpaBruxa() {
+  const j = G.mapas && G.mapas.porta[1]; if (j === undefined) return;
+  disc(X(j), Y(j), 12, i => { if (naBruxa(i) && tainted(i)) { ter[i] = TER.WOODS; obj[i] = obj[i] === OB.DARKTREE ? OB.OAK : obj[i] === OB.RUIN ? OB.RUIN : 0; od[i] = rnd() * 250; terrDirty = true; redraw(X(i), Y(i), 1); } });
+}
 function corrupt(cx_, cy_, rad) {
   disc(cx_, cy_, rad, i => {
-    const t = ter[i], o = obj[i]; if (i >= W * SH || t < 3 || t === TER.PEAK || t === TER.DARK || fixture(o) || abrigado(i) || orcServo(i)) return;
+    const t = ter[i], o = obj[i]; if (i >= W * SH || t < 3 || t === TER.PEAK || t === TER.DARK || fixture(o) || abrigado(i) || orcServo(i) || naBruxa(i)) return;
     ter[i] = TER.DARK; own[i] = 0; fire[i] = 0; od[i] = TAINT;
     obj[i] = isTree(o) ? OB.DARKTREE : o === OB.HOUSE || isBuilding(o) || o === OB.RUIN ? OB.RUIN : rnd() < .04 ? OB.BONES : rnd() < .015 ? OB.TOMB : 0;
   });
@@ -167,7 +174,7 @@ function pontaDistante() {
   const C = G.central, reinos = [0, 1, 2, 3].map(r => vils.get(!r && C ? C.v : G.realms[r].cap)).filter(Boolean), alvo = reinos.length ? reinos : [...vils.values()];
   const lista = [];
   for (let y = 10; y <= SH - 11; y += 3) for (let x = 10; x <= W - 11; x += 3) {
-    const i = at(x, y); if (ter[i] < 4 || ter[i] > 8 || !walk(i, K.GHOST) || vilNear(x, y, 20)) continue;
+    const i = at(x, y); if (ter[i] < 4 || ter[i] > 8 || !walk(i, K.GHOST) || vilNear(x, y, 20) || naBruxa(i)) continue;
     const longe = Math.min(999, ...alvo.map(v => dist(x, y, v.x, v.y))), canto = Math.hypot(Math.min(x, W - x), Math.min(y, SH - y));
     lista.push([longe - canto * .5, i]);
   }
@@ -206,13 +213,13 @@ function spread(E) {
     const a = rnd() * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a) * .6;
     for (let r = 2; r < 320; r++) {
       const x = Math.round(E.x + dx * r), y = Math.round(E.y + dy * r); if (!inside(x, y) || y >= SH) break;
-      const i = at(x, y); if (ter[i] === TER.DARK) continue;
+      const i = at(x, y); if (ter[i] === TER.DARK || naBruxa(i)) continue;
       if (ter[i] < 3 || ter[i] === TER.PEAK || fixture(obj[i]) || abrigado(i)) break;
       corrupt(x, y, 2); E.r = Math.min(220, Math.max(E.r, dist(x, y, E.x, E.y) + 2)); return;
     }
   }
   // se o mar barrar, atravessa para a terra livre mais próxima do castelo
-  let near_ = -1, nd = 1e9; for (let n = 0; n < 1500; n++) { const i = rnd() * W * SH | 0; if (ter[i] >= 3 && ter[i] !== TER.PEAK && ter[i] !== TER.DARK && !fixture(obj[i]) && !abrigado(i)) { const q = dist(X(i), Y(i), E.x, E.y); if (q < nd) nd = q, near_ = i; } }
+  let near_ = -1, nd = 1e9; for (let n = 0; n < 1500; n++) { const i = rnd() * W * SH | 0; if (ter[i] >= 3 && ter[i] !== TER.PEAK && ter[i] !== TER.DARK && !fixture(obj[i]) && !abrigado(i) && !naBruxa(i)) { const q = dist(X(i), Y(i), E.x, E.y); if (q < nd) nd = q, near_ = i; } }
   if (near_ >= 0) corrupt(X(near_), Y(near_), 2);
 }
 // ---- a cada 1000 anos surge uma criatura mítica que guarda itens ----
@@ -283,7 +290,7 @@ function evilTick() {
   if (G.t % 20 === 0) { guardaTick(E); const k = G.dark && villain(); if (k) { G.dark.vida = Math.max(1, Math.round(k.hp / maxHp(k) * 100)); G.dark.tropa = callCount(); } } servosTick(E); totemIA(E);
   if (!G.dark) reiIA(E);
   if (G.t % 200 === 0) reinosTick(E);
-  if (G.t % 200 === 0) { let land = 0, dark = 0; for (let i = 0; i < W * SH; i++) if (ter[i] === TER.DARK) { if (od[i] === TAINT) dark++, land++; } else if (ter[i] >= 3 && ter[i] !== TER.PEAK && !fixture(obj[i])) land++; E.pc = land ? Math.floor(dark / land * 100) : 0; if (G.dark) G.dark.pc = E.pc; }
+  if (G.t % 200 === 0) { limpaBruxa(); let land = 0, dark = 0; for (let i = 0; i < W * SH; i++) if (ter[i] === TER.DARK) { if (od[i] === TAINT) dark++, land++; } else if (ter[i] >= 3 && ter[i] !== TER.PEAK && !fixture(obj[i]) && !naBruxa(i)) land++; E.pc = land ? Math.floor(dark / land * 100) : 0; if (G.dark) G.dark.pc = E.pc; }
   // o reino do vilão começa pequeno e cresce mais depressa a cada nível de domínio
   if (G.dark && G.t % 20 === 0) G.dark.call = callCount();
   const noite = nightness() > 0, ritmo = (E.pc || 0) >= 40 && (G.diff ?? 1) === 1 ? 200 : diff()[2]; // o domínio só avança à noite; com 40% do mapa os reinos mandam tropas e o Normal volta a 200
