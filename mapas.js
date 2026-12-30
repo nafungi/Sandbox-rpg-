@@ -2,7 +2,7 @@
 // Cada mapa ocupa um bloco MW x MH abaixo do subsolo. Os moradores só existem enquanto há um herói dentro.
 // Não usa a tela fora de drawDeco, então também roda em Node.
 const MW = 80, MH = 48, NMAPAS = 9;
-const MAPAS = ['Ilha das Brumas', 'Floresta da Bruxa', 'Reino sob a Montanha', 'Reino Alto', 'Cidade dos Humanos', 'Cidade dos Elfos', 'Cidade dos Anões', 'Cidade dos Orcs', 'Salão das Divindades'];
+const MAPAS = ['Ilha das Sombras', 'Floresta da Bruxa', 'Reino sob a Montanha', 'Reino Alto', 'Cidade dos Humanos', 'Cidade dos Elfos', 'Cidade dos Anões', 'Cidade dos Orcs', 'Salão das Divindades'];
 const regAt = (x, y) => y < MY ? -1 : ((y - MY) / MH | 0) * 4 + (x / MW | 0);
 const regX = n => n % 4 * MW, regY = n => MY + (n >> 2) * MH;
 const camadaDe = (x, y) => y >= MY ? 3 + regAt(x, y) : y >= UY ? 1 : y >= SH ? 2 : 0;
@@ -322,7 +322,7 @@ const VOLTA_MENOR = YEAR * 50, VOLTA_MAIOR = YEAR * 100;
 function chefesDoMapa(n) {
   const morto = G.mapas.morto || (G.mapas.morto = {});
   for (const [mapa, id, k, x, y, nome, vida, o, marca] of [
-    [0, 'rei', 'SOBERANO', 65, 22, 'O Rei Afogado', 1.6, { ilha: 1 }, 'ilha'], [1, 'cogu', 'COGUMELO', 55, 24, 'Cogumelo Colossal', 1.2, { mini: 1 }, 'mini'],
+    [0, 'rei', 'SOBERANO', 65, 22, 'Diego, o Rei Afogado', 1.6, { ilha: 1 }, 'ilha'], [1, 'cogu', 'COGUMELO', 55, 24, 'Cogumelo Colossal', 1.2, { mini: 1 }, 'mini'],
     [1, 'bruxa', 'BRUXA', 40, 13, 'Morwenna, a bruxa', 1.5, { bruxa: 1 }, 'bruxa'], [3, 'dragao', 'DRAGON', 64, 36, 'Dragão Ancião', 2.4, { anciao: 1 }, 'anciao'], [2, 'colosso', 'DEMON', 43, 6, 'Balbog, o Colosso das Cinzas', 1, { abis: 1 }, 'abis']])
     if (mapa === n && !(morto[id] > G.t) && !units.some(u => u.reg === n + 1 && u[marca] && u.hp > 0)) { delete morto[id]; chefe(n, K[k], x, y, nome, vida, o); }
 }
@@ -395,7 +395,7 @@ function mapasMorte(a, b) {
   const M = G.mapas; if (!M) return;
   const morto = M.morto || (M.morto = {}), p = a.pl && PL.get(a.pl);
   if (b.bruxa) { morto.bruxa = G.t + VOLTA_MAIOR; event(`${b.n} foi derrotada`, '#8dff9a'); if (p) { premio(p, a, 500, 'A bruxa caiu'); if (rnd() < .5) ganhaPet(p, 'fadinha'); else tell(p, 'Nenhum pet desta vez. A bruxa volta um dia'); } }
-  if (b.ilha) { morto.rei = G.t + VOLTA_MAIOR; event('O Rei Afogado voltou às profundezas', '#8dd0c0'); if (p) { premio(p, a, 800, 'O Rei Afogado caiu'); if (gainGear(p, a, 'j', AMULETO_BRUMAS)) tell(p, 'Você achou o Amuleto das Brumas'); addItem(p, 'm', PEROLA); if (gainGear(p, a, 'w', ESPADA_REI)) tell(p, 'Você achou a Espada do Rei Afogado'); else tell(p, 'A Espada do Rei Afogado ficou para trás: sua mochila está cheia'); } }
+  if (b.ilha) { morto.rei = G.t + VOLTA_MAIOR; event('Diego voltou às profundezas', '#8dd0c0'); if (p) { premio(p, a, 800, 'Diego caiu'); if (gainGear(p, a, 'j', AMULETO_BRUMAS)) tell(p, 'Você achou o Amuleto das Brumas'); addItem(p, 'm', PEROLA); if (gainGear(p, a, 'w', ESPADA_REI)) tell(p, 'Você achou a Espada do Rei Afogado'); else tell(p, 'A Espada do Rei Afogado ficou para trás: sua mochila está cheia'); } }
   if (b.anciao) { morto.dragao = G.t + VOLTA_MAIOR; event(`${b.n} foi derrotado`, '#ffd23f'); if (p) { premio(p, a, 800, 'O dragão caiu'); if (rnd() < .4) ganhaPet(p, 'dragao'); else tell(p, 'O filhote do ninho fugiu. Tente de novo quando o dragão voltar'); } }
   if (b.abis) colossoCaiu(a, b);
   if (b.mini === 1) morto.cogu = G.t + VOLTA_MENOR;
@@ -409,7 +409,7 @@ function regThink(u) {
   if (dist(u.x, u.y, u.home[0], u.home[1]) > 6) return go(u, find(at(u.x, u.y), u.k, j => dist(X(j), Y(j), u.home[0], u.home[1]) < 3, 900), 'voltar') || wander(u, 3);
   u.act = 'andar'; u.w = 20 + rnd() * 60; u.path = null; if (rnd() < .7) return; u.act = ''; return wander(u, 3);
 }
-const AMULETO_BRUMAS = JEWELRY.push({ n: 'Amuleto das Brumas', ico: 'amulet', slot: 'n', mod: [6, 3, 4, 5, 2, 0], price: 0, leg: 1, col: '#6fe0d0', d: 'Lendário: só o Rei Afogado o carrega' }) - 1;
+const AMULETO_BRUMAS = JEWELRY.push({ n: 'Amuleto das Brumas', ico: 'amulet', slot: 'n', mod: [6, 3, 4, 5, 2, 0], price: 0, leg: 1, col: '#6fe0d0', d: 'Lendário: só Diego o carrega' }) - 1;
 const PEROLA = MATS.push(['Pérola sombria', 120]) - 1;
 PET_TIPOS.fadinha = ['Fada do bosque', 'FADA', 0, 'Cura você aos poucos'];
 PET_TIPOS.dragao = ['Filhote de dragão', 'DRAGON', 0, 'Cospe fogo ao seu lado'];
