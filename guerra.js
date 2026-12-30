@@ -120,7 +120,9 @@ const muroMax = v => 150 * muroDe(v);
 const muroVida = v => v.mhp === undefined ? muroMax(v) : Math.min(v.mhp, muroMax(v));
 // muralha redonda de pé barra monstros e tropas do mal (o Rei do Mal e a guarda dele passam)
 const centroMuro = v => [(v.x | 0) + .5, (v.y | 0) + .5];
-const distMuro = (v, x, y) => { const [a, b] = centroMuro(v); return v.r === 3 ? Math.max(Math.abs(x - a), Math.abs(y - b)) : Math.hypot(x - a, y - b); }; // orcs: muralha quadrada
+// forma da muralha de cada povo: humanos redonda, elfos hexágono, anões e orcs quadrada
+const formaMuro = (r, dx, dy) => r === 1 ? Math.max(Math.abs(dy) / .866, Math.abs(dx) + Math.abs(dy) / 1.732) : r === 2 || r === 3 ? Math.max(Math.abs(dx), Math.abs(dy)) : Math.hypot(dx, dy);
+const distMuro = (v, x, y) => { const [a, b] = centroMuro(v); return formaMuro(v.r, x - a, y - b); };
 const intruso = u => (u.mal || isMon(u.k)) && u.k !== K.DRAGON && !u.pl && !u.ally && !u.evil && !u.escolta && !u.totem && !u.deus && !u.myth && u.y < SH;
 function muroEm(x, y, folga) {
   for (const v of vils.values()) { if (!muroDe(v) || muroVida(v) <= 0) continue; const [a, b] = centroMuro(v), R = muroR(v) + folga; if (Math.abs(x - a) <= R && Math.abs(y - b) <= R && distMuro(v, x, y) <= R) return v; }
@@ -145,7 +147,7 @@ function barraMuro(u, nx, ny) {
 function expulsaMuro(u) {
   if (!intruso(u)) return; const v = muroEm(u.x, u.y, 0); if (!v) return;
   const [a, b] = centroMuro(v), g = Math.atan2(u.y - b, u.x - a);
-  for (let n = 0; n < 16; n++) { const t = g + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * .4, q = (muroR(v) + 1.5) / (v.r === 3 ? Math.max(Math.abs(Math.cos(t)), Math.abs(Math.sin(t))) : 1), x = a + Math.cos(t) * q, y = b + Math.sin(t) * q; if (inside(x, y) && y < SH && walk(at(x, y), u.k)) { u.x = x; u.y = y; u.path = null; u.foe = 0; return; } }
+  for (let n = 0; n < 16; n++) { const t = g + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * .4, q = (muroR(v) + 1.5) / formaMuro(v.r, Math.cos(t), Math.sin(t)), x = a + Math.cos(t) * q, y = b + Math.sin(t) * q; if (inside(x, y) && y < SH && walk(at(x, y), u.k)) { u.x = x; u.y = y; u.path = null; u.foe = 0; return; } }
 }
 // ---- invasões: primeiro a muralha, depois os moradores, por último os animais ----
 function invade(v, n, by) {
