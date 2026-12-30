@@ -52,7 +52,7 @@ function routine(u, v, i) {
   if (c > .78 && u.id % 2) { const t = tavernSpot(v); if (t >= 0) { if (rnd() < .12) emote(u, '🍺'); return goNear(u, i, t, 2, 'conversar', 40); } }
   if (c > .78) { if (rnd() < .12) emote(u, pick(['💬', '🎵', '😊', '🍺'])); return goNear(u, i, at(v.x, v.y), 3, 'conversar', 40); }
   if (u.job === 'campones') return farm(u, v, i);
-  if (u.job === 'lenhador') return go(u, find(i, u.k, j => isTree(obj[j]) && !fire[j] && (!own[j] || own[j] === v.id), 1100), 'cortar', 28);
+  if (u.job === 'lenhador') return catarTronco(u, i) || go(u, find(i, u.k, j => isTree(obj[j]) && !fire[j] && (!own[j] || own[j] === v.id), 1100), 'cortar', 28);
   if (u.job === 'mineiro') return go(u, find(i, u.k, mineable, 1200), 'minerar', 34);
   return false;
 }
