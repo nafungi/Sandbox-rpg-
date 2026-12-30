@@ -6,7 +6,7 @@ const MAPAS = ['Ilha das Brumas', 'Floresta da Bruxa', 'Reino sob a Montanha', '
 const regAt = (x, y) => y < MY ? -1 : ((y - MY) / MH | 0) * 4 + (x / MW | 0);
 const regX = n => n % 4 * MW, regY = n => MY + (n >> 2) * MH;
 const camadaDe = (x, y) => y >= MY ? 3 + regAt(x, y) : y >= UY ? 1 : y >= SH ? 2 : 0;
-const DC = { COGU: 0, COGU2: 1, COGUP: 2, ESPINHO: 3, FLORM: 4, ARVORE: 5, BRUXA: 6, CASA0: 7, CASTELO0: 11, LOJA: 15, FONTE: 16, PILAR: 17, NINHO: 18, ESTATUA: 19, PONTE: 20, PAREDE: 33, ARCOQ: 34, CASAQ: 35, TORREQ: 36, COLUNA: 37, ENTULHO: 38, CASTELOQ: 39, LAJE: 40 }; // 26..32 são da fase6
+const DC = { COGU: 0, COGU2: 1, COGUP: 2, ESPINHO: 3, FLORM: 4, ARVORE: 5, BRUXA: 6, CASA0: 7, CASTELO0: 11, LOJA: 15, FONTE: 16, PILAR: 17, NINHO: 18, ESTATUA: 19, PONTE: 20, PAREDE: 33, ARCOQ: 34, CASAQ: 35, TORREQ: 36, COLUNA: 37, ENTULHO: 38, CASTELOQ: 39, LAJE: 40, VULCAO: 42 }; // 26..32 são da fase6
 
 // ---- montagem ----
 function makeMaps() {
@@ -528,7 +528,19 @@ function artePontes() {
     ['PPPPPPPP', 'PPPPPPPP', 'pppPpppP', 'PPPPPPPP', 'pPpppPpp', 'PPPPPPPP', 'PPPPPPPP', 'PPPPPPPP'],
     ['c..c..c.', 'cccccccc', 'm.mm.mm.', 'm.mm.mm.', 'm.mm.mm.', 'm.mm.mm.', 'cccccccc', 'c..c..c.']].flatMap(r => [spr(r, P, false), spr(em(r), P, false)]);
 }
+// cone de rocha com cratera de lava, filetes escorrendo e fumaça (só visual, desenhado sobre a montanha)
+function drawVulcao(x, y) {
+  const cxx = x * T + 4, base = y * T + 28, alt = 48, R = (x0, y0, w, h, c) => { cx.fillStyle = c; cx.fillRect(Math.round(x0), Math.round(y0), w, h); };
+  for (let l = 0; l < alt; l += 2) { const m = 9 + (l / alt) * 31 + h2(x, l, 11) * 3, yy = base - alt + l; R(cxx - m - 1, yy, m * 2 + 2 | 0, 2, '#2a1a2e'); R(cxx - m, yy, m | 0, 2, '#7a5a5e'); R(cxx, yy, m | 0, 2, '#56404c'); }
+  const pulsa = (frame >> 4) % 2;
+  R(cxx - 10, base - alt - 3, 20, 5, '#2a1a2e'); R(cxx - 8, base - alt - 2, 16, 4, '#e8402a'); R(cxx - 5 + pulsa, base - alt - 1, 10, 2, '#ffd23f');
+  for (const [dx, comp, incl] of [[-6, 26, -.35], [1, 36, .08], [6, 20, .5]]) for (let l = 0; l < comp; l += 2) { const xx = cxx + dx + l * incl + Math.sin(l / 4 + dx) * 1.5; R(xx, base - alt + 2 + l, 3, 2, (l + (frame >> 2)) % 10 < 3 ? '#ffd23f' : '#ff6a2b'); }
+  for (let n = 0; n < 5; n++) { const q = (frame / 110 + n / 5) % 1, s = 4 + q * 10 | 0; cx.globalAlpha = .7 * (1 - q); R(cxx - s / 2 + Math.sin(q * 6 + n) * 4 + q * 8, base - alt - 6 - q * 34, s, s, '#8d8494'); }
+  for (let n = 0; n < 4; n++) { const q = (frame / 45 + n / 4) % 1; cx.globalAlpha = 1 - q; R(cxx + (n - 1.5) * 9 * q, base - alt - 2 - Math.sin(q * 3.14) * 18, 2, 2, '#ff8a2b'); }
+  cx.globalAlpha = 1;
+}
 function drawDeco(i, x, y) {
+  if (od[i] === DC.VULCAO) return drawVulcao(x, y);
   if (od[i] >= DC.PONTE && od[i] < DC.PONTE + 6) { const s_ = (decoArt || (decoArt = decoSprites()))[od[i]]; cx.fillStyle = '#2f8bbd'; cx.fillRect(x * T, y * T, T, T); if (s_) cx.drawImage(s_, x * T, y * T); return; }
   const d = od[i], s = (decoArt || (decoArt = decoSprites()))[d]; if (!s) return;
   if (d === DC.LAJE || d === DC.LAJE + 1) { cx.drawImage(s, x * T, y * T); return; }

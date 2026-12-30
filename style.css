@@ -461,3 +461,11 @@ html body[data-mode=aventura] #dock button{touch-action:none}
 .row:has(>#go)>#cont:not([hidden]),.row:has(>#go)>#go{grid-column:span 3;min-height:48px;min-width:0}
 .row:has(>#cont[hidden])>#go{grid-column:span 6}
 .row:has(>#go)>button.ic{flex:none;width:auto;min-width:0;min-height:44px;height:auto;padding:0}
+/* criação enxuta: "Saiba mais" (atributos) e "Avançado" (mundo, eventos, dificuldade) */
+#dlg details.avan{margin:8px 0;background:var(--deep)}
+#dlg details.avan>summary{cursor:pointer;padding:10px 12px;font-size:18px;list-style:none;background:var(--lift);color:var(--ink)}
+#dlg details.avan>summary::-webkit-details-marker{display:none}
+#dlg details.avan>summary::after{content:"▾";float:right}
+#dlg details.avan[open]>summary::after{content:"▴"}
+#dlg details.avan>*:not(summary){margin-left:10px;margin-right:10px}
+#dlg details.avan>*:last-child{margin-bottom:10px}
