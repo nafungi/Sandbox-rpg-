@@ -378,16 +378,31 @@ function nightTint() {
   if (n) { cx.fillStyle = `rgba(10,14,60,${(n * .55).toFixed(3)})`; cx.fillRect(0, 0, W_, H_); }
   cx.restore();
 }
-// casas acesas à noite: brilho quente e janelas por cima da camada escura, em todos os modos
+// casas e castelos acesos à noite: janelas acesas exatamente sobre as janelas do desenho, e um halo redondo e suave
+const JAN = new Map();
+function janelasDe(sp) { // pixels amarelos da janela, lidos uma vez por desenho
+  if (JAN.has(sp)) return JAN.get(sp); const L = [];
+  if (sp.getContext) { const d = sp.getContext('2d').getImageData(0, 0, sp.width, sp.height).data;
+    for (let p = 0; p < d.length; p += 4) if (d[p + 3] > 200 && d[p] >= 240 && d[p + 1] >= 200 && d[p + 2] <= 170) { const q = p >> 2; L.push([q % sp.width, q / sp.width | 0]); } }
+  JAN.set(sp, L); return L;
+}
+function desenhaLuz(sp, px, py, n) {
+  const mx = px + sp.width / 2, my = py + sp.height * .6, g = cx.createRadialGradient(mx, my, 2, mx, my, sp.width * .8);
+  g.addColorStop(0, `rgba(255,190,100,${(.35 * n).toFixed(3)})`); g.addColorStop(1, 'rgba(255,190,100,0)');
+  cx.globalAlpha = 1; cx.fillStyle = g; cx.fillRect(px - sp.width * .3, py - sp.height * .3, sp.width * 1.6, sp.height * 1.6);
+  cx.globalAlpha = n; cx.fillStyle = '#fff3b0'; for (const [wx, wy] of janelasDe(sp)) cx.fillRect(px + wx, py + wy, 1, 1);
+}
 function luzCasas(x0, y0, x1, y1) {
   const n = OPT.noite ? darkness() : 0; if (n < .05) return;
   cx.save();
   for (let y = Math.max(0, y0 | 0); y <= y1 && y < H; y++) for (let x = Math.max(0, x0 | 0); x <= x1 && x < W; x++) {
-    if (obj[y * W + x] !== OB.HOUSE) continue;
-    const bx = x * T, by = y * T, f = ((frame >> 4) + x) & 1;
-    cx.globalAlpha = .6 * n; cx.fillStyle = '#ffb04a'; cx.fillRect(bx - 3, by - 3, T + 6, T + 6);
-    cx.globalAlpha = n; cx.fillStyle = '#ffe9a0'; cx.fillRect(bx + 3, by + 4, 3, 3); cx.fillRect(bx + 10, by + 4, 3, 3);
-    cx.globalAlpha = n * (f ? 1 : .6); cx.fillStyle = '#fff6c8'; cx.fillRect(bx + 6, by + 1, 2, 2);
+    const i = y * W + x, o = obj[i]; if (o !== OB.HOUSE) continue;
+    const sp = objSprite(o, i); if (!sp) continue;
+    desenhaLuz(sp, x * T + 4 - (sp.width >> 1) + (o < 9 ? (h2(x, y, 3) * 5 | 0) - 2 : 0), y * T + 8 - sp.height + (o < 9 ? h2(x, y, 4) * 3 | 0 : 0), n);
+  }
+  for (const v of vils.values()) { // castelos das cidades, no mesmo lugar em que são desenhados
+    if (v.x < x0 - 6 || v.x > x1 + 6 || v.y < y0 - 6 || v.y > y1 + 6 || !cidade(v)) continue;
+    const c = casteloCidade(v.r < 4 ? v.r : 0); desenhaLuz(c, (v.x | 0) * T + 4 - (c.width >> 1), (v.y | 0) * T + 8 - c.height, n);
   }
   cx.restore();
 }
@@ -427,14 +442,6 @@ function vidaCenario(x0, y0, x1, y1) {
   if (n < .5) for (const v of vils.values()) { // fumaça subindo das chaminés da vila
     if (v.x < x0 - 4 || v.x > x1 + 4 || v.y < y0 - 4 || v.y > y1 + 4) continue;
     for (let k = 0; k < 3; k++) { const t = (frame + k * 40) % 120, r = 2 + t / 50; cx.globalAlpha = (1 - t / 120) * .35; cx.fillStyle = '#dcdce6'; cx.fillRect(((v.x | 0) * T + 14 + Math.sin(t / 15 + k) * 2 + t * .03) | 0, ((v.y | 0) * T - 14 - t * .22) | 0, r | 0, r | 0); }
-    cx.globalAlpha = 1;
-  }
-  if (n > .25) for (const v of vils.values()) { // à noite: brilho quente, janelas e tochas acesas
-    if (v.x < x0 - 4 || v.x > x1 + 4 || v.y < y0 - 4 || v.y > y1 + 4) continue;
-    const gx = (v.x | 0) * T + 8, gy = (v.y | 0) * T + 4, g = cx.createRadialGradient(gx, gy, 2, gx, gy, 30);
-    g.addColorStop(0, `rgba(255,190,100,${(.3 * n).toFixed(3)})`); g.addColorStop(1, 'rgba(255,190,100,0)'); cx.fillStyle = g; cx.fillRect(gx - 30, gy - 30, 60, 60);
-    for (let k = 0; k < 4; k++) { const wx = gx + (h2(k, v.x | 0, 21) - .5) * 44 | 0, wy = gy + (h2(k, v.y | 0, 23) - .5) * 26 | 0; cx.globalAlpha = n * (k % 2 ? .95 : .7); cx.fillStyle = '#ffd27a'; cx.fillRect(wx, wy, 2, 3); }
-    for (let k = 0; k < 2; k++) { cx.globalAlpha = n * (.6 + .4 * Math.sin(frame / 6 + k * 3)); cx.fillStyle = '#ff9a2b'; cx.fillRect(gx - 16 + k * 26, gy + 4, 2, 2); cx.fillStyle = '#ffe14a'; cx.fillRect(gx - 16 + k * 26, gy + 3, 2, 1); }
     cx.globalAlpha = 1;
   }
   cx.restore();
