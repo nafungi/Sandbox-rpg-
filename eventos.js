@@ -201,7 +201,7 @@ function awaken(x, y) {
   event(`O REINO DO MAL desperta. ${B.n} quer corromper o mundo!`.replace(B.n, u.n), B.col); G.shake = 30; big({ k: 'b', x: x + .5, y: y + .5, t: 9, s: rnd() * 1e6 | 0 });
 }
 function evilDown(b) {
-  G.evil = null; G.purge = { x: X(at(b.x, b.y)), y: b.y | 0, n: 900 }; G.nextEvil = G.dark ? 1e9 : year() + 90; // com um jogador de rei, ele não renasce
+  G.evil = null; G.purge = { x: X(at(b.x, b.y)), y: b.y | 0, n: 900 }; G.nextEvil = G.dark ? 1e9 : year() + 100; // com um jogador de rei, ele não renasce
   event(`${b.n} caiu! O Reino do Mal desmorona`, '#ffe98a'); for (const u of units) if (u.mal) u.hp = 0;
   const all = heroes(); if (all.length && rnd() < .1) { const h = pick(all); bagOf(h.p).push({ t: 'w', i: ESPADA, n: 1 }); tell(h.p, 'O Rei do Mal deixou cair a espada dele! Está na sua mochila'); event(`A Espada de Malakar caiu nas mãos de ${h.u.n}`, '#c04dff'); }
   for (const { p, u } of all) { quest(u, 'reimal'); p.gold += 500; gainSolo(u, (900 + u.lvl * 40) * 1.2 / Math.sqrt(all.length)); tell(p, 'O mal foi vencido! +500 de ouro e muito XP'); }

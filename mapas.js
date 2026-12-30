@@ -290,17 +290,14 @@ function bando(n, k, q, x, y, o) { for (let a = 0; a < q; a++) { const u = nasce
 function chefe(n, k, x, y, nome, vida, o = {}) { const u = nasce(n, k, x, y, { n: nome, boss: 1, ...o }); if (!u) return; u.pow = vida; u.hp = maxHp(u); return u; }
 function moradores(n, r, pts) { pts.forEach(([x, y, job], a) => { const u = nasce(n, r, x, y, { job: job || '', trait: a % 3 ? 'bondoso' : 'corajoso' }); if (u) { u.st = rollStats(r); u.hp = maxHp(u); } }); }
 function popula(n) {
-  const M = G.mapas, morto = (M.morto || (M.morto = {})), vivo = k => !(morto[k] > G.t);
+  const M = G.mapas;
   if (n === 0) {
     for (const [x, y] of [[22, 20], [30, 30], [42, 16], [52, 30], [60, 18]]) bando(n, K.GHOST, 2, x, y, { n: 'Espectro das Brumas' });
     for (const [x, y] of [[36, 26], [48, 22], [58, 28]]) bando(n, K.CAVALEIRO, 2, x, y);
-    if (vivo('rei')) chefe(n, K.SOBERANO, 65, 22, 'O Rei Afogado', 1.6, { ilha: 1 });
   } else if (n === 1) {
     for (const [x, y] of [[29, 27], [52, 19], [30, 16]]) bando(n, K.GOBLIN, 3, x, y);
     for (const [x, y] of [[19, 14], [62, 33], [16, 34]]) bando(n, K.GOBLIN, 2, x, y);
     for (const [x, y] of [[46, 34], [32, 20], [50, 26], [64, 11]]) bando(n, K.FADA, 2, x, y);
-    if (vivo('cogu')) chefe(n, K.COGUMELO, 55, 24, 'Cogumelo Colossal', 1.2, { mini: 1 });
-    if (vivo('bruxa')) chefe(n, K.BRUXA, 40, 13, 'Morwenna, a bruxa', 1.5, { bruxa: 1 });
   } else if (n === 2) {
     moradores(n, 2, [[30, 22], [50, 22], [34, 30], [46, 30], [40, 20, 'soldado'], [37, 38, 'soldado'], [43, 38, 'soldado'], [33, 27, 'artesao'], [26, 26, 'mineiro']]);
     const corr = G.evil ? (G.evil.pc || 0) : 0, forte = 1 + corr / 50;
@@ -311,8 +308,17 @@ function popula(n) {
     moradores(n, 1, [[18, 26], [26, 30], [22, 24, 'mago'], [20, 35, 'soldado'], [26, 35, 'soldado'], [27, 27, 'artesao']]);
     for (const [x, y] of [[52, 14], [58, 16], [50, 33], [62, 34]]) bando(n, K.HARPIA, 2, x, y);
     bando(n, K.GRIFO, 2, 55, 12);
-    if (vivo('dragao')) chefe(n, K.DRAGON, 64, 36, 'Dragão Ancião', 2.4, { anciao: 1 });
   }
+  chefesDoMapa(n);
+}
+// chefes de cada mapa. Menores voltam em 5 min e grandes em 10 min (a 1×: 1 min = 10 anos)
+const VOLTA_MENOR = YEAR * 50, VOLTA_MAIOR = YEAR * 100;
+function chefesDoMapa(n) {
+  const morto = G.mapas.morto || (G.mapas.morto = {});
+  for (const [mapa, id, k, x, y, nome, vida, o, marca] of [
+    [0, 'rei', 'SOBERANO', 65, 22, 'O Rei Afogado', 1.6, { ilha: 1 }, 'ilha'], [1, 'cogu', 'COGUMELO', 55, 24, 'Cogumelo Colossal', 1.2, { mini: 1 }, 'mini'],
+    [1, 'bruxa', 'BRUXA', 40, 13, 'Morwenna, a bruxa', 1.5, { bruxa: 1 }, 'bruxa'], [3, 'dragao', 'DRAGON', 64, 36, 'Dragão Ancião', 2.4, { anciao: 1 }, 'anciao']])
+    if (mapa === n && !(morto[id] > G.t) && !units.some(u => u.reg === n + 1 && u[marca] && u.hp > 0)) { delete morto[id]; chefe(n, K[k], x, y, nome, vida, o); }
 }
 const heroisEm = () => { const s = new Set(); for (const u of units) if (u.pl && u.hp > 0 && u.y >= MY) s.add(regAt(u.x, u.y)); return s; };
 const povoado = n => units.some(u => u.reg === n + 1);
@@ -347,16 +353,15 @@ const MINIS = [ // id, criatura, nome, chão, só de noite, chance, força
   ['yeti', 'YETI', 'Ieti', [TER.SNOW], 0, 1, 1.2], ['javali', 'JAVALI', 'Javali Colossal', [TER.DRY, TER.GRASS], 0, 1, 1]
 ];
 function minisTick() {
-  const M = G.mapas, noite = nightness() > 0, virou = noite && !M.noite; M.noite = noite ? 1 : 0;
+  const M = G.mapas, noite = nightness() > 0;
   for (const [id, k, nome, ts, soNoite, chance, forca] of MINIS) {
     const u = units.find(w => w.mini === id && w.hp > 0);
-    if (u) { if (soNoite && !noite && !u.foe) u.hp = 0, u.porPL = 1; continue; }
-    if (soNoite ? !virou : G.t < (M.mini[id] || 0)) continue;
-    if (rnd() >= chance) continue;
+    if (u) { M.mini[id] = G.t + VOLTA_MENOR; if (soNoite && !noite && !u.foe) u.hp = 0, u.porPL = 1, M.mini[id] = 0; continue; } // o relógio de 5 min começa quando ele cai
+    if (soNoite && !noite || G.t < (M.mini[id] || 0)) continue;
     for (let t = 0; t < 900; t++) {
       const i = rnd() * W * SH | 0, x = X(i), y = Y(i);
       if (!ts.includes(ter[i]) || own[i] || vilNear(x, y, 22) || conta(x, y, 2, ts) < 8 || units.some(w => w.pl && dist(w.x, w.y, x, y) < 16)) continue;
-      const m = spawn(K[k], x, y, { n: nome, boss: 1, mini: id, home: [x, y], age: 2 }); m.pow = (m.pow || 1) * forca; m.hp = maxHp(m); M.mini[id] = G.t + 3000; break;
+      const m = spawn(K[k], x, y, { n: nome, boss: 1, mini: id, home: [x, y], age: 2 }); m.pow = (m.pow || 1) * forca; m.hp = maxHp(m); M.mini[id] = G.t + VOLTA_MENOR; break;
     }
   }
 }
@@ -374,7 +379,7 @@ function mapasTick() {
     if (u.mini && u.home && u.foe && dist(u.x, u.y, u.home[0], u.home[1]) > 12) { u.foe = 0; u.path = null; u.x = u.home[0] + .5; u.y = u.home[1] + .5; }
     if (u.bruxa && u.hp > 0) { if ((G.t + u.id) % 10 === 0) { const z = u.zona; if (z && G.t >= z.t) chefeFase(u); else bruxaGolpe(u); } }
   }
-  if (G.t % 20 === 0) { const ativos = heroisEm(); esvazia(ativos); for (const n of ativos) if (!povoado(n)) popula(n); }
+  if (G.t % 20 === 0) { const ativos = heroisEm(); esvazia(ativos); for (const n of ativos) if (!povoado(n)) popula(n); else chefesDoMapa(n); }
   if (G.t % 100 === 0) cidadeTick();
   if (G.t % 200 === 0) minisTick();
   if (G.t % (YEAR * 8) === 0) for (const [, , x, y] of G.mapas.trilhas) minerio(x, y);
@@ -382,10 +387,10 @@ function mapasTick() {
 function mapasMorte(a, b) {
   const M = G.mapas; if (!M) return;
   const morto = M.morto || (M.morto = {}), p = a.pl && PL.get(a.pl);
-  if (b.bruxa) { morto.bruxa = G.t + YEAR * 20; event(`${b.n} foi derrotada`, '#8dff9a'); if (p) { premio(p, a, 500, 'A bruxa caiu'); if (rnd() < .5) ganhaPet(p, 'fadinha'); else tell(p, 'Nenhum pet desta vez. A bruxa volta um dia'); } }
-  if (b.ilha) { morto.rei = G.t + YEAR * 20; event('O Rei Afogado voltou às profundezas', '#8dd0c0'); if (p) { premio(p, a, 800, 'O Rei Afogado caiu'); if (gainGear(p, a, 'j', AMULETO_BRUMAS)) tell(p, 'Você achou o Amuleto das Brumas'); addItem(p, 'm', PEROLA); if (gainGear(p, a, 'w', ESPADA_REI)) tell(p, 'Você achou a Espada do Rei Afogado'); else tell(p, 'A Espada do Rei Afogado ficou para trás: sua mochila está cheia'); } }
-  if (b.anciao) { morto.dragao = G.t + YEAR * 20; event(`${b.n} foi derrotado`, '#ffd23f'); if (p) { premio(p, a, 800, 'O dragão caiu'); if (rnd() < .4) ganhaPet(p, 'dragao'); else tell(p, 'O filhote do ninho fugiu. Tente de novo quando o dragão voltar'); } }
-  if (b.mini === 1) morto.cogu = G.t + YEAR * 5;
+  if (b.bruxa) { morto.bruxa = G.t + VOLTA_MAIOR; event(`${b.n} foi derrotada`, '#8dff9a'); if (p) { premio(p, a, 500, 'A bruxa caiu'); if (rnd() < .5) ganhaPet(p, 'fadinha'); else tell(p, 'Nenhum pet desta vez. A bruxa volta um dia'); } }
+  if (b.ilha) { morto.rei = G.t + VOLTA_MAIOR; event('O Rei Afogado voltou às profundezas', '#8dd0c0'); if (p) { premio(p, a, 800, 'O Rei Afogado caiu'); if (gainGear(p, a, 'j', AMULETO_BRUMAS)) tell(p, 'Você achou o Amuleto das Brumas'); addItem(p, 'm', PEROLA); if (gainGear(p, a, 'w', ESPADA_REI)) tell(p, 'Você achou a Espada do Rei Afogado'); else tell(p, 'A Espada do Rei Afogado ficou para trás: sua mochila está cheia'); } }
+  if (b.anciao) { morto.dragao = G.t + VOLTA_MAIOR; event(`${b.n} foi derrotado`, '#ffd23f'); if (p) { premio(p, a, 800, 'O dragão caiu'); if (rnd() < .4) ganhaPet(p, 'dragao'); else tell(p, 'O filhote do ninho fugiu. Tente de novo quando o dragão voltar'); } }
+  if (b.mini === 1) morto.cogu = G.t + VOLTA_MENOR;
   if (p && b.k === K.CAVALEIRO && rnd() < .15) addItem(p, 'm', PEROLA);
   if (p && b.k === K.HARPIA && p.alto >= 0 && p.alto < 6 && ++p.alto === 6) premio(p, a, 600, 'Missão do Reino Alto cumprida');
 }
