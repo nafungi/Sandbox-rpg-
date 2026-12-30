@@ -183,7 +183,6 @@ function limpaMontes(v) {
   }
   if (mudou) { terrDirty = true; redraw(vx, vy, R + 2); }
 }
-const pertoDeVila = i => i < W * SH && [...vils.values()].some(v => Math.hypot(X(i) - (v.x | 0), Y(i) - (v.y | 0)) <= muroR(v) + 4);
 function cidadeTick() {
   const reino = {}; for (const v of vils.values()) reino[v.r] = (reino[v.r] || 0) + (v.pop || 0);
   for (const v of vils.values()) {
