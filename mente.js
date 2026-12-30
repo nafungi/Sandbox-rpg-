@@ -12,7 +12,7 @@ function agredido(a, b) {
   near(b, 10, w => { if (w.job === 'soldado' && !w.pl && w !== a && w.v === b.v) { w.raiva = r; if (!w.foe) { w.foe = a.id; w.hunt = 80; w.chamadoT = G.t + 120; w.path = null; emote(w, '😠', .5); } } return false; });
 }
 // escolhe o inimigo: perto, ferido, curandeiro ou quem o atacou há pouco
-function alvo(u, r) {
+function escolheAlvo(u, r) {
   let best = null, bs = 1e9;
   near(u, r, w => {
     let s = dist(u.x, u.y, w.x, w.y) - (1 - w.hp / maxHp(w)) * 2.5 - (arcane(w) ? 1.5 : 0) - (w.id === u.foe ? 1 : 0) - (u.raiva && u.raiva[0] === w.id ? 2 : 0);

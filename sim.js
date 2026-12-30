@@ -450,7 +450,7 @@ function live(u) {
   if (u.hun > 160) u.hp -= .03; else if (!u.sick && u.hp < maxHp(u) && G.t % 20 === 0) u.hp = Math.min(maxHp(u), u.hp + .3);
   // briga
   if ((G.t + u.id) % 6 === 0 && !isPrey(u.k) && (u.age >= ADULT || u.k > 3)) {
-    const f = alvo(u, u.raid || u.fol ? 6 : u.k === K.SPIDER && !u.foe ? 3.5 : u.k > 3 ? 7 : arcane(u) ? 6 : 4);
+    const f = escolheAlvo(u, u.raid || u.fol ? 6 : u.k === K.SPIDER && !u.foe ? 3.5 : u.k > 3 ? 7 : arcane(u) ? 6 : 4);
     if (f) { if (u.k === K.SPIDER && !u.foe) u.haste = G.t + 30; u.foe = f.id; u.hunt = 40; chama(u, f); } else if (u.act !== 'caçar' && !(u.chamadoT > G.t)) u.foe = 0;
     if (arcane(u)) curaAliado(u);
     if (f) recua(u, f);
