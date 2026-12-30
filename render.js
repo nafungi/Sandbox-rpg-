@@ -285,6 +285,14 @@ const COROAS = [
   [['w.....w', 'ww.w.ww', '.w.w.w.', 'kkkrkkk'], { w: '#e8e2d0', k: '#3b2a22', r: '#b32f2f' }]
 ];
 const coroas = [], coroa = r => coroas[r] || (coroas[r] = spr(...COROAS[r < 4 ? r : 0]));
+// dragão: sombra no chão, corpo no alto e asas batendo
+function drawVoando(u) {
+  const x = Math.round(u.x * T), y = Math.round(u.y * T), alto = 11 + Math.round(Math.sin((frame + u.id * 7) / 9) * 2), asa = Math.round(Math.sin((frame + u.id) / 5) * 5);
+  cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 6, y, 13, 3);
+  cx.save(); cx.translate(0, -alto);
+  for (const s of [-1, 1]) { cx.fillStyle = '#7a1f2b'; cx.beginPath(); cx.moveTo(x + s * 2, y - 6); cx.lineTo(x + s * 15, y - 10 - asa); cx.lineTo(x + s * 11, y - 4 - (asa >> 1)); cx.lineTo(x + s * 8, y - 6); cx.lineTo(x + s * 3, y - 2); cx.fill(); }
+  drawUnit.ar = 1; drawUnit(u); drawUnit.ar = 0; cx.restore();
+}
 function drawUnit(u) {
   if (u.mt && !u.fixo && !u.corpo && typeof drawMontado === 'function') return drawMontado(u);
   if (u.corpo) return drawCorpo(u.corpo);
@@ -294,6 +302,7 @@ function drawUnit(u) {
   if (u.totem) return drawTotem(u);
   if (u.feit || u.voa) return drawServo(u);
   if (u.wb && u.k === K.GHOST) return drawKing(u);
+  if (u.k === K.DRAGON && !drawUnit.ar) return drawVoando(u);
   if ((u.mini || u.boss && u.k >= K.BRUXA) && !drawUnit.g) { const k_ = u.mini ? 1.6 : 1.35; cx.save(); cx.translate(u.x * T, u.y * T); cx.scale(k_, k_); cx.translate(-u.x * T, -u.y * T); drawUnit.g = 1; drawUnit(u); drawUnit.g = 0; cx.restore(); return; }
   if (u.wb && WBOSS[u.k]) { const B = WBOSS[u.k], ev = u.k === K.GHOST, f = S.unit[ev ? K.DEMON : u.k][u.dir + (u.moving ? (G.t >> 2) % 2 : 0)], x = Math.round(u.x * T), y = Math.round(u.y * T), m = ev ? 5 : 3, w = f.width * m, h = f.height * m, r = Math.max(0, Math.min(1, u.hp / B.hp));
     cx.fillStyle = B.col; cx.globalAlpha = .2 + .1 * Math.sin(frame / 8); cx.fillRect(x - (w >> 1) - 3, y - h, w + 6, h + 5); cx.globalAlpha = 1; cx.drawImage(f, x - (w >> 1), y - h + 4, w, h);
@@ -307,7 +316,7 @@ function drawUnit(u) {
   if (u.frozen > G.t) { cx.fillStyle = 'rgba(160,225,255,.6)'; cx.fillRect(x - 6, y - 11, 12, 13); }
   if (u.ef) { let n = 0; for (const id in u.ef) if (u.ef[id][0] > G.t) { cx.fillStyle = EFEITOS[id][1]; cx.fillRect(x - 5 + n++ * 3, y - h - 3, 2, 2); } }
   if (wet) { cx.drawImage(f, 0, 0, f.width, 6, x - (w >> 1), y - 5, w, 6); return; }
-  cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 3, y, 7, 2);
+  if (!drawUnit.ar) { cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 3, y, 7, 2); }
   const lunge = u.hit && G.t - u.hit < 3 ? (u.dir ? -2 : 2) : 0;
   if (u.hidden > G.t) cx.globalAlpha = .4; else if (u.k === K.GHOST) cx.globalAlpha = .7; if (u.k < 4 && !baby) lookBack(cx, u, x + lunge, y, u.dir === 2); cx.drawImage(f, x - (w >> 1) + lunge, y - h + 2, w, h); if (u.k < 4 && !baby) lookFront(cx, u, x + lunge, y, u.dir === 2); cx.globalAlpha = 1;
   if (typeof fase6Marcas === 'function') fase6Marcas(u, x, y, h);
