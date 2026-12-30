@@ -134,7 +134,8 @@ function capitalTick() {
   for (let r = 0; r < 4; r++) {
     const q = G.realms[r]; let v = !r && C ? vils.get(C.v) : vils.get(q.cap);
     if (!v || (r && (v.r !== r || (C && v.id === C.v)))) { const c = [...vils.values()].filter(w => w.r === r && !(C && w.id === C.v)); if (!c.length) continue; v = c.reduce((a, b) => b.pop > a.pop ? b : a); }
-    q.cap = v.id;
+    const sede = r && vils.get(q.sede); if (sede && sede.r === r) v = sede;
+    q.cap = v.id; if (typeof fixaSedes === 'function') fixaSedes();
     ['king', 'queen'].forEach((role, i) => {
       const dono = !r && C ? C : q; let u = byId.get(dono[role]); if (!r && u && u.pl) u = null; // jogo salvo antes: o trono volta a Pedro e Gabrielle
       const trono = i || !r ? null : byId.get(q.king); if (dono === q && trono && trono.pl && trono.hp > 0) return;
