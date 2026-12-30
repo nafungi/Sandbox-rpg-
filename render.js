@@ -124,12 +124,19 @@ function drawMuro(cx_, cy_, n, vida, y, R, povo) {
     if (vida <= 0 || vida < .5 && k % 5 < 2) { if (k % 2) { cx.fillStyle = OUT; cx.fillRect(px, base - 3, 4, 3); cx.fillStyle = M.c; cx.fillRect(px + 1, base - 2, 2, 2); } continue; }
     lista.push([px, base, k, torre, M.alt + n * 2 + (torre ? 4 : 0)]);
   }
+  if (povo === 3) { // orcs: estacas baixas e separadas
+    for (const [px, base, k] of lista) {
+      if (k % 2) continue; const h = 3 + n + (k % 6 ? 0 : 1);
+      cx.fillStyle = OUT; cx.fillRect(px, base - h, 4, h + 1); cx.fillRect(px + 1, base - h - 2, 2, 2);
+      cx.fillStyle = M.c; cx.fillRect(px + 1, base - h, 2, h); cx.fillStyle = M.l; cx.fillRect(px + 1, base - h - 1, 1, h);
+    }
+    return;
+  }
   cx.fillStyle = OUT; for (const [px, base, , , h] of lista) cx.fillRect(px - 1, base - h - 1, 6, h + 2);
   for (const [px, base, k, torre, h] of lista) {
     cx.fillStyle = M.c; cx.fillRect(px, base - h, 4, h);
     cx.fillStyle = M.l;
-    if (povo === 3) { cx.fillRect(px, base - h, 1, h); cx.fillRect(px + 1, base - h - 3, 2, 3); cx.fillStyle = M.s; cx.fillRect(px + 3, base - h, 1, h); cx.fillRect(px, base - 5, 4, 1); if (torre) { cx.fillStyle = '#fff5d6'; cx.fillRect(px + 1, base - h - 5, 2, 3); } }
-    else if (povo === 1) { cx.fillRect(px, base - h, 4, 2); cx.fillRect(px + 1, base - h - 3, 1, 3); cx.fillStyle = M.s; cx.fillRect(px + (k % 3), base - 3 - k % 5, 2, 2); }
+    if (povo === 1) { cx.fillRect(px, base - h, 4, 2); cx.fillRect(px + 1, base - h - 3, 1, 3); cx.fillStyle = M.s; cx.fillRect(px + (k % 3), base - 3 - k % 5, 2, 2); }
     else if (povo === 2) { cx.fillRect(px, base - h, 4, 2); cx.fillStyle = M.s; cx.fillRect(px, base - h + 3, 4, 1); cx.fillStyle = 'rgba(20,10,30,.4)'; cx.fillRect(px, base - 4, 4, 1); if (k % 3 === 0) cx.fillRect(px, base - 4, 1, 4); }
     else { if (k % 2 === 0) cx.fillRect(px, base - h - 3, 3, 3); cx.fillStyle = M.s; cx.fillRect(px, base - (h >> 1), 4, 1); if (k % 3 === 0) cx.fillRect(px + 2, base - (h >> 1), 1, h >> 1); }
   }
