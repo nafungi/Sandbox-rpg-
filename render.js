@@ -233,7 +233,7 @@ function draw() {
   for (const q of net.guest ? [net.p] : PL.values()) if (q && q.dead === 2 && q.sp && andar(q.sp.y) === under) { const f = S.unit[q.race || 0][0], x = Math.round(q.sp.x * T), y = Math.round(q.sp.y * T) - (frame >> 4) % 2; cx.globalAlpha = .55; cx.drawImage(f, x - (f.width >> 1), y - f.height + 1); cx.globalAlpha = 1; }
   for (const u of units) if (u.bencao > G.t) { cx.fillStyle = '#ff4a5e'; const x = u.x * T | 0, y = (u.y * T | 0) - 15 - (frame >> 3) % 2; cx.fillRect(x - 1, y - 2, 2, 6); cx.fillRect(x - 3, y, 6, 2); }
   drawTarget(); drawSeta(); if (typeof setaMissao === 'function') setaMissao(); if (typeof setaTesouro === 'function') setaTesouro();
-  nightTint(); labels(v); bubbles(v);
+  nightTint(); if (!under) luzCasas(x0, y0, x1, y1); labels(v); bubbles(v);
 }
 const JOB_HAT = j => ({ campones: 'straw', mago: 'hat', soldado: 'soldier', mineiro: 'miner', artesao: 'cap', cacador: 'straw' })[j];
 // quadros do povo com a roupa de campo do ofício (uma vez por povo e ofício)
@@ -378,6 +378,19 @@ function nightTint() {
   if (n) { cx.fillStyle = `rgba(10,14,60,${(n * .55).toFixed(3)})`; cx.fillRect(0, 0, W_, H_); }
   cx.restore();
 }
+// casas acesas à noite: brilho quente e janelas por cima da camada escura, em todos os modos
+function luzCasas(x0, y0, x1, y1) {
+  const n = OPT.noite ? darkness() : 0; if (n < .05) return;
+  cx.save();
+  for (let y = Math.max(0, y0 | 0); y <= y1 && y < H; y++) for (let x = Math.max(0, x0 | 0); x <= x1 && x < W; x++) {
+    if (obj[y * W + x] !== OB.HOUSE) continue;
+    const bx = x * T, by = y * T, f = ((frame >> 4) + x) & 1;
+    cx.globalAlpha = .6 * n; cx.fillStyle = '#ffb04a'; cx.fillRect(bx - 3, by - 3, T + 6, T + 6);
+    cx.globalAlpha = n; cx.fillStyle = '#ffe9a0'; cx.fillRect(bx + 3, by + 4, 3, 3); cx.fillRect(bx + 10, by + 4, 3, 3);
+    cx.globalAlpha = n * (f ? 1 : .6); cx.fillStyle = '#fff6c8'; cx.fillRect(bx + 6, by + 1, 2, 2);
+  }
+  cx.restore();
+}
 // clima de tela cheia: chuva de tempos em tempos, neblina no pântano e neve nas terras geladas
 function clima() {
   if (calm) return;
@@ -400,10 +413,16 @@ function vidaCenario(x0, y0, x1, y1) {
       cx.fillStyle = k % 2 ? '#ffd23f' : '#ff8ad8'; cx.fillRect(bx | 0, by | 0, f ? 2 : 1, 1); cx.fillRect((bx | 0) + (f ? 0 : 1), (by | 0) + 1, 1, 1);
     }
   }
-  if (!calm && n > .3) { // vagalumes piscando na grama
-    for (let k = 0; k < 22; k++) { const bx = x0 * T + w * h2(k, 3, 13) + Math.sin(frame / 60 + k) * 8, by = y0 * T + h * h2(k, 4, 17) + Math.cos(frame / 70 + k) * 6, a = .5 + .5 * Math.sin(frame / 14 + k * 1.7);
-      cx.globalAlpha = a * .25; cx.fillStyle = '#eaff7a'; cx.fillRect((bx | 0) - 1, (by | 0) - 1, 3, 3); cx.globalAlpha = a; cx.fillRect(bx | 0, by | 0, 1, 1); }
+  const j = G.mapas && G.mapas.porta[1], bxX = j !== undefined ? X(j) : 0, bxY = j !== undefined ? Y(j) : 0; // Floresta da Bruxa
+  const vaga = (bx, by, a) => { cx.globalAlpha = a * .5; cx.fillStyle = '#eaff7a'; cx.fillRect((bx | 0) - 2, (by | 0) - 2, 5, 5); cx.globalAlpha = a; cx.fillStyle = '#fffbd0'; cx.fillRect(bx | 0, by | 0, 2, 2); };
+  if (!calm && n > .3) { // vagalumes piscando na grama, e mais em volta da Floresta da Bruxa
+    for (let k = 0; k < 26; k++) vaga(x0 * T + w * h2(k, 3, 13) + Math.sin(frame / 60 + k) * 8, y0 * T + h * h2(k, 4, 17) + Math.cos(frame / 70 + k) * 6, .5 + .5 * Math.sin(frame / 14 + k * 1.7));
+    if (j !== undefined) for (let k = 0; k < 30; k++) vaga((bxX + (h2(k, 6, 19) - .5) * 18 + Math.sin(frame / 50 + k) * 2) * T, (bxY + (h2(k, 7, 23) - .5) * 14 + Math.cos(frame / 60 + k) * 2) * T, .5 + .5 * Math.sin(frame / 12 + k * 2.3));
     cx.globalAlpha = 1;
+  }
+  if (!calm && j !== undefined) { // bichos pequenos andando na Floresta da Bruxa (de dia e de noite)
+    cx.fillStyle = '#8a6a4a';
+    for (let k = 0; k < 6; k++) { const bx = (bxX + (h2(k, 8, 29) - .5) * 16 + Math.sin(frame / 80 + k) * 3) * T, by = (bxY + (h2(k, 9, 31) - .5) * 12) * T + Math.sin(frame / 40 + k), f = (frame >> 4) & 1; cx.fillRect(bx | 0, by | 0, 4, 2); cx.fillRect((bx | 0) + 4, (by | 0) - 1, 2, 2); cx.fillRect((bx | 0) + (f ? 0 : 1), (by | 0) + 2, 1, 1); }
   }
   if (n < .5) for (const v of vils.values()) { // fumaça subindo das chaminés da vila
     if (v.x < x0 - 4 || v.x > x1 + 4 || v.y < y0 - 4 || v.y > y1 + 4) continue;
