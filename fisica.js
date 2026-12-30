@@ -74,6 +74,7 @@ function replanta() {
 }
 function tomba(i) { // chame antes de tirar a árvore: ela volta depois
   (G.replanta || (G.replanta = [])).push([i, obj[i], G.t + REBROTA]);
+  decNovo({ x: X(i) + .5, y: Y(i) + .8, k: 0, m: -1, t: G.t, tr: 1 });
   const x = X(i) + .5, y = Y(i) + 1; big({ k: 'arv', x, y, d: rnd() < .5 ? -1 : 1, t: 26, m: 26 }); puff(x, y - 1, '#57a845', 6, 1.5); puff(x, y - .5, '#8a5a30', 4, 1.5);
 }
 function destrocos(x, y) { puff(x, y, '#c9a066', 6, 2.5); puff(x, y, '#8a5a30', 5, 2); puff(x, y, '#9aa3b5', 4, 2); }

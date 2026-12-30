@@ -194,6 +194,7 @@ function draw() {
   if (!under) for (const v of vils.values()) { const b = barcoDe(v); if (b >= 0) { const s = barcoSprite(v.r < 4 ? v.r : 0); cx.drawImage(s, X(b) * T - (s.width >> 1) + 4, Y(b) * T - 7 + ((frame >> 4) + v.id & 1)); } }
   const stalls = new Map(); for (const v of under ? [] : vils.values()) { for (const [i, s] of [[shopSpot(v), S.shop], [tavernSpot(v), S.tavern]]) if (i >= 0) { const y = Y(i); (stalls.get(y) || stalls.set(y, []).get(y)).push([X(i), i, s]); } }
   if (under !== 2) for (const c of G.corpos || []) if (c.x >= x0 - 1 && c.x <= x1 + 2 && rows[c.y | 0]) rows[c.y | 0].push({ corpo: c, x: c.x, y: c.y });
+  if (under !== 2) for (const r of G.restos || []) if (r.x >= x0 - 1 && r.x <= x1 + 2 && rows[r.y | 0]) rows[r.y | 0].push({ resto: r, x: r.x, y: r.y | 0 });
   if ((!under || under === 5) && typeof fixosNoMapa === 'function') for (const u of fixosNoMapa()) if (u.x >= x0 - 1 && u.x <= x1 + 2) (rows[u.y | 0] || []).push(u);
   const muros = under ? [] : [...vils.values()].filter(v => muroDe(v)).map(v => [v, muroDe(v), muroVida(v) / muroMax(v), muroR(v), v.r < 4 ? v.r : 0]);
   const castelos_ = under ? [] : [...vils.values()].filter(cidade);
@@ -297,6 +298,7 @@ function drawVoando(u) {
 }
 function drawUnit(u) {
   if (u.mt && !u.fixo && !u.corpo && typeof drawMontado === 'function') return drawMontado(u);
+  if (u.resto) return drawResto(u.resto);
   if (u.corpo) return drawCorpo(u.corpo);
   if (u.fixo) return drawFixo(u);
   if (u.abis) return drawColosso(u);
