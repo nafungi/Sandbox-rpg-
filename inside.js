@@ -122,7 +122,7 @@ function newBaby(p, u, w, i) {
   const cls = rnd() < .5 ? u.cls || w.cls : w.cls || u.cls, rank = [0, 1, 2].map(n => Math.max((u.rank || [])[n] || 0, (w.rank || [])[n] || 0)); if (!rank.some(Boolean)) rank[0] = 1;
   const st = u.st.map((s, n) => Math.max(rollStats(k, u, w)[n], Math.round((s + w.st[n]) / 2)));
   const c = spawn(k, X(i), Math.min(SH - 1, Y(i) + 1), { age: 0, v: u.v, hun: 0, st, mix: o !== k ? o : -1, par: u.id, par2: w.id, skills, sk: skills[0], cls, rank: cls ? rank : undefined, story: [[year(), 'Nasceu em casa']] });
-  u.babyY = w.babyY = year(); child(u); child(w); if (o !== k) G.mixed++; emote(u, '❤️'); emote(w, '❤️');
+  u.babyY = w.babyY = year(); child(u); child(w); if (o !== k) G.mixed++; emote(u, 'coracao'); emote(w, 'coracao');
   const msg = `Nasceu ${c.n}${o !== k ? `, ${RACES[k].meio.toLowerCase()} com sangue de ${RACES[o].sg.toLowerCase()}` : ''}, com as habilidades dos pais`;
   tell(p, msg); if (w.pl) tell(PL.get(w.pl), msg);
 }

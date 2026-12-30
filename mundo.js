@@ -40,14 +40,14 @@ function mundoGolpe(a, b) {
 function mundoMorte(a, b) {
   if (!a.pl) return;
   if (b.k < 4 && !b.pl && !b.mal && !b.den) { reputa(a.pl, b.k, atWar(a.k, b.k) ? -3 : -15, 8); if (a.k !== b.k && atWar(a.k, b.k)) reputa(a.pl, a.k, 2); for (const w of units) if (w.k === b.k && !w.pl && w !== b && dist(w.x, w.y, b.x, b.y) < 5) memoria(w, a.pl, -15, 30, 'viu'); }
-  if (b.k > 3 && isMon(b.k)) { const w = b.foe && byId.get(b.foe); if (w && w.k < 4 && !w.pl && w.hp > 0) { memoria(w, a.pl, 25, -30, 'salvo'); reputa(a.pl, w.k, 3); emote(w, '😊'); } const v = vilNear(b.x, b.y, 12); if (v && v.r < 4 && G.t >= (b.boss ? 0 : v.agr || 0)) { v.agr = G.t + 100; reputa(a.pl, v.r, 1); } }
+  if (b.k > 3 && isMon(b.k)) { const w = b.foe && byId.get(b.foe); if (w && w.k < 4 && !w.pl && w.hp > 0) { memoria(w, a.pl, 25, -30, 'salvo'); reputa(a.pl, w.k, 3); emote(w, 'feliz'); } const v = vilNear(b.x, b.y, 12); if (v && v.r < 4 && G.t >= (b.boss ? 0 : v.agr || 0)) { v.agr = G.t + 100; reputa(a.pl, v.r, 1); } }
 }
 // NPC anda mais devagar dentro da própria cidade, fora de emergência
 const passo = u => u.k < 4 && !u.pl && !u.hero && u.v && !u.raid && !u.foe && !(u.flee > 0) && !u.marcha && !u.party && !u.fol && !u.trade && own[at(u.x, u.y)] === u.v ? .7 : 1;
 // quem tem medo do herói foge dele
 function temeHeroi(u) {
   if (!u.m || u.job === 'soldado' || u.party) return false;
-  for (const pid in u.m) { if (u.m[pid].f < 40) continue; const p = PL.get(pid), h = p && byId.get(p.uid); if (h && dist(u.x, u.y, h.x, h.y) < 3.5) { u.flee = 40; u.fx = u.x + (u.x - h.x) * 5; u.fy = u.y + (u.y - h.y) * 5; emote(u, '😨', .3); return true; } }
+  for (const pid in u.m) { if (u.m[pid].f < 40) continue; const p = PL.get(pid), h = p && byId.get(p.uid); if (h && dist(u.x, u.y, h.x, h.y) < 3.5) { u.flee = 40; u.fx = u.x + (u.x - h.x) * 5; u.fy = u.y + (u.y - h.y) * 5; emote(u, 'medo', .3); return true; } }
   return false;
 }
 // ---- casamento: duas masmorras juntos no grupo, uma casa erguida no grupo e três presentes ----
@@ -60,7 +60,7 @@ const trocaDe = w => TROCA_OFICIO[w.job] || TROCA_OFICIO.campones;
 function npcCmd(p, u, x) {
   const w = byId.get(Math.floor(x / 10)), a = x % 10; if (!w || w === u || w.k > 3 || w.pl || w.hp <= 0) return;
   if (dist(u.x, u.y, w.x, w.y) > 5) return tell(p, 'Chegue mais perto');
-  if (hostilNpc(w, u) && a !== 3) { emote(w, '😠'); return tell(p, `${w.n} não quer nada com você. Um presente ajuda`); }
+  if (hostilNpc(w, u) && a !== 3) { emote(w, 'bravo'); return tell(p, `${w.n} não quer nada com você. Um presente ajuda`); }
   if (a === 6) {
     if (u.cd) return; u.cd = 8; const [it, base] = trocaDe(w), i = it(), preco = Math.round(base * fatorCompra(vils.get(w.v), u));
     if (p.gold < preco) return tell(p, `${w.n} pede ${preco} de ouro`); if (!addItem(p, 'm', i)) return tell(p, 'Mochila cheia');
@@ -68,7 +68,7 @@ function npcCmd(p, u, x) {
   }
   if (a === 3) { // presente direto: um material da mochila ou 20 de ouro
     if (u.cd) return; const k = bagOf(p).findIndex(it => it.t === 'm' && it.i !== PERG); if (k < 0 && p.gold < 20) return tell(p, 'Precisa de um material ou 20 de ouro');
-    u.cd = 8; if (k >= 0) takeOne(p, k); else p.gold -= 20; memoria(w, p.id, 15, -25, 'presente').pr++; w.like = Math.min(.5, (w.like || 0) + .15); w.hun = 0; shift(u.k, w.k, 1); quest(u, 'presente'); emote(w, '😊'); puff(w.x, w.y - .7, '#ff7aa8', 4, .8); return tell(p, `${w.n} agradece o presente`);
+    u.cd = 8; if (k >= 0) takeOne(p, k); else p.gold -= 20; memoria(w, p.id, 15, -25, 'presente').pr++; w.like = Math.min(.5, (w.like || 0) + .15); w.hun = 0; shift(u.k, w.k, 1); quest(u, 'presente'); emote(w, 'feliz'); puff(w.x, w.y - .7, '#ff7aa8', 4, .8); return tell(p, `${w.n} agradece o presente`);
   }
   p.npc = w; command(p, u, vils.get(u.v), at(u.x, u.y), ['', '', '', '', 'grupo', 'casar', '', 'recrutar'][a]); delete p.npc;
 }
@@ -155,7 +155,7 @@ function casaCmd(p, u, x) {
 }
 function mundoTick() {
   if (G.t % 20 === 0) for (const [p, u] of herois()) {
-    for (const s of units) if (s.k < 4 && !s.foe && procurado(s, u) && dist(s.x, s.y, u.x, u.y) < 7) { s.foe = u.id; s.hunt = 80; emote(s, '😠', .5); }
+    for (const s of units) if (s.k < 4 && !s.foe && procurado(s, u) && dist(s.x, s.y, u.x, u.y) < 7) { s.foe = u.id; s.hunt = 80; emote(s, 'bravo', .5); }
     const l = G.marcas || []; const i = l.findIndex(m => dist(u.x, u.y, m.x, m.y) < 8); if (i >= 0) { const m = l.splice(i, 1)[0]; if (m.ouro) p.gold += m.ouro; tell(p, `${m.txt}${m.ouro ? `: você achou ${m.ouro} de ouro` : ''}`); }
   }
   if (G.t % YEAR === 0) { anoNasCidades(); for (const id of G.memL || []) { const w = byId.get(id); if (w && w.m) for (const k in w.m) w.m[k].f = Math.max(0, w.m[k].f - 10); } }

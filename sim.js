@@ -135,7 +135,7 @@ function wander(u, r = 5) {
   // gente com casa não fica só andando: para, conversa, e criança brinca
   if (u.k < 4 && u.v && !u.pl && rnd() < .65) {
     const w = u.age >= ADULT && near(u, 3, w => w.k < 4 && !w.pl && !w.foe);
-    u.path = null; u.w = 40 + rnd() * 60; u.act = u.age < ADULT ? 'brincar' : w ? 'conversar' : 'descansar'; if (w) { u.dir = w.x < u.x ? 2 : 0; emote(u, pick(['💬', '😊', '🎵']), .04); } else if (u.age < ADULT) emote(u, '🎈', .03); return;
+    u.path = null; u.w = 40 + rnd() * 60; u.act = u.age < ADULT ? 'brincar' : w ? 'conversar' : 'descansar'; if (w) { u.dir = w.x < u.x ? 2 : 0; emote(u, pick(['fala', 'feliz', 'nota']), .04); } else if (u.age < ADULT) emote(u, 'balao', .03); return;
   }
   let cx_ = u.x, cy_ = u.y, far = 200;
   if (u.k > 3 && PASTO[u.k]) { const h = pastoOf(u), R = PASTO[u.k]; if (dist(u.x, u.y, h[0], h[1]) > R * 2) far = 2500; cx_ = h[0]; cy_ = h[1]; r = R; }
@@ -200,7 +200,7 @@ function strike(a, b, mul = 1) {
   const R = rangeOf(a), far = dist(a.x, a.y, b.x, b.y) > 1.3;
   const voa = far && FIS('projetil');
   if (far && !voa) big({ k: 'z', x: a.x, y: a.y - .4, x2: b.x, y2: b.y - .4, t: 6, m: 6, c: arcane(a) || a.feit || a.totem ? 1 : a.k === 15 ? 2 : 0 });
-  if (a.pl && b.k < 4 && !b.pl) { b.anger = G.t + YEAR * 3; emote(b, '😠'); }
+  if (a.pl && b.k < 4 && !b.pl) { b.anger = G.t + YEAR * 3; emote(b, 'bravo'); }
   a.hit = G.t; a.cd = arcane(a) || a.feit ? 15 : 9; a.dir = b.x < a.x ? 2 : 0;
   if (voa) disparo(a, b, mul); else golpeia(a, b, mul);
 }
@@ -260,7 +260,7 @@ function kill(a, b) {
   chefeNivel(a, b); afinAbate(a); mundoMorte(a, b); guerraMorte(a, b); mapasMorte(a, b); fase6Morte(a, b);
   if (a.k < 4 && isMon(b.k)) { if (!a.pl) misAdd('monstro'); if (b.horda) misAdd('horda'); }
   if (a.pl) { if (isMon(b.k)) magoAbate(PL.get(a.pl)); ofCaca(PL.get(a.pl), b); petAbate(a); dropLoot(a, b); lootGear(a, b); blood(a, b); if (b.boss) { pergChefe(PL.get(a.pl)); quest(a, 'chefe'); gain(a, xpNeed(a.lvl) * .2); } if (isPrey(b.k) || isPred(b.k)) quest(a, 'caca'); }
-  if (b.k < 4 || isMon(b.k)) { if (a.k < 4) { chronicle(a, b.k < 4 ? `Venceu ${b.n} em combate` : `Matou um ${kind(b.k).sg.toLowerCase()}`); } for (const w of units) if (w !== a && w.k < 4 && !w.pl && dist(w.x, w.y, b.x, b.y) < 4) emote(w, b.k < 4 ? '😨' : '😄', .4); }
+  if (b.k < 4 || isMon(b.k)) { if (a.k < 4) { chronicle(a, b.k < 4 ? `Venceu ${b.n} em combate` : `Matou um ${kind(b.k).sg.toLowerCase()}`); } for (const w of units) if (w !== a && w.k < 4 && !w.pl && dist(w.x, w.y, b.x, b.y) < 4) emote(w, b.k < 4 ? 'medo' : 'riso', .4); }
   if (a.pl) payGroup(a, isMon(b.k) ? Math.ceil(kind(b.k).xp / 2) * (b.boss ? 2 : 1) : b.k < 4 ? 6 : 2);
   if (isMon(b.k) && (a.pl || a.av || a.hero)) purificar(a);
   if (a.k < 4) {

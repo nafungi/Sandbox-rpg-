@@ -331,15 +331,15 @@ function command(p, u, v, i, c, x) {
   const w = p.npc ? p.npc : c === 'aliar' && x ? envoy(u, x - 1) : c === 'casar' && playerNear(u) || person(u); if (!w) return tell(p, 'Ninguém por perto para conversar'); const o = vils.get(w.v), charm = u.st[5] * .02 + (w.trait === 'bondoso' ? .15 : 0) - (w.trait === 'agressivo' ? .15 : 0); if (u.cd) return; u.cd = 12;
   if (c === 'presentear') {
     if (!v) return tell(p, 'Você precisa de uma vila'); if (v !== o && o && v.food >= 8) { v.food -= 8; comercio(u, v, o, 'food', 8); return tell(p, `Troca feita com ${o.n}. ${POVO(o.r).n} gostam mais do seu povo`); }
-    if (v.food < 3) return tell(p, 'A vila está sem comida para presentear'); v.food -= 3; w.hun = 0; w.like = (w.like || 0) + .25; memoria(w, p.id, 15, -25, 'presente').pr++; shift(u.k, w.k, 2); gain(u, 4); quest(u, 'presente'); emote(w, '😊'); puff(w.x, w.y - .7, '#ff7aa8', 4, .8); return tell(p, `${w.n} agradece o presente`);
+    if (v.food < 3) return tell(p, 'A vila está sem comida para presentear'); v.food -= 3; w.hun = 0; w.like = (w.like || 0) + .25; memoria(w, p.id, 15, -25, 'presente').pr++; shift(u.k, w.k, 2); gain(u, 4); quest(u, 'presente'); emote(w, 'feliz'); puff(w.x, w.y - .7, '#ff7aa8', 4, .8); return tell(p, `${w.n} agradece o presente`);
   }
   if (c === 'recrutar') {
     if (w.pl) return tell(p, 'Essa pessoa já tem dono do próprio destino'); if (ehReal(w)) return tell(p, 'Reis e rainhas não seguem recrutadores'); if (w.age < ADULT) return tell(p, `${w.n} ainda é criança`); if (units.filter(q => q.fol === u.id && !q.ex).length >= 2 + (u.st[5] / 4 | 0)) return tell(p, 'Seu carisma não segura mais gente');
-    if (rnd() < .3 + charm + (w.like || 0) + (w.k === u.k ? .2 : -.1)) { w.fol = u.id; w.folT = G.t + YEAR * 8; w.path = null; w.act = ''; w.raid = 0; gain(u, 5); quest(u, 'recruta'); emote(w, '🤝'); return tell(p, `${w.n} agora segue você`); } emote(w, '🙅'); return tell(p, `${w.n} não quis ir. Tente um presente`);
+    if (rnd() < .3 + charm + (w.like || 0) + (w.k === u.k ? .2 : -.1)) { w.fol = u.id; w.folT = G.t + YEAR * 8; w.path = null; w.act = ''; w.raid = 0; gain(u, 5); quest(u, 'recruta'); emote(w, 'aperto'); return tell(p, `${w.n} agora segue você`); } emote(w, 'nao'); return tell(p, `${w.n} não quis ir. Tente um presente`);
   }
   if (c === 'casar') {
     if (u.mate && byId.has(u.mate)) return tell(p, 'Você já é casado'); if (w.mate && byId.has(w.mate) || w.age < ADULT) return tell(p, `${w.n} não está disponível`); if (w.id === u.par || w.id === u.par2 || w.par === u.id || w.par2 === u.id || u.par && w.par === u.par) return tell(p, 'Vocês são da mesma família'); if (w.pl) return askPlayer(p, u, w, 'casar');
-    if (podeCasar(memDe(w, p.id))) { marry(u, w); quest(u, 'casar'); gain(u, 15); return tell(p, `${w.n} aceitou! Os filhos podem herdar sua história`); } emote(w, '😅'); return tell(p, faltaCasar(memDe(w, p.id)));
+    if (podeCasar(memDe(w, p.id))) { marry(u, w); quest(u, 'casar'); gain(u, 15); return tell(p, `${w.n} aceitou! Os filhos podem herdar sua história`); } emote(w, 'suor'); return tell(p, faltaCasar(memDe(w, p.id)));
   }
   if (c === 'aliar') {
     if (w.k === u.k) return tell(p, 'Procure alguém de outro povo'); if (allied(u.k, w.k)) return tell(p, 'Os povos já são aliados'); const r = relOf(u.k, w.k), boss = G.realms[u.k].king === u.id || G.realms[w.k].king === w.id;

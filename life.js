@@ -39,36 +39,36 @@ const goNear = (u, i, j, r, act, w) => dist(u.x, u.y, X(j) + .5, Y(j) + .5) <= r
 function routine(u, v, i) {
   if (temeHeroi(u)) return true;
   // quem é pacato foge do perigo em vez de lutar
-  if (peaceful(u)) { const m = near(u, 4, w => isMon(w.k) && hostile(u, w) || w.raid && atWar(u.k, w.k)); if (m) { u.flee = 40; u.fx = u.x + (u.x - m.x) * 5; u.fy = u.y + (u.y - m.y) * 5; emote(u, '😨', .3); return true; } }
+  if (peaceful(u)) { const m = near(u, 4, w => isMon(w.k) && hostile(u, w) || w.raid && atWar(u.k, w.k)); if (m) { u.flee = 40; u.fx = u.x + (u.x - m.x) * 5; u.fy = u.y + (u.y - m.y) * 5; emote(u, 'medo', .3); return true; } }
   if (u.job === 'soldado') {
     const m = near(u, VILA_R + 6, w => (isMon(w.k) || isPred(w.k)) && !w.den && hostile(u, w)); if (m) { u.foe = m.id; u.hunt = 80; u.act = ''; u.path = null; return true; }
     if (rnd() < .5 || clock() > .86) { const c = find(at(v.x, v.y), u.k, t => { const d = dist(X(t), Y(t), v.x, v.y); return d >= VILA_R - 1 && d <= VILA_R + 2 && rnd() < .05; }, 1200); if (c) return goNear(u, i, c[c.length - 1], 1, 'vigiar', 30); }
     return false;
   }
   const c = (clock() + (u.id % 17) / 600) % 1;
-  if (c > .86) { const left = Math.min(200, Math.ceil((1 - c) * DAY) + 10); if (goNear(u, i, homeOf(u, v), 1, 'dormir', left)) { u.hp = Math.min(maxHp(u), u.hp + 1); if (u.act === 'dormir') emote(u, '💤', .25); return true; } return false; }
-  if (c > .4 && c < .48) { u.hun = 0; if (rnd() < .15) emote(u, '🍞'); return goNear(u, i, at(v.x, v.y), 3, 'comer', 35); }
+  if (c > .86) { const left = Math.min(200, Math.ceil((1 - c) * DAY) + 10); if (goNear(u, i, homeOf(u, v), 1, 'dormir', left)) { u.hp = Math.min(maxHp(u), u.hp + 1); if (u.act === 'dormir') emote(u, 'zzz', .25); return true; } return false; }
+  if (c > .4 && c < .48) { u.hun = 0; if (rnd() < .15) emote(u, 'pao'); return goNear(u, i, at(v.x, v.y), 3, 'comer', 35); }
   if (u.id % 2 === 0 && u.y < SH && chovendo()) { u.act = ''; return goNear(u, i, homeOf(u, v), 1, 'abrigar', 60); }
-  if (c > .78 && u.id % 2) { const t = tavernSpot(v); if (t >= 0) { if (rnd() < .12) emote(u, '🍺'); return goNear(u, i, t, 2, 'conversar', 40); } }
-  if (c > .78) { if (rnd() < .12) emote(u, pick(['💬', '🎵', '😊', '🍺'])); return goNear(u, i, at(v.x, v.y), 3, 'conversar', 40); }
+  if (c > .78 && u.id % 2) { const t = tavernSpot(v); if (t >= 0) { if (rnd() < .12) emote(u, 'cerveja'); return goNear(u, i, t, 2, 'conversar', 40); } }
+  if (c > .78) { if (rnd() < .12) emote(u, pick(['fala', 'nota', 'feliz', 'cerveja'])); return goNear(u, i, at(v.x, v.y), 3, 'conversar', 40); }
   if (u.job === 'campones') return farm(u, v, i);
   if (u.job === 'lenhador') return catarTronco(u, i) || go(u, find(i, u.k, j => isTree(obj[j]) && !fire[j] && (!own[j] || own[j] === v.id), 1100), 'cortar', 28);
   if (u.job === 'mineiro') return go(u, find(i, u.k, mineable, 1200), 'minerar', 34);
   return false;
 }
-// ---- humor, emojis e falas (raras) ----
+// ---- humor, ícones e falas (raras) ----
 function mood(u, me) {
-  if (u.act === 'dormir') return ['💤', 'dormindo'];
-  if (me && u.k < 4 && atWar(u.k, me.k) || u.anger > G.t) return ['😠', 'com raiva'];
-  if (u.sick) return ['🤒', 'doente'];
-  if (u.flee > 0 || u.act === 'fugir' || u.hp < maxHp(u) * .4) return ['😨', 'com medo'];
-  if (u.hun > 100) return ['😟', 'com fome'];
-  if (me && (u.like > 0 || u.fol === me.id || u.mate === me.id)) return ['😊', 'gosta de você'];
-  if (me && u.k < 4 && relOf(u.k, me.k) < -30) return ['😒', 'desconfiado'];
-  return u.trait === 'bondoso' ? ['😄', 'bem'] : ['🙂', 'tranquilo'];
+  if (u.act === 'dormir') return ['zzz', 'dormindo'];
+  if (me && u.k < 4 && atWar(u.k, me.k) || u.anger > G.t) return ['bravo', 'com raiva'];
+  if (u.sick) return ['doente', 'doente'];
+  if (u.flee > 0 || u.act === 'fugir' || u.hp < maxHp(u) * .4) return ['medo', 'com medo'];
+  if (u.hun > 100) return ['triste', 'com fome'];
+  if (me && (u.like > 0 || u.fol === me.id || u.mate === me.id)) return ['feliz', 'gosta de você'];
+  if (me && u.k < 4 && relOf(u.k, me.k) < -30) return ['desconfiado', 'desconfiado'];
+  return u.trait === 'bondoso' ? ['bem', 'bem'] : ['calmo', 'tranquilo'];
 }
-function bubble_(u, text, t) { if (fx.filter(f => f.k === 'bal').length < 8 && !fx.some(f => f.k === 'bal' && f.id === u.id)) big({ k: 'bal', id: u.id, x: u.x, y: u.y, txt: text, t }); }
-function emote(u, e, chance = 1) { if (rnd() < chance) bubble_(u, e, 130); }
+function bubble_(u, text, t, ic) { if (fx.filter(f => f.k === 'bal').length < 8 && !fx.some(f => f.k === 'bal' && f.id === u.id)) big({ k: 'bal', id: u.id, x: u.x, y: u.y, txt: text, ic, t }); }
+function emote(u, e, chance = 1) { if (rnd() < chance) bubble_(u, '', 130, e); }
 const LINES = {
   campones: ['A colheita vai ser boa', 'Preciso regar aquele canto', 'Minhas costas doem'], lenhador: ['Essa árvore é teimosa', 'Lenha para o inverno'], mineiro: ['Ouvi dizer que há prata no fundo', 'Pedra, pedra e mais pedra'],
   soldado: ['De olho no horizonte', 'Ninguém passa por aqui', 'Meu avô lutou nestas terras'], cacador: ['Compro peles e presas', 'A caça está arisca hoje'], artesao: ['Falta madeira de novo', 'Esta casa vai durar cem anos'], mago: ['Os ventos mudaram', 'Silêncio, estou lendo'], '': ['Que dia bonito', 'Você viu meu irmão?', 'Saudade de casa'],
@@ -80,13 +80,13 @@ function chatter() {
   const eyes = [...PL.values()].map(p => byId.get(p.uid)).filter(Boolean);
   for (const me of eyes.length ? eyes : [null]) {
     if (rnd() > .3) continue; const w = pick(me ? near_(me) : units.filter(w => w.k < 4 && !w.pl && w.age >= ADULT)); if (!w) continue;
-    const m = me && mood(w, me); if (me && (m[0] === '😠' || m[0] === '😊') && rnd() < .7) emote(w, m[0]); else bubble_(w, lineOf(w), 220);
+    const m = me && mood(w, me); if (me && (m[0] === 'bravo' || m[0] === 'feliz') && rnd() < .7) emote(w, m[0]); else bubble_(w, lineOf(w), 220);
   }
 }
 function talk(p, u, w) {
   if (!w || w === u || w.k > 3 || w.pl) return; if (dist(u.x, u.y, w.x, w.y) > 4) return tell(p, 'Chegue mais perto para conversar');
   const [e, how] = mood(w, u); w.dir = u.x < w.x ? 2 : 0; if (w.act !== 'dormir') { w.path = null; w.act = 'conversar'; w.w = 40; }
-  const hostile_ = e === '😠' || hostilNpc(w, u); bubble_(w, `${e} ${falaTitulo(p, w) || falaMemoria(w, u) || (hostile_ ? 'Não tenho nada para falar com você' : lineOf(w))}`, 240); tell(p, `Humor de ${w.n}: ${how}`);
+  const hostile_ = e === 'bravo' || hostilNpc(w, u); bubble_(w, falaTitulo(p, w) || falaMemoria(w, u) || (hostile_ ? 'Não tenho nada para falar com você' : lineOf(w)), 240, e); tell(p, `Humor de ${w.n}: ${how}`);
   if (!hostile_ && G.t >= (w.talked || 0)) { w.talked = G.t + YEAR; w.like = Math.min(.5, (w.like || 0) + .03); }
 }
 

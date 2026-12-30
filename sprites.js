@@ -267,6 +267,32 @@ function buildSprites() {
 
 // ícones dos menus, no mesmo traço do resto do jogo
 const PIX = {
+  feliz: ['...kkkk...', '..kyyyyk..', '.kykyykyk.', 'kykykkykyk', 'kyyyyyyyyk', 'kyyyyyyyyk', 'kykyyyykyk', '.kykkkkyk.', '..kyyyyk..', '...kkkk...'],
+  bem: ['...kkkk...', '..kyyyyk..', '.kyyyyyyk.', 'kyykyykyyk', 'kyykyykyyk', 'kyyyyyyyyk', 'kykwwwwkyk', '.kykkkkyk.', '..kyyyyk..', '...kkkk...'],
+  riso: ['...kkkk...', '..kyyyyk..', '.kyyyyyyk.', 'kyykyykyyk', 'kyykyykyyk', 'kyyyyyyyyk', 'kykkkkkkyk', '.kyRRRRyk.', '..kyyyyk..', '...kkkk...'],
+  calmo: ['...kkkk...', '..kyyyyk..', '.kyyyyyyk.', 'kyykyykyyk', 'kyykyykyyk', 'kyyyyyyyyk', 'kykyyyykyk', '.kykkkkyk.', '..kyyyyk..', '...kkkk...'],
+  bravo: ['...kkkk...', '..krrrrk..', '.kkrrrrkk.', 'krrkrrkrrk', 'krrkrrkrrk', 'krrrrrrrrk', 'krrrrrrrrk', '.krkkkkrk.', '..krrrrk..', '...kkkk...'],
+  medo: ['...kkkk...', '..kyyyyk..', '.byyyyyyk.', 'kbwwyywwyk', 'kywkyykwyk', 'kyyyyyyyyk', 'kyyykkyyyk', '.kyykkyyk.', '..kyyyyk..', '...kkkk...'],
+  triste: ['...kkkk...', '..kyyyyk..', '.kyyyyyyk.', 'kyykyykyyk', 'kyykyykyyk', 'kyyyyyyyyk', 'kyykkkkyyk', '.kkyyyykk.', '..kyyyyk..', '...kkkk...'],
+  doente: ['...kkkk...', '..kvvvvk..', '.kvvvvvvk.', 'kvkvkkvkvk', 'kvvkvvkvvk', 'kvvyvvyvvk', 'kvvkvkvkvk', '.kkvkvkvk.', '..kvvvvk..', '...kkkk...'],
+  desconfiado: ['...kkkk...', '..kyyyyk..', '.kyyyyyyk.', 'kykkyykkyk', 'kyykyyykyk', 'kyyyyyyyyk', 'kyyyyyyyyk', '.kykkkkyk.', '..kyyyyk..', '...kkkk...'],
+  suor: ['...kkkk...', '..kyyyykb.', '.kyyyyyybb', 'kyykyykybb', 'kykykkykyk', 'kyyyyyyyyk', 'kykkkkkkyk', '.kywwwwyk.', '..kyyyyk..', '...kkkk...'],
+  coracao: ['..........', '.rr....rr.', 'rwrr..rrrr', 'rwrrrrrrrr', 'rrrrrrrrrr', '.rrrrrrrr.', '..rrrrrr..', '...rrrr...', '....rr....', '..........'],
+  aperto: ['..........', 'bb......rr', 'bbyy..nnrr', 'bbyyyynnrr', 'bbyyynnnrr', '..ynynyn..', '...ynyn...', '....yn....', '..........', '..........'],
+  fala: ['.wwwwwwww.', 'wwwwwwwwww', 'wwwwwwwwww', 'wwkwwkwwkw', 'wwwwwwwwww', 'wwwwwwwwww', '.wwwwwwww.', '...ww.....', '..ww......', '.w........'],
+  zzz: ['.....bbbbb', '........b.', '.......b..', '......bbbb', '..........', 'bbbb......', '..b.......', '.b........', 'bbbb......', '..........'],
+  cerveja: ['..wwww....', '.wwwwww...', '.wwwwwwgg.', '.yyyyyyg.g', '.ywyyyyg.g', '.ywyyyyg.g', '.ywyyyygg.', '.yyyyyy...', '.nnnnnn...', '..........'],
+  nota: ['...bbbbbbb', '...bbbbbbb', '...b.....b', '...b.....b', '...b.....b', '...b.....b', '.bbb...bbb', 'bbbb..bbbb', '.bb....bb.', '..........'],
+  pao: ['..........', '...nnnn...', '.nnyyyynn.', 'nyywyywyyn', 'nyyyyyyyyn', 'nnyyyyyynn', '.nnnnnnnn.', '..........', '..........', '..........'],
+  aviso: ['........yy', '......yyww', '....yywwww', 'rryywwwwww', 'rryywwwwww', 'rryywwwwww', '....yywwww', '..nn..yyww', '..nn....yy', '..nn......'],
+  nao: ['...rrrr...', '.rr....rr.', '.rrr....r.', 'r.rrr....r', 'r..rrr...r', 'r...rrr..r', 'r....rrr.r', '.r....rrr.', '.rr....rr.', '...rrrr...'],
+  balao: ['...rrrr...', '..rwrrrr..', '.rwrrrrrr.', '.rrrrrrrr.', '.rrrrrrrr.', '..rrrrrr..', '...rrrr...', '....rr....', '....k.....', '.....k....'],
+  casa: ['....rr....', '...rrrr...', '..rrrrrr..', '.rrrrrrrr.', 'rrrrrrrrrr', '.wwwwwwww.', '.wbbwwnnw.', '.wbbwwnnw.', '.wwwwwnnw.', '..........'],
+  anel: ['....bb....', '...bwbb...', '....bb....', '...yyyy...', '..yy..yy..', '.yy....yy.', '.y......y.', '.yy....yy.', '..yy..yy..', '...yyyy...'],
+  brilho: ['....y.....', '....y.....', '...yyy....', '.yyywyyy..', '...yyy....', '....y..y..', '....y.yyy.', '.......y..', '..y.......', '..........'],
+  pessoa: ['...yyyy...', '...yyyy...', '...yyyy...', '....yy....', '..bbbbbb..', '.bbbbbbbb.', 'bbbbbbbbbb', 'bbbbbbbbbb', 'bbbbbbbbbb', '..........'],
+  voltar: ['..........', '...ww.....', '..www.....', '.wwwwwwwww', 'wwwwwwwwww', '.wwwwwwwww', '..www.....', '...ww.....', '..........', '..........'],
+  estrela: ['....yy....', '....yy....', '...yyyy...', 'yyyyyyyyyy', '.yyyyyyyy.', '..yyyyyy..', '..yyyyyy..', '.yyy..yyy.', '.y......y.', '..........'],
   gear: ['....gg....', '.gg.gg.gg.', '.gggggggg.', '..ggGGgg..', 'ggGG..GGgg', 'ggGG..GGgg', '..ggGGgg..', '.gggggggg.', '.gg.gg.gg.', '....gg....'],
   book: ['.rrrrrrrr.', 'rRwwwwwwr.', 'rRwkkkkwr.', 'rRwwwwwwr.', 'rRwkkkwwr.', 'rRwwwwwwr.', 'rRwkkkkwr.', 'rRwwwwwwr.', 'rrrrrrrrr.', '.RRRRRRRR.'],
   phone: ['..kkkkkk..', '..kbbbbk..', '..kbbybk..', '..kbyyyk..', '..kyyyyyk.', '..kbyyybk.', '..kbbybbk.', '..kbbbbbk.', '..kkkwkkk.', '..kkkkkkk.'],
@@ -277,5 +303,5 @@ const PIX = {
   crown: ['..........', 'y...yy...y', 'yy..yy..yy', 'yyy.yy.yyy', 'yyyyyyyyyy', 'yyryyyyryy', 'yyyyybyyyy', 'yyyyyyyyyy', 'nnnnnnnnnn', '..........'],
   swords: ['ww......ww', 'www....www', '.www..www.', '..wwwwww..', '...wwww...', '...wwww...', '.ywwwwwwy.', '.yyw..wyy.', 'nnyy..yynn', 'nn......nn']
 };
-const PIX_COR = { g: '#c9c2da', G: '#8f86a8', r: '#e8404f', R: '#a82a3a', w: '#fff5e4', k: '#6b5a70', b: '#4fb0ff', y: '#ffd23f', n: '#8a5a3a' };
+const PIX_COR = { g: '#c9c2da', G: '#8f86a8', r: '#e8404f', R: '#a82a3a', w: '#fff5e4', k: '#6b5a70', b: '#4fb0ff', y: '#ffd23f', n: '#8a5a3a', v: '#8fe36a' };
 const pixIcon = n => { const c = spr(PIX[n], n === 'signal' ? { ...PIX_COR, g: '#8fe36a' } : PIX_COR); c.className = 'pix'; c.setAttribute('aria-hidden', 'true'); return c; };

@@ -13,7 +13,7 @@ function avMeet(u) {
   if (rnd() < .5) avSwap(u, w);
   if (u.party || rnd() > (w.party ? .08 : .4)) return;
   const key = w.party || 'av:' + w.id;
-  if (!w.party || members(key).length < PARTY_MAX) { u.party = w.party = key; emote(u, '🤝'); }
+  if (!w.party || members(key).length < PARTY_MAX) { u.party = w.party = key; emote(u, 'aperto'); }
 }
 function avTick() {
   if (G.t % 60) return; for (const u of avs()) if (u.y < SH && (!u.party || u.party.startsWith('av:'))) avMeet(u); for (const u of avs()) if (u.y >= UY && u.hp < maxHp(u) * .4 && u.act !== 'voltar') { u.path = null; u.act = ''; } const n = avs().length; if (n < AV_MAX && rnd() < (n < 6 ? .5 : .12)) avSpawn(); }
@@ -33,7 +33,7 @@ function avGet(u, t, i, req = 1) {
 function avSwap(a, b) {
   const give = (x, y) => { const k = (x.loot || []).findIndex(it => avBetter(y, it.t, it.i)); if (k < 0) return null; const [it] = x.loot.splice(k, 1); avGet(y, it.t, it.i, it.req); return it; };
   const x = give(a, b), y = give(b, a); if (!x && !y) return;
-  emote(a, '🤝'); if (rnd() < .3) say(`${a.n} e ${b.n} trocaram itens`, '#8df0d0');
+  emote(a, 'aperto'); if (rnd() < .3) say(`${a.n} e ${b.n} trocaram itens`, '#8df0d0');
 }
 // oferta vinda de um jogador: recebe de presente, compra ou troca
 function avDeal(p, u, w, k, mode) {
@@ -52,7 +52,7 @@ function avDeal(p, u, w, k, mode) {
   takeOne(p, k); if (gear) avGet(w, m.t, m.i, m.req);
   if (back) { addItem(p, back.t, back.i, back.req); tell(p, `Troca feita: você recebeu ${itemName(back)}`); }
   else if (!mode) { w.like = (w.like || 0) + .25; tell(p, `${w.n} agradeceu o presente`); }
-  emote(w, '😊');
+  emote(w, 'feliz');
 }
 
 // ---- comportamento ----
