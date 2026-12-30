@@ -2,7 +2,7 @@
 // G.restos = [{x, y, k, m, t, c, tr}]: a fase sai da idade (G.t - t + c), sem mexer a cada tick.
 const DEC_CORPO = 1200, DEC_OSSO = 3800, DEC_FIM = 8600, DEC_MAX = 700, DEC_TRONCO = 9600;
 const decIdade = r => G.t - r.t + (r.c || 0);
-const decEspera = r => r.tr ? 3600 : DEC_OSSO;
+const decEspera = r => r.tr === 3 ? 500 : r.tr ? 3600 : DEC_OSSO;
 const decTemCorvo = r => !r.tr && (r.t + (r.x * 10 | 0)) % 3 === 0;
 function decNovo(r) { const l = G.restos || (G.restos = []); l.push(r); if (l.length > DEC_MAX) l.splice(Math.max(0, l.findIndex(q => decIdade(q) >= decEspera(q))), 1); } // cheio: some o adubo antes de um esqueleto
 // pela rede vai cada resto como lista curta
@@ -26,7 +26,7 @@ function decompTick() {
   if (G.t % 20) return;
   covNasce();
   if (!G.restos || !G.restos.length) return;
-  G.restos = G.restos.filter(r => decIdade(r) < (r.tr === 2 ? 2400 : DEC_FIM));
+  G.restos = G.restos.filter(r => decIdade(r) < (r.tr === 2 ? 2400 : r.tr === 3 ? 4200 : DEC_FIM));
   const lobos = units.filter(u => (u.k === K.WOLF || u.k === K.BLACKWOLF) && u.hp > 0 && !u.foe && !u.mal && !u.pl && !u.ally && !u.reg);
   for (const r of G.restos) {
     if (r.tr || decIdade(r) >= DEC_CORPO) continue;
@@ -88,16 +88,25 @@ function covChao(x, y) {
 function covNasce() {
   if (covEu() || G.t < (G.coveiroT || 0) || !vils.size) return;
   const v = vils.values().next().value, p = covChao(v.x + 2, v.y + 2); if (!p) return;
-  const u = spawn(0, p[0], p[1], { coveiro: 1, n: COV_NOME, age: 40, mix: -1, sk: 0 }); u.hp = maxHp(u); G.coveiroId = u.id;
+  const u = spawn(0, p[0], p[1], { coveiro: 1, n: COV_NOME, age: 40, mix: -1, sk: 0 }); u.hp = maxHp(u); G.coveiroId = u.id; byId.set(u.id, u);
 }
-const covCorpo = (r, v) => !r.tr && decIdade(r) > 100 && decIdade(r) < DEC_CORPO && dist(r.x, r.y, v.x, v.y) < 14;
+const covCorpo = (r, v) => !r.tr && decIdade(r) > 100 && decIdade(r) < DEC_CORPO + 600 && dist(r.x, r.y, v.x, v.y) < 14;
+// quando apanha, o coveiro quase sempre foge; de vez em quando revida
+function covReage(u) {
+  if (!(u.apanhou > G.t) || u.reagiuT > G.t) return;
+  const f = (u.raiva && G.t < u.raiva[1] && byId.get(u.raiva[0])) || near(u, 6, w => w.foe === u.id || hostile(w, u)); if (!f || f.hp <= 0) return;
+  u.raiva = [f.id, G.t + 200];
+  u.reagiuT = G.t + 160; u.path = null; u.act = '';
+  if (rnd() < .25) { u.brigando = G.t + 160; u.flee = 0; u.foe = f.id; u.hunt = 60; bubble_(u, 'Vai levar uma pazada!', 160); }
+  else { u.brigando = 0; u.foe = 0; u.flee = 70; u.fx = Math.max(1, Math.min(W - 2, u.x + (u.x - f.x) * 6)); u.fy = Math.max(1, u.y + (u.y - f.y) * 6); bubble_(u, pick(['Socorro!', 'Eu só enterro!', 'Ainda não é a minha vez!']), 160); }
+}
 function covThink(u, i) {
   u.hun = u.sick = 0;
   if (rnd() < .06) bubble_(u, pick(COV_FALAS), 200);
   let alvo = null, vila = null, d = 1e9;
   for (const r of G.restos || []) for (const v of vils.values()) if (covCorpo(r, v)) { const q = dist(u.x, u.y, r.x, r.y); if (q < d) { d = q; alvo = r; vila = v; } break; }
   if (!alvo) return wander(u, 4);
-  if (d < 1.6) { G.restos.splice(G.restos.indexOf(alvo), 1); puff(alvo.x, alvo.y - .2, '#8a5a30', 8, .8); u.act = 'cova'; u.w = 30; u.path = null; return; }
+  if (d < 1.6) { G.restos.splice(G.restos.indexOf(alvo), 1); decNovo({ x: alvo.x, y: alvo.y, k: 0, m: -1, t: G.t, tr: 3 }); puff(alvo.x, alvo.y - .2, '#8a5a30', 8, .8); u.act = 'cova'; u.w = 30; u.path = null; return; }
   if (d > 30) { const p = covChao(vila.x, vila.y); if (p) { puff(u.x, u.y - .5, '#8a8296', 8, 1); u.x = p[0] + .5; u.y = p[1] + .5; u.path = null; puff(u.x, u.y - .5, '#8a8296', 8, 1); return; } }
   if (!go(u, find(i, 0, j => dist(X(j) + .5, Y(j) + .5, alvo.x, alvo.y) < 1.4, 2500), 'cova')) wander(u, 6);
 }
@@ -113,25 +122,80 @@ function covSprite() {
 }
 
 // ---------- desenho ----------
-const DEC_ESQ = new Map();
-// esqueleto tirado do próprio boneco: cabeça inteira, corpo em costelas, contorno escuro
-function decEsqueleto(f) {
-  let c = DEC_ESQ.get(f); if (c) return c;
-  c = document.createElement('canvas'); const w = c.width = f.width, h = c.height = f.height, g = c.getContext('2d'); g.drawImage(f, 0, 0);
-  const im = g.getImageData(0, 0, w, h), p = im.data, a = (x, y) => x >= 0 && y >= 0 && x < w && y < h && p[(y * w + x) * 4 + 3] > 128;
-  const borda = []; let topo = h, fim = 0;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a(x, y)) { topo = Math.min(topo, y); fim = Math.max(fim, y); borda[y * w + x] = !a(x - 1, y) || !a(x + 1, y) || !a(x, y - 1) || !a(x, y + 1); }
-  // caveira com dois olhos, costelas, bacia e duas pernas
-  const alt = fim - topo + 1, pesc = topo + Math.round(alt * .45), bacia = topo + Math.round(alt * .72), meio = w >> 1, olho = topo + Math.round(alt * .22);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const q = y * w + x, o = q * 4; if (p[o + 3] <= 128) { p[o + 3] = 0; continue; }
-    const espinha = x === meio || x === meio - 1, rib = (y - pesc) % 2 === 1;
-    if (y > bacia && x !== meio - 2 && x !== meio + 1 && y !== fim || y >= pesc && y < bacia && rib && !espinha) { p[o + 3] = 0; continue; }
-    let cor = borda[q] && y < pesc ? [120, 108, 100] : [232, 226, 206];
-    if ((y === olho || y === olho + 1) && (x === meio - 2 || x === meio + 1)) cor = [40, 30, 52];
-    p.set(cor, o); p[o + 3] = 255;
+// ossadas espalhadas no chão: peças soltas e tortas (caveira, costelas curvas, ossos compridos), sem contorno
+const OSSO = {
+  cranio: ['.bbb.', 'bbbbb', 'bdbdb', '.bbb.', '.s.s.'],
+  elfo: ['.bb.', 'bbbb', 'dbdb', 'bbbb', '.bb.', '.ss.'],
+  anao: ['.bbbb.', 'bbbbbb', 'bddbdd', 'bbbbbb', '.s.s.s'],
+  orc: ['.bbbb.', 'bbbbbb', 'bdbbdb', 'wbbbbw', 'wsssww'],
+  chifres: ['w.....w', 'wbbbbbw', '.bbbbb.', '.bdbdb.', '..bbb..', '..s.s..'],
+  fera: ['bb......', 'bbbbb...', 'bbdbbbbb', '.bbbsbbs', '..s.s.s.'],
+  galhada: ['w.w.....', '.ww.....', 'bbwbb...', 'bbdbbbbb', '.bbbsbbs', '..s.s...'],
+  dragao: ['ww..........', '.wbbbb......', '.bbbbbbbbbb.', 'bbbdbbbbbbdb', '.bbbbwswswsw', '..sssss.....'],
+  bico: ['.bb..', 'bdbss', '.b...'],
+  costelas: ['.bb.bb.bb', 'b..b..b..', 'b..b..b..', '.b..b..s.'],
+  costelinha: ['.b.b', 'b.b.', '.s.s'],
+  deita: ['bb......', 'bsss....', '....sssb', '......bb'],
+  sobe: ['......bb', '....sssb', 'bsss....', 'bb......'],
+  reto: ['b.....b', 'sssssss', 'b.....b'],
+  asa: ['b.........', '.s.bbbbbb.', '..s......b', '.b.s......', 'b...s.....'],
+  patas: ['s...s', '.s.s.', 'bb.bb', '.s.s.', 's...s'],
+  gosma: ['...gggg....', '.gggggggg..', 'gggggggdggg', '.ggggggggg.', '...gggg....'],
+  pedra: ['.bb.', 'bbbs', '.ss.']
+};
+// [peça, x, y]
+const OSSADAS = {
+  gente: [['reto', 9, 0], ['cranio', 0, 1], ['costelas', 5, 3], ['deita', 9, 6], ['sobe', 11, 3], ['reto', 2, 7]],
+  elfo: [['reto', 10, 0], ['elfo', 0, 1], ['costelas', 5, 3], ['deita', 11, 5], ['sobe', 13, 2], ['reto', 2, 7]],
+  anao: [['reto', 8, 0], ['anao', 0, 1], ['costelas', 6, 2], ['sobe', 9, 4], ['reto', 1, 7]],
+  orc: [['reto', 10, 0], ['orc', 0, 1], ['costelas', 6, 3], ['deita', 10, 6], ['sobe', 13, 3], ['reto', 1, 7]],
+  fera: [['fera', 0, 0], ['costelas', 7, 2], ['deita', 3, 5], ['sobe', 11, 5], ['costelinha', 16, 1]],
+  veado: [['galhada', 0, 0], ['costelas', 8, 3], ['deita', 3, 6], ['sobe', 12, 6]],
+  miudo: [['bico', 0, 1], ['costelinha', 4, 1], ['reto', 3, 3]],
+  grande: [['reto', 14, 0], ['anao', 0, 2], ['costelas', 7, 3], ['costelas', 13, 5], ['deita', 16, 9], ['sobe', 18, 4], ['reto', 2, 10], ['deita', 7, 8]],
+  chifres: [['chifres', 0, 1], ['asa', 8, 0], ['costelas', 7, 5], ['deita', 14, 7], ['sobe', 15, 3], ['reto', 2, 8]],
+  dragao: [['asa', 10, 0], ['asa', 21, 1], ['dragao', 0, 4], ['costelas', 11, 6], ['costelas', 19, 7], ['reto', 26, 10], ['deita', 6, 11], ['sobe', 22, 11]],
+  bicho: [['patas', 0, 0], ['patas', 6, 2], ['costelinha', 4, 6]],
+  poca: [['gosma', 0, 0], ['bico', 3, 1], ['costelinha', 6, 2]],
+  pedras: [['pedra', 4, 0], ['pedra', 0, 3], ['pedra', 8, 2], ['pedra', 4, 4], ['pedra', 11, 5]]
+};
+const OSSO_COR = { b: '#cbc2a8', s: '#a1977f', d: '#3b3040', w: '#e6dfc8', g: '#5f8a45' };
+const DEC_OSSADAS = new Map();
+function decTipo(k) {
+  if (k < 4) return ['gente', 'elfo', 'anao', 'orc'][k];
+  if (k === K.SKEL || k === K.GOBLIN) return 'gente';
+  if (k === K.DRAGON || k === K.GRIFO || k === K.HARPIA) return 'dragao';
+  if (k === K.SPIDER || k === K.ESCORPIAO) return 'bicho';
+  if (k === K.SLIME) return 'poca';
+  if (k === K.GOLEM) return 'pedras';
+  if (k === K.DEMON) return 'chifres';
+  if (k === K.OGRE || k === K.YETI || k === K.ENTE || k === K.COGUMELO) return 'grande';
+  if (k === K.HEN || k === K.HARE || k === K.BAT || k === K.FADA || k === K.SAPO) return 'miudo';
+  if (k === K.DEER) return 'veado';
+  return kind(k).g === 'monstro' && ![K.LOBOG, K.BLACKWOLF, K.JAVALI].includes(k) ? 'gente' : 'fera';
+}
+function decOssada(k, vira) {
+  const t = decTipo(k), id = k + ':' + vira; let c = DEC_OSSADAS.get(id); if (c) return c;
+  const l = OSSADAS[t]; c = document.createElement('canvas');
+  c.width = Math.max(...l.map(([p, x]) => x + OSSO[p][0].length)); c.height = Math.max(...l.map(([p, , y]) => y + OSSO[p].length));
+  // cada povo tem o próprio tom de osso
+  const cor = k === 1 ? { ...OSSO_COR, b: '#d5d8d2', s: '#a7ada6' } : k === 2 ? { ...OSSO_COR, b: '#cdb98e', s: '#a08c66' } : k === 3 ? { ...OSSO_COR, b: '#b9bd98', s: '#8c9072' } : k === K.GOLEM ? { b: '#8b90a0', s: '#666c80' } : OSSO_COR;
+  const g = c.getContext('2d');
+  for (const [p, px, py] of l) OSSO[p].forEach((r, y) => [...r].forEach((ch, x) => { if (cor[ch]) { g.fillStyle = cor[ch]; g.fillRect(vira ? c.width - 1 - px - x : px + x, py + y, 1, 1); } }));
+  DEC_OSSADAS.set(id, c); return c;
+}
+// covinha do coveiro: buraco, montinho de terra e depois flores ou cogumelos por cima
+function decCova(r, a, x, y, A) {
+  if (a < 700) {
+    cx.save(); if (a > 500) cx.globalAlpha = (700 - a) / 200;
+    cx.fillStyle = '#7a5134'; cx.fillRect(x - 4, y - 2, 9, 4); cx.fillRect(x - 3, y - 3, 7, 6);
+    if (a < 60) { cx.fillStyle = '#2e1d18'; cx.fillRect(x - 2, y - 2, 5, 3); }
+    else { cx.fillStyle = '#96683f'; cx.fillRect(x - 2, y - 3, 5, 3); cx.fillStyle = '#b08452'; cx.fillRect(x - 1, y - 3, 2, 1); }
+    cx.restore();
   }
-  g.putImageData(im, 0, 0); DEC_ESQ.set(f, c); return c;
+  if (a < 500 || obj[at(r.x, r.y)]) return;
+  const s = A.flora[r.t % 2 ? 0 : 2];
+  for (const [dx, dy] of a < 900 ? [[0, 0]] : [[0, 0], [-4, 2], [4, 1]]) cx.drawImage(s, x + dx - (s.width >> 1), y + dy + 2 - s.height);
 }
 // o que sobra do Rei do Mal: uma poça de escuridão fumegante que se desfaz
 function decTrevas(x, y, a) {
@@ -174,6 +238,7 @@ function drawResto(r) {
   const A = decArt || decSprites(), a = decIdade(r), x = Math.round(r.x * T), y = Math.round(r.y * T);
   const poe = (s, dy = 0) => cx.drawImage(s, x - (s.width >> 1), y + 2 - s.height + dy);
   if (r.tr === 2) return decTrevas(x, y, a);
+  if (r.tr === 3) return decCova(r, a, x, y, A);
   if (a >= decEspera(r)) { // adubo
     const i = at(r.x, r.y), t = ter[i]; if (obj[i] || t < TER.DRY || t > TER.HILL && t < TER.GRAVE) return;
     return poe(A.flora[(r.t + (r.y * 10 | 0)) % 3]);
@@ -181,9 +246,8 @@ function drawResto(r) {
   if (r.tr) { if (a > 30) { const s = (natArt || natSprites()).caidas[0]; poe(decTronco(s, a < 900 ? 0 : a < 2400 ? 1 : 2), 1); } return; }
   const f = (r.m >= 0 && S.mix[r.k] && S.mix[r.k][r.m] || S.unit[r.k])[0], g = r.m === -2 ? 1.5 : 1;
   if (a >= DEC_CORPO) {
-    // deitado visto de cima, cabeça para o norte, sobre uma mancha de terra
-    const e = decEsqueleto(f), w = e.width * g, h = e.height * g; cx.globalAlpha = a > DEC_OSSO - 400 ? .65 : 1;
-    cx.fillStyle = 'rgba(60,35,25,.35)'; cx.fillRect(x - (w >> 1), y + 3 - h * .7, w, h * .7); cx.drawImage(e, x - (w >> 1), y + 3 - h, w, h); cx.globalAlpha = 1; return;
+    const e = decOssada(r.k, (r.t + (r.x * 10 | 0)) & 1), w = e.width * g, h = e.height * g; cx.globalAlpha = a > DEC_OSSO - 400 ? .55 : 1;
+    cx.fillStyle = 'rgba(45,28,30,.16)'; cx.beginPath(); cx.ellipse(x, y + 1, w * .5, h * .42, 0, 0, 6.29); cx.fill(); cx.drawImage(e, x - (w >> 1), y - (h >> 1), w, h); cx.globalAlpha = 1; return;
   }
   cx.fillStyle = 'rgba(30,20,60,.3)'; cx.fillRect(x - 6, y, 12, 2);
   cx.save(); cx.translate(x, y - (f.width >> 1) + 2); cx.scale(g, g); cx.rotate(-Math.PI / 2); cx.globalAlpha = a < 600 ? .9 : .65; cx.drawImage(f, -(f.width >> 1), -(f.height >> 1)); cx.restore();
