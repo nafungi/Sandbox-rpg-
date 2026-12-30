@@ -92,6 +92,8 @@ const inFree = u => { const v = vils.get(u.v); return !!v && v.r === FREE; };
 const side = x => { const p = x.party && PL.get(x.party); return p ? p.race : x.k; };
 function hostile(u, w) {
   if (w.hp <= 0 || u === w || w.hidden > G.t) return false;
+  // Floresta da Bruxa: só a bruxa ataca; o Cogumelo Colossal entra depois que ela for atacada
+  if (u.reg === 2 && w.k < 4 && !u.bruxa && !(u.k === K.COGUMELO && G.mapas && G.mapas.irritou)) return false;
   if ((u.y >= SH && u.y < UY) !== (w.y >= SH && w.y < UY)) return false; // dentro dos prédios ninguém de fora alcança
   if (u.party && u.party === w.party) return false;
   if (u.raiva && u.raiva[0] === w.id && G.t < u.raiva[1]) return true; // memória curta de quem atacou
@@ -172,7 +174,7 @@ function efeitos(u) { // uma vez por segundo
     else if (id === 'sang' || id === 'ven' || id === 'queim') { hurt(u, pow); if (u.hp <= 0) { const a = byId.get(src); if (a && a.hp > 0) kill(a, u); return; } }
   }
 }
-function hurt(u, d) { if (u.shield > G.t || u.deus) return; if (u.pl) d *= forjaDef(u); d = fase6Def(u, d); if (temEf(u, 'mald')) d *= 1.25; if (scales(u)) d /= threat(u); if (u.myth) d /= 8; if (u.furia > G.t) d *= .7; if (bravo(u)) d /= 1.5; if (u.marcha) d /= u.cerco === undefined ? 3 : 7; u.hp -= d; u.apanhou = G.t + 100; puff(u.x, u.y - .4, '#e8404f', 2);
+function hurt(u, d) { if (u.shield > G.t || u.deus) return; if (u.pl) d *= forjaDef(u); d = fase6Def(u, d); if (temEf(u, 'mald')) d *= 1.25; if (scales(u)) d /= threat(u); if (u.myth) d /= 8; if (u.furia > G.t) d *= .7; if (bravo(u)) d /= 1.5; if (u.marcha) d /= u.cerco === undefined ? 3 : 7; u.hp -= d; u.apanhou = G.t + 100; if (u.bruxa && G.mapas) G.mapas.irritou = 1; puff(u.x, u.y - .4, '#e8404f', 2);
   if (d >= .8) fx.push({ k: 'n', x: u.x, y: u.y, t: 40, m: 40, v: String(Math.round(d)), c: u.k < 4 ? '#ffffff' : '#ffb0a0' }); // número do dano
   if (d >= 3 && typeof meUnit === 'function' && meUnit() === u) G.shake = Math.max(G.shake, Math.min(10, d / 3 | 0)); } // a tela treme quando o seu personagem apanha
 // onde está acontecendo alguma coisa: o território da vila (ou o ponto, no mato) fica vermelho por uns segundos
