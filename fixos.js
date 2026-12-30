@@ -15,7 +15,7 @@ function falaNpc(id) {
   return ['Muito bem! Missão cumprida.', [['Receber recompensa', manda(2)]]];
 }
 const FIXOS = {
-  padre: { get n() { return FES[feCasa].nome; }, retrato: () => padreRetrato(), fala: () => [padreFala(), padreAcoes()] },
+  padre: { get n() { return FES[feCasa].nome; }, retrato: () => { const k = 'fe' + feCasa; if (!RETRATOS[k]) RETRATOS[k] = padreRetrato(); return k; }, fala: () => [padreFala(), padreAcoes()] },
   coveiro: { n: 'Tião, o coveiro', retrato: () => 'coveiro', fala: () => [covFala(), [['Conta outra', covOutra]]] },
   ...Object.fromEntries(NPCS.map(n => [n.id, { n: n.n, retrato: () => n.id === 'luiz' ? 'luiz' : retratoNpc(n.id), fala: () => falaNpc(n.id) }])),
   pedro: { n: 'Rei Pedro', retrato: () => 'pedro', fala: () => ['Bem-vindo ao Reino Central. O General Luiz tem missões para quem quer defender o nosso povo.', []] },
