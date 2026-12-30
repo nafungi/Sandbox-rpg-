@@ -56,7 +56,7 @@ const TST_ACOES = {
     return 'Corpos e um tronco no chão';
   },
   apodrecer: () => { for (const r of G.restos || []) r.c = (r.c || 0) + 1200; G.apod = (G.apod || 0) + 2400; return 'Apodreceu mais um pouco'; },
-  coveiro: () => { const [x, y] = tstAlvo(), u = covEu() || (G.coveiroT = 0, covNasce(), covEu()); if (!u) return 'Precisa de uma vila'; const p = tstChao(x, y, 0); if (p) { u.x = p[0] + .5; u.y = p[1] + .5; u.path = null; index(); } return 'O coveiro chegou'; },
+  coveiro: () => { const [x, y] = tstAlvo(); G.coveiroT = []; covNasce(); const l = covTodos(); if (!l.length) return 'Precisa de uma vila'; l.forEach((u, n) => { const p = tstChao(x + n * 3 - 4, y, u.k); if (p) { u.x = p[0] + .5; u.y = p[1] + .5; u.path = null; } }); index(); return 'Coveiros: ' + l.length; },
   lobos: () => { const [x, y] = tstAlvo(); for (let n = 0; n < 3; n++) tstNasce(K.WOLF, x + 7, y + n, {}); return 'Lobos por perto'; },
   amanhecer: () => { tstPula(.08); return 'Amanheceu'; },
   anoitecer: () => { tstPula(.62); return 'Anoiteceu'; },
@@ -104,7 +104,7 @@ const TST_FISICA = {
   const ir = grupo('Ir a um lugar', '<div class="row" style="flex-wrap:wrap"><select id="tst-lugar"></select><button type="button" id="tst-ir">Ir</button></div>');
   grupo('Personagem', botoes([['ouro', '+Ouro'], ['nivel', '+10 níveis'], ['armas', 'Todas as armas'], ['montarias', 'Todas as montarias']]));
   grupo('Corrupção e guerra', '<label class="chk"><input type="checkbox" id="tst-corr">Corrupção se espalha</label><label class="chk"><input type="checkbox" id="tst-guer">Guerras podem acontecer</label>' + botoes([['limpar', 'Limpar corrupção'], ['guerra', 'Guerra entre todos'], ['paz', 'Fazer a paz']]));
-  grupo('Decomposição', botoes([['corpos', 'Soltar corpos'], ['apodrecer', 'Apodrecer mais'], ['lobos', 'Chamar lobos'], ['coveiro', 'Trazer o coveiro']]));
+  grupo('Decomposição', botoes([['corpos', 'Soltar corpos'], ['apodrecer', 'Apodrecer mais'], ['lobos', 'Chamar lobos'], ['coveiro', 'Trazer os coveiros']]));
   grupo('Física e destruição', TST_FIS.map(([k, n]) => `<label class="chk"><input type="checkbox" data-fis="${k}">${n}</label>`).join('') + botoes([['f_empurrao', 'Empurrar'], ['f_flechas', 'Flechas'], ['f_furacao', 'Furacão'], ['f_explosao', 'Explosão'], ['f_agua', 'Explosão na água'], ['f_cratera', 'Cratera com água'], ['f_fogo', 'Fogo e vento'], ['f_chuva', 'Chuva'], ['f_gelo', 'Gelo'], ['f_vulcao', 'Romper vulcão'], ['f_erupcao', 'Erupção']]));
   box.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.fis; if (k) G.fis = { ...G.fis, [k]: e.target.checked ? 1 : 0 }; });
   let lugares = [];

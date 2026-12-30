@@ -320,7 +320,7 @@ function drawUnit(u) {
   if (u.resto) return drawResto(u.resto);
   if (u.corpo) return drawCorpo(u.corpo);
   if (u.fixo) return drawFixo(u);
-  if (u.id === G.coveiroId) return drawCoveiro(u);
+  if (u.coveiro || G.coveiros && G.coveiros[u.k] === u.id) return drawCoveiro(u);
   if (u.abis) return drawColosso(u);
   if (!under && !u.swim && !u.boat && typeof papelReal === 'function' && papelReal(u)) return drawReal(u);
   if (G.evil && u.id === G.evil.guarda) return drawGuarda(u);

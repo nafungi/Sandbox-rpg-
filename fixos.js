@@ -16,7 +16,7 @@ function falaNpc(id) {
 }
 const FIXOS = {
   padre: { get n() { return feNome; }, retrato: () => { const k = 'fe' + feCasa; if (!RETRATOS[k]) RETRATOS[k] = padreRetrato(); return k; }, fala: () => [padreFala(), padreAcoes()] },
-  coveiro: { n: 'Tião, o coveiro', retrato: () => 'coveiro', fala: () => [covFala(), [['Conta outra', covOutra]]] },
+  coveiro: { get n() { return COV_NOMES[covPerto]; }, retrato: () => 'coveiro' + covPerto, fala: () => [covFala(), [['Conta outra', covOutra]]] },
   ...Object.fromEntries(NPCS.map(n => [n.id, { n: n.n, retrato: () => n.id === 'luiz' ? 'luiz' : retratoNpc(n.id), fala: () => falaNpc(n.id) }])),
   pedro: { n: 'Rei Pedro', retrato: () => 'pedro', fala: () => ['Bem-vindo ao Reino Central. O General Luiz tem missões para quem quer defender o nosso povo.', []] },
   gabriele: { n: 'Rainha Gabrielle', retrato: () => 'gabriele', fala: () => ['Que os caminhos sejam gentis com você, viajante. Descanse na taberna antes de partir.', []] },
@@ -135,7 +135,7 @@ function alcance(u) {
   for (const [id, q] of [['pedro', C && byId.get(C.king)], ['gabriele', C && byId.get(C.queen)]]) if (q && q.hp > 0) add(id, q.x, q.y, GENERAL_R);
   const r = l.sort((a, b) => a[0] - b[0]).map(a => a[1]); menorVila = vilaDoRei(u); const k = menorU(); if (k && Math.hypot(k.x - u.x, k.y - u.y) < GENERAL_R) { RETRATOS.menor = retratoDe(k); r.push('menor'); }
   if (typeof padrePerto === 'function' && padrePerto(u)) r.push('padre');
-  const c = covEu(); if (c && Math.hypot(c.x - u.x, c.y - u.y) < GENERAL_R) { if (!RETRATOS.coveiro) { const q = document.createElement('canvas'); q.width = q.height = 14; const g = q.getContext('2d'); g.fillStyle = '#4d3159'; g.fillRect(0, 0, 14, 14); g.drawImage(covSprite()[0], 1, 1); RETRATOS.coveiro = q.toDataURL(); } r.push('coveiro'); }
+  const c = covTodos().find(c => Math.hypot(c.x - u.x, c.y - u.y) < GENERAL_R); if (c) { covPerto = c.k; if (!RETRATOS['coveiro' + c.k]) { const q = document.createElement('canvas'); q.width = q.height = 14; const g = q.getContext('2d'); g.fillStyle = '#4d3159'; g.fillRect(0, 0, 14, 14); g.drawImage(covSprite(c.k)[0], 1, 1); RETRATOS['coveiro' + c.k] = q.toDataURL(); } r.push('coveiro'); }
   return r;
 }
 function fixoTick() {

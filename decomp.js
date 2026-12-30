@@ -2,14 +2,14 @@
 // G.restos = [{x, y, k, m, t, c, tr}]: a fase sai da idade (G.t - t + c), sem mexer a cada tick.
 const DEC_CORPO = 800, DEC_OSSO = 3400, DEC_FIM = 8200, DEC_MAX = 700, DEC_TRONCO = 9600;
 const decIdade = r => G.t - r.t + (r.c || 0);
-const decEspera = r => r.tr === 4 ? 300 : r.tr === 3 ? 500 : r.tr ? 3600 : DEC_OSSO;
+const decEspera = r => r.tr === 5 || r.tr === 7 ? 1200 : r.tr === 4 ? 300 : r.tr === 3 ? 500 : r.tr ? 3600 : DEC_OSSO;
 const decTemCorvo = r => !r.tr && (r.t + (r.x * 10 | 0)) % 3 === 0;
 function decNovo(r) { const l = G.restos || (G.restos = []); l.push(r); if (l.length > DEC_MAX) l.splice(Math.max(0, l.findIndex(q => decIdade(q) >= decEspera(q))), 1); } // cheio: some o adubo antes de um esqueleto
 // pela rede vai cada resto como lista curta
 const decPacote = () => (G.restos || []).map(r => [r.x, r.y, r.k, r.m, r.t, r.c || 0, r.tr || 0]);
 const decAbre = l => (l || []).map(([x, y, k, m, t, c, tr]) => ({ x, y, k, m, t, c, tr }));
 function deixaResto(u) {
-  if (u.coveiro) G.coveiroT = G.t + 1200;
+  if (u.coveiro) { if (!Array.isArray(G.coveiroT)) G.coveiroT = []; G.coveiroT[u.k] = G.t + 1200; }
   const x = Math.round(u.x * 10) / 10, y = Math.round(u.y * 10) / 10;
   if (u.k < 4 && !u.pl && !u.coveiro && !u.evil && ter[at(x, y)] === TER.GRAVE && decAssombra(u)) return; // morreu no cemitério: vira fantasma
   if (u.evil) return decNovo({ x, y, k: u.k, m: -1, t: G.t, tr: 2 }); // o Rei do Mal vira escuridão
@@ -27,7 +27,8 @@ function decompTick() {
   if (G.t % 20) return;
   covNasce();
   if (!G.restos || !G.restos.length) return;
-  G.restos = G.restos.filter(r => decIdade(r) < (r.tr === 2 ? 2400 : r.tr === 3 ? 4200 : r.tr === 4 ? 300 : DEC_FIM));
+  for (const r of G.restos) if (r.tr === 5 && decIdade(r) >= 1200) covBrota(r);
+  G.restos = G.restos.filter(r => decIdade(r) < ([0, DEC_FIM, 2400, 4200, 300, 1200, 4800, 1200][r.tr || 0] || DEC_FIM));
   const lobos = units.filter(u => (u.k === K.WOLF || u.k === K.BLACKWOLF) && u.hp > 0 && !u.foe && !u.mal && !u.pl && !u.ally && !u.reg);
   for (const r of G.restos) {
     if (r.tr || decIdade(r) >= DEC_CORPO) continue;
@@ -65,8 +66,15 @@ function pegaTronco(u, i) {
 }
 
 // ---------- o coveiro ----------
-const COV_NOME = 'Tião, o coveiro';
-const COV_FALAS = ['Mais um para a terra…', 'Descanse em paz, amigo.', 'Os fantasmas? Jogo cartas com eles.', 'Cova rasa dá retorno. Literalmente.', 'Essa pá já viu de tudo.'];
+// um coveiro por povo, cada um com o próprio jeito de cuidar dos mortos
+const COV_NOMES = ['Tião, o coveiro', 'Faelar, o semeador', 'Durim, o pedreiro dos mortos', 'Grok, o queimador'];
+const COV_RESTO = [3, 5, 6, 7]; // covinha, muda, pedras, pira
+const COV_FALAS = [
+  ['Mais um para a terra…', 'Descanse em paz, amigo.', 'Os fantasmas? Jogo cartas com eles.', 'Cova rasa dá retorno. Literalmente.', 'Essa pá já viu de tudo.'],
+  ['Volte para a floresta.', 'De uma vida nasce outra.', 'Cresça forte, pequenina.'],
+  ['Pedra sobre pedra.', 'Que a montanha o guarde.', 'Isso aqui brilha ou é impressão?'],
+  ['Fogo limpa.', 'Vai como guerreiro!', 'Nada de mosca no meu turno.']
+];
 const COV_PIADAS = [
   'Meu trabalho vai muito bem: estou sempre por cima. Os clientes é que ficam por baixo.',
   'Por que o esqueleto não foi à festa? Porque não tinha corpo para ir com ele.',
@@ -77,19 +85,32 @@ const COV_PIADAS = [
   'Os fantasmas do cemitério não me atacam. Devem saber quem arruma a casa deles.',
   'Aqui ninguém fura fila. Todo mundo espera deitado.'
 ];
+const COV_PIADAS_POVO = [COV_PIADAS,
+  ['Meu trabalho dá frutos. Alguns, literalmente.', 'Plantei um bardo. Nasceu um salgueiro que não para de se lamentar.', 'Tenho paciência: meus clientes viram sombra daqui a cem anos.'],
+  ['Cavei um túmulo e achei ouro. Melhor cliente que já tive.', 'Lápide de anão é pesada. Ninguém volta para reclamar.', 'Meu avô dizia: enterre fundo. Depois cavou demais e achou o avô dele.'],
+  ['Pira boa é pira alta. O resto é churrasco.', 'Ninguém reclama do calor duas vezes.', 'Luto orc dura pouco. A fogueira dura mais.']
+];
 let covPiada = 0;
-const covFala = () => COV_PIADAS[covPiada % COV_PIADAS.length];
+let covPerto = 0; // povo do coveiro com quem o herói está falando
+const covFala = () => COV_PIADAS_POVO[covPerto][covPiada % COV_PIADAS_POVO[covPerto].length];
 const covOutra = () => { covPiada++; };
-const covEu = () => { const u = byId.get(G.coveiroId); return u && u.hp > 0 ? u : null; };
-function covChao(x, y) {
+const covEu = k => { const u = byId.get((G.coveiros || [])[k]); return u && u.hp > 0 ? u : null; };
+const covTodos = () => [0, 1, 2, 3].map(covEu).filter(Boolean);
+const covDaVila = (k, v) => v.r === k || k === 0 && v.r > 3; // Tião também cuida das cidades livres
+function covChao(x, y, k = 0) {
   x |= 0; y |= 0;
-  for (let r = 0; r < 12; r++) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (inside(x + a, y + b) && walk(at(x + a, y + b), 0)) return [x + a, y + b];
+  for (let r = 0; r < 12; r++) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (inside(x + a, y + b) && walk(at(x + a, y + b), k)) return [x + a, y + b];
   return null;
 }
 function covNasce() {
-  if (covEu() || G.t < (G.coveiroT || 0) || !vils.size) return;
-  const v = vils.values().next().value, p = covChao(v.x + 2, v.y + 2); if (!p) return;
-  const u = spawn(0, p[0], p[1], { coveiro: 1, n: COV_NOME, age: 40, mix: -1, sk: 0 }); u.hp = maxHp(u); G.coveiroId = u.id; byId.set(u.id, u);
+  const l = G.coveiros || (G.coveiros = []), espera = Array.isArray(G.coveiroT) ? G.coveiroT : (G.coveiroT = []);
+  if (G.coveiroId) { l[0] = G.coveiroId; G.coveiroId = 0; } // mundo salvo com um coveiro só
+  for (let k = 0; k < 4; k++) {
+    if (covEu(k) || G.t < (espera[k] || 0)) continue;
+    const v = [...vils.values()].find(v => covDaVila(k, v)); if (!v) continue;
+    const p = covChao(v.x + 2, v.y + 2, k); if (!p) continue;
+    const u = spawn(k, p[0], p[1], { coveiro: 1, n: COV_NOMES[k], age: 40, mix: -1, sk: 0 }); if (k === 3) u.lvl = 8; u.hp = maxHp(u); l[k] = u.id; byId.set(u.id, u);
+  }
 }
 const covCorpo = (r, v) => !r.tr && decIdade(r) > 100 && decIdade(r) < DEC_CORPO + 600 && dist(r.x, r.y, v.x, v.y) < 14;
 // quando apanha, o coveiro quase sempre foge; de vez em quando revida
@@ -98,28 +119,69 @@ function covReage(u) {
   const f = (u.raiva && G.t < u.raiva[1] && byId.get(u.raiva[0])) || near(u, 6, w => w.foe === u.id || hostile(w, u)); if (!f || f.hp <= 0) return;
   u.raiva = [f.id, G.t + 200];
   u.reagiuT = G.t + 160; u.path = null; u.act = '';
-  if (rnd() < .25) { u.brigando = G.t + 160; u.flee = 0; u.foe = f.id; u.hunt = 60; bubble_(u, 'Vai levar uma pazada!', 160); }
+  if (rnd() < (u.k === 3 ? .8 : .25)) { u.brigando = G.t + 160; u.flee = 0; u.foe = f.id; u.hunt = 60; bubble_(u, ['Vai levar uma pazada!', 'Não toque nas minhas mudas!', 'Prove a minha picareta!', 'Grok gosta de briga!'][u.k], 160); }
   else { u.brigando = 0; u.foe = 0; u.flee = 70; u.fx = Math.max(1, Math.min(W - 2, u.x + (u.x - f.x) * 6)); u.fy = Math.max(1, u.y + (u.y - f.y) * 6); bubble_(u, pick(['Socorro!', 'Eu só enterro!', 'Ainda não é a minha vez!']), 160); }
 }
 function covThink(u, i) {
   u.hun = u.sick = 0;
-  if (rnd() < .06) bubble_(u, pick(COV_FALAS), 200);
+  if (rnd() < .06) bubble_(u, pick(COV_FALAS[u.k]), 200);
   let alvo = null, vila = null, d = 1e9;
-  for (const r of G.restos || []) for (const v of vils.values()) if (covCorpo(r, v)) { const q = dist(u.x, u.y, r.x, r.y); if (q < d) { d = q; alvo = r; vila = v; } break; }
+  for (const r of G.restos || []) for (const v of vils.values()) if (covDaVila(u.k, v) && covCorpo(r, v)) { const q = dist(u.x, u.y, r.x, r.y); if (q < d) { d = q; alvo = r; vila = v; } break; }
   if (!alvo) return wander(u, 4);
-  if (d < 1.6) { G.restos.splice(G.restos.indexOf(alvo), 1); decNovo({ x: alvo.x, y: alvo.y, k: 0, m: -1, t: G.t, tr: 3 }); puff(alvo.x, alvo.y - .2, '#8a5a30', 8, .8); u.act = 'cova'; u.w = 30; u.path = null; return; }
-  if (d > 30) { const p = covChao(vila.x, vila.y); if (p) { puff(u.x, u.y - .5, '#8a8296', 8, 1); u.x = p[0] + .5; u.y = p[1] + .5; u.path = null; puff(u.x, u.y - .5, '#8a8296', 8, 1); return; } }
-  if (!go(u, find(i, 0, j => dist(X(j) + .5, Y(j) + .5, alvo.x, alvo.y) < 1.4, 2500), 'cova')) wander(u, 6);
+  if (d < 1.6) return covEnterra(u, alvo, vila);
+  if (d > 30) { const p = covChao(vila.x, vila.y, u.k); if (p) { puff(u.x, u.y - .5, '#8a8296', 8, 1); u.x = p[0] + .5; u.y = p[1] + .5; u.path = null; puff(u.x, u.y - .5, '#8a8296', 8, 1); return; } }
+  if (!go(u, find(i, u.k, j => dist(X(j) + .5, Y(j) + .5, alvo.x, alvo.y) < 1.4, 2500), 'cova')) wander(u, 6);
 }
-let covArt = null;
+function covEnterra(u, r, v) {
+  G.restos.splice(G.restos.indexOf(r), 1); decNovo({ x: r.x, y: r.y, k: u.k, m: -1, t: G.t, tr: COV_RESTO[u.k] });
+  puff(r.x, r.y - .2, ['#8a5a30', '#8fd14f', '#9aa3b5', '#ff8a2a'][u.k], 8, .8); u.act = 'cova'; u.w = 30; u.path = null;
+  if (u.k === 2 && rnd() < .2) { v.stone += 6; bubble_(u, 'Olha só, minério!', 160); }
+}
+// a muda do elfo vira árvore de verdade
+function covBrota(r) {
+  const i = at(r.x, r.y); if (!obj[i] && (ter[i] === TER.GRASS || ter[i] === TER.WOODS)) { obj[i] = OB.OAK; od[i] = rnd() * 250 | 0; }
+}
+const COV_ART = [];
 function drawCoveiro(u) {
-  const f = (covArt || covSprite())[u.moving ? (G.t >> 2) % 2 : 0], x = Math.round(u.x * T), y = Math.round(u.y * T);
+  const f = (COV_ART[u.k] || covSprite(u.k))[u.moving ? (G.t >> 2) % 2 : 0], x = Math.round(u.x * T), y = Math.round(u.y * T);
   cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 4, y, 9, 2); cx.drawImage(f, x - (f.width >> 1), y - f.height + 1); if (typeof nomeFixo === 'function') nomeFixo('Coveiro', x, y - f.height);
 }
-function covSprite() {
-  const p = { k: '#1d1826', h: '#4a3f55', s: '#d9b08c', e: '#241626', b: '#c9c4cf', c: '#4f5a4a', d: '#353f33', p: '#3a3150', m: '#aeb6c6', w: '#8a5a30' };
-  const topo = ['..kkkk....', '.kkkkkk..m', 'kkkkkkkkmm', '..sese..mm', '..bbbb...w', '.cbbbbc..w', 'ccccccccsw', 'sdccccd..w', '.dccccd..w'];
-  return covArt = [spr([...topo, '..p..p...w'], p), spr([...topo, '...pp....w'], p)];
+function covSprite(k) {
+  const p = { k: '#1d1826', s: '#d9b08c', e: '#241626', b: '#c9c4cf', c: '#4f5a4a', d: '#353f33', p: '#3a3150', m: '#aeb6c6', w: '#8a5a30' };
+  const artes = [
+    [p, ['..kkkk....', '.kkkkkk..m', 'kkkkkkkkmm', '..sese..mm', '..bbbb...w', '.cbbbbc..w', 'ccccccccsw', 'sdccccd..w', '.dccccd..w'], '..p..p...w', '...pp....w'],
+    [{ ...p, k: '#2f6b3f', s: '#f2cf9f', b: '#e8e2b0', c: '#4fa86a', d: '#2f7a4b', l: '#8fd14f', p: '#5a4630' }, ['...kk.....', '..kkkk..l.', '.kbbbbk.ll', 'sbseseb..w', '.bssssb..w', '..cccc...w', '.ccddccsww', '.sccccs..w', '..cddc...w', '..cccc...w'], '..p..p...w', '...pp....w'],
+    [{ ...p, k: '#7a7f8e', c: '#7a4a2f', d: '#53311f', b: '#d8892f' }, ['..kkkk....', '.kkkkkk.mm', 'kkmkkkk.wm', '.sesses.w.', 'sbbbbbbsw.', 'cbbbbbbcw.', 'ccbbbbccs.', 'dccbbccd..'], '.pp..pp...', '..pppp....'],
+    [{ ...p, k: '#2a1f1f', s: '#7ba84a', c: '#8a2f2a', d: '#5a1f22', t: '#f0ead0', f: '#ff8a2a', y: '#ffe25a' }, ['...kk....y', '..kkkk..yf', '.ssssss.ff', '.sesses..w', 'sstsstss.w', '.scsscs..w', 'ssccccsssw', 'ssccccss.w', '.sddddcs.w', '..cccc...w'], '.pp..pp..w', '..pppp...w']
+  ];
+  const [pal, topo, a, b] = artes[k];
+  return COV_ART[k] = [spr([...topo, a], pal), spr([...topo, b], pal)];
+}
+// muda do elfo, monte de pedras do anão e pira do orc
+let decMudas = null;
+function decMuda(a, x, y) {
+  const p = { l: '#c4f27a', g: '#57b84a', d: '#2f7a3b', t: '#7a4a2a' };
+  const l = decMudas || (decMudas = [
+    spr(['ll.ll', '.lgl.', '..t..', '..t..'], p),
+    spr(['..ll...', 'll.gl..', '.ggtgll', '...tgg.', '...t...', '...t...'], p),
+    spr(['...llg...', '..llgggd.', '.llgggggd', '.lgggggdd', '..ggggdd.', '....tt...', '....tt...'], p)
+  ]);
+  const s = l[a < 400 ? 0 : a < 800 ? 1 : 2];
+  cx.fillStyle = '#7a5134'; cx.fillRect(x - 4, y, 9, 3); cx.fillStyle = '#96683f'; cx.fillRect(x - 3, y, 7, 1);
+  cx.drawImage(s, x - (s.width >> 1), y + 2 - s.height);
+}
+function decPedras(x, y) {
+  const p = (dx, dy, w, c, l) => { cx.fillStyle = '#4b4f60'; cx.fillRect(x + dx - 1, y + dy - 1, w + 2, 5); cx.fillStyle = c; cx.fillRect(x + dx, y + dy, w, 3); cx.fillStyle = l; cx.fillRect(x + dx + 1, y + dy, w - 2, 1); };
+  p(-6, 0, 6, '#8b90a0', '#b9bfcc'); p(1, 0, 5, '#7c8192', '#aab0bf'); p(-3, -3, 7, '#979daf', '#c9cedb'); p(-1, -6, 4, '#8b90a0', '#b9bfcc');
+}
+function decPira(a, x, y) {
+  if (a < 240) {
+    cx.fillStyle = '#5a3820'; cx.fillRect(x - 6, y, 13, 2); cx.fillRect(x - 4, y - 2, 9, 2);
+    for (let n = 0; n < 9; n++) { const h = 3 + ((frame >> 2) + n * 5) % 6; cx.fillStyle = n % 3 ? '#ff8a2a' : '#ffe25a'; cx.fillRect(x - 5 + n + (n & 1), y - 2 - h, 2, h); }
+    return;
+  }
+  cx.globalAlpha = a > 900 ? Math.max(0, (1200 - a) / 300) : 1;
+  cx.fillStyle = '#4a4450'; cx.fillRect(x - 5, y, 11, 2); cx.fillStyle = '#77707c'; cx.fillRect(x - 3, y - 1, 6, 1); cx.fillStyle = '#2a2430'; cx.fillRect(x - 1, y + 1, 3, 1); cx.globalAlpha = 1;
 }
 
 // ---------- desenho ----------
@@ -249,6 +311,9 @@ function drawResto(r) {
   if (r.tr === 2) return decTrevas(x, y, a);
   if (r.tr === 3) return decCova(r, a, x, y, A);
   if (r.tr === 4) return decGosma(x, y, a, r.m === -2 ? 1.6 : 1);
+  if (r.tr === 5) return decMuda(a, x, y);
+  if (r.tr === 6) return decPedras(x, y);
+  if (r.tr === 7) return decPira(a, x, y);
   if (a >= decEspera(r)) { // adubo
     const i = at(r.x, r.y), t = ter[i]; if (obj[i] || t < TER.DRY || t > TER.HILL && t < TER.GRAVE) return;
     return poe(A.flora[(r.t + (r.y * 10 | 0)) % 3]);
