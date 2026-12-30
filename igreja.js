@@ -22,7 +22,23 @@ function igLivre(v, x, y, quao) {
     return !o || isTree(o) || o === OB.FLOWER || o === OB.BUSH || o === OB.ROCK || quao > 0 && (o === OB.HOUSE || o === OB.ROAD || o === OB.FARM || o === OB.DECO);
   });
 }
+// cada vila e cidade tem o seu religioso, com nome próprio (v.sn = número do nome, fica para sempre)
+const IG_NOMES = [
+  ['Padre', 'Bento Matias Lourenço Tomé Anselmo Clemente Inácio Francisco Jerônimo Estevão Marcelo Vicente Sebastião Benedito Agostinho Damião Cipriano Raimundo Bartolomeu Cirilo'],
+  ['Druida', 'Ilwen Faelar Sylvi Aerin Thandor Lirael Caelum Nimue Elandor Ysolde Arvel Mirith Loren Ithil Selwyn Amarië Galen Vanya Orin Elowen'],
+  ['Guardião', 'Borin Durgan Thrain Balin Gromm Orik Dagnar Kildrak Harbek Morgran Thorek Bruni Vondal Rurik Ulfgar Gimbar Nori Falkrim Brokk Dolgan'],
+  ['Xamã', 'Urgak Grommash Zulka Mogdur Raknar Ogra Thokk Bruga Narzug Urzul Gashnak Vorga Durbak Lagakh Shagra Muzgash Kurga Azog Ghorza Yazgra']
+];
+const igNome = v => { const [t, l] = IG_NOMES[igFe(v)], a = l.split(' '), n = v.sn || 0; return `${t} ${a[n % a.length]}${n >= a.length ? ' ' + ['II', 'III', 'IV', 'V'][(n / a.length | 0) - 1] : ''}`; };
+function igBatiza() {
+  const centro = G.central && G.central.v;
+  for (const v of [...vils.values()].sort((a, b) => (b.id === centro) - (a.id === centro) || a.id - b.id)) {
+    const fe = igFe(v); if (fe < 0 || v.sn !== undefined) continue;
+    const usados = new Set([...vils.values()].filter(w => igFe(w) === fe).map(w => w.sn)); let n = 0; while (usados.has(n)) n++; v.sn = n;
+  }
+}
 function igrejaTick() {
+  if (G.t % 10 === 0) igBatiza();
   if (G.t % 100 !== 1 && !(G.t % 10 === 0 && [...vils.values()].some(v => !v.ig && igFe(v) >= 0))) return;
   for (const v of vils.values()) {
     if (igFe(v) < 0 || v.y >= SH) continue;
@@ -183,7 +199,7 @@ function drawFe(y, x0, x1, igFim) {
     igVida(fe, px, py, cid);
     const qx = (X(v.ig) + IG_PADRE) * T + 4, qy = base * T + 8;
     cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(qx - 4, qy - 1, 9, 2); const s = A.gente[fe]; cx.drawImage(s, qx - (s.width >> 1), qy - s.height);
-    if (typeof nomeFixo === 'function') nomeFixo(FES[fe].nome, qx, qy - s.height - 1);
+    if (typeof nomeFixo === 'function') nomeFixo(igNome(v), qx, qy - s.height - 1);
   }
 }
 
@@ -201,15 +217,15 @@ const PALAVRAS = [
   ['Jesus disse: “Eis que eu estou convosco todos os dias, até à consumação dos séculos.” (Mateus 28:20)', 'Você não caminha sozinho.']
 ];
 const FES = [
-  { nome: 'Padre Bento', som: 'bell' },
-  { nome: 'Druida Ilwen', som: 'chime', falas: ['A Árvore-Mãe lembra de cada semente.', 'Plante antes de colher, e a mata cuidará de você.', 'As raízes unem os que já foram aos que ainda virão.', 'Ouça o vento nas folhas: ele cura quem tem paciência.'], bencao: 'Cura da Árvore-Mãe' },
-  { nome: 'Guardião Borin', som: 'anvil', falas: ['O fogo da Grande Forja nunca se apaga.', 'Nossos ancestrais martelaram o mundo. Honre o trabalho deles.', 'Aço bom se prova no calor; anão bom também.', 'Deixe sua arma junto à bigorna e peça força aos antigos.'], bencao: 'Arma abençoada (60 s)' },
-  { nome: 'Xamã Urgak', som: 'drum', falas: ['Os tambores chamam os antepassados. Ouça!', 'O espírito da guerra ri dos covardes.', 'Cada totem guarda o nome de um guerreiro.', 'Antes da batalha, lembre por quem você luta.'], bencao: 'Força dos espíritos (25 s)' }
+  { som: 'bell' },
+  { som: 'chime', falas: ['A Árvore-Mãe lembra de cada semente.', 'Plante antes de colher, e a mata cuidará de você.', 'As raízes unem os que já foram aos que ainda virão.', 'Ouça o vento nas folhas: ele cura quem tem paciência.'], bencao: 'Cura da Árvore-Mãe' },
+  { som: 'anvil', falas: ['O fogo da Grande Forja nunca se apaga.', 'Nossos ancestrais martelaram o mundo. Honre o trabalho deles.', 'Aço bom se prova no calor; anão bom também.', 'Deixe sua arma junto à bigorna e peça força aos antigos.'], bencao: 'Arma abençoada (60 s)' },
+  { som: 'drum', falas: ['Os tambores chamam os antepassados. Ouça!', 'O espírito da guerra ri dos covardes.', 'Cada totem guarda o nome de um guerreiro.', 'Antes da batalha, lembre por quem você luta.'], bencao: 'Força dos espíritos (25 s)' }
 ];
-let igPalavra = 0, feCasa = 0;
+let igPalavra = 0, feCasa = 0, feNome = 'Padre Bento';
 const padreFala = () => { if (!feCasa) { const [p, e] = PALAVRAS[igPalavra % PALAVRAS.length]; return `${p} ${e}`; } const l = FES[feCasa].falas; return l[igPalavra % l.length]; };
 const feVila = u => u && u.y < SH ? [...vils.values()].find(v => igCasa(v) && Math.hypot(X(v.ig) + IG_PADRE + .5 - u.x, Y(v.ig) + .8 - u.y) < 3.5) : null;
-const padrePerto = u => { const v = feVila(u); if (v) feCasa = igFe(v); return !!v; };
+const padrePerto = u => { const v = feVila(u); if (v) { feCasa = igFe(v); feNome = igNome(v); } return !!v; };
 function padreRetrato() { const q = document.createElement('canvas'); q.width = q.height = 11; const g = q.getContext('2d'); g.fillStyle = '#4d3159'; g.fillRect(0, 0, 11, 11); g.drawImage(igSprites().gente[feCasa], 1, 2); return q.toDataURL(); }
 const padreAcoes = () => [[feCasa ? 'Outra fala' : 'Outra passagem', () => { igPalavra++; }], feCasa ? [FES[feCasa].bencao, () => cmd('fe')] : ['Tocar o sino', () => playSnd(EFFECT, 'bell', 3)]];
 // bênção pequena dos templos (roda no anfitrião), uma a cada 2 minutos
