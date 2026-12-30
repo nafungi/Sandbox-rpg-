@@ -211,10 +211,15 @@ function decPedras(x, y) {
   const p = (dx, dy, w, c, l) => { cx.fillStyle = '#4b4f60'; cx.fillRect(x + dx - 1, y + dy - 1, w + 2, 5); cx.fillStyle = c; cx.fillRect(x + dx, y + dy, w, 3); cx.fillStyle = l; cx.fillRect(x + dx + 1, y + dy, w - 2, 1); };
   p(-6, 0, 6, '#8b90a0', '#b9bfcc'); p(1, 0, 5, '#7c8192', '#aab0bf'); p(-3, -3, 7, '#979daf', '#c9cedb'); p(-1, -6, 4, '#8b90a0', '#b9bfcc');
 }
+let decLenha = null;
 function decPira(a, x, y) {
   if (a < 240) {
-    cx.fillStyle = '#5a3820'; cx.fillRect(x - 6, y, 13, 2); cx.fillRect(x - 4, y - 2, 9, 2);
-    for (let n = 0; n < 9; n++) { const h = 3 + ((frame >> 2) + n * 5) % 6; cx.fillStyle = n % 3 ? '#ff8a2a' : '#ffe25a'; cx.fillRect(x - 5 + n + (n & 1), y - 2 - h, 2, h); }
+    // lenha cruzada com a mesma chama dos outros fogos do jogo
+    const l = decLenha || (decLenha = spr(['.TTt......tTT.', '.tTTTt..tTTTt.', '...tTTTTTTt...', '.tTTTt..tTTTt.', 'gTTt.gggg.tTTg'], { t: '#8a5a30', T: '#5a3222', g: '#a8aec0' }));
+    cx.drawImage(l, x - (l.width >> 1), y + 3 - l.height);
+    const fogo = (dx, dy, g, f) => { const s = S.fire[((frame >> 3) + f) % 2]; cx.drawImage(s, x + dx - (s.width * g >> 1), y + dy - s.height * g, s.width * g, s.height * g); };
+    if (a < 180) { fogo(-4, 0, 1, 1); fogo(4, 0, 1, 0); fogo(0, 0, 2, 0); } else fogo(0, 0, 1, 0);
+    for (let n = 0; n < 3; n++) { const f = (frame / 40 + n / 3) % 1; cx.fillStyle = f < .5 ? '#ffd23f' : '#ff8a2b'; cx.fillRect(x + Math.round(Math.sin(n * 2.4 + f * 5) * 4), y - 10 - Math.round(f * 9), 1, 1); }
     return;
   }
   cx.globalAlpha = a > 900 ? Math.max(0, (1200 - a) / 300) : 1;
