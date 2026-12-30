@@ -2,14 +2,14 @@
 // Elfos: Árvore-Mãe. Anões: Grande Forja e ancestrais. Orcs: espíritos da guerra (crenças inventadas, com uma bênção pequena).
 // v.ig = casa da porta do templo. O sacerdote não é uma unidade, então não luta nem pode ser atacado.
 const IG_LUGARES = [];
-for (let y = -20; y <= 20; y++) for (let x = -20; x <= 20; x++) if (Math.abs(x) >= 4 || y >= 4) IG_LUGARES.push([x, y]);
+for (let y = -20; y <= 20; y++) for (let x = -20; x <= 20; x++) if (Math.abs(x) >= 3 || y >= 3) IG_LUGARES.push([x, y]);
 IG_LUGARES.sort((a, b) => Math.hypot(a[0], a[1] - 5) - Math.hypot(b[0], b[1] - 5));
-const IG_PADRE = 5; // casas à direita da porta
+const IG_PADRE = 3; // casas à direita da porta
 const IG_PE = []; // o que o templo e o sacerdote ocupam
-for (let y = -2; y <= 0; y++) for (let x = -3; x <= (y ? 3 : IG_PADRE); x++) IG_PE.push([x, y]);
+for (let y = -1; y <= 0; y++) for (let x = -2; x <= (y ? 2 : IG_PADRE); x++) IG_PE.push([x, y]);
 const igCasa = v => v.ig > 0 && v.r < 4;
 function igLivre(v, x, y) {
-  if (x < 5 || y < 10 || x > W - 7 || y > SH - 3) return false;
+  if (x < 4 || y < 8 || x > W - 5 || y > SH - 3) return false;
   return IG_PE.every(([a, b]) => { const j = at(x + a, y + b), o = obj[j]; return ter[j] >= 3 && ter[j] <= 7 && (!own[j] || own[j] === v.id) && (!o || isTree(o) || o === OB.FLOWER || o === OB.BUSH || o === OB.ROCK); });
 }
 function igrejaTick() {
@@ -17,7 +17,7 @@ function igrejaTick() {
   for (const v of vils.values()) {
     if (v.r > 3 || v.y >= SH) continue;
     const vx = v.x | 0, vy = v.y | 0, lojas = [shopSpot(v), tavernSpot(v)];
-    const serve = (x, y) => igLivre(v, x, y) && lojas.every(s => s < 0 || Math.abs(X(s) - x - 1) > 5 || Math.abs(Y(s) - y + 1) > 2) && (!muroDe(v) || IG_PE.every(([a, b]) => Math.round(formaMuro(v.r, x + a - vx, y + b - vy)) !== muroR(v))) && IG_PE.every(([a, b]) => !noCastelo(x + a - vx, y + b - vy));
+    const serve = (x, y) => igLivre(v, x, y) && lojas.every(s => s < 0 || Math.abs(X(s) - x) > 4 || Math.abs(Y(s) - y + 1) > 2) && (!muroDe(v) || IG_PE.every(([a, b]) => Math.round(formaMuro(v.r, x + a - vx, y + b - vy)) !== muroR(v))) && IG_PE.every(([a, b]) => !noCastelo(x + a - vx, y + b - vy));
     if (v.ig > 0 && serve(X(v.ig), Y(v.ig))) { igLimpa(v); continue; }
     const p = IG_LUGARES.find(([a, b]) => serve(vx + a, vy + b));
     v.ig = p ? at(vx + p[0], vy + p[1]) : 0; if (v.ig) igLimpa(v);
@@ -25,7 +25,7 @@ function igrejaTick() {
 }
 function igLimpa(v) { for (const [a, b] of IG_PE) { const j = at(X(v.ig) + a, Y(v.ig) + b); if (obj[j]) { obj[j] = 0; redraw(X(j), Y(j), 1); } } }
 // casas e construções não são erguidas em cima da igreja
-function igrejaOcupa(j) { for (const v of vils.values()) if (igCasa(v) && X(j) - X(v.ig) >= -5 && X(j) - X(v.ig) <= IG_PADRE + 1 && Y(j) - Y(v.ig) >= -3 && Y(j) - Y(v.ig) <= 1) return true; return false; }
+function igrejaOcupa(j) { for (const v of vils.values()) if (igCasa(v) && X(j) - X(v.ig) >= -4 && X(j) - X(v.ig) <= IG_PADRE + 1 && Y(j) - Y(v.ig) >= -2 && Y(j) - Y(v.ig) <= 1) return true; return false; }
 
 // ---------- desenho ----------
 let igArt = null;
@@ -41,104 +41,72 @@ function igTela(w, h, desenha) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (!cheio[i] && (x && cheio[i - 1] || x < w - 1 && cheio[i + 1] || cheio[i - w] || cheio[i + w])) p.set([36, 22, 38, 255], i * 4); }
   g.putImageData(d, 0, 0); return c;
 }
-// humanos: igreja de pedra com torre, sino, rosácea, vitrais e contrafortes
+// humanos: igreja de pedra com torre, sino, rosácea e vitrais
 function igIgreja() {
-  return igTela(58, 76, (r, trap, bola) => {
-    const pedra = '#eadfc6', luz = '#fbf3de', sombra = '#c5b597', junta = '#b3a284', telha = '#b0483a', telha2 = '#8c3433', ouro = '#ffd84a', ouro2 = '#c99a2e', vid = '#5ec8f2';
-    const parede = (x, y, a, b) => { r(pedra, x, y, a, b); r(luz, x, y, 2, b); r(sombra, x + a - 3, y, 3, b); for (let j = y + 3; j < y + b; j += 4) for (let i = x + 2 + (j % 8 ? 0 : 4); i < x + a - 3; i += 8) r(junta, i, j, 3, 1); };
-    const janela = (x, y) => { r('#7a6a55', x, y + 1, 5, 10); r('#7a6a55', x + 1, y, 3, 1); r(vid, x + 1, y + 2, 3, 8); r('#ff8ad8', x + 1, y + 4, 3, 2); r(ouro, x + 1, y + 7, 3, 1); r('#dff6ff', x + 1, y + 2, 1, 2); r('#7a6a55', x + 2, y + 1, 1, 10); r(luz, x - 1, y + 11, 7, 1); };
-    // alas com telhado em fileiras de telhas
-    for (let n = 0; n < 16; n++) { const x = 14 - Math.round(n * .8), y = 35 + n; r(n % 3 === 2 ? telha2 : telha, x, y, 58 - 2 * x, 1); if (n % 3 === 0) for (let i = x + (n % 2 ? 1 : 4); i < 56 - x; i += 6) r('#cf6650', i, y, 2, 1); }
-    r(luz, 2, 51, 54, 1); parede(3, 52, 52, 20);
-    // contrafortes
-    for (const x of [2, 15, 39, 52]) { r(sombra, x, 55, 4, 17); r(pedra, x, 55, 2, 17); r(luz, x, 53, 4, 2); }
-    for (const x of [8, 45]) janela(x, 56);
-    // torre
-    parede(19, 22, 20, 50); r(luz, 17, 34, 24, 2); r(junta, 17, 36, 24, 1); r(luz, 17, 21, 24, 2);
-    r('#3a2440', 24, 25, 10, 9); r('#3a2440', 25, 24, 8, 1); r(ouro, 28, 26, 2, 1); r(ouro, 27, 27, 4, 3); r(ouro, 26, 30, 6, 1); r('#fff2a8', 27, 27, 1, 3); r(ouro2, 28, 31, 2, 2);
-    // telhado pontudo e cruz
-    trap(telha, 29, 7, 20, 1, 12); for (let y = 10; y < 21; y += 3) r(telha2, 29 - Math.round((y - 7) * .85), y, Math.round((y - 7) * 1.7), 1); r('#d8705a', 27, 10, 1, 9);
-    r(ouro, 28, 0, 2, 8); r(ouro, 25, 2, 8, 2); r('#fff2a8', 28, 0, 1, 2);
-    // rosácea
-    bola('#7a6a55', 29, 43, 6, 5); bola(vid, 29, 43, 4, 3); r('#ff8ad8', 25, 43, 8, 1); r('#ff8ad8', 28, 40, 2, 7); r(ouro, 28, 42, 2, 3);
-    // porta em arco com degraus
-    r('#7a6a55', 22, 58, 14, 14); r('#7a6a55', 24, 55, 10, 3); r('#7a4a2a', 24, 59, 10, 13); r('#7a4a2a', 26, 57, 6, 2);
-    for (const x of [26, 31]) r('#5c3620', x, 58, 1, 14); r('#3a2440', 29, 57, 1, 15); r(ouro, 27, 65, 1, 2); r(ouro, 31, 65, 1, 2);
-    r(sombra, 20, 72, 18, 2); r(junta, 18, 74, 22, 1);
-    // floreiras
-    for (const x of [7, 44]) { r('#8a5a30', x, 69, 8, 3); for (let i = 0; i < 4; i++) { r('#3f9438', x + i * 2, 68, 2, 1); r(i % 2 ? '#ff5a6e' : '#fff2a8', x + i * 2, 67, 1, 1); } }
+  return igTela(40, 52, (r, trap, bola) => {
+    const pedra = '#eadfc6', luz = '#fbf3de', sombra = '#c5b597', escura = '#7a6a55', telha = '#b0483a', telha2 = '#8c3433', ouro = '#ffd84a', vid = '#5ec8f2';
+    const parede = (x, y, a, b) => { r(pedra, x, y, a, b); r(luz, x, y, 1, b); r(sombra, x + a - 2, y, 2, b); };
+    for (let n = 0; n < 11; n++) { const x = 10 - Math.round(n * .8); r(n % 3 === 2 ? telha2 : telha, x, 24 + n, 40 - 2 * x, 1); }
+    r(luz, 1, 35, 38, 1); parede(2, 36, 36, 13);
+    for (const x of [1, 11, 27, 37]) { r(sombra, x, 39, 2, 10); r(luz, x, 38, 2, 1); }
+    for (const x of [6, 31]) { r(escura, x, 39, 3, 1); r(escura, x - 1, 40, 5, 7); r(vid, x, 40, 3, 6); r('#ff8ad8', x, 42, 3, 1); r(ouro, x, 44, 3, 1); r(luz, x - 1, 47, 5, 1); }
+    parede(13, 16, 14, 33); r(luz, 12, 24, 16, 1); r(luz, 12, 15, 16, 2);
+    r('#3a2440', 17, 18, 6, 6); r('#3a2440', 18, 17, 4, 1); r(ouro, 19, 19, 2, 1); r(ouro, 18, 20, 4, 2); r(ouro, 17, 22, 6, 1); r('#c99a2e', 19, 23, 2, 1);
+    trap(telha, 20, 6, 14, 1, 8); for (const y of [9, 12]) r(telha2, 20 - (y - 5), y, (y - 5) * 2, 1);
+    r(ouro, 19, 0, 2, 7); r(ouro, 17, 2, 6, 2);
+    bola(escura, 20, 30, 4, 3); bola(vid, 20, 30, 2, 2); r('#ff8ad8', 18, 30, 4, 1); r(ouro, 19, 29, 2, 3);
+    r(escura, 15, 39, 10, 10); r(escura, 17, 37, 6, 2); r('#7a4a2a', 16, 40, 8, 9); r('#7a4a2a', 18, 38, 4, 2); r('#3a2440', 20, 38, 1, 11); r(ouro, 18, 44, 1, 2); r(ouro, 22, 44, 1, 2);
+    r(sombra, 14, 49, 12, 1); r(escura, 13, 50, 14, 1);
   });
 }
-// elfos: a Árvore-Mãe, com raízes, santuário de luz no tronco, pilares de pedra e lanternas
+// elfos: a Árvore-Mãe, um carvalho grande como os do mapa, com raízes, porta de luz e lanternas
 function igArvore() {
-  return igTela(68, 76, (r, trap, bola) => {
-    const casca = '#8a5a34', casca2 = '#6b4228', casca3 = '#a9744a', f0 = '#1f6e52', f1 = '#2f9a66', f2 = '#52bd73', f3 = '#93e092';
-    // tronco largo, raízes e galhos
-    trap(casca, 34, 40, 72, 7, 12); r(casca3, 27, 44, 3, 26); r(casca2, 40, 42, 4, 30);
-    for (const [x, y, a] of [[18, 70, 8], [14, 72, 7], [42, 70, 8], [47, 72, 7], [28, 73, 5], [37, 73, 6]]) { r(casca, x, y, a, 2); r(casca2, x, y + 1, a, 1); }
-    for (let n = 0; n < 8; n++) { r(casca, 24 - n, 43 - n, 5, 2); r(casca2, 40 + n, 43 - n, 5, 2); }
-    for (const x of [31, 37]) for (let y = 42; y < 56; y += 5) r(casca2, x, y + (x % 2), 1, 3);
-    // copa em cachos
-    for (const [x, y, rx, ry] of [[34, 18, 22, 16], [16, 27, 15, 11], [52, 27, 15, 11], [24, 14, 14, 11], [45, 13, 14, 11], [34, 30, 17, 10]]) { bola(f0, x, y + 2, rx, ry); bola(f1, x - 1, y, rx - 1, ry - 2); bola(f2, x - 4, y - 3, Math.round(rx * .55), Math.round(ry * .45)); }
-    for (let k = 0; k < 90; k++) { const x = 13 + (k * 37) % 42, y = 9 + (k * 23) % 24; r(k % 4 ? f2 : f3, x, y, 2, 1); if (k % 3 === 0) r(f0, x + 2, y + 2, 2, 1); }
-    for (const [x, y] of [[13, 22], [25, 9], [43, 7], [55, 23], [34, 22], [48, 33], [21, 34]]) { r('#ffd6f0', x, y, 2, 2); r('#fff', x, y, 1, 1); }
-    // lanternas penduradas
-    for (const [x, y] of [[9, 37], [19, 40], [49, 40], [59, 37]]) { r(casca2, x + 1, y - 3, 1, 4); r('#fff6b8', x, y + 1, 3, 3); r('#ffd84a', x, y + 3, 3, 1); }
-    // santuário no tronco
-    r('#2b4a3a', 29, 58, 10, 15); r('#2b4a3a', 31, 55, 6, 3); r('#bff8ff', 31, 60, 6, 13); r('#bff8ff', 32, 58, 4, 2); r('#fff', 33, 62, 2, 9); r('#2f9a66', 33, 57, 2, 2);
-    for (const [x, y] of [[28, 57], [39, 57], [30, 54], [37, 54]]) r(f2, x, y, 2, 3);
-    // pedras rúnicas, flores e cogumelos
-    for (const x of [3, 59]) { r('#c3bca6', x, 62, 6, 12); r('#c3bca6', x + 1, 60, 4, 2); r('#e4ddc6', x, 62, 2, 12); r('#5ef0c8', x + 2, 64, 2, 2); r('#5ef0c8', x + 3, 67, 1, 3); r(f1, x, 72, 6, 2); }
-    for (const [x, c] of [[11, '#ff8ac8'], [23, '#fff2a8'], [44, '#c9a6ff'], [55, '#ff8ac8']]) { r(f1, x + 1, 72, 1, 3); r(c, x, 70, 3, 2); }
+  return igTela(42, 50, (r, trap, bola) => {
+    const l = '#8fd14f', g = '#4fa83d', d = '#2f7a3b', t = '#7a4a2a', T = '#54301f';
+    // tronco à mostra, raízes
+    trap(t, 21, 29, 47, 4, 6); r(T, 23, 29, 3, 19); r(T, 26, 43, 1, 5);
+    r(t, 12, 47, 7, 2); r(T, 24, 47, 7, 2); r(t, 10, 48, 4, 1); r(T, 29, 48, 4, 1);
+    // copa redonda, clara em cima à esquerda e escura embaixo
+    const copa = [[21, 16, 14, 13], [11, 21, 10, 9], [31, 21, 10, 9], [15, 11, 9, 9], [28, 11, 9, 9], [21, 25, 12, 7]];
+    for (const [x, y, rx, ry] of copa) bola(d, x, y + 1, rx, ry);
+    for (const [x, y, rx, ry] of copa) bola(g, x - 1, y - 1, rx - 1, ry - 2);
+    for (const [x, y, rx, ry] of [[14, 9, 6, 4], [24, 7, 5, 3], [9, 18, 4, 3], [20, 16, 5, 3], [31, 16, 4, 3]]) bola(l, x, y, rx, ry);
+    for (const [x, y] of [[18, 21], [27, 22], [12, 26], [33, 25], [23, 12], [30, 9], [8, 23]]) { r(d, x, y, 3, 1); r(d, x + 1, y + 1, 1, 1); }
+    // porta de luz no tronco
+    r(T, 18, 39, 6, 9); r(T, 19, 38, 4, 1); r('#bff8ff', 19, 40, 4, 8); r('#fff', 20, 41, 1, 6);
+    // flores
+    for (const [x, c] of [[6, '#ff8ac8'], [33, '#fff2a8']]) { r(g, x + 1, 47, 1, 2); r(c, x, 45, 3, 2); }
   });
 }
-// anões: a Grande Forja, salão de pedra com chaminé, fornalha, bigorna e estátuas dos ancestrais
+// anões: a Grande Forja, salão de pedra com chaminé, fornalha e bigorna
 function igForja() {
-  return igTela(64, 68, (r, trap, bola) => {
-    const p0 = '#5e5a6b', p1 = '#8b8796', p2 = '#aeaab8', ouro = '#ffd84a', cobre = '#c9732f';
-    const blocos = (x, y, a, b) => { r(p1, x, y, a, b); r(p2, x, y, a, 1); r(p2, x, y, 2, b); r(p0, x + a - 3, y, 3, b); for (let j = y + 5; j < y + b; j += 5) { r(p0, x, j, a, 1); for (let i = x + 3 + (j % 10 ? 0 : 4); i < x + a - 2; i += 9) r(p0, i, j - 4, 1, 4); } };
-    // chaminé
-    blocos(42, 4, 10, 26); r(p2, 40, 2, 14, 4); r('#2b2638', 43, 2, 8, 2);
-    // telhado de montanha, com pico
-    trap('#6d4a86', 32, 12, 30, 6, 29); for (let y = 16; y <= 30; y += 4) r('#4f3466', 32 - Math.round(6 + (y - 12) * 1.28), y, Math.round(12 + (y - 12) * 2.56), 1);
-    trap('#8a63a6', 24, 14, 28, 1, 6); r(ouro, 5, 30, 54, 2); r(cobre, 5, 32, 54, 1);
-    // brasão: martelo
-    bola(p0, 32, 22, 8, 7); bola(ouro, 32, 22, 6, 5); r('#7a4a2a', 31, 21, 2, 7); r(p0, 28, 19, 8, 3);
-    // corpo
-    blocos(7, 33, 50, 30);
-    // colunas
-    for (const x of [4, 52]) { blocos(x, 33, 8, 30); r(ouro, x - 1, 33, 10, 2); r(p2, x - 1, 61, 10, 3); }
-    // portal da fornalha
-    r(p0, 20, 40, 24, 23); r(p0, 23, 36, 18, 4); r(ouro, 23, 36, 18, 1); r(cobre, 20, 40, 3, 2); r(cobre, 41, 40, 3, 2); r('#2b1620', 23, 41, 18, 22); r('#2b1620', 25, 39, 14, 2); r('#6e2420', 25, 55, 14, 8); r('#c9472f', 27, 59, 10, 4);
-    // estátuas dos ancestrais
-    for (const x of [13, 45]) { r(p2, x + 1, 42, 4, 4); r(p0, x + 2, 43, 1, 1); r(p0, x + 4, 43, 1, 1); r(ouro, x + 1, 41, 4, 1); r('#dedbe6', x, 46, 6, 6); r('#dedbe6', x + 1, 52, 4, 2); r(p2, x, 52, 1, 7); r(p2, x + 5, 52, 1, 7); r(p0, x - 1, 59, 8, 3); }
-    // degraus e bigorna
-    r(p0, 10, 63, 44, 2); r(p1, 8, 65, 48, 2);
-    r('#d5dae2', 25, 55, 14, 3); r('#d5dae2', 22, 55, 3, 2); r('#9aa2b0', 29, 58, 6, 3); r('#9aa2b0', 26, 61, 12, 3); r('#7a4a2a', 40, 56, 2, 8); r('#9aa2b0', 38, 54, 6, 3);
+  return igTela(42, 44, (r, trap, bola) => {
+    const p0 = '#5e5a6b', p1 = '#8b8796', p2 = '#aeaab8', ouro = '#ffd84a';
+    r(p1, 29, 3, 6, 17); r(p2, 29, 3, 2, 17); r(p2, 28, 2, 8, 2);
+    trap('#6d4a86', 21, 8, 19, 4, 20); for (const y of [12, 16]) r('#4f3466', 21 - Math.round(4 + (y - 8) * 1.45), y, Math.round(8 + (y - 8) * 2.9), 1);
+    r(ouro, 1, 20, 40, 1); r('#c9732f', 1, 21, 40, 1);
+    bola(p0, 21, 14, 5, 4); bola(ouro, 21, 14, 3, 3); r('#7a4a2a', 20, 13, 2, 5); r(p0, 19, 12, 5, 2);
+    r(p1, 4, 22, 34, 18); r(p0, 35, 22, 3, 18);
+    for (let y = 27; y < 40; y += 5) r(p0, 4, y, 34, 1);
+    for (const x of [2, 34]) { r(p1, x, 22, 6, 18); r(p2, x, 22, 2, 18); r(p0, x + 4, 22, 2, 18); r(ouro, x, 22, 6, 1); r(p2, x - 1, 39, 8, 2); }
+    r(p0, 12, 26, 18, 15); r(p0, 14, 24, 14, 2); r(ouro, 14, 24, 14, 1); r('#2b1620', 14, 28, 14, 13); r('#2b1620', 16, 26, 10, 2); r('#6e2420', 15, 36, 12, 5);
+    r(p0, 6, 40, 30, 1); r(p1, 4, 41, 34, 2);
+    r('#d5dae2', 17, 36, 9, 2); r('#d5dae2', 15, 36, 2, 1); r('#9aa2b0', 19, 38, 4, 2); r('#9aa2b0', 17, 40, 8, 2);
   });
 }
-// orcs: santuário dos espíritos, com o grande totem, crânios, estandartes, tendas, tambores e fogueiras
+// orcs: santuário dos espíritos, com totem, crânio de chifres, tendas e tambores
 function igTotem() {
-  return igTela(68, 74, (r, trap, bola) => {
-    const m0 = '#5a3420', m1 = '#8a5530', m2 = '#b07442', couro = '#b56b42', couro2 = '#8a4a30', verm = '#c9472f', osso = '#f4ecd8', osso2 = '#cfc3a4', ouro = '#ffd84a';
-    // chão batido e paliçada
-    bola('#9a7a52', 34, 68, 32, 5);
-    for (const x of [1, 6, 11, 53, 58, 63]) { r(m1, x, 52 - (x % 3), 4, 16 + (x % 3)); r(m2, x, 52 - (x % 3), 1, 16); trap(m2, x + 2, 49 - (x % 3), 51 - (x % 3), 1, 2); }
-    // tendas de couro
-    for (const mx of [13, 55]) { trap(couro, mx, 40, 66, 1, 12); for (let n = 0; n < 26; n++) { r(couro2, mx + Math.round(n * .2), 40 + n, 2, 1); r(couro2, mx - Math.round(n * .45), 40 + n, 1, 1); } trap('#3a2028', mx, 53, 66, 1, 5); r(m0, mx - 2, 35, 1, 6); r(m0, mx + 1, 36, 1, 5); r(osso, mx - 7, 56, 3, 1); r(osso, mx + 5, 56, 3, 1); }
-    // grande totem: três rostos empilhados
-    r(m1, 27, 16, 14, 50); r(m2, 27, 16, 3, 50); r(m0, 37, 16, 4, 50);
-    for (const [y, c] of [[19, verm], [34, '#4f8a3c'], [49, '#3d6fa8']]) { r(m0, 26, y - 3, 16, 2); r(c, 29, y, 10, 3); r(m0, 29, y + 2, 4, 3); r(m0, 35, y + 2, 4, 3); r(ouro, 30, y + 3, 2, 1); r(ouro, 36, y + 3, 2, 1); r(m2, 33, y + 4, 2, 4); r('#2b1620', 30, y + 8, 8, 3); r(osso, 30, y + 8, 1, 2); r(osso, 37, y + 8, 1, 2); r(osso, 33, y + 10, 2, 1); }
-    // asas do totem
-    for (let n = 0; n < 13; n++) { r(n % 3 ? verm : ouro, 25 - n, 29 + Math.round(n * .3), 1, 7 - (n >> 2)); r(n % 3 ? verm : ouro, 42 + n, 29 + Math.round(n * .3), 1, 7 - (n >> 2)); }
-    // crânio de fera com chifres
-    bola(osso, 34, 9, 7, 6); r(osso, 30, 13, 8, 4); r(osso2, 37, 6, 3, 8); r('#2b1620', 29, 8, 3, 3); r('#2b1620', 36, 8, 3, 3); r('#2b1620', 33, 12, 2, 2); r(osso2, 31, 15, 1, 2); r(osso2, 34, 15, 1, 2); r(osso2, 36, 15, 1, 2);
-    for (let n = 0; n < 9; n++) { const y = 8 - Math.round(n * n / 11); r(osso, 27 - n, y, 2, 3 - (n >> 3)); r(osso, 39 + n, y, 2, 3 - (n >> 3)); }
-    // estandartes
-    for (const x of [21, 45]) { r(m0, x, 40, 2, 27); r(osso, x - 1, 37, 4, 3); r(verm, x === 21 ? x - 4 : x + 2, 42, 4, 11); r(ouro, x === 21 ? x - 3 : x + 3, 45, 2, 3); }
-    // tambores e pedras da fogueira
-    for (const x of [18, 42]) { r(couro2, x, 63, 9, 8); r(osso, x, 61, 9, 3); r(ouro, x, 66, 9, 1); for (let i = 1; i < 9; i += 3) r(m0, x + i, 64, 1, 7); }
-    for (const x of [29, 32, 36]) r('#8b8796', x, 70, 3, 2);
+  return igTela(44, 48, (r, trap, bola) => {
+    const m0 = '#5a3420', m1 = '#8a5530', m2 = '#b07442', couro = '#b56b42', couro2 = '#8a4a30', verm = '#c9472f', osso = '#f4ecd8', ouro = '#ffd84a';
+    bola('#9a7a52', 22, 44, 20, 3);
+    for (const mx of [8, 36]) { trap(couro, mx, 26, 43, 1, 7); for (let n = 0; n < 18; n++) r(couro2, mx + Math.round(n * .25), 26 + n, 1, 1); trap('#3a2028', mx, 35, 43, 1, 3); r(m0, mx - 1, 23, 1, 4); r(m0, mx + 1, 24, 1, 3); }
+    r(m1, 17, 11, 10, 33); r(m2, 17, 11, 2, 33); r(m0, 24, 11, 3, 33);
+    for (const [y, c] of [[14, verm], [24, '#4f8a3c'], [34, '#3d6fa8']]) { r(m0, 16, y - 2, 12, 1); r(c, 18, y, 8, 2); r(m0, 18, y + 2, 3, 2); r(m0, 23, y + 2, 3, 2); r(ouro, 19, y + 2, 1, 1); r(ouro, 24, y + 2, 1, 1); r('#2b1620', 19, y + 5, 6, 2); r(osso, 19, y + 5, 1, 1); r(osso, 24, y + 5, 1, 1); }
+    for (let n = 0; n < 8; n++) { r(n % 3 ? verm : ouro, 15 - n, 20 + (n >> 2), 1, 5 - (n >> 2)); r(n % 3 ? verm : ouro, 28 + n, 20 + (n >> 2), 1, 5 - (n >> 2)); }
+    bola(osso, 22, 6, 5, 4); r(osso, 19, 9, 6, 3); r('#2b1620', 19, 5, 2, 2); r('#2b1620', 23, 5, 2, 2); r('#2b1620', 21, 8, 2, 1);
+    for (let n = 0; n < 6; n++) { const y = 5 - Math.round(n * n / 8); r(osso, 16 - n, y, 2, 2); r(osso, 27 + n, y, 2, 2); }
+    for (const x of [11, 27]) { r(couro2, x, 41, 6, 5); r(osso, x, 39, 6, 2); r(ouro, x, 43, 6, 1); }
+    for (const x of [19, 21, 23]) r('#8b8796', x, 46, 2, 1);
   });
 }
 function igSprites() {
@@ -155,10 +123,10 @@ function igVida(r, px, py) {
   const noite = typeof escuro === 'function' ? escuro() : 0, brilho = (cor, x, y, raio, a) => { cx.globalAlpha = a * .35; cx.fillStyle = cor; cx.fillRect(px + x - raio, py + y - raio, raio * 2, raio * 2); cx.globalAlpha = a; cx.fillRect(px + x - 1, py + y - 1, 2, 2); cx.globalAlpha = 1; };
   const sobe = (cor, x, y, n, alt, lado, t) => { for (let k = 0; k < n; k++) { const q = (frame / t + k / n) % 1; cx.globalAlpha = 1 - q; cx.fillStyle = cor; cx.fillRect(Math.round(px + x + Math.sin(q * 7 + k * 2) * lado), Math.round(py + y - q * alt), t > 80 ? 3 : 1, t > 80 ? 3 : 1); } cx.globalAlpha = 1; };
   const chama = (x, y) => { const f = S.fire[((frame >> 3) + x) % 2]; cx.drawImage(f, px + x - (f.width >> 1), py + y - f.height); };
-  if (r === 0 && noite > .25) { for (const [x, y] of [[10, 61], [47, 61], [29, 43]]) brilho('#ffe27a', x, y, 4, .7 + .1 * Math.sin(frame / 20 + x)); }
-  if (r === 1) { brilho('#bff8ff', 34, 65, 7, .5 + .25 * Math.sin(frame / 18)); sobe('#fffbd0', 14, 60, 4, 34, 8, 70); sobe('#bff8ff', 54, 60, 4, 34, 8, 76); if (noite > .25) for (const [x, y] of [[10, 39], [20, 42], [50, 42], [60, 39]]) brilho('#fff6b8', x, y, 4, .8); }
-  if (r === 2) { sobe('#d9d5e0', 46, 1, 4, 18, 4, 110); chama(28, 55); chama(36, 55); brilho('#ff8a1f', 32, 50, 9, .3 + .15 * Math.sin(frame / 9)); sobe('#ffd84a', 32, 50, 5, 18, 7, 45); }
-  if (r === 3) { chama(34, 71); chama(3, 50); chama(65, 50); brilho('#ff8a1f', 34, 67, 7, .25 + .1 * Math.sin(frame / 8)); sobe('#7dffb0', 34, 30, 5, 34, 16, 90); }
+  if (r === 0 && noite > .25) for (const [x, y] of [[7, 43], [32, 43], [20, 30]]) brilho('#ffe27a', x, y, 3, .7 + .1 * Math.sin(frame / 20 + x));
+  if (r === 1) { brilho('#bff8ff', 21, 43, 5, .45 + .2 * Math.sin(frame / 18)); sobe('#fffbd0', 8, 40, 3, 22, 5, 70); sobe('#fffbd0', 34, 40, 3, 22, 5, 76); for (const [x, y] of [[8, 31], [34, 31]]) { cx.fillStyle = '#54301f'; cx.fillRect(px + x, py + y - 4, 1, 4); cx.fillStyle = '#ffd84a'; cx.fillRect(px + x - 1, py + y, 3, 3); if (noite > .25) brilho('#fff6b8', x, y + 1, 4, .8); } }
+  if (r === 2) { sobe('#d9d5e0', 31, 1, 3, 14, 3, 110); chama(18, 36); chama(24, 36); brilho('#ff8a1f', 21, 32, 6, .3 + .15 * Math.sin(frame / 9)); }
+  if (r === 3) { chama(22, 47); brilho('#ff8a1f', 22, 44, 5, .25 + .1 * Math.sin(frame / 8)); sobe('#7dffb0', 22, 20, 4, 22, 11, 90); }
 }
 let igHumanas = [], igTemplos = [], igQuadro = -1;
 function drawFe(y, x0, x1) {
