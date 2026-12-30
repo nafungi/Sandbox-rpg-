@@ -48,6 +48,8 @@ function routine(u, v, i) {
   const c = (clock() + (u.id % 17) / 600) % 1;
   if (c > .86) { const left = Math.min(200, Math.ceil((1 - c) * DAY) + 10); if (goNear(u, i, homeOf(u, v), 1, 'dormir', left)) { u.hp = Math.min(maxHp(u), u.hp + 1); if (u.act === 'dormir') emote(u, '💤', .25); return true; } return false; }
   if (c > .4 && c < .48) { u.hun = 0; if (rnd() < .15) emote(u, '🍞'); return goNear(u, i, at(v.x, v.y), 3, 'comer', 35); }
+  if (u.id % 2 === 0 && u.y < SH && chovendo()) { u.act = ''; return goNear(u, i, homeOf(u, v), 1, 'abrigar', 60); }
+  if (c > .78 && u.id % 2) { const t = tavernSpot(v); if (t >= 0) { if (rnd() < .12) emote(u, '🍺'); return goNear(u, i, t, 2, 'conversar', 40); } }
   if (c > .78) { if (rnd() < .12) emote(u, pick(['💬', '🎵', '😊', '🍺'])); return goNear(u, i, at(v.x, v.y), 3, 'conversar', 40); }
   if (u.job === 'campones') return farm(u, v, i);
   if (u.job === 'lenhador') return go(u, find(i, u.k, j => isTree(obj[j]) && !fire[j] && (!own[j] || own[j] === v.id), 1100), 'cortar', 28);
