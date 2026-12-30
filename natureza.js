@@ -44,7 +44,7 @@ function natChao(i, x, y) {
   const t = ter[i]; if (t < TER.SAND || t > TER.HILL || own[i]) return;
   const A = natArt || natSprites(), r = h2(x, y, 81), k = h2(x, y, 82), mata = t === TER.WOODS;
   const cai = mata ? .022 : t === TER.GRASS ? .004 : t === TER.SNOW || t === TER.DRY ? .002 : 0;
-  if (r < cai) { const s = A.caidas[t === TER.DRY || k < .45 ? 1 : 0]; cx.drawImage(s, x * T + 4 - (s.width >> 1), y * T + 8 - s.height); return; }
+  if (r < cai) { const s = A.caidas[t === TER.DRY || k < .45 ? 1 : 0]; decCaida(s, x, y); return; }
   const n = natMata(i), bosque = mata ? n >= 2 : t === TER.GRASS && n >= 3; // fora das matas há poucos; nunca na neve nem na areia
   if (bosque ? r < (mata ? .28 : .105) : (mata || t === TER.GRASS || t === TER.DRY || t === TER.HILL) && r >= cai && r < cai + .019) {
     for (let n = 0; n < 1 + (k * 3 | 0); n++) cx.drawImage(A.cogus[h2(x, y, 83) * A.cogus.length | 0], x * T + (h2(x, y, 84 + n) * 4 | 0) - 2 + n * 3, y * T + (h2(x, y, 88 + n) * 4 | 0));

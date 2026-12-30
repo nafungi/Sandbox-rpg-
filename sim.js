@@ -521,14 +521,14 @@ function tick() {
   G.t++; index(); perigosTick(); tronos(); if (G.t % 30 === 0) census();
   for (const u of units) if (u.hp > 0) live(u);
   for (const u of units) if (u.hp <= 0 && !u.porPL && !u.pl && u.evil) u.hp = 1;
-  for (const u of units) if (u.hp <= 0) { puff(u.x, u.y - .3, '#fff5e4', 6, .8); luto(u); buried(u); espectro(u); }
+  for (const u of units) if (u.hp <= 0) { puff(u.x, u.y - .3, '#fff5e4', 6, .8); luto(u); buried(u); espectro(u); deixaResto(u); }
   units = units.filter(u => u.hp > 0);
   for (const v of vils.values()) v.pop = v.a = 0;
   for (const u of units) { const v = vils.get(u.v); if (v) { v.pop++; if (u.age >= ADULT) v.a++; } }
   for (const v of vils.values()) { repovoa(v); if (!v.pop && !protegidas.has(v.id)) endVillage(v); else { develop(v); village(v); } }
   if (G.t % YEAR === 0) { newYear(); evYear(); }
   bossTick(); modeTick(); evilTick(); marchaTick(); cercoTick(); reisMenores(); dominioTick(); sagaTick(); centralTick(); mythTick(); noturnos();
-  nature(); fires(); hazards(); players(); chatter(); affects(); avTick(); mundoTick(); guerraTick(); mapasTick(); fase6Tick(); fisicaTick();
+  nature(); fires(); hazards(); players(); chatter(); affects(); avTick(); mundoTick(); guerraTick(); mapasTick(); fase6Tick(); fisicaTick(); decompTick();
   for (const f of fx) if (f.k === 'm' && --f.t === 0) impact(f.x, f.y, f.god);
 }
 function endVillage(v) {
