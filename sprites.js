@@ -217,6 +217,23 @@ function buildSprites() {
     spr(['bgbbgbbg', 'bbbbbbbb', 'gbbgbbgb', 'bbbbbbbb', 'bgbbgbbg', 'bbbbbbbb'], { b: '#7c4f30', g: '#7ccf4c' }, false),
     spr(['ybygbygy', 'gbgbgbgb', 'ygybygyb', 'gbgbgbgb', 'ybygbygy', 'gbgbgbgb'], { b: '#7c4f30', g: '#5cae3c', y: '#a5d84f' }, false),
     spr(['yYyyYyyY', 'yyoyyoyy', 'YyyYyyYy', 'oyyoyyoy', 'yYyyYyyY', 'yobyobyo'], { b: '#7c4f30', y: '#f2c53d', Y: '#ffe98a', o: '#d08f2a' }, false)];
+  // lavouras de cada povo: trigo (humanos), canteiros floridos (elfos), cogumelos (anões), abóboras (orcs)
+  const roca = (soil, ridge, a, b, c, ripe) => {
+    const p = { s: soil, S: ridge, a, b, c };
+    return [['sSsSsSsS', 'ssssssss', 'SsSsSsSs', 'ssssssss', 'sSsSsSsS', 'ssssssss'],
+      ['sassassa', 'ssssssss', 'assassas', 'ssssssss', 'sassassa', 'ssssssss'],
+      ['sasbsasb', 'saasaasa', 'bsasbsas', 'asaasaas', 'sasbsasb', 'saasaasa'], ripe].map(r => spr(r, p, false));
+  };
+  S.farms = [S.farm,
+    roca('#4a5a36', '#38482c', '#46c9a0', '#7fe3c0', '#ff9ad5', ['scsssbss', 'cacsbaba', 'scassbas', 'sbsscssa', 'babcacsb', 'sbasscas']),
+    roca('#6b6478', '#514b5e', '#d8cfc0', '#b06bd6', '#ff9a3a', ['sbbsssccs', 'bbbbscccc', 'saassssaa', 'sssccsbbs', 'sccccsbbb', 'ssaasssas']),
+    roca('#4d3426', '#35231a', '#6f9a2e', '#c0391f', '#ff8a1f', ['sascssas', 'sccccsbs', 'cccccbbb', 'sccccsbs', 'sassasas', 'bbsascca'])];
+  // enfeite ao lado do celeiro da roça
+  S.rocaProp = [
+    spr(['..yyy..', '.yyyyy.', '..sks..', '.ksssk.', 'rrrrrrr', 'k.rrr.k', '..rrr..', '...k...', '...k...'], { y: '#e0b040', s: '#f0c890', k: '#6b4a2b', r: '#c8483a' }),
+    spr(['..lll..', '.lLLLl.', '..lll..', '...w...', '.p.w...', 'ppwwwpp', '.p.w.p.', '...w...', '..www..'], { l: '#3cc2a0', L: '#d8fff0', w: '#8a6a4a', p: '#ff9ad5' }),
+    spr(['.......', '.ggg...', 'ggggg..', 'kbbbbbk', 'kBBBBBk', 'kbbbbbk', '.kbbbk.', '.o...o.'], { g: '#ffd23f', b: '#8a5a32', B: '#6b4020', k: '#4a4f63', o: '#2a2a34' }),
+    spr(['.bbb.', 'bkbkb', 'bbbbb', '.b.b.', 'r.w.r', 'rrwrr', '..w..', '..w..', '.www.'], { b: '#fff0d0', k: '#2f1a1c', r: '#d6203a', w: '#6b4020' })];
   const W = { y: '#ffe27a', d: '#5a3222' };
   S.house = [
     spr(['....rrrr....', '...rrRRrr...', '..rrrrrrrr..', '.rrRRrrrRRr.', 'rrrrrrrrrrrr', '.wwwwwwwwwW.', '.wywwddwywW.', '.wywwddwywW.', '.wwwwddwwwW.'], { ...W, r: '#d9503f', R: '#f27a5e', w: '#fbe9c6', W: '#d9bd91' }),

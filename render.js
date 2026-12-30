@@ -113,7 +113,7 @@ function objSprite(o, i) {
   if (o === OB.ORE) return S.ore[od[i] & 3];
   const k = od[i]; switch (o) {
     case OB.OAK: return S.oak[k % 3]; case OB.PINE: return S.pine[ter[i] === 7 ? 1 : 0]; case OB.PALM: return S.palm; case OB.CACTUS: return S.cactus;
-    case OB.BUSH: return S.bush[k ? 1 : 0]; case OB.ROCK: return S.rock; case OB.FLOWER: return S.flower[k % 3]; case OB.FARM: return S.farm[Math.min(3, k / 67 | 0)];
+    case OB.BUSH: return S.bush[k ? 1 : 0]; case OB.ROCK: return S.rock; case OB.FLOWER: return S.flower[k % 3]; case OB.FARM: return S.farms[povoRoca(i)][Math.min(3, k / 67 | 0)];
     case OB.TOMB: return S.tomb[k % 2]; case OB.DARKTREE: return S.dark[k % 2]; case OB.REED: return S.reed; case OB.CRYSTAL: return S.crystal[k % 2]; case OB.HOUSE: return S.build[(k & 7) % 4][Math.min(3, k >> 3)]; case OB.CAMP: { const v = vils.get(own[i]); if (!v) return S.camp; if (G.central && G.central.v === v.id) return S.castle[0]; if (v.r === FREE) return S.square; const q = G.realms[v.r]; return q.cap === v.id ? S.castle[v.r] : q.lvl ? S.square : S.camp; } default: return S.ruin;
   }
 }
@@ -159,6 +159,19 @@ function poliMuro(R, povo) {
   });
   for (const l in linhas) linhas[l].sort((a, b) => a[1] - b[1]);
   return muroAneis[chave] = linhas;
+}
+// lavoura com a planta do povo e cerca nas bordas: madeira, sebe florida, pedra ou estacas com ossos
+const povoRoca = i => { const r = (vils.get(own[i]) || {}).r; return r < 4 ? r : 0; };
+const CERCA = [['#b98a55', '#6b4a2b'], ['#2f9a5a', '#ff9ad5'], ['#a8aec0', '#666c84'], ['#5a3a26', '#fff0d0']];
+function drawLavoura(i, x, y) {
+  const r = povoRoca(i), px = x * T, py = y * T, [a, b] = CERCA[r];
+  cx.drawImage(S.farms[r][Math.min(3, od[i] / 67 | 0)], px, py + 1);
+  const fora = j => obj[j] !== OB.FARM && obj[j] !== OB.BARN && obj[j] !== OB.ROAD;
+  if (fora(i - W)) { cx.fillStyle = a; cx.fillRect(px, py, T, 1); cx.fillStyle = b; cx.fillRect(px + 1, py - 1, 1, 2); cx.fillRect(px + 5, py - 1, 1, 2); }
+  if (fora(i + W)) { cx.fillStyle = a; cx.fillRect(px, py + 7, T, 1); cx.fillStyle = b; cx.fillRect(px + 1, py + 6, 1, 2); cx.fillRect(px + 5, py + 6, 1, 2); }
+  cx.fillStyle = b;
+  if (fora(i - 1)) { cx.fillRect(px - 1, py + 1, 1, 2); cx.fillRect(px - 1, py + 5, 1, 2); }
+  if (fora(i + 1)) { cx.fillRect(px + T, py + 1, 1, 2); cx.fillRect(px + T, py + 5, 1, 2); }
 }
 function drawMuro(cx_, cy_, n, vida, y, R, povo) {
   const pts = (povo === 3 ? quadroMuro(R) : povo === 1 || povo === 2 ? poliMuro(R, povo) : anelMuro(R))[y - cy_]; if (!pts) return; const M = MURO_MAT[povo] || MURO_MAT[0];
@@ -215,9 +228,10 @@ function draw() {
   if ((!under || under === 5) && typeof fixosNoMapa === 'function') for (const u of fixosNoMapa()) if (u.x >= x0 - 1 && u.x <= x1 + 2) (rows[u.y | 0] || []).push(u);
   const muros = under ? [] : [...vils.values()].filter(v => muroDe(v)).map(v => [v, muroDe(v), muroVida(v) / muroMax(v), muroR(v), v.r < 4 ? v.r : 0]);
   const castelos_ = under ? [] : [...vils.values()].filter(cidade);
+  const props = new Map(); if (!under) for (const v of vils.values()) if (v.roca && obj[v.roca] === OB.BARN) props.set(v.roca + 2, v.r < 4 ? v.r : 0);
   for (let y = y0; y <= y1; y++) {
     if (under === 2) { if (rows[y]) { rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) drawUnit(u); } continue; }
-    for (let x = x0; x <= x1; x++) { const o = obj[y * W + x]; if (o === OB.FARM) cx.drawImage(S.farm[Math.min(3, od[y * W + x] / 67 | 0)], x * T, y * T + 1); else if (o === OB.ROAD) drawRoad(x, y); else if (!o) natChao(y * W + x, x, y); }
+    for (let x = x0; x <= x1; x++) { const o = obj[y * W + x]; if (o === OB.FARM) drawLavoura(y * W + x, x, y); else if (o === OB.ROAD) drawRoad(x, y); else if (!o) natChao(y * W + x, x, y); if (props.has(y * W + x) && (!o || o === OB.FARM)) { const p = S.rocaProp[props.get(y * W + x)]; cx.drawImage(p, x * T, y * T + 8 - p.height); } }
     for (let x = x0; x <= x1; x++) {
       const i = y * W + x, o = obj[i]; if (o === OB.ROAD) continue;
       if (o === OB.DECO) { drawDeco(i, x, y); continue; } if (o === OB.PORTAL) { drawPorta(i, x, y); continue; } if (o === OB.CAMP && castelos_.some(v => own[i] === v.id && Math.abs(x - v.x) < 2 && Math.abs(y - v.y) < 2)) continue; if (o === OB.CHEST) cx.drawImage(S.chest, x * T, y * T); else if (o === OB.TORCH) cx.drawImage(S.torch[(frame + x >> 3) % 2], x * T, y * T - 3); else if (o === OB.STAIRS) cx.drawImage(S.stairs, x * T - 4, y * T - 7); else if (o === OB.EXIT) cx.drawImage(S.exit, x * T - 2, y * T - 6); else if (o === OB.WEB || o === OB.BONES) cx.drawImage(o === OB.WEB ? S.web : S.bones, x * T, y * T); else if (o && o !== OB.FARM) {
