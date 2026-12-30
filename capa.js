@@ -16,7 +16,7 @@
     for (let x = 0; x < W; x += 2) { const y = coast(x); rect(b, '#e5cf8e', x, y - 4, 2, 4); rect(b, '#d8f4ff', x, y, 2, 2); rect(b, '#3a86b4', x, y + 2, 2, H); }
     for (let i = 0; i < W / 3; i++) { const x = r() * W, y = coast(x) + 6 + r() * 20; rect(b, '#5aa8cc', x, y, 4, 1); }
     // uma vila de cada povo nos cantos
-    const vw = Math.min(W * .24, 70), top = Math.max(34, H * .2), low = road(0) - 12;
+    const vw = Math.min(W * .24, 70), top = Math.max(20, H * .12), low = road(0) - 12;
     [[vw * .62, top, 0], [W - vw * .62, top, 1], [vw * .62, low, 2], [W - vw * .62, low, 3]].forEach(([x, y, k]) => {
       items.push([S.castle[k], x, y], [S.house[k], x - 19, y + 9], [S.house[k], x + 19, y + 10], [S.unit[k][0], x + 2, y + 13]);
     });
@@ -24,6 +24,7 @@
     for (let i = 0; i < W * H / 260; i++) {
       const x = r() * W, y = 8 + r() * H, edge = Math.abs(x - W / 2) / (W / 2);
       if (y > coast(x) - 6 || Math.abs(y - road(x)) < 10 || r() > edge * edge + .04) continue;
+      if (Math.abs(x - W / 2) < W * .42 && y > H * .18 && y < H * .66) continue; // deixa a coluna dos botões livre
       if (items.some(([, ix, iy]) => Math.abs(ix - x) < 20 && y > iy - 28 && y < iy + 16)) continue;
       const t = r(); items.push([t < .4 ? S.oak[i % 3] : t < .65 ? S.pine[0] : t < .75 ? S.bush[i % 2] : t < .82 ? S.rock : S.flower[i % 3], x, y]);
     }
