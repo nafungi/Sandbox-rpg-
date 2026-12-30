@@ -536,7 +536,7 @@ function tick() {
   for (const u of units) { const v = vils.get(u.v); if (v) { v.pop++; if (u.age >= ADULT) v.a++; } }
   for (const v of vils.values()) { repovoa(v); if (!v.pop && !protegidas.has(v.id)) endVillage(v); else { develop(v); village(v); } }
   if (G.t % YEAR === 0) { newYear(); evYear(); }
-  bossTick(); modeTick(); evilTick(); marchaTick(); cercoTick(); reisMenores(); dominioTick(); sagaTick(); centralTick(); mythTick(); noturnos();
+  bossTick(); modeTick(); evilTick(); marchaTick(); cercoTick(); reisMenores(); dominioTick(); sagaTick(); marcosTick(); centralTick(); mythTick(); noturnos();
   nature(); fires(); hazards(); players(); chatter(); affects(); avTick(); mundoTick(); guerraTick(); mapasTick(); fase6Tick(); fisicaTick(); decompTick(); if (typeof igrejaTick === 'function') igrejaTick();
   for (const f of fx) if (f.k === 'm' && --f.t === 0) impact(f.x, f.y, f.god);
 }

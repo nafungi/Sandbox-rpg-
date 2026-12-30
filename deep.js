@@ -11,8 +11,8 @@ const lairNear = (x, y, d) => (G.lairs || []).some(l => dist(x, y, l.x, l.y) < d
 const surfaceSpot = (ts, tries = 4000) => { for (let n = 0; n < tries; n++) { const i = rnd() * W * SH | 0; if (ts.includes(ter[i])) return i; } return -1; };
 function makeBiomes() {
   G.lairs = [];
-  BIOMES.forEach((B, b) => { for (let n = 0; n < B.c; n++) {
-    let spot = -1; for (let a = 0; a < 80 && spot < 0; a++) { const i = surfaceSpot([5, 6, 4, 7]); if (i < 0) break; const x = X(i), y = Y(i); if (!G.lairs.some(l => dist(l.x, l.y, x, y) < (a < 60 ? 24 : 12)) && !vilNear(x, y, B.r + 9)) spot = i; }
+  BIOMES.forEach((B, b) => { for (let n = 0; n < B.c * (G.shape === 'principal' ? 2 : 1); n++) {
+    let spot = -1; for (let a = 0; a < 80 && spot < 0; a++) { const i = surfaceSpot([5, 6, 4, 7]); if (i < 0) break; const x = X(i), y = Y(i); if (!(G.saga && SAGA.towns.some(t => dist(t[2], t[3], x, y) < 22)) && !G.lairs.some(l => dist(l.x, l.y, x, y) < (a < 60 ? 24 : 12)) && !vilNear(x, y, B.r + 9)) spot = i; }
     if (spot < 0) continue; const cxx = X(spot), cyy = Y(spot); G.lairs.push({ x: cxx, y: cyy, b });
     for (let y = cyy - B.r - 3; y <= cyy + B.r + 3; y++) for (let x = cxx - B.r - 3; x <= cxx + B.r + 3; x++) {
       if (x < 0 || y < 0 || x >= W || y >= SH) continue; const i = at(x, y); if (ter[i] < 3 || ter[i] > 7 || obj[i] === OB.CAMP || obj[i] === OB.HOUSE || Math.hypot(x - cxx, y - cyy) > B.r * (.55 + noise(x / 4, y / 4, 61 + b) * .9)) continue;
