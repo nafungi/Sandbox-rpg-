@@ -92,7 +92,8 @@ const inFree = u => { const v = vils.get(u.v); return !!v && v.r === FREE; };
 const side = x => { const p = x.party && PL.get(x.party); return p ? p.race : x.k; };
 function hostile(u, w) {
   if (w.hp <= 0 || u === w || w.hidden > G.t) return false;
-  if (u.coveiro || w.coveiro && (u.k < 4 || u.k === K.GHOST || u.k === K.CAVFANTASMA)) return false;
+  if (u.coveiro) return u.brigando > G.t && !!u.raiva && u.raiva[0] === w.id; // só revida
+  if (w.coveiro && (u.k === K.GHOST || u.k === K.CAVFANTASMA)) return false;
   // Floresta da Bruxa: só a bruxa ataca; o Cogumelo Colossal entra depois que ela for atacada
   if (u.reg === 2 && w.k < 4 && !u.bruxa && !(u.k === K.COGUMELO && G.mapas && G.mapas.irritou)) return false;
   if ((u.y >= SH && u.y < UY) !== (w.y >= SH && w.y < UY)) return false; // dentro dos prédios ninguém de fora alcança
@@ -456,6 +457,7 @@ function live(u) {
     else if (u.k < 4 && obj[i] === OB.BUSH && od[i]) { od[i]--; u.hun = 0; }
   }
   if (u.hun > 160) u.hp -= .03; else if (!u.sick && u.hp < maxHp(u) && G.t % 20 === 0) u.hp = Math.min(maxHp(u), u.hp + .3);
+  if (u.coveiro) covReage(u);
   // briga
   if ((G.t + u.id) % 6 === 0 && !isPrey(u.k) && (u.age >= ADULT || u.k > 3)) {
     const f = escolheAlvo(u, u.raid || u.fol ? 6 : u.k === K.SPIDER && !u.foe ? 3.5 : u.k > 3 ? 7 : arcane(u) ? 6 : 4);
