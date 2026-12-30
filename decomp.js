@@ -18,6 +18,43 @@ function deixaResto(u) {
   const i = at(u.x, u.y); if (ter[i] <= TER.SHOAL) return;
   if (u.k === K.SLIME) return decNovo({ x, y, k: u.k, m: u.mini || u.boss ? -2 : -1, t: G.t, tr: 4 }); // slime só vira gosma
   decNovo({ x, y, k: u.k, m: u.k < 4 ? (u.mix >= 0 ? u.mix : -1) : u.mini || u.boss ? -2 : -1, t: G.t });
+  if (!u.almas && y < SH) almasJunta(x, y);
+}
+
+// ---------- o Rei das Almas: muitos mortos no mesmo lugar ----------
+const ALMAS_MIN = 8, ALMAS_RAIO = 6, ALMAS_VIDA = 260;
+function almasJunta(x, y) {
+  if (G.t < (G.almasT || 0) || units.some(w => w.almas && w.hp > 0)) return;
+  const perto = G.restos.filter(r => !r.tr && decIdade(r) < DEC_OSSO && dist(r.x, r.y, x, y) <= ALMAS_RAIO);
+  if (perto.length < ALMAS_MIN || rnd() >= .1 + .05 * (perto.length - ALMAS_MIN)) return; // 10%, mais 5% por morto a mais
+  const u = spawn(K.SKEL, x | 0, y | 0, { almas: 1, boss: 1, remonta: 2, n: 'Rei das Almas', home: [x | 0, y | 0] });
+  u.pow = 3; u.hp = maxHp(u); byId.set(u.id, u); G.almasT = G.t + 6000;
+  G.restos = G.restos.filter(r => !perto.includes(r)); // os ossos viram o corpo dele
+  for (const r of perto) puff(r.x, r.y - .3, '#e6dccb', 6, 1);
+  event('Os ossos se juntam: o Rei das Almas se ergueu!', '#9ff0d8'); G.shake = 14;
+}
+// derrubado, ele desmorona e se remonta (duas vezes)
+function almasRemonta(u) {
+  if (u.hp > 0 || !(u.remonta > 0)) return;
+  u.remonta--; u.hp = maxHp(u) * .5; u.frozen = u.shield = G.t + 60; u.zona = null;
+  puff(u.x, u.y - .5, '#e6dccb', 16, 1.5); say('O Rei das Almas desmorona... e os ossos voltam a se mexer!', '#9ff0d8');
+}
+const ehAlmas = u => u.almas || u.k === K.SKEL && u.ar === 255; // 255: aviso que vai pela rede
+let almasArt = null;
+function drawAlmas(u) {
+  const x = Math.round(u.x * T), y = Math.round(u.y * T);
+  almasArt = almasArt || spr([
+    '....w.w.w....', '....wwwww....', '...bbbbbbb...', '..bbbbbbbbb..', '..bddbbbddb..', '..bdgbbbgdb..', '..bbbbdbbbb..', '...bwbwbwb...', '....sssss....',
+    '.bb..bsb..bb.', 'bbbbbbsbbbbbb', 'bb.bbbsbbb.bb', 'bs..b.s.b..sb', 'bb.bbbsbbb.bb', 'bs..b.s.b..sb', 'bb...bsb...bb', 'www.bbbbb.www', 'w.w.bb.bb.w.w',
+    '....bs.sb....', '....bb.bb....', '...sbb.bbs...', '..bbbb.bbbb..'], { b: '#cbc2a8', s: '#a1977f', d: '#2b2233', w: '#e6dfc8', g: '#6dffd0' });
+  cx.fillStyle = 'rgba(30,20,60,.3)'; cx.fillRect(x - 10, y, 21, 3);
+  if (u.frozen > G.t) { const e = decOssada(K.OGRE, 0); cx.drawImage(e, x - e.width, y - e.height + 2, e.width * 2, e.height * 2); return; } // desmontado no chão
+  const f = almasArt, w = f.width * 2, h = f.height * 2, b = u.moving ? (G.t >> 2) % 2 : 0;
+  cx.drawImage(f, x - (w >> 1), y - h + 3 - b, w, h);
+  for (let n = 0; n < 6; n++) { const q = (frame / 60 + n / 6) % 1; cx.globalAlpha = 1 - q; cx.fillStyle = '#9ff0d8'; cx.fillRect(Math.round(x + Math.sin(n * 2.4 + frame / 25) * 16), Math.round(y - q * h), 1, 2); } cx.globalAlpha = 1;
+  const v = Math.max(0, Math.min(1, u.hp / maxHp(u)));
+  cx.fillStyle = OUT; cx.fillRect(x - 13, y - h - 3, 26, 4); cx.fillStyle = '#e8404f'; cx.fillRect(x - 12, y - h - 2, Math.round(24 * v), 2);
+  cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText('Rei das Almas', x + 1, y - h - 5); cx.fillStyle = '#9ff0d8'; cx.fillText('Rei das Almas', x, y - h - 6);
 }
 function decAssombra(u) {
   if (units.filter(w => w.alma && w.hp > 0).length >= 15) return false; // teto para o cemitério não lotar o mapa

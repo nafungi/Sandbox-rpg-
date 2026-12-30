@@ -322,6 +322,7 @@ function drawUnit(u) {
   if (u.fixo) return drawFixo(u);
   if (u.coveiro || G.coveiros && G.coveiros[u.k] === u.id) return drawCoveiro(u);
   if (u.abis) return drawColosso(u);
+  if (ehAlmas(u)) return drawAlmas(u);
   if (!under && !u.swim && !u.boat && typeof papelReal === 'function' && papelReal(u)) return drawReal(u);
   if (G.evil && u.id === G.evil.guarda) return drawGuarda(u);
   if (u.totem) return drawTotem(u);
