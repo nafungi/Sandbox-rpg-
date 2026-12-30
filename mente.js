@@ -38,17 +38,15 @@ function curaAliado(u) {
 }
 // com pouca vida recua para o curandeiro, um aliado ou a vila
 function recua(u, f) {
-  if (u.fugiuT > G.t || u.ally || u.party || u.raid || u.marcha || chefao(u) || u.mal) return false;
-  const m = u.k > 3, lim = m ? (isMon(u.k) || isPred(u.k) ? .2 : 0) : u.trait === 'corajoso' ? 0 : u.trait === 'medroso' ? .6 : .3;
-  if (u.hp >= maxHp(u) * lim || m && u.fugiu) return false;
+  if (u.k > 3 || u.fugiuT > G.t || u.ally || u.party || u.raid || u.marcha || chefao(u) || u.mal) return false;
+  const lim = u.trait === 'corajoso' ? 0 : u.trait === 'medroso' ? .6 : .3;
+  if (u.hp >= maxHp(u) * lim) return false;
   let d = null;
-  if (!m) {
-    d = near(u, 16, w => w.k < 4 && arcane(w) && !hostile(u, w)) || near(u, 12, w => w.k < 4 && w.hp > maxHp(w) * .7 && w.v === u.v && !hostile(u, w));
-    const v = vils.get(u.v); if (!d && v) d = v;
-  }
+  d = near(u, 16, w => w.k < 4 && arcane(w) && !hostile(u, w)) || near(u, 12, w => w.k < 4 && w.hp > maxHp(w) * .7 && w.v === u.v && !hostile(u, w));
+  const v = vils.get(u.v); if (!d && v) d = v;
   if (d && dist(d.x, d.y, f.x, f.y) > dist(u.x, u.y, f.x, f.y) + 1) { u.fx = d.x; u.fy = d.y; u.flee = 60; }
   else { u.fx = u.x + (u.x - f.x) * 6; u.fy = u.y + (u.y - f.y) * 6; u.flee = 30; }
-  u.foe = 0; u.path = null; u.fugiuT = G.t + 400; if (m) { u.fugiu = 1; u.hp += maxHp(u) * .15; } else emote(u, '😨', .5);
+  u.foe = 0; u.path = null; u.fugiuT = G.t + 400; emote(u, '😨', .5);
   return true;
 }
 // aproximação: corpo a corpo cerca o alvo; arqueiros e magos recuam enquanto recarregam
@@ -60,6 +58,12 @@ function mira(u, f) {
   if (rangeOf(u) > 1.3 || dist(u.x, u.y, f.x, f.y) < 1.8) return f;
   const a = u.id * 2.4, x = f.x + Math.cos(a) * .9, y = f.y + Math.sin(a) * .9;
   return inside(x, y) && walk(at(x, y), u.k) ? { x, y } : f;
+}
+// monstros e chefes recuperam 2% da vida por segundo depois de 5 s sem apanhar e sem alvo
+function cura(u) {
+  if (u.hp <= 0 || u.foe || u.apanhou > G.t || u.totem || !(u.k > 3 && !isPrey(u.k) || u.boss || u.wb || u.evil)) return;
+  const m = maxHp(u); if (u.hp >= m) return;
+  u.hp = Math.min(m, u.hp + m * .001); if (u.hp >= m) u.fase = u.virou = 0;
 }
 // áreas perigosas deste instante: golpes de chefe, meteoros, tornados e vulcões
 let perigos = [];

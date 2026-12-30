@@ -423,6 +423,7 @@ function live(u) {
   if (u.ttl && G.t > u.ttl) { u.hp = 0; return; }
   // monstro dentro do domínio do Rei do Mal se cura (1,5% por segundo) se não apanha há 5 s
   if (u.k >= 4 && !u.totem && G.evil && ter[i] === TER.DARK && !(u.apanhou > G.t) && u.hp > 0 && u.hp < maxHp(u)) u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .00075);
+  cura(u);
   if ((u.boss && !u.bruxa || u.wb && !(u.evil && G.dark)) && (G.t + u.id) % 10 === 0) chefeFase(u);
   if ((G.t + u.id) % 10 === 0 && typeof expulsaMuro === 'function') expulsaMuro(u);
   if (u.frozen > G.t) { u.moving = false; return; }
