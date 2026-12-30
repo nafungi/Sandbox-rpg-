@@ -59,7 +59,7 @@ function hostPeers(peers) {
   if (net.godPeer && !peers.some(q => q.peer === net.godPeer && q.presence && q.presence.g)) { net.godPeer = ''; G.dark = null; }
   for (const p of [...PL.values()]) if (p.peer && !seen.has(p.id)) { say(`${p.name} saiu do mundo`, '#c9bfd6'); dropPlayer(p.id); }
 }
-const sig = i => ter[i] | obj[i] << 4 | (obj[i] === OB.ORE ? od[i] & 3 : obj[i] === OB.FARM ? od[i] / 67 | 0 : obj[i] === OB.BUSH ? +!!od[i] : obj[i] === OB.DECO || obj[i] === OB.PORTAL ? od[i] & 31 : obj[i] < OB.FARM ? od[i] % 3 : obj[i] >= OB.WALL ? 0 : od[i] & 31) << 9 | (fire[i] ? 1 : 0) << 14;
+const sig = i => ter[i] | obj[i] << 4 | (obj[i] === OB.ORE ? od[i] & 3 : obj[i] === OB.FARM ? od[i] / 67 | 0 : obj[i] === OB.BUSH ? +!!od[i] : obj[i] === OB.DECO || obj[i] === OB.PORTAL || obj[i] === OB.HOSPITAL ? od[i] & 31 : obj[i] < OB.FARM ? od[i] % 3 : obj[i] >= OB.WALL ? 0 : od[i] & 31) << 9 | (fire[i] ? 1 : 0) << 14;
 function snapshot(to) { net.shadow = net.shadow || new Uint32Array(N); for (let i = 0; i < N; i++) net.shadow[i] = sig(i) | own[i] << 15; sendBig('S', { ter: pack(ter), obj: pack(obj), od: pack(od), own: pack(own), name: G.name, soc: social() }, to); }
 const VK = ['id', 'r', 'n', 'x', 'y', 'pop', 'food', 'wood', 'stone', 'gold', 'houses', 'arms', 'born', 'rei', 'raio', 'muro'];
 const social = () => ({ v: [...vils.values()].map(v => VK.map(k => typeof v[k] === 'number' ? Math.floor(v[k]) : v[k])), g: { t: G.t, rel: G.rel, ally: G.ally, war: G.war, realms: G.realms, trades: G.trades, mixed: G.mixed, ev: G.ev, dens: G.dens, lairs: G.lairs, cool: G.cool, mis: G.mis, evil: G.evil, modo: G.modo, round: G.round, saga: G.saga, dark: G.dark, central: G.central, corpos: (G.corpos || []).map(({ u, ...c }) => c), hot: G.hot, log: G.log.slice(0, 6) } });

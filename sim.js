@@ -219,7 +219,7 @@ function kill(a, b) {
   if (b.myth) mythDown(b);
   afinAbate(a); mundoMorte(a, b); guerraMorte(a, b); mapasMorte(a, b); fase6Morte(a, b);
   if (a.k < 4 && isMon(b.k)) { if (!a.pl) misAdd('monstro'); if (b.horda) misAdd('horda'); }
-  if (a.pl) { if (isMon(b.k)) magoAbate(PL.get(a.pl)); ofCaca(PL.get(a.pl), b); petAbate(a); dropLoot(a, b); lootGear(a, b); blood(a, b); if (b.boss) { quest(a, 'chefe'); gain(a, xpNeed(a.lvl) * .2); } if (isPrey(b.k) || isPred(b.k)) quest(a, 'caca'); }
+  if (a.pl) { if (isMon(b.k)) magoAbate(PL.get(a.pl)); ofCaca(PL.get(a.pl), b); petAbate(a); dropLoot(a, b); lootGear(a, b); blood(a, b); if (b.boss) { pergChefe(PL.get(a.pl)); quest(a, 'chefe'); gain(a, xpNeed(a.lvl) * .2); } if (isPrey(b.k) || isPred(b.k)) quest(a, 'caca'); }
   if (b.k < 4 || isMon(b.k)) { if (a.k < 4) { chronicle(a, b.k < 4 ? `Venceu ${b.n} em combate` : `Matou um ${kind(b.k).sg.toLowerCase()}`); } for (const w of units) if (w !== a && w.k < 4 && !w.pl && dist(w.x, w.y, b.x, b.y) < 4) emote(w, b.k < 4 ? '😨' : '😄', .4); }
   if (a.pl) payGroup(a, isMon(b.k) ? Math.ceil(kind(b.k).xp / 2) * (b.boss ? 2 : 1) : b.k < 4 ? 6 : 2);
   if (isMon(b.k) && (a.pl || a.av || a.hero)) purificar(a);

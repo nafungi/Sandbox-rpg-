@@ -1,7 +1,7 @@
 // Prédios: o botão "Entrar", e os botões do móvel que está ao alcance quando você está lá dentro.
 let roomKey = '';
 const myRoom = () => (net.guest ? (net.p && net.p.room) : roomState(PL.get('eu'))) || { homes: [] };
-const ROOM_NAME = { loja: 'Loja', hospital: 'Hospital e mago', ferraria: 'Ferraria', celeiro: 'Celeiro', casa: 'Sua casa' };
+const ROOM_NAME = { loja: 'Loja', hospital: 'Hospital', torre: 'Torre do mago', ferraria: 'Ferraria', celeiro: 'Celeiro', casa: 'Sua casa' };
 const roomTitle = (k, v) => k === 'taverna' ? innOf(v).pub : k === 'loja' ? (STOCK[v && v.r] || { n: 'Loja da cidade' }).n : ROOM_NAME[k];
 function roomButtons(u, st, r) {
   const acts = [], go = a => () => cmd('sala', a * 1000000), add = (id, label, fn) => { const b = el('button', '', label); b.type = 'button'; b.id = id; b.onclick = fn; acts.push(b); };
@@ -11,6 +11,7 @@ function roomButtons(u, st, r) {
     if (a === 3) add('rtalk', r.k === 'taverna' ? 'Ouvir boatos' : 'Conversar', go(3));
     if (a === 6) add('rsnack', 'Fazer um lanche', go(6));
     if (a === 9 && shopNear(u)) add('rshop', 'Ver o que vende', () => openPane('shop'));
+    if (a === 9 && r.k === 'torre') add('rmago', 'Poções e feitiços', () => openPane('shop'));
     if (a === 4) add('rbed', st.bed === r.i ? 'Levantar' : 'Deitar na cama', go(4));
     if (a === 5 && st.bed === r.i && st.mate) add('rlove', 'Ter um bebê', go(5));
   }

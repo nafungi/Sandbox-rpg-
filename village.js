@@ -1,10 +1,12 @@
 // Vilas vivas: hospital, fazenda, ferraria, poço, gente no campo e estradas entre as vilas. Números aqui.
 const BUILDS = [ // objeto, moradores pedidos, nome
-  [OB.WELL, 1, 'um poço'], [OB.BARN, 6, 'uma fazenda'], [OB.SMITHY, 10, 'uma ferraria'], [OB.HOSPITAL, 9, 'um hospital']];
+  [OB.WELL, 1, 'um poço'], [OB.HOSPITAL, 5, 'uma torre do mago', 1], [OB.BARN, 6, 'uma fazenda'], [OB.SMITHY, 10, 'uma ferraria'], [OB.HOSPITAL, 9, 'um hospital']];
 const isBuilding = o => o >= OB.HOSPITAL && o <= OB.WELL;
 const ROAD_REACH = 70;
 const clearable = j => { const o = obj[j]; return ter[j] >= 3 && ter[j] <= 7 && !fire[j] && (!o || isTree(o) || o === OB.BUSH || o === OB.FLOWER || o === OB.ROCK || o === OB.RUIN); };
-const findAll = (v, o) => { for (let b = -9; b <= 9; b++) for (let a = -9; a <= 9; a++) if (inside(v.x + a, v.y + b)) { const j = at(v.x + a, v.y + b); if (obj[j] === o && own[j] === v.id) return j; } return -1; };
+// a torre do mago usa o mesmo tipo de tile do hospital, com od = 4 + povo (a rede não tem tipo sobrando)
+const ehTorre = i => obj[i] === OB.HOSPITAL && od[i] >= 4;
+const findAll = (v, o, torre = 0) => { for (let b = -9; b <= 9; b++) for (let a = -9; a <= 9; a++) if (inside(v.x + a, v.y + b)) { const j = at(v.x + a, v.y + b); if (obj[j] === o && own[j] === v.id && (o !== OB.HOSPITAL || ehTorre(j) === !!torre)) return j; } return -1; };
 function siteFor(v) {
   for (let r = 2; r <= 8; r++) { const list = [];
     for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (Math.max(Math.abs(a), Math.abs(b)) === r && inside(v.x + a, v.y + b)) { const j = at(v.x + a, v.y + b); if (clearable(j) && (own[j] === v.id || !own[j]) && roomy(j)) list.push(j); }
@@ -16,8 +18,8 @@ function fields(v, i, n) {
     const x = X(i) + a, y = Y(i) + b; if (Math.max(Math.abs(a), Math.abs(b)) !== r || !inside(x, y)) continue; const j = at(x, y);
     if (!clearable(j) || own[j] && own[j] !== v.id) continue; own[j] = v.id; obj[j] = OB.FARM; od[j] = 80 + rnd() * 170; n--; }
 }
-function build(v, o) {
-  const i = siteFor(v); if (i < 0) return false; obj[i] = o; od[i] = v.r % 4; claim(v, i, 3); own[i] = v.id;
+function build(v, o, torre = 0) {
+  const i = siteFor(v); if (i < 0) return false; obj[i] = o; od[i] = v.r % 4 + (torre ? 4 : 0); claim(v, i, 3); own[i] = v.id;
   if (o === OB.BARN) fields(v, i, 10); terrDirty = true; return true;
 }
 function road(a, b) {
@@ -38,8 +40,8 @@ function develop(v, now = false) {
     const w = findAll(v, OB.WELL); if (w >= 0) for (let b = -5; b <= 5; b++) for (let a = -5; a <= 5; a++) { const x = X(w) + a, y = Y(w) + b; if (inside(x, y) && fire[at(x, y)] > 6) fire[at(x, y)] = 6; }
   }
   if (!now && G.t < (v.imp || 0)) return; v.imp = G.t + 250 + rnd() * 200;
-  const built = BUILDS.find(([o, pop]) => v.pop >= pop && findAll(v, o) < 0);
-  if (built && build(v, built[0]) && year() > 2 && built[0] !== OB.WELL) say(`${v.n} construiu ${built[2]}`, POVO(v.r).col);
+  const built = BUILDS.find(([o, pop, , t]) => v.pop >= pop && findAll(v, o, t) < 0);
+  if (built && build(v, built[0], built[3]) && year() > 2 && built[0] !== OB.WELL) say(`${v.n} construiu ${built[2]}`, POVO(v.r).col);
   if (findAll(v, OB.BARN) >= 0) v.food += 2;
   if (findAll(v, OB.SMITHY) >= 0 && v.arms < 5 && rnd() < .2) v.arms++;
   professions(v); roads(v);
