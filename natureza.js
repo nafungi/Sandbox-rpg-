@@ -1,0 +1,37 @@
+// Enfeites da natureza: só desenho, calculados pela posição (valem em mundos salvos e no multiplayer).
+let natArt = null;
+function natSprites() {
+  const copa = ['...gggg...', '..gllggg..', '.gllgggdg.', '.glgggggd.', 'gglgggdggd', 'ggggggggdd', '.dggdggdd.', '..dddddd..', '....tT....', '....tT....'];
+  const gig = ['......ggggg.......', '....gglllggggg....', '...gllllggglllg...', '..glllgggggllggd..', '.gllggggdgggggdgg.', '.glggglllggggdgdd.', 'ggggglllggdggggddd', 'gllggggggddglllgdd', 'glllggdggggllggddd', 'gglgggddgglggggddd', '.ggggdddggggggddd.', '.dgggddggdggddddd.', '..ddggggddddggdd..', '...ddddddddddddd..', '.....dd.tTT.dd....', '.......ttTT.......', '.......ttTT.......', '.......tTTT.......', '......tttTTT......', '.....ttt.T.TT.....'];
+  const t = { t: '#7a4a2a', T: '#54301f' };
+  const cores = [['#ffc1de', '#f07ab0', '#b84a86'], ['#ffd27a', '#f08a2e', '#b8561c'], ['#fff3a0', '#efc92f', '#b08a1a'], ['#d9b8ff', '#9a68d8', '#66429c'], ['#ff9a86', '#e04438', '#96242c'], ['#b8fff0', '#3fc4b4', '#22807e']].map(([l, g, d]) => ({ l, g, d, ...t }));
+  const verde = { l: '#8fd14f', g: '#4fa83d', d: '#2f7a3b', ...t };
+  const viva = ['..........gg..', '.........gllg.', '.tttttttgglgdg', 'kwtttttttggggd', 'kwTTTTTTTgdgdd', '.TTTTTTT..dd..'];
+  const morta = ['....t.........', '...t......t...', '.tttttttttt.t.', 'kwtttttttttt..', 'kwTTTTTTTTTT..', '.TTTTTTTTTT...'];
+  const c = (cap, p) => spr(['.' + cap.repeat(2) + '.', cap + 'w' + cap + cap, '.ss.', '.ss.'], { ...p, w: '#ffffff', s: '#eee2c4' });
+  natArt = {
+    cores: cores.map(p => spr(copa, p)),
+    gigantes: [verde, { ...verde, l: '#6cc06a', g: '#36935a', d: '#1f6a52' }, ...cores.slice(0, 3)].map(p => spr(gig, p)),
+    caidas: [spr(viva, { ...verde, k: '#54301f', w: '#d9a86a' }), spr(morta, { t: '#9a8a78', T: '#6e6054', k: '#4a3f38', w: '#c9b89a' })],
+    cogus: [c('r', { r: '#e8402a' }), c('b', { b: '#b98246' }), c('p', { p: '#b56ae0' }), c('y', { y: '#f2b83a' })]
+  };
+  return natArt;
+}
+function natArvore(o, i, x, y) {
+  if (o !== OB.OAK && o !== OB.PINE) return null;
+  const A = natArt || natSprites(), r = h2(x, y, 71);
+  if (r < .008) return A.gigantes[h2(x, y, 73) * A.gigantes.length | 0];
+  const q = h2(x, y, 72); // nas matas as coloridas são mais raras
+  return q < (ter[i] === TER.WOODS ? .045 : .1) ? A.cores[h2(x, y, 74) * A.cores.length | 0] : null;
+}
+function natChao(i, x, y) {
+  const t = ter[i]; if (t < TER.SAND || t > TER.HILL || own[i]) return;
+  const A = natArt || natSprites(), r = h2(x, y, 81), k = h2(x, y, 82), mata = t === TER.WOODS;
+  const cai = mata ? .022 : t === TER.GRASS ? .004 : t === TER.SNOW || t === TER.DRY ? .002 : 0;
+  if (r < cai) { const s = A.caidas[t === TER.DRY || k < .45 ? 1 : 0]; cx.drawImage(s, x * T + 4 - (s.width >> 1), y * T + 8 - s.height); return; }
+  if (mata && r < .16) {
+    for (let n = 0; n < 1 + (k * 3 | 0); n++) cx.drawImage(A.cogus[h2(x, y, 83) * A.cogus.length | 0], x * T + (h2(x, y, 84 + n) * 4 | 0) - 2 + n * 3, y * T + (h2(x, y, 88 + n) * 4 | 0));
+  } else if (r > .94) {
+    for (let n = 0; n < 2 + (k * 3 | 0); n++) { const px = x * T + (h2(x, y, 90 + n) * 7 | 0), py = y * T + (h2(x, y, 95 + n) * 7 | 0); cx.fillStyle = '#666c84'; cx.fillRect(px, py + 1, 2, 1); cx.fillStyle = n & 1 ? '#c9cedb' : '#949bb0'; cx.fillRect(px, py, 2, 1); }
+  }
+}
