@@ -197,11 +197,11 @@ function draw() {
   const castelos_ = under ? [] : [...vils.values()].filter(cidade);
   for (let y = y0; y <= y1; y++) {
     if (under === 2) { if (rows[y]) { rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) drawUnit(u); } continue; }
-    for (let x = x0; x <= x1; x++) { const o = obj[y * W + x]; if (o === OB.FARM) cx.drawImage(S.farm[Math.min(3, od[y * W + x] / 67 | 0)], x * T, y * T + 1); else if (o === OB.ROAD) drawRoad(x, y); }
+    for (let x = x0; x <= x1; x++) { const o = obj[y * W + x]; if (o === OB.FARM) cx.drawImage(S.farm[Math.min(3, od[y * W + x] / 67 | 0)], x * T, y * T + 1); else if (o === OB.ROAD) drawRoad(x, y); else if (!o) natChao(y * W + x, x, y); }
     for (let x = x0; x <= x1; x++) {
       const i = y * W + x, o = obj[i]; if (o === OB.ROAD) continue;
       if (o === OB.DECO) { drawDeco(i, x, y); continue; } if (o === OB.PORTAL) { drawPorta(i, x, y); continue; } if (o === OB.CAMP && castelos_.some(v => own[i] === v.id && Math.abs(x - v.x) < 2 && Math.abs(y - v.y) < 2)) continue; if (o === OB.CHEST) cx.drawImage(S.chest, x * T, y * T); else if (o === OB.TORCH) cx.drawImage(S.torch[(frame + x >> 3) % 2], x * T, y * T - 3); else if (o === OB.STAIRS) cx.drawImage(S.stairs, x * T - 4, y * T - 7); else if (o === OB.EXIT) cx.drawImage(S.exit, x * T - 2, y * T - 6); else if (o === OB.WEB || o === OB.BONES) cx.drawImage(o === OB.WEB ? S.web : S.bones, x * T, y * T); else if (o && o !== OB.FARM) {
-        const sp = objSprite(o, i), wob = o < 9 ? (h2(x, y, 3) * 5 | 0) - 2 : 0, px = x * T + 4 - (sp.width >> 1) + wob, py = y * T + 8 - sp.height + (o < 9 ? h2(x, y, 4) * 3 | 0 : 0);
+        const sp = natArvore(o, i, x, y) || objSprite(o, i), wob = o < 9 ? (h2(x, y, 3) * 5 | 0) - 2 : 0, px = x * T + 4 - (sp.width >> 1) + wob, py = y * T + 8 - sp.height + (o < 9 ? h2(x, y, 4) * 3 | 0 : 0);
         if (o !== OB.FLOWER) { cx.fillStyle = 'rgba(30,20,60,.22)'; cx.fillRect(px + 1, py + sp.height - 2, sp.width, 2); }
         cx.drawImage(sp, px, py); if (sp === S.camp) cx.drawImage(S.fire[(frame >> 3) % 2], x * T, y * T - 3);
       }
