@@ -44,12 +44,31 @@ function develop(v, now = false) {
   if (built && build(v, built[0], built[3]) && year() > 2 && built[0] !== OB.WELL) say(`${v.n} construiu ${built[2]}`, POVO(v.r).col);
   if (findAll(v, OB.BARN) >= 0) v.food += 2;
   if (findAll(v, OB.SMITHY) >= 0 && v.arms < 5 && rnd() < .2) v.arms++;
+  if (!now && v.pop >= 8 && !v.roca && !v.serv && abreRoca(v) && year() > 2) say(`${v.n} abriu uma roça fora da vila`, POVO(v.r).col);
   professions(v); roads(v);
 }
 function developAll() { census(); index(); for (const v of vils.values()) { v.pop = v.pop || units.filter(u => u.v === v.id).length; for (let n = 0; n < BUILDS.length; n++) develop(v, true); } }
+// roça fora da vila: um celeiro e lavouras além da muralha, onde parte dos camponeses trabalha
+function abreRoca(v) {
+  const longe = (typeof muroR === 'function' ? muroR(v) : VILA_R) + 6;
+  for (let t = 0; t < 40; t++) {
+    const a = rnd() * 6.283, d = Math.max(13, longe) + rnd() * 5, x = v.x + Math.cos(a) * d | 0, y = v.y + Math.sin(a) * d | 0;
+    if (!inside(x, y) || y >= SH) continue; const j = at(x, y);
+    if (!clearable(j) || own[j] && own[j] !== v.id || vilNear(x, y, 12) && vilNear(x, y, 12) !== v || !find(at(v.x, v.y), v.r % 4, k => k === j, 4000)) continue;
+    obj[j] = OB.BARN; od[j] = v.r % 4; own[j] = v.id; v.roca = j; fields(v, j, 18); terrDirty = true; return true;
+  }
+  return false;
+}
 // o camponês vive em volta das lavouras
 function farm(u, v, i) {
   const own_ = j => own[j] === v.id && !fire[j];
+  const R = v.roca;
+  if (R && u.id % 3) { // turma da roça
+    if (dist(u.x, u.y, X(R), Y(R)) > 5 && go(u, find(i, u.k, j => dist(X(j), Y(j), X(R), Y(R)) <= 3, 4000), 'ir à roça', 1)) return true;
+    let q = find(i, u.k, j => obj[j] === OB.FARM && od[j] >= 200 && own_(j), 300); if (q) return go(u, q, 'colher', 14);
+    if (rnd() < .3) { q = find(i, u.k, j => own_(j) || !own[j] ? !obj[j] && clearable(j) && dist(X(j), Y(j), X(R), Y(R)) <= 3 : false, 200); if (q) { own[q[q.length - 1]] = v.id; return go(u, q, 'plantar', 30); } }
+    q = find(i, u.k, j => obj[j] === OB.FARM && od[j] < 200 && own_(j) && rnd() < .15, 300); if (q) return go(u, q, 'cultivar', 45);
+  }
   let p = find(i, u.k, j => obj[j] === OB.FARM && od[j] >= 200 && own_(j), 500); if (p) return go(u, p, 'colher', 14);
   if (rnd() < .2) { const barn = findAll(v, OB.BARN), c = barn >= 0 ? barn : at(v.x, v.y); const q = find(c, u.k, j => own_(j) && clearable(j) && !obj[j] && dist(X(j), Y(j), X(c), Y(c)) <= 3, 120); if (q && findAll(v, OB.BARN) >= 0) { const t = q[q.length - 1]; if (go(u, find(i, u.k, j => j === t, 1500), 'plantar', 30)) return true; } }
   p = find(i, u.k, j => obj[j] === OB.FARM && od[j] < 200 && own_(j) && rnd() < .15, 500); return p ? go(u, p, 'cultivar', 45) : false;

@@ -15,6 +15,8 @@ function professions(v) {
     let need = Math.max(job === 'soldado' ? 3 : 0, Math.ceil(adults.length * part)) - adults.filter(u => u.job === job).length;
     for (const u of adults) { if (need <= 0) break; if (!u.job) { u.job = job; need--; chronicle(u, `Virou ${JOB_NAME[job].toLowerCase()} em ${v.n}`); } }
   }
+  // um bardo por vila: toca na praça e junta gente para conversar
+  if (adults.length >= 6 && !adults.some(u => u.bardo)) { const c = adults.filter(u => u.job !== 'soldado' && !u.of); if (c.length) { const u = pick(c); u.bardo = 1; chronicle(u, `É bardo em ${v.n}`); } }
   // moradores com ofício (ver oficios.js, ofNpcPerto): cada um aparece em metade das vilas
   for (const id of ['ferreiro', 'alquimista', 'cozinheiro', 'encantador', 'arqueologo', 'mago']) {
     if (rnd() > .5 || adults.some(u => u.of === id)) continue;
@@ -67,6 +69,8 @@ function routine(u, v, i) {
   if (c < .05) { u.hun = 0; return goNear(u, i, homeOf(u, v), 1, 'comer', 30); }
   if (c > .86) { const left = Math.min(200, Math.ceil((1 - c) * DAY) + 10); if (goNear(u, i, homeOf(u, v), 1, 'dormir', left)) { u.hp = Math.min(maxHp(u), u.hp + 1); if (u.act === 'dormir') emote(u, 'zzz', .25); return true; } return false; }
   if (c > .4 && c < .48) { u.hun = 0; if (rnd() < .15) emote(u, 'pao'); return goNear(u, i, at(v.x, v.y), 3, 'comer', 35); }
+  if (u.bardo && c > .2) { const t = c > .78 && tavernSpot(v) >= 0 ? tavernSpot(v) : at(v.x, v.y); if (rnd() < .5) emote(u, 'nota'); return goNear(u, i, t, 2, 'tocar', 30); }
+  if (c > .6 && c <= .86 ? u.id % 3 === 0 : rnd() < .04) { const b = near(u, 18, w => w.bardo && w.v === u.v && w.act === 'tocar'); if (b) { if (rnd() < .15) emote(u, pick(['fala', 'nota', 'feliz'])); return goNear(u, i, at(b.x, b.y), 2, 'conversar', 40); } }
   if (c > .66 && c <= .78) { const l = lugares(v); if (rnd() < .06) emote(u, pick(['nota', 'feliz', 'fala'])); return goNear(u, i, l[(u.id * 7 + (G.t / 250 | 0)) % l.length], 2, 'passear', 25 + u.id % 20); }
   if (c > .78 && u.id % 2) { const t = tavernSpot(v); if (t >= 0) { if (rnd() < .12) emote(u, 'cerveja'); return goNear(u, i, t, 2, 'conversar', 40); } }
   if (c > .78) { if (rnd() < .12) emote(u, pick(['fala', 'nota', 'feliz', 'cerveja'])); return goNear(u, i, at(v.x, v.y), 3, 'conversar', 40); }
