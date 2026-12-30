@@ -254,7 +254,7 @@ function newWorld(seed, shape, peopled = true, events = true) {
   if (shape === 'saga') { G.saga = { ch: 0 }; paintSaga(); peopled = true; }
   if (shape === 'principal') paintSuper();
   G.roads = {}; makeBiomes();
-  G.nextEvil = 1e9; if (peopled) { G.events = false; if (G.saga) sagaPopulate(); else populate(); for (let n = 0; n < 720; n++) tick(); G.events = events; fx = []; bigFx = []; }
+  G.nextEvil = 1e9; if (peopled) { G.events = false; if (G.saga) sagaPopulate(); else populate(); for (let n = 0; n < 720; n++) tick(); if (G.saga) sagaRepoe(); G.events = events; fx = []; bigFx = []; }
   makeDens(); fillLairs(); makeMaps(); index(); G.repaint = null;
   if (peopled) developAll();
   fillOres(); index(); centralTick(true); G.nextEvil = 0; if (G.saga) awaken(...SAGA.castle); else awaken();

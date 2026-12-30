@@ -67,6 +67,8 @@ function sagaPopulate() {
   });
   G.home = { 0: 1, 1: 1, 2: 1, 3: 1, wild: 1 }; for (let k = 4; k < 11; k++) for (let g = 0; g < (k === 4 ? 4 : 2); g++) herd(k, isPred(k) ? 2 : 4);
 }
+// cidade que caiu enquanto o mundo se formava volta: a história precisa das sete
+function sagaRepoe() { for (const [n, r, x, y] of SAGA.towns) if (![...vils.values()].some(v => v.n === n)) { const v = band(r, at(x, y), 9); v.n = n; } }
 // hordas de Morhun: orcs do mal, monstros e dragões marcham contra as cidades
 function evilOrc(x, y) { const u = spawn(3, x, y, { mal: 1, war: 1, age: 24, n: 'Orc sombrio' }); u.lvl = 4; u.st = u.st.map(q => q + 3); u.wp = 2; u.ar = 1; u.hp = maxHp(u); byId.set(u.id, u); return u; }
 function horde_(x, y, orcs, beasts, dragons) {
