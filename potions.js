@@ -10,13 +10,13 @@ const POCOES = [
 ];
 const countMat = (p, i) => (p.bag || []).reduce((s, it) => s + (it.t === 'm' && it.i === i ? it.n : 0), 0);
 const canCraft = (p, k) => !!POCOES[k] && POCOES[k].rec.every(([m, n]) => countMat(p, m) >= n);
-// o mago vende: perto de um mago amigo ou dentro do hospital
+// o mago vende: dentro da torre do mago ou perto de um mago amigo
 function mageNear(u) {
-  const q = roomOf(u); if (q) return q.k === 'hospital';
+  const q = roomOf(u); if (q) return q.k === 'torre';
   return units.some(w => (w.job === 'mago' || w.of === 'mago') && !w.pl && w.k < 4 && w !== u && w.hp > 0 && dist(u.x, u.y, w.x, w.y) < 4.5 && !hostile(u, w));
 }
 function buyMage(p, u, k) {
-  const P = POCOES[k]; if (!P) return; if (!mageNear(u) && !ofNpcPerto(u, 'alquimista')) return tell(p, 'Chegue perto de um mago, de um alquimista ou entre num hospital');
+  const P = POCOES[k]; if (!P) return; if (!mageNear(u) && !ofNpcPerto(u, 'alquimista')) return tell(p, 'Chegue perto de um mago, de um alquimista ou entre numa torre do mago');
   if (p.gold < P.price) return tell(p, `Faltam ${Math.ceil(P.price - p.gold)} de ouro`);
   if (!addItem(p, 'p', k)) return tell(p, 'Mochila cheia. Venda algo antes');
   p.gold -= P.price; tell(p, `Comprado: ${P.n}`);

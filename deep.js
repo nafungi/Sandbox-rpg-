@@ -102,7 +102,7 @@ function openChest(p, u, i) {
     gain(u, xp); tell(p, got.length ? `Baú: ${gold} de ouro, ${got.join(' e ')}` : `Baú: ${gold} de ouro. Mochila cheia, o resto virou ouro`);
   }
   masmorraPremio(p, u, n, team);
-  for (const w of team) { const q = PL.get(w.pl); if (q && addItem(q, 'm', PERG)) tell(q, 'Você achou um pergaminho. Leve a um mago'); } puff(X(i) + .5, Y(i), '#ffd23f', 24, 2);
+  for (const w of team) { const q = PL.get(w.pl); if (q && addItem(q, 'm', PERG)) tell(q, 'Você achou um pergaminho. Leve à torre do mago'); } puff(X(i) + .5, Y(i), '#ffd23f', 24, 2);
 }
 // ---- passagens ----
 function teleport(u, x, y) {

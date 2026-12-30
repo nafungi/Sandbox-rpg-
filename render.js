@@ -94,7 +94,7 @@ function drawRoad(x, y) {
   cx.fillStyle = '#b08850'; cx.fillRect(x * T + 3 + (h2(x, y, 7) * 2 | 0), y * T + 3 + (h2(x, y, 8) * 2 | 0), 1, 1);
 }
 function objSprite(o, i) {
-  const vr = (vils.get(own[i]) || {}).r, vk = vr < 4 ? vr : 0; if (o === OB.HOSPITAL) return S.vb.hospital[vk]; if (o === OB.BARN) return S.vb.barn[vk]; if (o === OB.SMITHY) return S.vb.smithy[vk]; if (o === OB.WELL) return S.vb.well[vk];
+  const vr = (vils.get(own[i]) || {}).r, vk = vr < 4 ? vr : 0; if (o === OB.HOSPITAL) return od[i] >= 4 ? S.vb.torre[od[i] - 4 & 3] : S.vb.hospital[vk]; if (o === OB.BARN) return S.vb.barn[vk]; if (o === OB.SMITHY) return S.vb.smithy[vk]; if (o === OB.WELL) return S.vb.well[vk];
   if (o === OB.ORE) return S.ore[od[i] & 3];
   const k = od[i]; switch (o) {
     case OB.OAK: return S.oak[k % 3]; case OB.PINE: return S.pine[ter[i] === 7 ? 1 : 0]; case OB.PALM: return S.palm; case OB.CACTUS: return S.cactus;
@@ -374,7 +374,8 @@ const DECOR = [ // humanos, elfos, anões, orcs, vilas livres
 const GENTE = {
   taverna: [[4.5, 3.6, 'artesao', 1.6], [9.5, 5.8, 'campones', 0], [12.5, 5.8, 'mineiro', 0], [3.5, 8.8, 'soldado', 0], [8.5, 7.5, '', 2.5]],
   loja: [[9, 4.6, 'artesao', 2], [5, 8.5, '', 1.5], [13, 9, 'campones', 0]],
-  hospital: [[9, 3.6, 'mago', 1.2], [4.6, 6, '', 0], [13.4, 10, 'campones', 0], [9, 8, 'mago', 3]],
+  hospital: [[4.6, 6, '', 0], [13.4, 10, 'campones', 0], [9, 8, '', 3]],
+  torre: [[9, 4.4, 'mago', 1.2], [12, 9, '', 0]],
   ferraria: [[11, 4.6, 'artesao', 1], [5.5, 6.6, 'mineiro', .5], [12, 9, 'soldado', 1.5]],
   celeiro: [[7, 6, 'campones', 3], [11, 9, 'lenhador', 2]]
 };
@@ -410,6 +411,8 @@ function drawHouse(r) {
     const [gx, gy] = u_ && n_ === r.held ? destino(r, u_, gw, gh) : [gx0, gy0];
     const x = gx * T, y = gy * T, w = gw * T, h = gh * T;
     if (k === 'rug') { R(x, y, w, h, D.rug); R(x + 2, y + 2, w - 4, h - 4, '#ffffff33'); R(x + 5, y + 5, w - 10, h - 10, D.rug); }
+    else if (k === 'cauldron') { R(x + 1, y + 1, w - 2, h - 2, '#2a2430'); R(x, y, w, 3, '#4a4f60'); R(x + 3, y - 2 - (f % 2), 4, 3, '#8fd14f'); R(x + w - 7, y - 4 + (f % 2), 3, 3, '#b07bff'); }
+    else if (k === 'crystal') { R(x + 2, y + h - 5, w - 4, 5, wd2); R(x + 4, y - 3, w - 8, h - 2, '#7fd4ff'); R(x + 5, y - 2, 3, 4, '#ffffff'); if (f % 4 < 2) R(x + w - 4, y - 5, 2, 2, '#e6b0ff'); }
     else if (k === 'table') { R(x, y - 2, w, h, wd); R(x, y + h - 3, w, 3, wd2); R(x + 4, y - 4, 3, 3, '#ffd23f'); R(x + w - 7, y - 3, 3, 2, '#e8404f'); }
     else if (k === 'chair') { R(x + 2, y - 2, 4, 6, wd2); R(x + 1, y + 2, 6, 3, wd); }
     else if (k === 'counter') { R(x, y - 3, w, h + 3, wd); R(x, y - 3, w, 2, '#e0b070'); for (let n = x + 6; n < x + w - 3; n += 8) R(n, y + 2, 1, h - 3, wd2); R(x + 3, y - 6, 3, 3, '#ffd23f'); R(x + w - 7, y - 7, 3, 4, '#7fd4ff'); }

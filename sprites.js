@@ -43,6 +43,19 @@ function vbody(kind, race, W0, wh) {
   if (kind === 'castle') { for (let x = 0; x < W0; x += 2) put(x, 0, 'S'); for (let x = 2; x < W0 - 2; x += 5) rect(x, 3, 2, 2, 'y'); rect(mid - 2, wh - 5, 5, 5, 'd'); }
   return rows;
 }
+// torre (ou cabana) do mago, uma por povo
+function torresMago() {
+  return [
+    // humanos: torre de pedra com chapéu azul estrelado
+    spr(['......y......', '......b......', '.....bbb.....', '.....byb.....', '....bbbbb....', '...bbybbbb...', '..bbbbbbbyb..', '.BBBBBBBBBBB.', '..sssssssss..', '..sSsyyysSs..', '..sssyyysss..', '..ssSssssss..', '..sssssSsss..', '...sssssss...', '...syysSss...', '...syysssS...', '...sssssss...', '..sssdddsss..', '..sSsdddsSs..', '..sssdddsss..'], { y: '#ffe27a', b: '#4a6fd9', B: '#2f479c', s: '#c9ced8', S: '#8a8fa3', d: '#4a2a22' }),
+    // elfos: tronco retorcido com copa e cristal
+    spr(['......c......', '.....ccc.....', '......c......', '....ttttt....', '..tttTTtttt..', '.ttTTttttTTt.', 'ttttttttttttt', '.TTtttTTtttT.', '....wwwww....', '...wwyywww...', '....wyywWw...', '....wwwWww...', '.....wwWw....', '....wwWww....', '...wyywwww...', '...wyywWww...', '...wwwWwww...', '..wwwdddwww..', '..wWwdddwWw..', '.wwWwdddwwww.'], { c: '#9ff4ff', t: '#3cc2a0', T: '#1f8f83', w: '#d9c9a0', W: '#a8926a', y: '#e6b0ff', d: '#4a2a22' }),
+    // anões: torre baixa e larga de rocha, cúpula de cobre e runas
+    spr(['.......kk.......', '.....ccccCC.....', '...ccccccccCC...', '..ccccccccccCC..', '.cccccccccccCCC.', 'gggggggggggggggg', '.ssSssssSssssSs.', '.sssyysssssyyss.', '.sSsyysoossyysS.', '.ssssssoosssssss', '.SssSssssssSsss.', '.sssssddddsssss.', '.sosssddddsssos.', '.sssSsddddsSsss.', 'gggggddddddggggg'], { k: '#3a2a20', c: '#d9782b', C: '#a9551c', g: '#575c6e', s: '#9a8f88', S: '#6f665f', y: '#ffd23f', o: '#7fe8ff', d: '#3a2418' }),
+    // orcs: cabana torta de couro, chifres e fogo roxo
+    spr(['b...........b', 'bb....p....bb', '.bb..ppp..bb.', '..b...k...b..', '......kk.....', '.....hhhk....', '....hhhhh....', '...hhHhhhh...', '...hhhhhHhh..', '..hHhhbbhhh..', '..hhhbkkbhhh.', '.hhhhhbbhhHh.', '.hHhhhhhhhhhh', '.hhhhdddhhhh.', 'phhhdddddhhhp', 'khHhdddddhHhk'], { b: '#e8dcc0', p: '#c04dff', k: '#3a2418', h: '#8c5236', H: '#5f3320', d: '#1f1018' })
+  ];
+}
 function vilBuilding(kind, race) {
   const [W0, rh, wh] = VB_SIZE[kind], top = [];
   if (kind === 'castle') { const f = Array(W0).fill('.'); f[W0 >> 1] = 'k'; f[(W0 >> 1) + 1] = 'f'; f[(W0 >> 1) + 2] = 'f'; top.push(f.join('')); }
@@ -210,6 +223,7 @@ function buildSprites() {
     spr(['.....bb.....', '....nbbn....', '....nnNn....', '...nnnNNn...', '...nmnNNn...', '..nnndnNNn..', '..nnddNNNn..', '.nnndddNNNn.', '.nnndddNNNn.'], { ...W, b: '#fff5d6', n: '#b5764a', N: '#8c5236', m: '#d6203a', d: '#2f1a1c' })];
   S.build = [0, 1, 2, 3].map(r => [S.house[r], building(r, 1), building(r, 2), building(r, 3)]); S.castle = [0, 1, 2, 3].map(r => vilBuilding('castle', r));
   S.vb = { hospital: [0, 1, 2, 3].map(r => vilBuilding('hospital', r)), smithy: [0, 1, 2, 3].map(r => vilBuilding('smithy', r)), well: [0, 1, 2, 3].map(r => vilBuilding('well', r)), barn: [0, 1, 2, 3].map(r => vilBuilding('barn', r)) };
+  S.vb.torre = torresMago();
   S.square = spr(['.....b......', '....bwb.....', '...b.w.b....', '..bbbwbbb...', '.ssbbbbbbss.', 'sSbbwbbwbbSs', 'sSSbbbbbbSSs', '.sssssssss..'], { s: '#d9d2c4', S: '#a8a092', b: '#5fc4ea', w: '#e9fbff' });
   S.floor = spr(['aaaaaaab', 'aaaaaaab', 'aaacaaab', 'bbbbbbbb', 'aaabaaaa', 'aaabaaaa', 'aaabaaca', 'bbbbbbbb'], { a: '#8a8398', b: '#716a82', c: '#9d97ab' }, false);
   S.wall = spr(['llllllll', 'lLlllLll', 'aaabaaab', 'aaabaaab', 'bbbbbbbb', 'abaaabaa', 'abaaabaa', 'bbbbbbbb', 'dddbdddb', 'dddbdddb', 'bbbbbbbb', 'kkkkkkkk'], { l: '#b9b3c6', L: '#d6d1e0', a: '#77708a', b: '#4a4260', d: '#625a76', k: '#2e2640' }, false);

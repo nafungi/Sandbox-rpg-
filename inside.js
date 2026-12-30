@@ -25,7 +25,7 @@ const BUILDING = { [OB.HOSPITAL]: 'hospital', [OB.SMITHY]: 'ferraria', [OB.BARN]
 // o prédio em que dá para entrar a partir de onde o herói está. homes: casas liberadas para ele
 function placeNear(u, homes) {
   if (!u || u.y >= SH) return null;
-  for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const x = (u.x | 0) + a, y = (u.y | 0) + b; if (!inside(x, y)) continue; const i = at(x, y), k = obj[i] === OB.HOUSE && homes.includes(i) ? 'casa' : BUILDING[obj[i]]; if (k) return { k, i, v: vils.get(own[i]) }; }
+  for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const x = (u.x | 0) + a, y = (u.y | 0) + b; if (!inside(x, y)) continue; const i = at(x, y), k = obj[i] === OB.HOUSE && homes.includes(i) ? 'casa' : ehTorre(i) ? 'torre' : BUILDING[obj[i]]; if (k) return { k, i, v: vils.get(own[i]) }; }
   for (const v of vils.values()) for (const [k, i] of [['taverna', tavernSpot(v)], ['loja', shopSpot(v)]]) if (i >= 0 && Math.hypot(X(i) + .5 - u.x, Y(i) + .5 - u.y) < 2.2) return { k, i, v };
   return null;
 }
@@ -42,6 +42,7 @@ const ROOM_Y = SH + 1, ROOM_W = 18, ROOM_H = 13, ROOM_GAP = 19, SLOTS = Math.flo
 const LAYOUT = {
   taverna: [['counter', 2, 4, 5, 1, 1, [1, 3]], ['shelf', 2, 1, 5, 2, 0], ['fireplace', 12, 1, 3, 2, 0], ['table', 10, 5, 2, 1, 1], ['chair', 9, 5, 1, 1, 0], ['chair', 12, 5, 1, 1, 0], ['table', 4, 8, 2, 1, 1], ['chair', 3, 8, 1, 1, 0], ['chair', 6, 8, 1, 1, 0], ['table', 12, 9, 2, 1, 1], ['chair', 14, 9, 1, 1, 0], ['barrel', 15, 3, 1, 1, 1], ['barrel', 15, 4, 1, 1, 1], ['rug', 7, 9, 4, 3, 0]],
   hospital: [['counter', 7, 4, 4, 1, 1, [2, 3]], ['sickbed', 2, 4, 2, 2, 1], ['sickbed', 2, 8, 2, 2, 1], ['sickbed', 14, 4, 2, 2, 1], ['sickbed', 14, 8, 2, 2, 1], ['cross', 8, 1, 2, 2, 0], ['shelf', 2, 1, 4, 2, 0], ['shelf', 12, 1, 4, 2, 0], ['plant', 5, 10, 1, 1, 1], ['plant', 12, 10, 1, 1, 1]],
+  torre: [['counter', 6, 5, 6, 1, 1, [9, 3]], ['shelf', 2, 1, 5, 2, 0], ['shelf', 11, 1, 5, 2, 0], ['cauldron', 2, 5, 2, 2, 1], ['crystal', 14, 5, 2, 2, 1], ['table', 3, 9, 2, 1, 1], ['plant', 15, 10, 1, 1, 1], ['rug', 6, 7, 6, 3, 0]],
   ferraria: [['counter', 9, 5, 4, 1, 1, [3, 9]], ['forge', 2, 3, 3, 2, 1], ['anvil', 6, 5, 1, 1, 1], ['rack', 8, 1, 4, 2, 0], ['rack', 13, 1, 3, 2, 0], ['barrel', 15, 8, 1, 1, 1], ['crate', 2, 9, 2, 2, 1], ['anvil', 5, 8, 1, 1, 1]],
   loja: [['counter', 6, 5, 6, 1, 1, [9, 3]], ['shelf', 2, 1, 5, 2, 0], ['shelf', 11, 1, 5, 2, 0], ['crate', 2, 5, 2, 2, 1], ['crate', 14, 5, 2, 2, 1], ['barrel', 2, 9, 1, 1, 1], ['barrel', 3, 10, 1, 1, 1], ['plant', 15, 10, 1, 1, 1], ['rug', 6, 7, 6, 3, 0]],
   celeiro: [['hay', 2, 3, 3, 2, 1, [6]], ['hay', 13, 3, 3, 2, 1], ['hay', 2, 8, 2, 2, 1], ['crate', 13, 8, 2, 2, 1], ['barrel', 6, 3, 1, 1, 1], ['barrel', 7, 3, 1, 1, 1], ['rack', 9, 1, 4, 2, 0]],
