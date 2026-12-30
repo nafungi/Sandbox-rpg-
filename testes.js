@@ -5,7 +5,7 @@ const TST_CHEFES = [
   ...[['Diego, o Rei Afogado', 'SOBERANO', 1.6, { ilha: 1 }], ['Morwenna, a bruxa', 'BRUXA', 1.5, { bruxa: 1 }], ['Cogumelo Colossal', 'COGUMELO', 1.2, { mini: 1 }], ['Dragão Ancião', 'DRAGON', 2.4, { anciao: 1 }]]
     .map(([n, k, vida, o]) => [n, (x, y) => tstNasce(K[k], x, y, { n, boss: 1, ...o }, u => { u.pow = vida; })]),
   ...MINIS.map(([id, k, n, , , , forca]) => [n, (x, y) => tstNasce(K[k], x, y, { n, boss: 1, mini: id }, u => { u.pow = (u.pow || 1) * forca; u.home = [u.x | 0, u.y | 0]; })]),
-  ['Ignaroth, o Colosso das Cinzas', (x, y) => tstNasce(K.DEMON, x, y, { n: 'Ignaroth, o Colosso das Cinzas', boss: 1, abis: 1 })],
+  ['Balbog, o Colosso das Cinzas', (x, y) => tstNasce(K.DEMON, x, y, { n: 'Balbog, o Colosso das Cinzas', boss: 1, abis: 1 })],
   ...MYTH_BEASTS.map(([n, k]) => [n, (x, y) => tstNasce(K[k], x, y, { n, boss: 1 }, u => { u.myth = year() + 40; })])
 ];
 const TST_BICHOS = [
