@@ -350,7 +350,7 @@ function special(p, u) {
   const foes = r => units.filter(w => dist(u.x, u.y, w.x, w.y) < r && hostile(u, w)); u.hit = G.t; const tg = u.k === 0 ? units.filter(w => w.k < 4 && dist(u.x, u.y, w.x, w.y) < 5 && !hostile(u, w)) : u.k === 1 ? foes(7).slice(0, 5) : [];
   if (u.k === 0) for (const w of units) { if (w.k < 4 && dist(u.x, u.y, w.x, w.y) < 5 && !hostile(u, w)) { w.hp = Math.min(maxHp(w), w.hp + maxHp(w) * .5); w.sick = 0; w.rage = G.t + 60; puff(w.x, w.y - .5, '#ffe98a', 4, .8); } }
   else if (u.k === 1) for (const w of tg) strike(u, w, 1.6);
-  else if (u.k === 2) { G.shake = 6; for (const w of foes(3)) { hurt(w, atkOf(u) * 1.8); w.cd = 30; if (w.hp <= 0) kill(u, w); } }
+  else if (u.k === 2) { G.shake = 6; for (const w of foes(3)) { conflict(u, w); hurt(w, atkOf(u) * 1.8); w.cd = 30; if (w.hp <= 0) kill(u, w); } }
   else { u.rage = G.t + 140; puff(u.x, u.y - .5, '#e8404f', 14, 1); }
   spellFx('e' + u.k, u, u, tg);
 }

@@ -66,7 +66,7 @@ function lootGear(u, b) {
 }
 function dropLoot(u, b) {
   const p = u.pl && PL.get(u.pl), m = DROPS[b.k];
-  if (p && !b.ally && rnd() < (b.boss ? .35 : b.k === K.DRAGON || b.k === K.DEMON ? .1 : 0)) { const i = pick(MYTHS); if (gainGear(p, u, 'w', i)) tell(p, `Arma mítica: ${WEAPONS[i].n}!`); }
+  if (p && !b.ally && rnd() < (b.boss ? 0 : b.k === K.DRAGON || b.k === K.DEMON ? .1 : 0)) { const i = pick(MYTHS); if (gainGear(p, u, 'w', i)) tell(p, `Arma mítica: ${WEAPONS[i].n}!`); }
   if (!p || m === undefined || b.ally || rnd() > (b.boss || isMon(b.k) ? .75 : .45)) return;
   if (addItem(p, 'm', m)) tell(p, `Você pegou: ${MATS[m][0]}`); else tell(p, 'Mochila cheia. Venda itens na loja de uma vila');
 }
