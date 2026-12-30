@@ -45,7 +45,8 @@ function natChao(i, x, y) {
   const A = natArt || natSprites(), r = h2(x, y, 81), k = h2(x, y, 82), mata = t === TER.WOODS;
   const cai = mata ? .022 : t === TER.GRASS ? .004 : t === TER.SNOW || t === TER.DRY ? .002 : 0;
   if (r < cai) { const s = A.caidas[t === TER.DRY || k < .45 ? 1 : 0]; cx.drawImage(s, x * T + 4 - (s.width >> 1), y * T + 8 - s.height); return; }
-  if ((mata || t === TER.GRASS) && r < (mata ? .4 : .15) && natMata(i) >= (mata ? 2 : 3)) {
+  const n = natMata(i), bosque = mata ? n >= 2 : t === TER.GRASS && n >= 3; // fora das matas há poucos; nunca na neve nem na areia
+  if (bosque ? r < (mata ? .28 : .105) : (mata || t === TER.GRASS || t === TER.DRY || t === TER.HILL) && r >= cai && r < cai + .019) {
     for (let n = 0; n < 1 + (k * 3 | 0); n++) cx.drawImage(A.cogus[h2(x, y, 83) * A.cogus.length | 0], x * T + (h2(x, y, 84 + n) * 4 | 0) - 2 + n * 3, y * T + (h2(x, y, 88 + n) * 4 | 0));
   } else if (r > .94) {
     for (let n = 0; n < 2 + (k * 3 | 0); n++) { const px = x * T + (h2(x, y, 90 + n) * 7 | 0), py = y * T + (h2(x, y, 95 + n) * 7 | 0); cx.fillStyle = '#666c84'; cx.fillRect(px, py + 1, 2, 1); cx.fillStyle = n & 1 ? '#c9cedb' : '#949bb0'; cx.fillRect(px, py, 2, 1); }
