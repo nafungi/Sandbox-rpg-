@@ -106,7 +106,48 @@ function coragem(u) {
   return c;
 }
 const ameaca = (u, w) => (isMon(w.k) || isPred(w.k) || w.mal || w.inv || w.raid && atWar(u.k, w.k)) && !w.den && hostile(u, w);
-// devolve true quando o medo está comandando o morador neste instante
+// ---- fogo na vila: buscar água no rio (ou no poço) e apagar ----
+const agua = j => [1, -1, W, -W].some(d => ter[j + d] === TER.SEA || ter[j + d] === TER.SHOAL);
+function fogoPerto(u, v) {
+  let best = -1, bd = 14;
+  for (const j of burning) { if (!fire[j]) continue; const d = dist(u.x, u.y, X(j), Y(j)); if (d < bd && (own[j] === v.id || dist(X(j), Y(j), v.x, v.y) <= VILA_R + 3)) { bd = d; best = j; } }
+  return best;
+}
+function buscaAgua(u, i) {
+  const p = find(i, u.k, agua, 2500) || find(i, u.k, j => [1, -1, W, -W].some(d => obj[j + d] === OB.WELL), 2500);
+  if (!p) return false;
+  u.path = p; u.pi = 1; u.act = 'buscar água'; u.balde = 1; return true;
+}
+// um passo do balde: 1 indo à água, 2 levando ao fogo
+function balde(u, v, i, sp) {
+  if (u.path && u.pi < u.path.length) { const t = u.path[u.pi]; u.moving = true; const r = stepTo(u, X(t) + .5, Y(t) + .5, sp * 1.2); if (r) u.pi++; else if (r === null) u.balde = 0; if (u.balde === 2 && G.t % 10 === 0) puff(u.x, u.y - .5, '#7fc8ff', 1, .3); return true; }
+  const j = fogoPerto(u, v); if (j < 0) { u.balde = 0; u.act = ''; return false; }
+  if (u.balde === 1) {
+    const p = find(i, u.k, t => !fire[t] && dist(X(t), Y(t), X(j), Y(j)) <= 1, 2500); if (!p) { u.balde = 0; return false; }
+    u.path = p; u.pi = 1; u.act = 'apagar fogo'; u.balde = 2; return true;
+  }
+  if (dist(u.x, u.y, X(j) + .5, Y(j) + .5) <= 2.2) {
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const x = X(j) + a, y = Y(j) + b; if (inside(x, y) && fire[at(x, y)]) { fire[at(x, y)] = 0; burning.delete(at(x, y)); } }
+    puff(X(j) + .5, Y(j) + .5, '#7fc8ff', 14, 1); u.balde = 0; u.act = ''; return true;
+  }
+  u.balde = 0; u.act = ''; return false;
+}
+// ---- cemitério: à noite os moradores passam longe ----
+const temeCova = u => nightness() > 0 && u.job !== 'soldado' && civil(u);
+// sem ataque: cemitério à noite, fogo na vila e chuva
+function sossego(u, v, i) {
+  if (temeCova(u) && ter[i] === TER.GRAVE) { u.abrigo = u.balde = 0; u.path = null; u.flee = 30; u.fx = v.x + .5; u.fy = v.y + .5; emote(u, 'medo', .4); return; }
+  if (u.balde) return;
+  const chuva = chovendo();
+  if (!chuva && u.age >= ADULT && burning.size && fogoPerto(u, v) >= 0) { u.abrigo = 0; if (buscaAgua(u, i)) { emote(u, 'aviso', .3); return; } }
+  // na chuva vão para casa; guerreiros e quem tem ofício de atendimento continuam fora
+  if (chuva && u.job !== 'soldado' && !u.of && !u.carry) {
+    const h = homeOf(u, v), d = dist(u.x, u.y, X(h) + .5, Y(h) + .5); if (fire[h] || d > 30) return;
+    if (!(u.abrigo > G.t)) { u.path = d > 1.5 ? find(i, u.k, j => dist(X(j), Y(j), X(h), Y(h)) <= 1, 2500) : null; u.pi = 1; u.act = 'abrigar'; }
+    u.abrigo = G.t + 40;
+  }
+}
+// devolve true quando o medo, o fogo ou a chuva estão comandando o morador neste instante
 function reage(u, i, sp) {
   if (!civil(u)) { u.abrigo = 0; return false; }
   if ((G.t + u.id) % 8 === 0 && !(u.act === 'caçar')) {
@@ -123,12 +164,14 @@ function reage(u, i, sp) {
         if (!(u.abrigo > G.t)) { u.path = dist(u.x, u.y, hx, hy) > 1.5 ? find(i, u.k, j => dist(X(j), Y(j), X(h), Y(h)) <= 1, 2500) : null; u.pi = 1; u.act = 'abrigar'; }
         u.abrigo = G.t + 200; u.flee = 0;
       } else { u.abrigo = 0; u.path = null; u.flee = 30; u.fx = u.x + (u.x - m.x || .5) * 5; u.fy = u.y + (u.y - m.y || .5) * 5; emote(u, 'medo', .3); }
-    }
+      u.balde = 0;
+    } else if (!(u.flee > 0)) sossego(u, v, i);
   }
+  if (u.balde && !(u.flee > 0)) { u.abrigo = 0; if (balde(u, vils.get(u.v), i, sp)) return true; }
   if (u.abrigo) {
     const h = u.home;
     if (G.t >= u.abrigo || fire[h]) { u.abrigo = 0; u.act = ''; return false; }
-    if (dist(u.x, u.y, X(h) + .5, Y(h) + .5) <= 1.5) { u.hidden = G.t + 3; u.act = 'abrigar'; u.moving = false; u.path = null; u.foe = 0; return true; }
+    if (dist(u.x, u.y, X(h) + .5, Y(h) + .5) <= 1.5) { if (chovendo()) u.hun = 0; u.hidden = G.t + 3; u.act = 'abrigar'; u.moving = false; u.path = null; u.foe = 0; return true; }
     if (u.path && u.pi < u.path.length) { const t = u.path[u.pi]; u.moving = true; const r = stepTo(u, X(t) + .5, Y(t) + .5, sp * 1.2); if (r) u.pi++; return true; }
     u.abrigo = 0; u.act = ''; return false; // não achou caminho
   }

@@ -2,7 +2,7 @@
 // Cada parte liga e desliga no painel de testes do Criador (G.fis[nome] === 0 desliga).
 const FIS = k => !(G.fis && G.fis[k] === 0);
 const gelado = i => ter[i] === TER.SNOW && (G.geloT > G.t || season() === 3);
-const chovendo = () => !(G.secoT > G.t) && (G.chuvaT > G.t || typeof FORCA !== 'undefined' && !!FORCA.chuva || (Math.floor(G.t / 3000) * 7919) % 4 === 0);
+const chovendo = () => !(G.secoT > G.t) && (G.chuvaT > G.t || typeof FORCA !== 'undefined' && !!FORCA.chuva || (Math.floor(G.t / 3000) * 17) % 40 < 13); // 32,5% do tempo (eram 25%)
 function vento() {
   const F = G.ventoF && G.ventoF.t > G.t ? G.ventoF : null, a = F ? F.a : G.t / 2400 + Math.sin(G.t / 700), f = F ? 1 : .5 + .5 * Math.sin(G.t / 900);
   return { x: Math.cos(a), y: Math.sin(a), f };

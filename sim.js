@@ -131,7 +131,7 @@ function near(u, r, test) {
   }
   return best;
 }
-function go(u, path, act, w = 0) { if (!path) return false; u.path = path; u.pi = 1; u.act = act; u.w = w; return true; }
+function go(u, path, act, w = 0) { if (!path || u.k < 4 && path.some(j => ter[j] === TER.GRAVE) && temeCova(u)) return false; u.path = path; u.pi = 1; u.act = act; u.w = w; return true; }
 function wander(u, r = 5) {
   // gente com casa não fica só andando: para, conversa, e criança brinca
   if (u.k < 4 && u.v && !u.pl && rnd() < .65) {
@@ -341,7 +341,7 @@ function think(u) {
   }
   if (u.carry) return go(u, find(i, u.k, j => dist(X(j), Y(j), v.x, v.y) < 2 || obj[j] === OB.HOUSE && own[j] === v.id, 3000), 'entregar') || (u.carry = 0, wander(u));
   if (u.age >= ADULT && rnd() < .9 && routine(u, v, i)) return;
-  if (u.age < ADULT) return dist(u.x, u.y, v.x, v.y) > 7 ? go(u, find(i, u.k, j => dist(X(j), Y(j), v.x, v.y) < 4, 3000), 'voltar') || wander(u) : wander(u, 3);
+  if (u.age < ADULT) return dist(u.x, u.y, v.x, v.y) > 7 ? go(u, find(i, u.k, j => dist(X(j), Y(j), v.x, v.y) < 4, 3000), 'voltar') || wander(u) : brinca(u, v, i);
   const r = rnd();
   if (u.trait === 'preguicoso' && r < .3) return wander(u, 3);
   if (arcane(u) && r < .5) { const s = near(u, 8, w => w.k < 4 && (w.sick || w.hp < maxHp(w) * .6) && !hostile(u, w)); if (s) { s.sick = 0; s.hp = maxHp(s); puff(s.x, s.y - .5, '#b7f0ff', 6, .8); gain(u, 3); u.act = 'curar'; u.w = 20; u.path = null; return; } }
@@ -490,7 +490,7 @@ function live(u) {
   }
   if (u.path && u.pi < u.path.length) {
     u.moving = true; const t = u.path[u.pi], jx = .3 + (u.id * 7 % 10) * .04, jy = .3 + (u.id * 3 % 10) * .04;
-    const r = stepTo(u, X(t) + jx, Y(t) + jy, sp * (u.carry ? .85 : 1)); if (r) u.pi++; else if (r === null) u.act = '';
+    const r = stepTo(u, X(t) + jx, Y(t) + jy, sp * (u.carry ? .85 : u.act === 'brincar' ? 1.5 : 1)); if (r) u.pi++; else if (r === null) u.act = '';
     return;
   }
   if (u.act && u.w > 0) { u.w -= u.st ? (.7 + u.st[3] * .035) * (u.trait === 'trabalhador' ? 1.35 : 1) : 1; if (u.act === 'cortar' && (u.w | 0) % 9 === 0) puff(u.x + .2, u.y, '#b98246', 1); return; }

@@ -44,6 +44,16 @@ function lugares(v) {
   for (let n = 0; n < 6; n++) { const a = n * 1.047, x = v.x + Math.cos(a) * 6 | 0, y = v.y + Math.sin(a) * 6 | 0; if (inside(x, y) && walk(at(x, y), v.r % 4)) l.push(at(x, y)); }
   v._ptsT = G.t + 600; return v._pts = l;
 }
+// crianças: de dia correm umas atrás das outras pela cidade, à noite dormem em casa
+function brinca(u, v, i) {
+  const c = clock();
+  if ((c > .82 || c < .05) && goNear(u, i, homeOf(u, v), 1, 'dormir', 60)) return true;
+  const a = near(u, 10, w => w.v === u.v && w.k < 4 && w.age < ADULT && !(w.hidden > G.t));
+  const cx = a ? a.x : v.x, cy = a ? a.y : v.y, x = cx + (rnd() * 5 - 2.5) | 0, y = cy + (rnd() * 5 - 2.5) | 0;
+  if (rnd() < .12) emote(u, pick(['balao', 'feliz', 'nota']));
+  if (inside(x, y) && dist(x, y, v.x, v.y) <= 7 && walk(at(x, y), u.k) && go(u, find(i, u.k, j => j === at(x, y), 300), 'brincar', 4 + rnd() * 10)) return true;
+  return wander(u, 3);
+}
 function routine(u, v, i) {
   if (temeHeroi(u)) return true;
   if (u.job === 'soldado') {
@@ -57,7 +67,6 @@ function routine(u, v, i) {
   if (c < .05) { u.hun = 0; return goNear(u, i, homeOf(u, v), 1, 'comer', 30); }
   if (c > .86) { const left = Math.min(200, Math.ceil((1 - c) * DAY) + 10); if (goNear(u, i, homeOf(u, v), 1, 'dormir', left)) { u.hp = Math.min(maxHp(u), u.hp + 1); if (u.act === 'dormir') emote(u, 'zzz', .25); return true; } return false; }
   if (c > .4 && c < .48) { u.hun = 0; if (rnd() < .15) emote(u, 'pao'); return goNear(u, i, at(v.x, v.y), 3, 'comer', 35); }
-  if (u.id % 2 === 0 && u.y < SH && chovendo()) { u.act = ''; return goNear(u, i, homeOf(u, v), 1, 'abrigar', 60); }
   if (c > .66 && c <= .78) { const l = lugares(v); if (rnd() < .06) emote(u, pick(['nota', 'feliz', 'fala'])); return goNear(u, i, l[(u.id * 7 + (G.t / 250 | 0)) % l.length], 2, 'passear', 25 + u.id % 20); }
   if (c > .78 && u.id % 2) { const t = tavernSpot(v); if (t >= 0) { if (rnd() < .12) emote(u, 'cerveja'); return goNear(u, i, t, 2, 'conversar', 40); } }
   if (c > .78) { if (rnd() < .12) emote(u, pick(['fala', 'nota', 'feliz', 'cerveja'])); return goNear(u, i, at(v.x, v.y), 3, 'conversar', 40); }
