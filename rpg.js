@@ -32,10 +32,11 @@ WEAPONS.push(...TYPES_W.flatMap(([base, adj, range, magic, ico]) => TIERS_W.map(
 // lendário (só cai): no fim da lista para não mudar os índices salvos
 WEAPONS.push({ n: 'Cajado dos magos', atk: 20, range: 5.5, price: 9000, magic: 1, myth: 'magos', col: '#7fd3ff', ico: 'staff', leg: 1, d: 'Lendário: a cada golpe, um raio arcano atinge os inimigos próximos' });
 // lendária do Rei Afogado (só cai): cura a cada golpe e às vezes solta um lamento espectral em volta do alvo
-WEAPONS.push({ n: 'Espada do Rei Afogado', atk: 22, range: 2.2, price: 0, myth: 'afogado', col: '#2fd6b0', ico: 'sword', leg: 1, d: 'Lendária: cura a cada golpe e às vezes solta um lamento espectral em volta do alvo' });
+WEAPONS.push({ n: 'Espada do Rei Afogado', atk: 22, range: 2.2, price: 0, myth: 'afogado', col: '#2fd6b0', ico: 'rsword', leg: 1, d: 'Lendária: cura a cada golpe e às vezes solta um lamento espectral em volta do alvo' });
 const ESPADA = WEAPONS.findIndex(w => w.myth === 'malakar'); // a Espada de Malakar
 const INVOCA = [['Legião de ossos', 'SKEL', 4, 8], ['Demônios do vazio', 'DEMON', 2, 20], ['Dragão sombrio', 'DRAGON', 1, 60]]; // nome, bicho, quantos, recarga
-const MYTHS = WEAPONS.map((w, i) => w.myth && w.myth !== 'malakar' ? i : 0).filter(Boolean);
+const ESPADA_REI = WEAPONS.findIndex(w => w.myth === 'afogado'); // só cai do Rei Afogado
+const MYTHS = WEAPONS.map((w, i) => w.myth && w.myth !== 'malakar' && w.myth !== 'afogado' ? i : 0).filter(Boolean);
 // o poder de cada arma mítica, a cada golpe
 function mythStrike(a, b) {
   const W_ = WEAPONS[a.wp], m = W_.myth, atk = atkOf(a), col = W_.col;

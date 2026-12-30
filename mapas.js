@@ -383,7 +383,7 @@ function mapasMorte(a, b) {
   const M = G.mapas; if (!M) return;
   const morto = M.morto || (M.morto = {}), p = a.pl && PL.get(a.pl);
   if (b.bruxa) { morto.bruxa = G.t + YEAR * 20; event(`${b.n} foi derrotada`, '#8dff9a'); if (p) { premio(p, a, 500, 'A bruxa caiu'); if (rnd() < .5) ganhaPet(p, 'fadinha'); else tell(p, 'Nenhum pet desta vez. A bruxa volta um dia'); } }
-  if (b.ilha) { morto.rei = G.t + YEAR * 20; event('O Rei Afogado voltou às profundezas', '#8dd0c0'); if (p) { premio(p, a, 800, 'O Rei Afogado caiu'); if (gainGear(p, a, 'j', AMULETO_BRUMAS)) tell(p, 'Você achou o Amuleto das Brumas'); addItem(p, 'm', PEROLA); } }
+  if (b.ilha) { morto.rei = G.t + YEAR * 20; event('O Rei Afogado voltou às profundezas', '#8dd0c0'); if (p) { premio(p, a, 800, 'O Rei Afogado caiu'); if (gainGear(p, a, 'j', AMULETO_BRUMAS)) tell(p, 'Você achou o Amuleto das Brumas'); addItem(p, 'm', PEROLA); if (gainGear(p, a, 'w', ESPADA_REI)) tell(p, 'Você achou a Espada do Rei Afogado'); else tell(p, 'A Espada do Rei Afogado ficou para trás: sua mochila está cheia'); } }
   if (b.anciao) { morto.dragao = G.t + YEAR * 20; event(`${b.n} foi derrotado`, '#ffd23f'); if (p) { premio(p, a, 800, 'O dragão caiu'); if (rnd() < .4) ganhaPet(p, 'dragao'); else tell(p, 'O filhote do ninho fugiu. Tente de novo quando o dragão voltar'); } }
   if (b.mini === 1) morto.cogu = G.t + YEAR * 5;
   if (p && b.k === K.CAVALEIRO && rnd() < .15) addItem(p, 'm', PEROLA);
