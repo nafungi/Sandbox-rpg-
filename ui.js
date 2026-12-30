@@ -653,7 +653,7 @@ $('s-cont').onclick = () => { inicioTela(false); play = 'aventura'; if (temSalvo
 $('voltar').replaceChildren(pixIcon('voltar'), ' Início');
 $('voltar').onclick = () => inicioTela(true);
 function inicioTela(on) { $('form').classList.toggle('inicio', on); $('dlg').classList.toggle('capa', on); $('voltar').hidden = on; }
-function openMenu() { onlyOne('menu'); inicioTela(!comecou && !net.room && !joining); document.body.classList.toggle('semjogo', !comecou && !net.room); $('diff').value = G.diff ?? 1; if (!$('seed').value) $('seed').value = randSeed(); menu(); if (!$('dlg').open) { $('dlg').show(); $('shade').hidden = false; } $('cont').hidden = !comecou; }
+function openMenu() { slots(null); onlyOne('menu'); inicioTela(!comecou && !net.room && !joining); document.body.classList.toggle('semjogo', !comecou && !net.room); $('diff').value = G.diff ?? 1; if (!$('seed').value) $('seed').value = randSeed(); menu(); if (!$('dlg').open) { $('dlg').show(); $('shade').hidden = false; } $('cont').hidden = !comecou; }
 bindOptions();
 // o Safari ignora user-scalable=no: barra o zoom da página aqui
 for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
@@ -695,15 +695,40 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && $('dlg').open) $('c
 function home() { showLayer(0); paintLand(); paintBorders(); miniDirty = true; const v = [...vils.values()].sort((a, b) => b.pop - a.pop)[0]; cam.x = (v ? v.x : W / 2) * T; cam.y = (v ? v.y : H / 2) * T; panels(); }
 
 // ---- salvar, tamanho e laço ----
-function save() { if (net.guest || !comecou) return; try { localStorage.setItem(KEY, JSON.stringify(dump())); } catch { } }
-// ponto de salvamento de quem criou o mapa (o automático continua à parte)
-$('psave').onclick = () => { if (net.guest || !comecou) return void ($('pinfo').textContent = 'Crie um jogo antes de salvar.'); G.diff = +$('diff').value; try { localStorage.setItem(KEY + '-ponto', JSON.stringify(dump())); save(); $('pinfo').textContent = 'Jogo salvo neste aparelho.'; } catch { $('pinfo').textContent = 'Não deu para salvar neste aparelho.'; } };
-$('pload').onclick = () => {
+let semEspaco = false;
+function save() { if (net.guest || !comecou) return; try { localStorage.setItem(KEY, JSON.stringify(dump())); semEspaco = false; } catch { if (!semEspaco) toast('Sem espaço no navegador: o salvamento automático não está funcionando', true); semEspaco = true; } }
+// três espaços de salvamento (o automático continua à parte). O espaço 1 usa a chave do antigo "salvo", para não perdê-lo
+const slotKey = n => KEY + '-ponto' + (n > 1 ? '-' + n : '');
+let slotModo = null, slotTroca = 0;
+const resumo = d => { const p = (d.pl || []).find(q => q.id === 'eu'), quem = p ? [p.name, (RACES[p.race] || {}).n, (CLASSES[p.cls] || {}).n].filter(Boolean).join(', ') : d.G.dark ? 'Rei do Mal' : 'Criador'; return { ano: Math.floor(d.G.t / YEAR) + 1, quem }; };
+// o que identifica cada espaço fica numa chave pequena, para não abrir o save inteiro a cada vez
+function slotInfo(n) {
+  try { if (!localStorage.getItem(slotKey(n))) return null; } catch { return null; }
+  try { const i = JSON.parse(localStorage.getItem(slotKey(n) + '-info')); if (i) return i; } catch { }
+  try { return resumo(JSON.parse(localStorage.getItem(slotKey(n)))); } catch { return { quem: 'Jogo salvo' }; }
+}
+function slots(modo) {
+  slotModo = modo; slotTroca = 0; const box = $('slots'); box.hidden = !modo; $('psave').setAttribute('aria-pressed', modo === 'salvar'); $('pload').setAttribute('aria-pressed', modo === 'carregar'); if (!modo) return;
+  box.replaceChildren(...[1, 2, 3].map(n => {
+    const i = slotInfo(n), b = el('button', 'slot', el('b', '', `Espaço ${n}`), el('span', '', i ? `${i.quem}${i.ano ? ' · ano ' + i.ano : ''}` : 'Vazio'), el('small', '', !i ? '' : i.data ? new Date(i.data).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'sem data registrada'));
+    b.type = 'button'; b.id = 'slot' + n; b.disabled = modo === 'carregar' && !i; b.onclick = () => modo === 'salvar' ? salvaSlot(n, !!i) : carregaSlot(n); return b;
+  }));
+  box.scrollIntoView({ block: 'nearest' });
+}
+function salvaSlot(n, cheio) {
+  if (cheio && slotTroca !== n) { slotTroca = n; $('pinfo').textContent = `Toque de novo no espaço ${n} para substituir esse jogo.`; return; }
+  G.diff = +$('diff').value; save();
+  try { const d = dump(); localStorage.setItem(slotKey(n), JSON.stringify(d)); try { localStorage.setItem(slotKey(n) + '-info', JSON.stringify({ ...resumo(d), data: Date.now() })); } catch { localStorage.removeItem(slotKey(n) + '-info'); } slots('salvar'); $('pinfo').textContent = `Jogo salvo no espaço ${n}.`; }
+  catch { slotTroca = 0; $('pinfo').textContent = 'Não deu para salvar: o armazenamento do navegador está cheio ou bloqueado.'; }
+}
+function carregaSlot(n) {
   if (net.guest || net.host) return void ($('pinfo').textContent = 'Feche a sala antes de carregar.');
-  let ok = false; try { ok = restore(JSON.parse(localStorage.getItem(KEY + '-ponto'))); } catch { }
-  if (!ok) return void ($('pinfo').textContent = 'Ainda não há jogo salvo.');
-  sel = null; evN = G.ev ? G.ev.n : 0; $('diff').value = G.diff ?? 1; home(); setMode(PL.has('eu') ? 'aventura' : G.dark ? 'deus' : 'criar'); marcaComeco(); save(); $('dlg').close(); toast('Jogo carregado');
-};
+  let ok = false; try { ok = restore(JSON.parse(localStorage.getItem(slotKey(n)))); } catch { }
+  if (!ok) return void ($('pinfo').textContent = 'Não deu para abrir esse jogo salvo.');
+  slots(null); sel = null; evN = G.ev ? G.ev.n : 0; $('diff').value = G.diff ?? 1; home(); setMode(PL.has('eu') ? 'aventura' : G.dark ? 'deus' : 'criar'); marcaComeco(); save(); $('dlg').close(); toast('Jogo carregado');
+}
+$('psave').onclick = () => { $('pinfo').textContent = ''; if (net.guest || !comecou) return void (slots(null), $('pinfo').textContent = 'Crie um jogo antes de salvar.'); slots(slotModo === 'salvar' ? null : 'salvar'); };
+$('pload').onclick = () => { $('pinfo').textContent = ''; if (net.guest || net.host) return void (slots(null), $('pinfo').textContent = 'Feche a sala antes de carregar.'); slots(slotModo === 'carregar' ? null : 'carregar'); };
 function resize() { screenShape(); dpr = Math.min(3, devicePixelRatio || 1); cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr); }
 addEventListener('resize', resize);
 // o iPhone às vezes avisa antes de terminar de girar, e o teclado pode deixar a página rolada
