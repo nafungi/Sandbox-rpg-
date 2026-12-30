@@ -204,14 +204,17 @@ function decMuda(a, x, y) {
     spr(['...llg...', '..llgggd.', '.llgggggd', '.lgggggdd', '..ggggdd.', '....tt...', '....tt...'], p)
   ]);
   const s = l[a < 400 ? 0 : a < 800 ? 1 : 2];
-  cx.fillStyle = '#7a5134'; cx.fillRect(x - 4, y, 9, 3); cx.fillStyle = '#96683f'; cx.fillRect(x - 3, y, 7, 1);
+  const C = decTumulos || decArtes();
+  cx.drawImage(C.anel, x - (C.anel.width >> 1), y + 4 - C.anel.height);
   cx.drawImage(s, x - (s.width >> 1), y + 2 - s.height);
+  for (let n = 0; n < 3; n++) { const f = (frame / 70 + n / 3) % 1; cx.fillStyle = n & 1 ? '#fff7d6' : '#c4f27a'; cx.fillRect(x + Math.round(Math.sin(n * 2.1 + f * 3) * 6), y - Math.round(f * 12), 1, 1); }
 }
 function decPedras(x, y) {
-  const p = (dx, dy, w, c, l) => { cx.fillStyle = '#4b4f60'; cx.fillRect(x + dx - 1, y + dy - 1, w + 2, 5); cx.fillStyle = c; cx.fillRect(x + dx, y + dy, w, 3); cx.fillStyle = l; cx.fillRect(x + dx + 1, y + dy, w - 2, 1); };
-  p(-6, 0, 6, '#8b90a0', '#b9bfcc'); p(1, 0, 5, '#7c8192', '#aab0bf'); p(-3, -3, 7, '#979daf', '#c9cedb'); p(-1, -6, 4, '#8b90a0', '#b9bfcc');
+  const C = decTumulos || decArtes(), s = C.pedras;
+  cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 7, y + 2, 15, 2);
+  cx.drawImage(s, x - (s.width >> 1), y + 4 - s.height);
 }
-let decLenha = null;
+let decLenha = null, decCinzas = null;
 function decPira(a, x, y) {
   if (a < 240) {
     // lenha cruzada com a mesma chama dos outros fogos do jogo
@@ -222,8 +225,14 @@ function decPira(a, x, y) {
     for (let n = 0; n < 3; n++) { const f = (frame / 40 + n / 3) % 1; cx.fillStyle = f < .5 ? '#ffd23f' : '#ff8a2b'; cx.fillRect(x + Math.round(Math.sin(n * 2.4 + f * 5) * 4), y - 10 - Math.round(f * 9), 1, 1); }
     return;
   }
-  cx.globalAlpha = a > 900 ? Math.max(0, (1200 - a) / 300) : 1;
-  cx.fillStyle = '#4a4450'; cx.fillRect(x - 5, y, 11, 2); cx.fillStyle = '#77707c'; cx.fillRect(x - 3, y - 1, 6, 1); cx.fillStyle = '#2a2430'; cx.fillRect(x - 1, y + 1, 3, 1); cx.globalAlpha = 1;
+  const cinza = decCinzas || (decCinzas = spr(['......cC......', '...ccCCCccc...', '.TcCCcccCCccT.', 'gTTccccccccTTg', '..g.cccccc.g..'], { c: '#77707c', C: '#aaa3b0', T: '#2a2024', g: '#8b90a0' }));
+  cx.save(); cx.globalAlpha = a > 900 ? Math.max(0, (1200 - a) / 300) : 1;
+  cx.drawImage(cinza, x - (cinza.width >> 1), y + 4 - cinza.height);
+  if (a < 700) { // brasas e um fio de fumaça
+    for (let n = 0; n < 4; n++) if (((frame >> 4) + n) % 3) { cx.fillStyle = n & 1 ? '#ff8a2b' : '#e8402a'; cx.fillRect(x - 4 + n * 3, y + (n & 1), 1, 1); }
+    for (let n = 0; n < 3; n++) { const f = (frame / 90 + n / 3) % 1; cx.globalAlpha = .5 * (1 - f); cx.fillStyle = '#c9c4cf'; cx.fillRect(x + Math.round(Math.sin(f * 6 + n) * 2), y - 3 - Math.round(f * 12), 2, 2); }
+  }
+  cx.restore();
 }
 
 // ---------- desenho ----------
@@ -298,17 +307,31 @@ function decGosma(x, y, a, g) {
   cx.restore();
 }
 // covinha do coveiro: buraco, montinho de terra e depois flores ou cogumelos por cima
+let decTumulos = null;
+function decArtes() {
+  const t = { t: '#7a5134', T: '#5a3a28', l: '#a8784a', L: '#c49862', k: '#241812', g: '#a8aec0', v: '#4fa83d', V: '#8fd14f' };
+  const p = { a: '#aab0bf', A: '#d4d9e4', b: '#7c8192', B: '#5c6072', y: '#ffd23f' };
+  return decTumulos = {
+    // buraco aberto com a terra tirada ao lado
+    buraco: spr(['...llll.........', '.tTkkkkTt...L...', 'tTkkkkkkTt.lLl..', 'tTkkkkkkTtlllll.', '.tTTTTTTt.ttttTt', '...tttt....TTT..'], t),
+    monte: spr(['......LL......', '....LLllLl....', '..Lllltllllt..', '.llltlllTlltt.', 'glttTtlttttTtg', '..TTTTTTTTTT..'], t),
+    canteiro: spr(['..vtttttv..', '.tlltlltlt.', 'gTTTTTTTTTg'], t),
+    anel: spr(['...g.ttttt.g...', '.v.ttlllllt.v..', 'gVttlllllllttVg', '..gtTTTTTTTtg..', '....g.ttt.g....'], t),
+    pedras: spr(['......AA......', '.....AaaB.....', '.....aabB.....', '...AAaBbAAa...', '..AaaabBAaab..', '..aabbbBaybb..', '.AAaBBAAaBbAa.', 'AaaabBaaabBaab', '.bbbBB.bbbBBb.'], p)
+  };
+}
 function decCova(r, a, x, y, A) {
+  const C = decTumulos || decArtes();
+  const poe = (s, dy = 0) => cx.drawImage(s, x - (s.width >> 1), y + 4 - s.height + dy);
   if (a < 700) {
     cx.save(); if (a > 500) cx.globalAlpha = (700 - a) / 200;
-    cx.fillStyle = '#7a5134'; cx.fillRect(x - 4, y - 2, 9, 4); cx.fillRect(x - 3, y - 3, 7, 6);
-    if (a < 60) { cx.fillStyle = '#2e1d18'; cx.fillRect(x - 2, y - 2, 5, 3); }
-    else { cx.fillStyle = '#96683f'; cx.fillRect(x - 2, y - 3, 5, 3); cx.fillStyle = '#b08452'; cx.fillRect(x - 1, y - 3, 2, 1); }
+    poe(a < 80 ? C.buraco : C.monte);
     cx.restore();
   }
   if (a < 500 || obj[at(r.x, r.y)]) return;
   const s = A.flora[r.t % 2 ? 0 : 2];
-  for (const [dx, dy] of a < 900 ? [[0, 0]] : [[0, 0], [-4, 2], [4, 1]]) cx.drawImage(s, x + dx - (s.width >> 1), y + dy + 2 - s.height);
+  poe(C.canteiro);
+  for (const [dx, dy] of a < 900 ? [[0, -1]] : [[-4, -1], [4, -1], [0, 1]]) cx.drawImage(s, x + dx - (s.width >> 1), y + dy + 2 - s.height);
 }
 // o que sobra do Rei do Mal: uma poça de escuridão fumegante que se desfaz
 function decTrevas(x, y, a) {
