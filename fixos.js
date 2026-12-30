@@ -18,6 +18,7 @@ const FIXOS = {
   padre: { get n() { return feNome; }, retrato: () => { const k = 'fe' + feCasa; if (!RETRATOS[k]) RETRATOS[k] = padreRetrato(); return k; }, fala: () => [padreFala(), padreAcoes()] },
   coveiro: { get n() { return COV_NOMES[covPerto]; }, retrato: () => 'coveiro' + covPerto, fala: () => [covFala(), [['Conta outra', covOutra]]] },
   ...Object.fromEntries(NPCS.map(n => [n.id, { n: n.n, retrato: () => n.id === 'luiz' ? 'luiz' : retratoNpc(n.id), fala: () => falaNpc(n.id) }])),
+  bardo: { get n() { const b = byId.get(bardoId); return b ? `${b.n}, bardo` : 'Bardo'; }, retrato: () => 'bardo' + bardoId, fala: () => [CANCOES[cancao % CANCOES.length], [['Toque outra', () => { cancao++; const b = byId.get(bardoId); if (b) emote(b, 'nota'); }]]] },
   pedro: { n: 'Rei Pedro', retrato: () => 'pedro', fala: () => ['Bem-vindo ao Reino Central. O General Luiz tem missões para quem quer defender o nosso povo.', []] },
   gabriele: { n: 'Rainha Gabrielle', retrato: () => 'gabriele', fala: () => ['Que os caminhos sejam gentis com você, viajante. Descanse na taberna antes de partir.', []] },
   mal: { n: 'Malakar', retrato: () => 'mal', fala: () => ['Você ousa chegar até mim? Este mundo ainda será meu.', []] },
@@ -48,6 +49,12 @@ function vilaDoRei(u) { for (const v of vils.values()) if (v.rei && Math.hypot(v
 function retratoDe(u) {
   const c = document.createElement('canvas'); c.width = c.height = 11; const g = c.getContext('2d'), f = (u.mix >= 0 && S.mix[u.k][u.mix] || S.unit[u.k])[0];
   g.fillStyle = '#4d3159'; g.fillRect(0, 0, 14, 14); g.drawImage(f, 2, 14 - f.height - 1); g.drawImage(S.crown, 4, 14 - f.height - 4); return c.toDataURL();
+}
+let bardoId = 0, cancao = 0;
+const CANCOES = ['Cantarei a história desta vila: do primeiro telhado à última colheita.', 'Ó viajante, sente-se à roda. Quem escuta uma canção anda mais leve.', 'Dizem que no cemitério os ossos dançam... por isso ninguém passa lá à noite.', 'Quando a chuva cair, corra para casa. Quando o sino tocar, corra mais!'];
+function retratoBardo(u) {
+  const c = document.createElement('canvas'); c.width = c.height = 14; const g = c.getContext('2d'), f = (u.mix >= 0 && S.mix[u.k][u.mix] || S.unit[u.k])[0], P = (cor, x, y, w, h) => { g.fillStyle = cor; g.fillRect(x, y, w, h); };
+  P('#4d3159', 0, 0, 14, 14); g.drawImage(f, 7 - (f.width >> 1), 3); P(RACES[u.k].col, 3, 4, 8, 1); P(RACES[u.k].col, 5, 2, 4, 2); P('#ff4f6d', 9, 0, 2, 2); P('#d08f4a', 2, 10, 4, 3); P('#6b4a2b', 6, 8, 2, 2); return c.toDataURL();
 }
 const virado = () => performance.now() < gorilaAte;
 const mainInfo = () => { const s = (net.guest ? net.p && net.p.main : G.main && G.main.eu) || { i: 0, c: 0, on: 0 }; return { ...s, q: MAIN[s.i] }; };
@@ -132,9 +139,10 @@ const npcPerto = (x, y, u) => !u ? '' : (NPCS.find(n => { const i = npcSpot(n.id
 function alcance(u) {
   const l = [], C = G.central, add = (id, x, y, r) => { const d = Math.hypot(x - u.x, y - u.y); if (d < r) l.push([d, id]); };
   for (const n of NPCS) { const i = npcSpot(n.id); if (i >= 0) add(n.id, X(i) + .5, Y(i) + .8, GENERAL_R); }
-  for (const [id, q] of [['pedro', C && byId.get(C.king)], ['gabriele', C && byId.get(C.queen)]]) if (q && q.hp > 0) add(id, q.x, q.y, GENERAL_R);
-  const r = l.sort((a, b) => a[0] - b[0]).map(a => a[1]); menorVila = vilaDoRei(u); const k = menorU(); if (k && Math.hypot(k.x - u.x, k.y - u.y) < GENERAL_R) { RETRATOS.menor = retratoDe(k); r.push('menor'); }
+  for (const [id, q] of [['pedro', C && byId.get(C.king)], ['gabriele', C && byId.get(C.queen)]]) if (q && q.hp > 0 && !(q.hidden > G.t)) add(id, q.x, q.y, GENERAL_R);
+  const r = l.sort((a, b) => a[0] - b[0]).map(a => a[1]); menorVila = vilaDoRei(u); const k = menorU(); if (k && !(k.hidden > G.t) && Math.hypot(k.x - u.x, k.y - u.y) < GENERAL_R) { RETRATOS.menor = retratoDe(k); r.push('menor'); }
   if (typeof padrePerto === 'function' && padrePerto(u)) r.push('padre');
+  const b = units.find(w => w.bardo && w.hp > 0 && !(w.hidden > G.t) && Math.hypot(w.x - u.x, w.y - u.y) < 3.5); if (b) { bardoId = b.id; RETRATOS['bardo' + b.id] ||= retratoBardo(b); r.push('bardo'); }
   const c = covTodos().find(c => Math.hypot(c.x - u.x, c.y - u.y) < GENERAL_R); if (c) { covPerto = c.k; if (!RETRATOS['coveiro' + c.k]) { const q = document.createElement('canvas'); q.width = q.height = 14; const g = q.getContext('2d'); g.fillStyle = '#4d3159'; g.fillRect(0, 0, 14, 14); g.drawImage(covSprite(c.k)[0], 1, 1); RETRATOS['coveiro' + c.k] = q.toDataURL(); } r.push('coveiro'); }
   return r;
 }

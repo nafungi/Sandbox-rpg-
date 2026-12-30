@@ -219,7 +219,7 @@ function draw() {
   // brilho da água
   cx.fillStyle = '#c9eef5'; const wt = calm ? 0 : frame >> 4;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (under !== 2 && ter[y * W + x] <= 2 && h2(x, y, wt + (x * 7 + y * 3 >> 3)) > .985) cx.fillRect(x * T + 2, y * T + 4, 4, 1);
-  const rows = Array.from({ length: H }, () => []); for (const u of units) if ((under !== 2 || here && roomOf(u) === here) && !u.lie && u.x >= x0 - 1 && u.x <= x1 + 2 && u.y >= y0 - 1 && u.y <= y1 + 1) rows[u.y | 0].push(u);
+  const rows = Array.from({ length: H }, () => []); for (const u of units) if ((under !== 2 || here && roomOf(u) === here) && !u.lie && !emCasa(u) && u.x >= x0 - 1 && u.x <= x1 + 2 && u.y >= y0 - 1 && u.y <= y1 + 1) rows[u.y | 0].push(u);
   if (here) for (const u of genteDe(here)) (rows[u.y | 0] || []).push(u);
   if (!under) for (const v of vils.values()) { const b = barcoDe(v); if (b >= 0) { const s = barcoSprite(v.r < 4 ? v.r : 0); cx.drawImage(s, X(b) * T - (s.width >> 1) + 4, Y(b) * T - 7 + ((frame >> 4) + v.id & 1)); } }
   const stalls = new Map(); for (const v of under ? [] : vils.values()) { for (const [i, s] of [[shopSpot(v), S.shop], [tavernSpot(v), S.tavern]]) if (i >= 0) { const y = Y(i); (stalls.get(y) || stalls.set(y, []).get(y)).push([X(i), i, s]); } }
@@ -394,6 +394,16 @@ function criancasECaes(x0, y0, x1, y1) {
     }
   }
 }
+// bardo: chapéu com pena na cor do povo, alaúde e notas subindo, para ser achado de longe
+function drawBardo(u, x, y, h) {
+  const top = y - h + 2, cor = RACES[u.k].col, P = (c, a, b, w, t) => { cx.fillStyle = c; cx.fillRect(x + a, b, w, t); };
+  P(OUT, -5, top - 1, 10, 3); P(cor, -4, top, 8, 1); P(OUT, -3, top - 4, 6, 4); P(cor, -2, top - 3, 4, 3); P('#fff5d6', 2, top - 6, 1, 3); P('#ff4f6d', 3, top - 7, 2, 2);
+  P(OUT, -5, y - 6, 5, 7); P(OUT, -6, y - 5, 7, 5); P('#d08f4a', -4, y - 5, 3, 5); P('#d08f4a', -5, y - 4, 5, 3); P('#5a3222', -3, y - 4, 2, 2); P('#6b4a2b', 1, y - 7, 2, 2); P('#6b4a2b', 3, y - 9, 2, 2);
+  for (let n = 0; n < 2; n++) { const q = ((frame + u.id * 17) / 90 + n / 2) % 1, a = (n ? -9 : 6) + Math.round(Math.sin(q * 6) * 2), b = top - 4 - Math.round(q * 12);
+    cx.globalAlpha = 1 - q * .7; P(OUT, a - 1, b - 1, 5, 7); P('#ffe14a', a, b + 3, 2, 2); P('#ffe14a', a + 1, b, 1, 3); P('#ffe14a', a + 2, b, 1, 2); cx.globalAlpha = 1; }
+}
+// quem entrou em casa (à noite, na chuva, em ataque) não é desenhado
+const emCasa = u => u.k < 4 && !u.pl && u.hidden > G.t;
 function drawUnit(u) {
   molhado(u);
   if (u.mt && !u.fixo && !u.corpo && typeof drawMontado === 'function') return drawMontado(u);
@@ -434,6 +444,7 @@ function drawUnit(u) {
   const M = u.wp && WEAPONS[u.wp] && WEAPONS[u.wp].myth ? WEAPONS[u.wp].col : null;
   if (M) { cx.fillStyle = M; cx.globalAlpha = .22 + .1 * Math.sin(frame / 8); cx.fillRect(x - 6, y - h + 1, 12, h); cx.globalAlpha = 1; for (let n = 0; n < 5; n++) { const q = (frame / 40 + n / 5) % 1; cx.globalAlpha = 1 - q; cx.fillRect(Math.round(x + Math.sin(n * 2.4 + frame / 23) * 7), Math.round(y - q * (h + 6)), 1, 2); } cx.globalAlpha = 1; }
   if (u.party && u.pl !== meId()) { cx.fillStyle = '#8df0d0'; cx.fillRect(x - 2, y + 3, 4, 1); }
+  if (u.bardo && !baby && !(u.hidden > G.t)) drawBardo(u, x + lunge, y, h);
   if (u.job && JOB_HAT(u.job) && !baby && !(A && A.helm)) cx.drawImage(S[JOB_HAT(u.job)], x - (S[JOB_HAT(u.job)].width >> 1), y - h - (u.job === 'mago' ? 1 : 0)); else if (u.k < 4 && (G.realms[u.k].king === u.id || G.realms[u.k].queen === u.id || isRoyal(u) || reiMenor(u))) cx.drawImage(coroa(u.k), x - (coroa(u.k).width >> 1), y - h - (G.realms[u.k].queen === u.id ? 0 : 2));
   if (u.m && !u.pl) { const me_ = meUnit(); if (me_ && u.mate !== me_.id && podeCasar(memDe(u, me_.pl))) { cx.font = 'bold 9px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText('!', x + 1, y - h - 3); cx.fillStyle = '#ff7aa8'; cx.fillText('!', x, y - h - 4); } }
   if (u.pl) { const m = Math.round(Math.sin(frame / 12)); cx.fillStyle = OUT; cx.fillRect(x - 4, y - h - 9 + m, 8, 3); cx.fillRect(x - 3, y - h - 6 + m, 6, 1); cx.fillRect(x - 2, y - h - 5 + m, 4, 1); cx.fillStyle = u.pl === meId() ? '#ffffff' : '#ff6f61'; cx.fillRect(x - 3, y - h - 8 + m, 6, 1); cx.fillRect(x - 2, y - h - 7 + m, 4, 1); cx.fillRect(x - 1, y - h - 6 + m, 2, 1); }
