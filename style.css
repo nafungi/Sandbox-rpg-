@@ -431,7 +431,7 @@ html.w500:not(.deitado) [data-mode=aventura] #hudcfg{display:none}
 html.w500:not(.deitado) [data-mode=aventura] #hudcam{position:fixed;left:8px;right:8px;top:56px;width:auto;pointer-events:auto;z-index:1}
 /* Fase 1 HUD: ouro discreto sob a XP, indicação no botão Social, botão de missões */
 #hud .vit #purse,html [data-mode=aventura] #hud .vit #purse{font-size:12px!important;margin:0!important;padding:0!important;background:none!important;box-shadow:none!important;justify-self:end;opacity:.85}
-#tool-a-social{position:relative}#tool-a-social::after{content:'↔';position:absolute;top:1px;right:4px;font-size:11px;opacity:.85;pointer-events:none}
+#tool-a-social{position:relative}#tool-a-social::after{content:'';position:absolute;top:4px;right:4px;width:11px;height:5px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 5' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff5e4' d='M2 0h1v1h-1zM8 0h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM2 4h1v1h-1zM8 4h1v1h-1z'/%3E%3C/svg%3E") 0 0/contain no-repeat;opacity:.85;pointer-events:none}
 /* poções, Social arrastável e mover botões */
 .ivbox{display:grid;gap:2px;background:var(--deep);padding:8px;line-height:1.15}.ivbox .acts{display:flex;gap:6px;margin-top:4px}.ivbox .acts button{flex:1;padding:5px}
 html [data-mode=aventura] #acts #qpot{position:absolute;right:67px;bottom:calc(100% + 5px);width:62px;height:50px;min-height:0;padding:2px;display:flex;align-items:center;justify-content:center;gap:2px;font-size:13px;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -465,7 +465,8 @@ html body[data-mode=aventura] #dock button{touch-action:none}
 #dlg details.avan{margin:8px 0;background:var(--deep)}
 #dlg details.avan>summary{cursor:pointer;padding:10px 12px;font-size:18px;list-style:none;background:var(--lift);color:var(--ink)}
 #dlg details.avan>summary::-webkit-details-marker{display:none}
-#dlg details.avan>summary::after{content:"▾";float:right}
-#dlg details.avan[open]>summary::after{content:"▴"}
+#dlg details.avan>summary::after{content:"";float:right;width:14px;height:8px;margin-top:6px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 4' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff5e4' d='M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM3 3h1v1h-1z'/%3E%3C/svg%3E") 0 0/contain no-repeat}
+#dlg details.avan[open]>summary::after{content:"";transform:scaleY(-1)}
 #dlg details.avan>*:not(summary){margin-left:10px;margin-right:10px}
 #dlg details.avan>*:last-child{margin-bottom:10px}
+.estrela::before,.wide.on::before{content:'';display:inline-block;width:12px;height:12px;margin-right:4px;vertical-align:-1px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffd23f' d='M4 0h1v1h-1zM5 0h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM8 8h1v1h-1z'/%3E%3C/svg%3E") 0 0/contain no-repeat}

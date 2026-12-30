@@ -9,7 +9,7 @@ function agredido(a, b) {
   if (a.pl && (memDe(b, a.pl)?.c >= 40)) return; // amigo: perdoa o esbarrão
   const r = [a.id, G.t + RAIVA_T], alerta = !b.raiva || b.raiva[0] !== a.id || b.raiva[1] < G.t + RAIVA_T - 100;
   b.raiva = r; if (!alerta) return;
-  near(b, 10, w => { if (w.job === 'soldado' && !w.pl && w !== a && w.v === b.v) { w.raiva = r; if (!w.foe) { w.foe = a.id; w.hunt = 80; w.chamadoT = G.t + 120; w.path = null; emote(w, '😠', .5); } } return false; });
+  near(b, 10, w => { if (w.job === 'soldado' && !w.pl && w !== a && w.v === b.v) { w.raiva = r; if (!w.foe) { w.foe = a.id; w.hunt = 80; w.chamadoT = G.t + 120; w.path = null; emote(w, 'bravo', .5); } } return false; });
 }
 // escolhe o inimigo: perto, ferido, curandeiro ou quem o atacou há pouco
 function escolheAlvo(u, r) {
@@ -29,7 +29,7 @@ function chama(u, f) {
     if (n < 4 && !w.foe && !w.pl && !w.ally && !w.party && !w.raid && (m ? w.k === u.k && !chefao(w) : w.v === u.v && w.k < 4 && w.age >= ADULT && !peaceful(w)) && hostile(w, f)) { w.foe = f.id; w.hunt = 60; w.chamadoT = G.t + 80; w.path = null; n++; }
     return false;
   });
-  if (n && !m) emote(u, '📣', .5);
+  if (n && !m) emote(u, 'aviso', .5);
 }
 function curaAliado(u) {
   if (u.curaT > G.t) return;
@@ -46,7 +46,7 @@ function recua(u, f) {
   const v = vils.get(u.v); if (!d && v) d = v;
   if (d && dist(d.x, d.y, f.x, f.y) > dist(u.x, u.y, f.x, f.y) + 1) { u.fx = d.x; u.fy = d.y; u.flee = 60; }
   else { u.fx = u.x + (u.x - f.x) * 6; u.fy = u.y + (u.y - f.y) * 6; u.flee = 30; }
-  u.foe = 0; u.path = null; u.fugiuT = G.t + 400; emote(u, '😨', .5);
+  u.foe = 0; u.path = null; u.fugiuT = G.t + 400; emote(u, 'medo', .5);
   return true;
 }
 // aproximação: corpo a corpo cerca o alvo; arqueiros e magos recuam enquanto recarregam

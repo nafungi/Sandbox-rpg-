@@ -17,7 +17,7 @@ function births(v) {
   spawn(k, v.x, v.y, { story: [[year(), `Nasceu em ${v.n}`]], age: 0, v: v.id, hun: 0, st: rollStats(k, ma, pa), mix: o !== k ? o : -1, par: ma.id, par2: pa.id, trait: rnd() < .5 ? pick([ma, pa]).trait : pick(Object.keys(TRAITS)) });
 }
 function marry(a, b) {
-  a.mate = b.id; b.mate = a.id; chronicle(a, `Casou com ${b.n}`); chronicle(b, `Casou com ${a.n}`); emote(a, '❤️'); emote(b, '❤️'); puff(a.x, a.y - .8, '#ff7aa8', 8, 1); puff(b.x, b.y - .8, '#ff7aa8', 8, 1); if (!b.pl) b.v = a.v; else if (!a.pl) a.v = b.v;
+  a.mate = b.id; b.mate = a.id; chronicle(a, `Casou com ${b.n}`); chronicle(b, `Casou com ${a.n}`); emote(a, 'coracao'); emote(b, 'coracao'); puff(a.x, a.y - .8, '#ff7aa8', 8, 1); puff(b.x, b.y - .8, '#ff7aa8', 8, 1); if (!b.pl) b.v = a.v; else if (!a.pl) a.v = b.v;
   if (a.k !== b.k) { shift(a.k, b.k, 12); G.mixed++; const v = vils.get(a.v); say(`Casamento raro: ${a.n} (${RACES[a.k].sg}) e ${b.n} (${RACES[b.k].sg})${v ? ' em ' + v.n : ''}`, '#ff7aa8'); }
 }
 function matchmaking() {

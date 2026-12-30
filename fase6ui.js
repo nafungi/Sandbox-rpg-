@@ -6,7 +6,7 @@ function aventurasPane(p, u) {
   rows.push(head(`Relíquias (até ${REL_MAX} equipadas)`));
   const rel = a.rel || [];
   if (!rel.length) rows.push(note('Nenhuma ainda. Vêm de masmorras lendárias, chefes, tesouros e ruínas.'));
-  for (const id of rel) { const on = (a.eq || []).includes(id); rows.push(bot(`${on ? '★ ' : ''}${RELIQUIAS[id][0]}: ${RELIQUIAS[id][2]}`, 'rel:' + id, false, on)); }
+  for (const id of rel) { const on = (a.eq || []).includes(id); rows.push(bot(`${RELIQUIAS[id][0]}: ${RELIQUIAS[id][2]}`, 'rel:' + id, false, on)); }
   for (const [id, r] of Object.entries(RECEITAS)) if (!rel.includes(id)) rows.push(bot(`Forjar ${RELIQUIAS[id][0]}: ${r.ouro} ouro, ${r.m.map(([n, q]) => `${q} ${n}`).join(', ')}`, 'forjar:' + id, !ferreiroPerto(u)));
   rows.push(head('Montarias'));
   for (const [id, nome, , res, preco, desc] of MONTARIAS) {
@@ -22,7 +22,7 @@ function aventurasPane(p, u) {
   let secretas = 0;
   for (const [id, f] of Object.entries(FEITOS)) {
     const tem = temFeito(p, id); if (!tem && f[5]) { secretas++; continue; }
-    rows.push(tem ? bot(`${a.tit === id ? '★ ' : ''}${f[0]}${f[4] ? `: ${f[4]}` : ''}`, 'titulo:' + id, false, a.tit === id) : note(`${f[0]}: ${f[1]} (${Math.min(f[3], (a.n || {})[f[2]] || 0)}/${f[3]})`));
+    rows.push(tem ? bot(`${f[0]}${f[4] ? `: ${f[4]}` : ''}`, 'titulo:' + id, false, a.tit === id) : note(`${f[0]}: ${f[1]} (${Math.min(f[3], (a.n || {})[f[2]] || 0)}/${f[3]})`));
   }
   if (secretas) rows.push(note(`${secretas} conquistas secretas por descobrir.`));
   rows.push(head('Pets: raridade e poder no nível 5'), ...Object.keys(a && p.pets || {}).filter(t => PET_TIPOS[t]).map(t => note(`${PET_TIPOS[t][0]} (${PET_RARO[t] || 'comum'}, nível ${petNv(p, t)}): ${petNv(p, t) >= 5 ? '' : 'no nível 5, '}${PET_DOM[t] || ''}`)));

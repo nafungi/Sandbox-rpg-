@@ -502,13 +502,14 @@ function vidaCenario(x0, y0, x1, y1) {
   }
   cx.restore();
 }
+const BAL_IC = {};
 function bubbles(v) { cx.textAlign = 'left';
   if (!OPT.emoji) return;
   cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.textBaseline = 'middle';
   for (const f of fx) { if (f.k !== 'bal') continue; const u = byId.get(f.id); if (!u || (u.y >= UY) !== !!under) continue;
-    const X = (u.x * T * v.s + v.ox) / dpr, Y = ((u.y * T - 13) * v.s + v.oy) / dpr - 12, short = [...f.txt].length <= 2; cx.font = short ? '18px sans-serif' : '16px "Jersey 15", ui-monospace, monospace';
-    const w = cx.measureText(f.txt).width + 10, x = Math.round(X - w / 2), y = Math.round(Y - 11);
-    cx.globalAlpha = .55; if (!short) { cx.fillStyle = 'rgba(255,245,228,.94)'; cx.fillRect(x, y, w, 22); cx.fillRect(Math.round(X) - 2, y + 22, 4, 3); cx.fillStyle = '#231530'; } cx.fillText(f.txt, x + 5, y + 12); cx.globalAlpha = 1;
+    const X = (u.x * T * v.s + v.ox) / dpr, Y = ((u.y * T - 13) * v.s + v.oy) / dpr - 12, short = !f.txt, ic = f.ic && PIX[f.ic] && (BAL_IC[f.ic] ||= pixIcon(f.ic)), iw = ic ? (short ? 24 : 22) : 0; cx.font = '16px "Jersey 15", ui-monospace, monospace';
+    const w = cx.measureText(f.txt).width + iw + 10, x = Math.round(X - w / 2), y = Math.round(Y - 11);
+    cx.globalAlpha = .55; if (!short) { cx.fillStyle = 'rgba(255,245,228,.94)'; cx.fillRect(x, y, w, 22); cx.fillRect(Math.round(X) - 2, y + 22, 4, 3); cx.fillStyle = '#231530'; } if (ic) { cx.imageSmoothingEnabled = false; cx.drawImage(ic, short ? Math.round(X) - 12 : x + 3, y - (short ? 1 : 0), short ? 24 : 20, short ? 24 : 20); } cx.fillText(f.txt, x + 5 + iw, y + 12); cx.globalAlpha = 1;
   }
 }
 function labels(v) {
