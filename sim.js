@@ -33,7 +33,11 @@ function find(start, k, test, max = 900) {
   return null;
 }
 // ---- atributos ----
-const maxHp = u => u.totem ? TOTEM_VIDA : u.escolta ? GUARDA_VIDA * forcaRei(u) * jogFator() : u.wb ? (u.hpm || WBOSS[u.k].hp) * (u.evil ? jogFator() : 1) : u.k < 4 ? 8 + stat(u, 0) * 1.6 + (u.eterno ? 600 : 0) + (u.hero || u.av ? 25 : 0) + (u.champ ? u.lvl * 12 : 0) : kind(u.k).hp * (u.pow || 1) * forcaRei(u);
+// chefes ganham nível matando NPCs (u.nv): +8% de vida e de dano por nível, até o 20
+const forcaNv = u => u.nv > 1 ? 1 + .08 * (u.nv - 1) : 1;
+const ehChefe = u => !!(u.boss || u.wb || u.mini || u.myth);
+const maxHp = u => u.nv > 1 ? forcaNv(u) * vidaBase(u) : vidaBase(u);
+const vidaBase = u => u.totem ? TOTEM_VIDA : u.escolta ? GUARDA_VIDA * forcaRei(u) * jogFator() : u.wb ? (u.hpm || WBOSS[u.k].hp) * (u.evil ? jogFator() : 1) : u.k < 4 ? 8 + stat(u, 0) * 1.6 + (u.eterno ? 600 : 0) + (u.hero || u.av ? 25 : 0) + (u.champ ? u.lvl * 12 : 0) : kind(u.k).hp * (u.pow || 1) * forcaRei(u);
 // monstros e predadores são mais fortes nas regiões perigosas
 const zonePow = i => i >= W * UY ? 1.4 : ter[i] === TER.DARK ? 1.5 : ter[i] === TER.GRAVE ? 1.35 : ter[i] === TER.SWAMP ? 1.25 : ter[i] === TER.SNOW || ter[i] === TER.HILL || ter[i] === TER.PEAK ? 1.2 : 1;
 const GUARDA_VIDA = 3000, TOTEM_VIDA = 3000;
@@ -44,7 +48,7 @@ const arcane = u => u.job === 'mago';
 const rangeOf = u => u.evil ? 4 : u.feit ? 6 : u.wp && WEAPONS[u.wp].range ? WEAPONS[u.wp].range : u.cls && CLASSES[u.cls].range ? CLASSES[u.cls].range : arcane(u) ? 5 : u.k === 1 && u.st ? 3.4 : kind(u.k).range || 1.15;
 const atkOf = u => atkBase(u) * (u.pl ? forjaArma(u) : u.afin ? 1 + .08 * afinNv(u) : 1);
 function atkBase(u) {
-  if (u.k > 3) return forcaRei(u) * (u.bencao > G.t ? 1.5 : 1) * (bravo(u) ? 1.5 : 1) * (u.wb ? WBOSS[u.k].atk : kind(u.k).atk * (1 + ((u.pow || 1) - 1) * .5)) * (scales(u) ? 1 + (threat(u) - 1) * (u.wb ? .25 : .6) : 1);
+  if (u.k > 3) return forcaNv(u) * forcaRei(u) * (u.bencao > G.t ? 1.5 : 1) * (bravo(u) ? 1.5 : 1) * (u.wb ? WBOSS[u.k].atk : kind(u.k).atk * (1 + ((u.pow || 1) - 1) * .5)) * (scales(u) ? 1 + (threat(u) - 1) * (u.wb ? .25 : .6) : 1);
   const v = vils.get(u.v), w = WEAPONS[u.wp || 0]; let a = (arcane(u) || w.magic || u.cls && CLASSES[u.cls].magic ? stat(u, 3) * .5 : stat(u, 1) * .42) + w.atk;
   if (u.trait === 'corajoso' || u.trait === 'agressivo') a *= 1.15; if (u.rage > G.t) a *= 2;
   return a * (1 + (v ? v.arms * .08 : 0) + realmOf(u.k).lvl * .08) * (u.pl ? 1.35 : 1);
@@ -220,12 +224,24 @@ function purificarArea(a) {
   disc(a.x | 0, a.y | 0, 5, j => { if (tainted(j)) { ter[j] = TER.GRASS; obj[j] = 0; od[j] = rnd() * 250; redraw(X(j), Y(j), 1); } });
   terrDirty = true; puff(a.x, a.y - .5, '#ffe98a', 24, 2); if (a.pl && PL.get(a.pl)) tell(PL.get(a.pl), 'Região descorrompida');
 }
+// quem derrota um chefe sobe de nível e pode ficar com a arma dele; o chefe que mata um NPC fica mais forte
+function chefeNivel(a, b) {
+  if (ehChefe(a) && b.k < 4 && !b.pl && (a.nv || 1) < 20) { const antes = maxHp(a); a.nv = (a.nv || 1) + 1; a.hp = Math.min(maxHp(a), a.hp + maxHp(a) - antes); puff(a.x, a.y - .8, '#e8404f', 8, 1); }
+  if (!ehChefe(b) || a.k > 3 || a.pl) return;
+  const nome = b.wb ? WBOSS[b.k].n : b.myth || b.mini ? b.n : `um chefe (${kind(b.k).sg})`;
+  for (let n = b.wb || b.myth ? 3 : b.mini ? 1 : 2; n > 0; n--) gain(a, xpNeed(a.lvl) - a.xp);
+  a.cacou = 1;
+  const w = b.wp || pick(MYTHS), ganhou = WEAPONS[w].atk > WEAPONS[a.wp || 0].atk && (b.wb || rnd() < .6);
+  if (ganhou) a.wp = w;
+  chronicle(a, `Derrotou ${nome}`);
+  say(`${a.n} derrotou ${nome}, chegou ao nível ${a.lvl}${ganhou ? ` e pegou: ${WEAPONS[w].n}` : ''}`, '#ffe98a');
+}
 function kill(a, b) {
   if (a.ally) { a.foe = 0; a = byId.get(a.ally) || a; }
   a.kills = (a.kills || 0) + 1; a.foe = 0;
   if (a.pl) b.porPL = 1; else if (b.evil) return; // só um jogador derruba o Rei do Mal
   if (b.myth) mythDown(b);
-  afinAbate(a); mundoMorte(a, b); guerraMorte(a, b); mapasMorte(a, b); fase6Morte(a, b);
+  chefeNivel(a, b); afinAbate(a); mundoMorte(a, b); guerraMorte(a, b); mapasMorte(a, b); fase6Morte(a, b);
   if (a.k < 4 && isMon(b.k)) { if (!a.pl) misAdd('monstro'); if (b.horda) misAdd('horda'); }
   if (a.pl) { if (isMon(b.k)) magoAbate(PL.get(a.pl)); ofCaca(PL.get(a.pl), b); petAbate(a); dropLoot(a, b); lootGear(a, b); blood(a, b); if (b.boss) { pergChefe(PL.get(a.pl)); quest(a, 'chefe'); gain(a, xpNeed(a.lvl) * .2); } if (isPrey(b.k) || isPred(b.k)) quest(a, 'caca'); }
   if (b.k < 4 || isMon(b.k)) { if (a.k < 4) { chronicle(a, b.k < 4 ? `Venceu ${b.n} em combate` : `Matou um ${kind(b.k).sg.toLowerCase()}`); } for (const w of units) if (w !== a && w.k < 4 && !w.pl && dist(w.x, w.y, b.x, b.y) < 4) emote(w, b.k < 4 ? '😨' : '😄', .4); }
@@ -259,7 +275,7 @@ function chefeFase(u) {
     u.zona = null; const pts = z.pts || [[z.x, z.y]], r = z.r || 2.5;
     if (z.pulo && inside(z.x, z.y) && walk(at(z.x, z.y), u.k)) { puff(u.x, u.y - .5, z.c, 12, 1.5); u.x = z.x; u.y = z.y; u.path = null; }
     for (const [x, y] of pts) vfx('ring', x, y, z.c, { r, t: 16 });
-    for (const w of units.filter(w => w.k < 4 && w.hp > 0 && pts.some(([x, y]) => dist(w.x, w.y, x, y) < r) && hostile(u, w))) { hurt(w, maxHp(w) * (z.d || .18)); empurra(w, z.pulo ? z.x : u.x, z.pulo ? z.y : u.y, 1.8); aplica(w, z.ef, z.ef === 'atord' ? 1.5 : 4, maxHp(w) * .02, u); if (w.hp <= 0) kill(u, w); }
+    for (const w of units.filter(w => w.k < 4 && w.hp > 0 && pts.some(([x, y]) => dist(w.x, w.y, x, y) < r) && hostile(u, w))) { hurt(w, maxHp(w) * (z.d || .18) * forcaNv(u)); empurra(w, z.pulo ? z.x : u.x, z.pulo ? z.y : u.y, 1.8); aplica(w, z.ef, z.ef === 'atord' ? 1.5 : 4, maxHp(w) * .02, u); if (w.hp <= 0) kill(u, w); }
   }
   if (u.bruxa || u.zona) return; // a bruxa tem os três ataques dela em mapas.js
   const alvos = foes(9); if (!alvos.length) return;

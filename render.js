@@ -306,10 +306,10 @@ function drawUnit(u) {
   if (u.wb && u.k === K.GHOST) return drawKing(u);
   if (u.k === K.DRAGON && !drawUnit.ar) return drawVoando(u);
   if ((u.mini || u.boss && u.k >= K.BRUXA) && !drawUnit.g) { const k_ = u.mini ? 1.6 : 1.35; cx.save(); cx.translate(u.x * T, u.y * T); cx.scale(k_, k_); cx.translate(-u.x * T, -u.y * T); drawUnit.g = 1; drawUnit(u); drawUnit.g = 0; cx.restore(); return; }
-  if (u.wb && WBOSS[u.k]) { const B = WBOSS[u.k], ev = u.k === K.GHOST, f = S.unit[ev ? K.DEMON : u.k][u.dir + (u.moving ? (G.t >> 2) % 2 : 0)], x = Math.round(u.x * T), y = Math.round(u.y * T), m = ev ? 5 : 3, w = f.width * m, h = f.height * m, r = Math.max(0, Math.min(1, u.hp / B.hp));
+  if (u.wb && WBOSS[u.k]) { const B = WBOSS[u.k], ev = u.k === K.GHOST, f = S.unit[ev ? K.DEMON : u.k][u.dir + (u.moving ? (G.t >> 2) % 2 : 0)], x = Math.round(u.x * T), y = Math.round(u.y * T), m = ev ? 5 : 3, w = f.width * m, h = f.height * m, r = Math.max(0, Math.min(1, u.hp / maxHp(u)));
     cx.fillStyle = B.col; cx.globalAlpha = .2 + .1 * Math.sin(frame / 8); cx.fillRect(x - (w >> 1) - 3, y - h, w + 6, h + 5); cx.globalAlpha = 1; cx.drawImage(f, x - (w >> 1), y - h + 4, w, h);
     if (ev && !pertoDoRei(u)) return;
-    cx.fillStyle = OUT; cx.fillRect(x - 17, y - h - 4, 34, 4); cx.fillStyle = '#e8404f'; cx.fillRect(x - 16, y - h - 3, Math.round(32 * r), 2); cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = OUT; const nm = ev && G.saga ? SAGA.king : B.n; cx.fillText(nm, x + 1, y - h - 6); cx.fillStyle = B.col; cx.fillText(nm, x, y - h - 7); return; }
+    cx.fillStyle = OUT; cx.fillRect(x - 17, y - h - 4, 34, 4); cx.fillStyle = '#e8404f'; cx.fillRect(x - 16, y - h - 3, Math.round(32 * r), 2); cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = OUT; nivelTag(x + 18, y - h - 1, u.nv); const nm = ev && G.saga ? SAGA.king : B.n; cx.fillText(nm, x + 1, y - h - 6); cx.fillStyle = B.col; cx.fillText(nm, x, y - h - 7); return; }
   if (u.shield > G.t) { cx.fillStyle = 'rgba(255,233,138,.45)'; cx.fillRect(Math.round(u.x * T) - 6, Math.round(u.y * T) - 12, 12, 14); }
   const wk = u.moving && !u.hitPose, f = (u.k < 4 && u.ar ? S.gear[u.k][u.ar] : u.k < 4 && u.mix >= 0 && S.mix[u.k][u.mix] || (u.k < 4 && JOB_COL[u.job] ? jobFrames(u.k, u.job) : S.unit[u.k]))[u.dir + (wk ? (G.t + u.id >> 1) % 2 : 0)], baby = u.age < (u.k < 4 ? 9 : 1.5);
   const x = Math.round(u.x * T), y = Math.round(u.y * T), w = baby && !(u.k > 3 && (kind(u.k).water || isMon(u.k))) ? Math.round(f.width * .7) : f.width, h = baby && !(u.k > 3 && (kind(u.k).water || isMon(u.k))) ? Math.round(f.height * .7) : f.height, wet = (u.act === 'nadar' || u.swim) && ter[at(u.x, u.y)] < 3;
@@ -336,7 +336,12 @@ function drawUnit(u) {
   if (u.w > 0 && u.pl) { cx.fillStyle = OUT; cx.fillRect(x - 5, y + 3, 10, 2); cx.fillStyle = '#ffe14a'; cx.fillRect(x - 5, y + 3, Math.max(1, 10 - u.w / 3 | 0), 1); }
   if (u.carry) { cx.fillStyle = OUT; cx.fillRect(x - 3, y - h - 1, 6, 4); cx.fillStyle = LOAD[u.carry]; cx.fillRect(x - 2, y - h, 4, 2); }
   if (u.raid) { cx.fillStyle = OUT; cx.fillRect(x + 4, y - h - 4, 1, 8); cx.fillStyle = RACES[u.k].col; cx.fillRect(x + 5, y - h - 4, 4, 3); }
-  const mh = maxHp(u), big = u.mini || u.boss || u.champ || u.eterno; if (u.hp < (big ? mh : mh * .7)) { const bw = big ? 22 : 8, bh = big ? 3 : 1, bx = x - bw / 2, by = y - h - (big ? 6 : 3); cx.fillStyle = OUT; cx.fillRect(bx - (big ? 1 : 0), by - (big ? 1 : 0), bw + (big ? 2 : 0), bh + (big ? 2 : 1)); cx.fillStyle = '#e8404f'; cx.fillRect(bx, by, Math.max(1, bw * u.hp / mh), bh); }
+  const mh = maxHp(u), big = u.mini || u.boss || u.champ || u.eterno, chefe = ehChefe(u), nv = chefe ? u.nv || 1 : u.k < 4 && !u.pl ? u.lvl : 0; if (u.hp < (big ? mh : mh * .7) || chefe && nv > 1 || u.cacou && !u.pl) { const bw = big ? 22 : 8, bh = big ? 3 : 1, bx = x - bw / 2, by = y - h - (big ? 6 : 3); cx.fillStyle = OUT; cx.fillRect(bx - (big ? 1 : 0), by - (big ? 1 : 0), bw + (big ? 2 : 0), bh + (big ? 2 : 1)); cx.fillStyle = '#e8404f'; cx.fillRect(bx, by, Math.max(1, bw * u.hp / mh), bh); nivelTag(bx + bw + 2, by + bh + 1, nv); }
+}
+// nível discreto, à direita da barra de vida
+function nivelTag(x, y, n) {
+  if (!(n > 1)) return;
+  cx.save(); cx.font = '5px sans-serif'; cx.textAlign = 'left'; cx.fillStyle = OUT; cx.fillText(n, x + 1, y + 1); cx.fillStyle = '#ffe98a'; cx.fillText(n, x, y); cx.restore();
 }
 function drawFx(f, s) {
   const x = f.x * T, y = f.y * T;
@@ -640,5 +645,5 @@ function drawKing(u) {
   cx.save(); cx.translate(x, 0); if (u.dir === 2) cx.scale(-1, 1); cx.drawImage(f, -(w >> 1), y - h, w, h);
   cx.fillStyle = '#dfe6f0'; cx.fillRect(13, y - 36, 3, 22); cx.fillStyle = '#c04dff'; cx.fillRect(14, y - 34, 1, 18); cx.fillStyle = '#ffd23f'; cx.fillRect(10, y - 15, 9, 2); cx.fillStyle = '#4a2f22'; cx.fillRect(13, y - 13, 3, 6); cx.restore(); // espada
   if (!pertoDoRei(u)) return;
-  cx.fillStyle = OUT; cx.fillRect(x - 17, y - h - 6, 34, 4); cx.fillStyle = '#e8404f'; cx.fillRect(x - 16, y - h - 5, Math.round(32 * r), 2); cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = '#fff'; cx.fillText(u.n, x, y - h - 8);
+  cx.fillStyle = OUT; cx.fillRect(x - 17, y - h - 6, 34, 4); cx.fillStyle = '#e8404f'; cx.fillRect(x - 16, y - h - 5, Math.round(32 * r), 2); cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = '#fff'; cx.fillText(u.n, x, y - h - 8); nivelTag(x + 18, y - h - 3, u.nv);
 }
