@@ -249,7 +249,7 @@ let sinoPerto = null, sinoDia = null;
 function sinoTick() {
   if (typeof cam === 'undefined' || typeof cv === 'undefined' || under) return;
   const x = cam.x / T, y = cam.y / T, v = [...vils.values()].find(v => igCasa(v) && Math.hypot(X(v.ig) - x, Y(v.ig) - y) < 9), dia = nightness() < .3;
-  if (v && (sinoPerto !== igFe(v) || !igFe(v) && dia && sinoDia === false)) playSnd(EFFECT, FES[igFe(v)].som, 45);
+  if (v && (sinoPerto !== igFe(v) || !igFe(v) && dia && sinoDia === false)) playSnd(EFFECT, FES[igFe(v)].som, 45, Math.hypot(X(v.ig) - x, Y(v.ig) - y));
   sinoPerto = v ? igFe(v) : null; sinoDia = dia;
 }
 if (typeof document !== 'undefined' && typeof EFFECT !== 'undefined') setInterval(sinoTick, 1000);

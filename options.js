@@ -99,13 +99,16 @@ function bindOptions() {
 }
 
 // ---- sons dos bichos e dos efeitos ----
-function slide(f, to, d, type, v, t, dest = sfxG) {
+let sndDest = null; // saída própria do som que está tocando (com volume por distância)
+const AUDIO_R = 12; // em casas: além disso o jogador não ouve
+const falloff = d => Math.max(0, 1 - d / AUDIO_R) ** 1.5;
+function slide(f, to, d, type, v, t, dest = sndDest || sfxG) {
   const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + d);
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d);
   o.connect(g); g.connect(dest); o.start(t); o.stop(t + d + .03);
 }
 let noiseBuf = null;
-function hiss(d, freq, v, t, type = 'lowpass', dest = sfxG) {
+function hiss(d, freq, v, t, type = 'lowpass', dest = sndDest || sfxG) {
   if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const a = noiseBuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
   const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noiseBuf; f.type = type; f.frequency.value = freq;
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(f); f.connect(g); g.connect(dest); s.start(t); s.stop(t + d + .03);
@@ -144,19 +147,21 @@ const EFFECT = {
   step: t => hiss(.05, 260, .07, t, 'lowpass')
 };
 const lastPlay = {};
-function playSnd(set, n, gap) {
+// dist (em casas, de onde o som acontece até a câmera): o volume cai com a distância e some além de AUDIO_R
+function playSnd(set, n, gap, dist) {
   if (!OPT.som || !AC || AC.state !== 'running' || !set[n]) return;
-  const k = (set === VOICE ? 'v' : 'e') + n; if (AC.currentTime - (lastPlay[k] || -9) < gap) return; lastPlay[k] = AC.currentTime; set[n](AC.currentTime + .01);
+  let g = null; if (dist !== undefined) { const f = falloff(dist); if (f < .03) return; g = AC.createGain(); g.gain.value = f; g.connect(sfxG); }
+  const k = (set === VOICE ? 'v' : 'e') + n; if (AC.currentTime - (lastPlay[k] || -9) < gap) return; lastPlay[k] = AC.currentTime; sndDest = g; try { set[n](AC.currentTime + .01); } finally { sndDest = null; }
 }
 let heard = null, stepD = 0;
 // ouve o que está na tela: bichos, golpes, efeitos e o que acontece com o seu personagem
 function soundTick() {
   if (!OPT.som || !AC || AC.state !== 'running' || typeof cv === 'undefined' || $('dlg').open) return;
-  const rx = cv.width / cam.s / 2 / T, ry = cv.height / cam.s / 2 / T, cx0 = cam.x / T, cy0 = cam.y / T, seen = [];
-  for (const u of units) if (u.hp > 0 && Math.abs(u.x - cx0) < rx && Math.abs(u.y - cy0) < ry) { if (u.hit && u.hit !== u.hv && G.t - u.hit < 30 && !(G.t - u.hs < 9)) { u.hv = u.hit; u.hs = G.t; playSnd(EFFECT, 'hit', .18); } if (VOICE[u.k]) seen.push(u); }
-  if (seen.length && Math.random() < .09) { const u = seen[Math.random() * seen.length | 0]; playSnd(VOICE, u.k, 3); }
-  for (const f of fx) { if (f.snd || f.k === 'p') continue; f.snd = 1; if (Math.abs(f.x - cx0) > rx + 6 || Math.abs(f.y - cy0) > ry + 6) continue;
-    if (f.k === 'b') playSnd(EFFECT, 'thunder', .3); else if (f.k === 'm') playSnd(EFFECT, 'fall', .4); else if (f.k === 'r') playSnd(EFFECT, 'boom', .3); else if (f.k === 'v' && !['drop', 'ring', 'flash'].includes(f.v)) playSnd(EFFECT, f.v === 'boom' ? 'boom' : 'magic', .25); }
+  const cx0 = cam.x / T, cy0 = cam.y / T, seen = [];
+  for (const u of units) { const d = Math.hypot(u.x - cx0, u.y - cy0); if (!(u.hp > 0) || d >= AUDIO_R) continue; if (u.hit && u.hit !== u.hv && G.t - u.hit < 30 && !(G.t - u.hs < 9)) { u.hv = u.hit; u.hs = G.t; playSnd(EFFECT, 'hit', .18, d); } if (VOICE[u.k]) seen.push([u, d]); }
+  if (seen.length && Math.random() < .09) { const [u, d] = seen[Math.random() * seen.length | 0]; playSnd(VOICE, u.k, 3, d); }
+  for (const f of fx) { if (f.snd || f.k === 'p') continue; f.snd = 1; const d = Math.hypot(f.x - cx0, f.y - cy0); if (d >= AUDIO_R) continue;
+    if (f.k === 'b') playSnd(EFFECT, 'thunder', .3, d); else if (f.k === 'm') playSnd(EFFECT, 'fall', .4, d); else if (f.k === 'r') playSnd(EFFECT, 'boom', .3, d); else if (f.k === 'v' && !['drop', 'ring', 'flash'].includes(f.v)) playSnd(EFFECT, f.v === 'boom' ? 'boom' : 'magic', .25, d); }
   const u = mode === 'aventura' && meUnit(), p = u && meInfo();
   if (!u) { if (heard && mode === 'aventura') playSnd(EFFECT, 'death', 2); heard = null; return; }
   const now = { id: u.id, lvl: u.lvl, hp: u.hp, gold: p ? Math.floor(p.gold) : 0, room: under === 2, x: u.x, y: u.y };
