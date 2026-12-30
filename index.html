@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <script>
 // Versão deste arquivo. Ao publicar uma versão nova, mude aqui e em version.json (mesmo número).
-const VERSAO = '1.138';
+const VERSAO = '1.139';
 // Atualização automática: se version.json tiver outro número, recarrega com ?v=número (o celular busca o HTML novo).
 // Sem botão. Quem está numa versão sem esta checagem (ex.: 1.36) não é atualizado por este código.
 (function () {
@@ -30,7 +30,7 @@ const VERSAO = '1.138';
   <div id="speed" class="box" role="group" aria-label="Velocidade"><button id="s0" data-s="0" aria-label="Pausar">II</button><button id="s1" data-s="1">1×</button><button id="s3" data-s="3">3×</button><button id="s8" data-s="8">8×</button></div>
   <div id="zoom" class="box"><button id="zout" aria-label="Afastar">−</button><button id="zin" aria-label="Aproximar">+</button></div>
   <button id="layer" class="box">Ver subsolo</button>
-  <button type="button" id="gopt" class="box" aria-expanded="false" aria-controls="cfgpanel">Configuração</button><div id="cfgpanel" class="box" hidden><button type="button" id="cfgx" aria-label="Fechar configurações" title="Fechar">×</button><button id="ptoggle" class="box" aria-expanded="false" aria-controls="side">Povos e mapa</button><div id="room" class="box" hidden></div><button type="button" id="cfgopt" onclick="document.getElementById('popt').click()">Opções do jogo</button><button type="button" id="cfgmenu">Voltar ao menu inicial</button></div>
+  <button type="button" id="gopt" class="box" aria-expanded="false" aria-controls="cfgpanel">Configuração</button><div id="cfgpanel" class="box" hidden><button type="button" id="cfgx" aria-label="Fechar configurações" title="Fechar">×</button><button id="ptoggle" class="box" aria-expanded="false" aria-controls="side">Povos e mapa</button><div id="room" class="box" hidden></div><button type="button" id="cfgctl">Controles da tela</button><button type="button" id="cfgopt" onclick="document.getElementById('popt').click()">Opções do jogo</button><button type="button" id="cfgmenu">Voltar ao menu inicial</button></div>
   <button id="freecam" class="box" aria-pressed="false" hidden>Câmera livre</button>
   <button id="new" class="box">Jogar</button>
   <button id="spin" class="box" aria-pressed="false">Girar</button>
@@ -78,7 +78,6 @@ const VERSAO = '1.138';
   <label class="chk"><input type="checkbox" id="o-arev">Revidar só quem atacar primeiro</label>
   <label class="chk"><input type="checkbox" id="o-aden">Masmorra automática (lutar e abrir baús)</label>
   <h3>Som</h3>
-  <label>Tamanho dos botões <input type="range" id="o-botoes" min="70" max="120" step="5"></label>
   <label class="chk"><input type="checkbox" id="o-som">Efeitos sonoros</label><label>Volume dos efeitos <input type="range" id="o-vol" min="0" max="100"></label>
   <label class="chk"><input type="checkbox" id="o-musica">Música de fundo</label><label>Volume da música <input type="range" id="o-musvol" min="0" max="100"></label>
   <h3>Visual</h3>
@@ -86,6 +85,12 @@ const VERSAO = '1.138';
   <label class="chk"><input type="checkbox" id="o-part">Partículas e magias</label>
   <label class="chk"><input type="checkbox" id="o-noite">Escurecer à noite</label>
   <div class="row"><button type="button" id="o-reset">Padrões</button><button type="button" id="o-close">Fechar</button></div></form></dialog>
+<dialog id="ctl" class="box"><form method="dialog"><button type="button" id="c-x" aria-label="Fechar">×</button><h2>Controles da tela</h2>
+  <p>Escolha o que aparece, o tamanho de cada botão e o lado. Vale só neste aparelho.</p>
+  <label>Tamanho geral dos botões <input type="range" id="o-botoes" min="70" max="120" step="5"></label>
+  <label class="chk"><input type="checkbox" id="c-lado">Habilidades à direita e ações à esquerda (Aventura)</label>
+  <div id="c-lista"></div>
+  <div class="row"><button type="button" id="c-reset">Padrões</button><button type="button" id="c-close">Fechar</button></div></form></dialog>
 <div id="shade" hidden></div>
 <div id="load">Criando o mundo…</div>
 </div>

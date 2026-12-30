@@ -34,6 +34,43 @@ function startMusic() { if (!audio()) return; if (AC.state !== 'running') AC.res
 function refreshVisual() { terrDirty = true; miniDirty = true; }
 // tamanho dos botões da tela (style.css usa --bz)
 function escalaBotoes() { document.documentElement.style.setProperty('--bz', OPT.botoes / 100); }
+// Controles da tela (Configuração > Controles da tela): mostrar, tamanho e lado. OPT.ctl guarda: h = ocultos, z = tamanho %, lado
+const CTL = [['zoom', 'Zoom (+ −)', '#zoom', 1], ['hudcam', 'Câmera livre', '#hudcam'], ['hudcfg', 'Configuração', '#hudcfg'], ['mecard', 'Ficha do personagem', '#mecard'], ['purse', 'Moedas', '#purse', 1], ['qpot', 'Poção', '#qpot'], ['powers', 'Habilidades e classe', '#powers', 1], ['a-agir', 'Agir', '#tool-a-agir'], ['a-especial', 'Especial', '#tool-a-especial'], ['a-heroica', 'Heroica', '#tool-a-heroica'], ['a-loja', 'Inventário / Loja', '#tool-a-loja'], ['a-construir', 'Construir', '#tool-a-construir'], ['a-social', 'Social', '#tool-a-social']];
+function aplicaControles() {
+  const c = OPT.ctl; let css = '';
+  for (const [id, , sel, cont] of CTL) {
+    if (c.h[id]) css += `${sel}{display:none!important}`;
+    else if (c.z[id] && c.z[id] !== 100) { const k = c.z[id] / 100; css += `${sel}{zoom:${cont ? k : `calc(var(--bz,1)*${k})`}}`; }
+  }
+  let st = document.getElementById('ctl-css'); if (!st) { st = document.createElement('style'); st.id = 'ctl-css'; document.head.append(st); }
+  st.textContent = css; document.documentElement.classList.toggle('ctl-lado', !!c.lado);
+}
+function bindControles() {
+  const $$ = id => document.getElementById(id);
+  OPT.ctl = Object.assign({ h: {}, z: {}, lado: false }, OPT.ctl);
+  const salva = () => { aplicaControles(); try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } };
+  $$('c-lista').replaceChildren(...CTL.map(([id, nome]) => {
+    const d = document.createElement('div'); d.className = 'ctl-row';
+    d.innerHTML = `<label class="chk"><input type="checkbox" data-h="${id}"> ${nome}</label><label>Tamanho <input type="range" min="50" max="150" step="10" data-z="${id}"></label>`;
+    return d;
+  }));
+  const sync = () => {
+    const c = OPT.ctl;
+    for (const i of document.querySelectorAll('#c-lista [data-h]')) i.checked = !c.h[i.dataset.h];
+    for (const i of document.querySelectorAll('#c-lista [data-z]')) i.value = c.z[i.dataset.z] || 100;
+    $$('c-lado').checked = !!c.lado; $$('o-botoes').value = OPT.botoes;
+  };
+  $$('c-lista').addEventListener('input', e => {
+    const t = e.target, c = OPT.ctl;
+    if (t.dataset.h) c.h[t.dataset.h] = !t.checked; else if (t.dataset.z) c.z[t.dataset.z] = +t.value;
+    salva();
+  });
+  $$('c-lado').onchange = e => { OPT.ctl.lado = e.target.checked; salva(); };
+  $$('cfgctl').onclick = () => { sync(); $$('ctl').showModal(); };
+  $$('c-x').onclick = $$('c-close').onclick = () => $$('ctl').close();
+  $$('c-reset').onclick = () => { OPT.ctl = { h: {}, z: {}, lado: false }; OPT.botoes = 100; escalaBotoes(); sync(); salva(); };
+  aplicaControles();
+}
 function bindOptions() {
   const $$ = id => document.getElementById(id), set = {
     'o-som': ['som', 'checked'], 'o-musica': ['musica', 'checked'], 'o-emoji': ['emoji', 'checked'], 'o-part': ['particulas', 'checked'], 'o-noite': ['noite', 'checked'],
@@ -52,8 +89,8 @@ function bindOptions() {
   const enviar = () => { const t = $$('o-cod').value.trim(); if (t) guardado.push(t); $$('o-cod').value = ''; };
   $$('o-env').onclick = enviar; $$('o-cod').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); enviar(); } };
   setInterval(() => { if (guardado.length && mode === 'aventura' && !net.guest && meUnit()) { for (const t of guardado) cmd('codigo', t); guardado = []; } }, 500);
-  $$('o-reset').onclick = () => { Object.assign(OPT, { autoAtk: false, autoRev: false, autoDen: false, som: true, vol: 60, musica: true, musVol: 40, emoji: true, particulas: true, noite: true, botoes: 100 }); escalaBotoes(); show(); applySound(); refreshVisual(); try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } };
-  escalaBotoes(); show();
+  $$('o-reset').onclick = () => { Object.assign(OPT, { autoAtk: false, autoRev: false, autoDen: false, som: true, vol: 60, musica: true, musVol: 40, emoji: true, particulas: true, noite: true }); escalaBotoes(); show(); applySound(); refreshVisual(); try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } };
+  escalaBotoes(); show(); bindControles();
   // o iPhone só libera o som no fim do toque, por isso vários eventos
   for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, () => { audio(); if (AC && AC.state !== 'running') AC.resume(); if (OPT.musica) startMusic(); }, { passive: true, capture: true });
   setInterval(soundTick, 120);
