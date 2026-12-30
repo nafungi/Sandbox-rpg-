@@ -49,7 +49,7 @@ function lugares(v) {
 // crianças: de dia correm umas atrás das outras pela cidade, à noite dormem em casa
 function brinca(u, v, i) {
   const c = clock();
-  if ((c > .82 || c < .05) && goNear(u, i, homeOf(u, v), 1, 'dormir', 60)) return true;
+  if ((c > .6 || c < .02) && goNear(u, i, homeOf(u, v), 1, 'dormir', 60)) return true;
   const a = near(u, 10, w => w.v === u.v && w.k < 4 && w.age < ADULT && !(w.hidden > G.t));
   const cx = a ? a.x : v.x, cy = a ? a.y : v.y, x = cx + (rnd() * 5 - 2.5) | 0, y = cy + (rnd() * 5 - 2.5) | 0;
   if (rnd() < .12) emote(u, pick(['balao', 'feliz', 'nota']));
@@ -60,20 +60,20 @@ function routine(u, v, i) {
   if (temeHeroi(u)) return true;
   if (u.job === 'soldado') {
     const m = near(u, VILA_R + 6, w => (isMon(w.k) || isPred(w.k)) && !w.den && hostile(u, w)); if (m) { u.foe = m.id; u.hunt = 80; u.act = ''; u.path = null; return true; }
-    const noite = clock() > .78 || clock() < .05; // de noite todos ficam de prontidão
+    const noite = clock() > .55 || clock() < .05; // de noite todos ficam de prontidão
     if (noite || rnd() < .5) { const c = find(at(v.x, v.y), u.k, t => { const d = dist(X(t), Y(t), v.x, v.y); return d >= VILA_R - 1 && d <= VILA_R + 2 && rnd() < .05; }, 1200); if (c) return goNear(u, i, c[c.length - 1], 1, 'vigiar', 30); if (noite) { u.act = 'vigiar'; u.w = 30; u.path = null; return true; } }
     return false;
   }
   // cada um tem o seu horário: os trabalhadores madrugam, os preguiçosos se atrasam
   const c = (clock() + (u.id % 17) / 500 + (u.trait === 'trabalhador' ? .015 : u.trait === 'preguicoso' ? -.02 : 0) + 1) % 1;
-  if (c < .05) { u.hun = 0; return goNear(u, i, homeOf(u, v), 1, 'comer', 30); }
-  if (c > .86) { const left = Math.min(200, Math.ceil((1 - c) * DAY) + 10); if (goNear(u, i, homeOf(u, v), 1, 'dormir', left)) { u.hp = Math.min(maxHp(u), u.hp + 1); if (u.act === 'dormir') emote(u, 'zzz', .25); return true; } return false; }
-  if (c > .4 && c < .48) { u.hun = 0; if (rnd() < .15) emote(u, 'pao'); return goNear(u, i, at(v.x, v.y), 3, 'comer', 35); }
-  if (u.bardo && c > .2) { const t = c > .78 && tavernSpot(v) >= 0 ? tavernSpot(v) : at(v.x, v.y); if (rnd() < .5) emote(u, 'nota'); return goNear(u, i, t, 2, 'tocar', 30); }
-  if (c > .6 && c <= .86 ? u.id % 3 === 0 : rnd() < .04) { const b = near(u, 18, w => w.bardo && w.v === u.v && w.act === 'tocar'); if (b) { if (rnd() < .15) emote(u, pick(['fala', 'nota', 'feliz'])); return goNear(u, i, at(b.x, b.y), 2, 'conversar', 40); } }
-  if (c > .66 && c <= .78) { const l = lugares(v); if (rnd() < .06) emote(u, pick(['nota', 'feliz', 'fala'])); return goNear(u, i, l[(u.id * 7 + (G.t / 250 | 0)) % l.length], 2, 'passear', 25 + u.id % 20); }
-  if (c > .78 && u.id % 2) { const t = tavernSpot(v); if (t >= 0) { if (rnd() < .12) emote(u, 'cerveja'); return goNear(u, i, t, 2, 'conversar', 40); } }
-  if (c > .78) { if (rnd() < .12) emote(u, pick(['fala', 'nota', 'feliz', 'cerveja'])); return goNear(u, i, at(v.x, v.y), 3, 'conversar', 40); }
+  if (c >= .02 && c < .07) { u.hun = 0; return goNear(u, i, homeOf(u, v), 1, 'comer', 30); }
+  if (c > .6 || c < .02) { const left = Math.min(200, Math.ceil(((1.02 - c) % 1) * DAY) + 10); if (goNear(u, i, homeOf(u, v), 1, 'dormir', left)) { u.hp = Math.min(maxHp(u), u.hp + 1); if (u.act === 'dormir') emote(u, 'zzz', .25); return true; } return false; }
+  if (c > .28 && c < .33) { u.hun = 0; if (rnd() < .15) emote(u, 'pao'); return goNear(u, i, at(v.x, v.y), 3, 'comer', 35); }
+  if (u.bardo && c > .1) { const t = c > .54 && tavernSpot(v) >= 0 ? tavernSpot(v) : at(v.x, v.y); if (rnd() < .5) emote(u, 'nota'); return goNear(u, i, t, 2, 'tocar', 30); }
+  if (c > .48 ? u.id % 3 === 0 : rnd() < .04) { const b = near(u, 18, w => w.bardo && w.v === u.v && w.act === 'tocar'); if (b) { if (rnd() < .15) emote(u, pick(['fala', 'nota', 'feliz'])); return goNear(u, i, at(b.x, b.y), 2, 'conversar', 40); } }
+  if (c > .48 && c <= .54) { const l = lugares(v); if (rnd() < .06) emote(u, pick(['nota', 'feliz', 'fala'])); return goNear(u, i, l[(u.id * 7 + (G.t / 250 | 0)) % l.length], 2, 'passear', 25 + u.id % 20); }
+  if (c > .54 && u.id % 2) { const t = tavernSpot(v); if (t >= 0) { if (rnd() < .12) emote(u, 'cerveja'); return goNear(u, i, t, 2, 'conversar', 40); } }
+  if (c > .54) { if (rnd() < .12) emote(u, pick(['fala', 'nota', 'feliz', 'cerveja'])); return goNear(u, i, at(v.x, v.y), 3, 'conversar', 40); }
   if (u.job === 'campones') return farm(u, v, i);
   if (u.job === 'lenhador') return catarTronco(u, i) || go(u, find(i, u.k, j => isTree(obj[j]) && !fire[j] && (!own[j] || own[j] === v.id), 1100), 'cortar', 28);
   if (u.job === 'mineiro') return go(u, find(i, u.k, mineable, 1200), 'minerar', 34);

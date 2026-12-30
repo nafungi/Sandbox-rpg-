@@ -141,9 +141,11 @@ function sossego(u, v, i) {
   const chuva = chovendo();
   if (!chuva && u.age >= ADULT && burning.size && fogoPerto(u, v) >= 0) { u.abrigo = 0; if (buscaAgua(u, i)) { emote(u, 'aviso', .3); return; } }
   // na chuva vão para casa; guerreiros e quem tem ofício de atendimento continuam fora
-  if (chuva && u.job !== 'soldado' && !u.of && !u.carry) {
-    const h = homeOf(u, v), d = dist(u.x, u.y, X(h) + .5, Y(h) + .5); if (fire[h] || d > 30) return;
-    if (!(u.abrigo > G.t)) { u.path = d > 1.5 ? find(i, u.k, j => dist(X(j), Y(j), X(h), Y(h)) <= 1, 2500) : null; u.pi = 1; u.act = 'abrigar'; }
+  // à noite cada um entra em casa (some) até amanhecer; só os guerreiros ficam fora
+  const c = (clock() + (u.id % 17) / 1000) % 1, noite = c > .6 || c < .02;
+  if ((noite || chuva && !u.of && !u.carry) && u.job !== 'soldado') {
+    const h = homeOf(u, v), d = dist(u.x, u.y, X(h) + .5, Y(h) + .5); if (fire[h] || d > 40) return;
+    if (!(u.abrigo > G.t)) { u.path = d > 1.5 ? find(i, u.k, j => dist(X(j), Y(j), X(h), Y(h)) <= 1, noite ? 5000 : 2500) : null; u.pi = 1; u.act = 'abrigar'; }
     u.abrigo = G.t + 40;
   }
 }
@@ -171,7 +173,7 @@ function reage(u, i, sp) {
   if (u.abrigo) {
     const h = u.home;
     if (G.t >= u.abrigo || fire[h]) { u.abrigo = 0; u.act = ''; return false; }
-    if (dist(u.x, u.y, X(h) + .5, Y(h) + .5) <= 1.5) { if (chovendo()) u.hun = 0; u.hidden = G.t + 3; u.act = 'abrigar'; u.moving = false; u.path = null; u.foe = 0; return true; }
+    if (dist(u.x, u.y, X(h) + .5, Y(h) + .5) <= 1.5) { u.hun = 0; u.hidden = G.t + 3; u.act = 'abrigar'; u.moving = false; u.path = null; u.foe = 0; return true; }
     if (u.path && u.pi < u.path.length) { const t = u.path[u.pi]; u.moving = true; const r = stepTo(u, X(t) + .5, Y(t) + .5, sp * 1.2); if (r) u.pi++; return true; }
     u.abrigo = 0; u.act = ''; return false; // não achou caminho
   }
