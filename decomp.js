@@ -261,6 +261,7 @@ function drawResto(r) {
   }
   cx.fillStyle = 'rgba(30,20,60,.3)'; cx.fillRect(x - 6, y, 12, 2);
   cx.save(); cx.translate(x, y - (f.width >> 1) + 2); cx.scale(g, g); cx.rotate(-Math.PI / 2); cx.globalAlpha = a < 400 ? .9 : .65; cx.drawImage(f, -(f.width >> 1), -(f.height >> 1)); cx.restore();
-  if (a > 330) { cx.fillStyle = '#1f1a2b'; for (let n = 0; n < 3; n++) cx.fillRect(x + Math.round(Math.sin(frame / 7 + n * 2) * 5), y - 6 + Math.round(Math.cos(frame / 5 + n * 3) * 3), 1, 1); }
+  // entre os animais, só metade junta moscas
+  if (a > 330 && (r.k < 4 || isMon(r.k) || h2(r.x * 10 | 0, r.t, 9) < .5)) { cx.fillStyle = '#1f1a2b'; for (let n = 0; n < 3; n++) cx.fillRect(x + Math.round(Math.sin(frame / 7 + n * 2) * 5), y - 6 + Math.round(Math.cos(frame / 5 + n * 3) * 3), 1, 1); }
   if (decTemCorvo(r) && a > 100) { const b = (frame >> 3) + (r.t & 7); poe(A.corvo[b % 4 ? 0 : 1], -2); }
 }
