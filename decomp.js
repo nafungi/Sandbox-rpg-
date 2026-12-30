@@ -1,8 +1,8 @@
 // Decomposição: corpo, ossos, adubo (flores, capim, cogumelo), troncos que apodrecem e carniceiros.
 // G.restos = [{x, y, k, m, t, c, tr}]: a fase sai da idade (G.t - t + c), sem mexer a cada tick.
-const DEC_CORPO = 1200, DEC_OSSO = 3800, DEC_FIM = 8600, DEC_MAX = 700, DEC_TRONCO = 9600;
+const DEC_CORPO = 800, DEC_OSSO = 3400, DEC_FIM = 8200, DEC_MAX = 700, DEC_TRONCO = 9600;
 const decIdade = r => G.t - r.t + (r.c || 0);
-const decEspera = r => r.tr === 3 ? 500 : r.tr ? 3600 : DEC_OSSO;
+const decEspera = r => r.tr === 4 ? 300 : r.tr === 3 ? 500 : r.tr ? 3600 : DEC_OSSO;
 const decTemCorvo = r => !r.tr && (r.t + (r.x * 10 | 0)) % 3 === 0;
 function decNovo(r) { const l = G.restos || (G.restos = []); l.push(r); if (l.length > DEC_MAX) l.splice(Math.max(0, l.findIndex(q => decIdade(q) >= decEspera(q))), 1); } // cheio: some o adubo antes de um esqueleto
 // pela rede vai cada resto como lista curta
@@ -16,6 +16,7 @@ function deixaResto(u) {
   // jogador tem o próprio corpo (G.corpos); fantasmas e espectros não deixam nada; caça de morador é levada
   if (u.pl || u.totem || u.ttl || u.sumido || u.k === K.GHOST || u.k === K.CAVFANTASMA || kind(u.k).water) return;
   const i = at(u.x, u.y); if (ter[i] <= TER.SHOAL) return;
+  if (u.k === K.SLIME) return decNovo({ x, y, k: u.k, m: u.mini || u.boss ? -2 : -1, t: G.t, tr: 4 }); // slime só vira gosma
   decNovo({ x, y, k: u.k, m: u.k < 4 ? (u.mix >= 0 ? u.mix : -1) : u.mini || u.boss ? -2 : -1, t: G.t });
 }
 function decAssombra(u) {
@@ -26,11 +27,11 @@ function decompTick() {
   if (G.t % 20) return;
   covNasce();
   if (!G.restos || !G.restos.length) return;
-  G.restos = G.restos.filter(r => decIdade(r) < (r.tr === 2 ? 2400 : r.tr === 3 ? 4200 : DEC_FIM));
+  G.restos = G.restos.filter(r => decIdade(r) < (r.tr === 2 ? 2400 : r.tr === 3 ? 4200 : r.tr === 4 ? 300 : DEC_FIM));
   const lobos = units.filter(u => (u.k === K.WOLF || u.k === K.BLACKWOLF) && u.hp > 0 && !u.foe && !u.mal && !u.pl && !u.ally && !u.reg);
   for (const r of G.restos) {
     if (r.tr || decIdade(r) >= DEC_CORPO) continue;
-    if (decTemCorvo(r) && decIdade(r) > 150) r.c = (r.c || 0) + 12; // os corvos bicam
+    if (decTemCorvo(r) && decIdade(r) > 100) r.c = (r.c || 0) + 12; // os corvos bicam
     let w = null, d = 11, n = -1;
     lobos.forEach((l, j) => { const q = dist(l.x, l.y, r.x, r.y); if (q < d) { d = q; w = l; n = j; } });
     if (!w) continue;
@@ -184,6 +185,14 @@ function decOssada(k, vira) {
   for (const [p, px, py] of l) OSSO[p].forEach((r, y) => [...r].forEach((ch, x) => { if (cor[ch]) { g.fillStyle = cor[ch]; g.fillRect(vira ? c.width - 1 - px - x : px + x, py + y, 1, 1); } }));
   DEC_OSSADAS.set(id, c); return c;
 }
+// o que sobra do slime: uma gosma que se espalha e some em 15 segundos
+function decGosma(x, y, a, g) {
+  const e = Math.min(1, .6 + a / 100) * g;
+  cx.save(); cx.globalAlpha = a > 180 ? Math.max(0, (300 - a) / 120) * .85 : .85;
+  const poca = (dx, dy, rx, ry, c) => { cx.fillStyle = c; cx.beginPath(); cx.ellipse(x + dx * e, y + dy * e, rx * e, ry * e, 0, 0, 6.29); cx.fill(); };
+  poca(0, 0, 7, 3, '#3f9a68'); poca(5, 1, 2.5, 1.5, '#3f9a68'); poca(-6, -1, 2, 1, '#3f9a68'); poca(-1, -.5, 5, 2, '#62c88a'); poca(-2, -1, 1.5, .8, '#c4f2d4');
+  cx.restore();
+}
 // covinha do coveiro: buraco, montinho de terra e depois flores ou cogumelos por cima
 function decCova(r, a, x, y, A) {
   if (a < 700) {
@@ -239,6 +248,7 @@ function drawResto(r) {
   const poe = (s, dy = 0) => cx.drawImage(s, x - (s.width >> 1), y + 2 - s.height + dy);
   if (r.tr === 2) return decTrevas(x, y, a);
   if (r.tr === 3) return decCova(r, a, x, y, A);
+  if (r.tr === 4) return decGosma(x, y, a, r.m === -2 ? 1.6 : 1);
   if (a >= decEspera(r)) { // adubo
     const i = at(r.x, r.y), t = ter[i]; if (obj[i] || t < TER.DRY || t > TER.HILL && t < TER.GRAVE) return;
     return poe(A.flora[(r.t + (r.y * 10 | 0)) % 3]);
@@ -250,7 +260,7 @@ function drawResto(r) {
     cx.fillStyle = 'rgba(45,28,30,.16)'; cx.beginPath(); cx.ellipse(x, y + 1, w * .5, h * .42, 0, 0, 6.29); cx.fill(); cx.drawImage(e, x - (w >> 1), y - (h >> 1), w, h); cx.globalAlpha = 1; return;
   }
   cx.fillStyle = 'rgba(30,20,60,.3)'; cx.fillRect(x - 6, y, 12, 2);
-  cx.save(); cx.translate(x, y - (f.width >> 1) + 2); cx.scale(g, g); cx.rotate(-Math.PI / 2); cx.globalAlpha = a < 600 ? .9 : .65; cx.drawImage(f, -(f.width >> 1), -(f.height >> 1)); cx.restore();
-  if (a > 500) { cx.fillStyle = '#1f1a2b'; for (let n = 0; n < 3; n++) cx.fillRect(x + Math.round(Math.sin(frame / 7 + n * 2) * 5), y - 6 + Math.round(Math.cos(frame / 5 + n * 3) * 3), 1, 1); }
-  if (decTemCorvo(r) && a > 150) { const b = (frame >> 3) + (r.t & 7); poe(A.corvo[b % 4 ? 0 : 1], -2); }
+  cx.save(); cx.translate(x, y - (f.width >> 1) + 2); cx.scale(g, g); cx.rotate(-Math.PI / 2); cx.globalAlpha = a < 400 ? .9 : .65; cx.drawImage(f, -(f.width >> 1), -(f.height >> 1)); cx.restore();
+  if (a > 330) { cx.fillStyle = '#1f1a2b'; for (let n = 0; n < 3; n++) cx.fillRect(x + Math.round(Math.sin(frame / 7 + n * 2) * 5), y - 6 + Math.round(Math.cos(frame / 5 + n * 3) * 3), 1, 1); }
+  if (decTemCorvo(r) && a > 100) { const b = (frame >> 3) + (r.t & 7); poe(A.corvo[b % 4 ? 0 : 1], -2); }
 }
