@@ -63,7 +63,17 @@ function voaTiros() {
 }
 
 // ---- destruição ----
-function tomba(i) {
+const REBROTA = 2400; // 2 minutos a 1×
+function replanta() {
+  if (!G.replanta || !G.replanta.length) return;
+  G.replanta = G.replanta.filter(([i, o, t]) => {
+    if (G.t < t) return true;
+    if (!obj[i] && !fire[i] && ter[i] > TER.SHOAL) { obj[i] = o; od[i] = rnd() * 250; redraw(X(i), Y(i), 1); puff(X(i) + .5, Y(i) + .5, '#8fd14f', 6, 1); }
+    return false;
+  });
+}
+function tomba(i) { // chame antes de tirar a árvore: ela volta depois
+  (G.replanta || (G.replanta = [])).push([i, obj[i], G.t + REBROTA]);
   const x = X(i) + .5, y = Y(i) + 1; big({ k: 'arv', x, y, d: rnd() < .5 ? -1 : 1, t: 26, m: 26 }); puff(x, y - 1, '#57a845', 6, 1.5); puff(x, y - .5, '#8a5a30', 4, 1.5);
 }
 function destrocos(x, y) { puff(x, y, '#c9a066', 6, 2.5); puff(x, y, '#8a5a30', 5, 2); puff(x, y, '#9aa3b5', 4, 2); }
@@ -110,4 +120,5 @@ function fisicaTick() {
   if (empurrados.size || units.length) empurroes();
   if (tiros.length) voaTiros();
   if (G.t % 10 === 0) inunda();
+  if (G.t % 20 === 0) replanta();
 }
