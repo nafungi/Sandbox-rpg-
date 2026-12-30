@@ -456,7 +456,7 @@ function live(u) {
     else if (u.k < 4 && u.carry === 2) { u.carry = 0; u.hun = 0; }
     else if (u.k < 4 && obj[i] === OB.BUSH && od[i]) { od[i]--; u.hun = 0; }
   }
-  if (u.hun > 160) u.hp -= .03; else if (!u.sick && u.hp < maxHp(u) && G.t % 20 === 0) u.hp = Math.min(maxHp(u), u.hp + .3);
+  if (u.hun > 160) u.hp -= .03; else if (!u.sick && G.t % 20 === 0 && u.hp < maxHp(u)) u.hp = Math.min(maxHp(u), u.hp + .3);
   if (u.coveiro) covReage(u);
   // briga
   if ((G.t + u.id) % 6 === 0 && !isPrey(u.k) && (u.age >= ADULT || u.k > 3)) {
