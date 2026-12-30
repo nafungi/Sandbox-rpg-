@@ -123,7 +123,7 @@ function portaSuperficie(n, M) {
   }
   if (i < 0) return;
   if (n > 1) limpaVolta(i, 1);
-  obj[i] = OB.PORTAL; od[i] = n; M.porta[n] = i; if (!n) ruinaPorta(i); redraw(X(i), Y(i), 6);
+  obj[i] = OB.PORTAL; od[i] = n; M.porta[n] = i; if (!n) ruinaPorta(i); if (n === 1) enfeitaBruxa(); redraw(X(i), Y(i), 6);
 }
 function mataDaBruxa(i) {
   const cxx = X(i), cyy = Y(i);
@@ -623,6 +623,7 @@ function drawDeco(i, x, y) {
   const d = od[i], s = (decoArt || (decoArt = decoSprites()))[d]; if (!s || d === DC.COGUP && natMata(i) < 2) return;
   if (d === DC.LAJE || d === DC.LAJE + 1) { cx.drawImage(s, x * T, y * T); return; }
   const solto_ = d === DC.ESPINHO, px = x * T + 4 - (s.width >> 1), py = y * T + 8 - s.height;
+  if ((d === DC.COGU || d === DC.COGU2) && cogumeloGigante(i)) { cx.drawImage(s, x * T + 4 - s.width, y * T + 8 - s.height * 2, s.width * 2, s.height * 2); return; } // cogumelos gigantes da mata da bruxa
   if (!solto_) { cx.fillStyle = 'rgba(30,20,60,.22)'; cx.fillRect(px + 1, py + s.height - 2, s.width - 2, 2); }
   cx.drawImage(s, px, py);
   if (d === DC.FLORM || d === DC.COGU2 || d === DC.BRUXA) { const q = (frame / 60 + h2(x, y, 3)) % 1; cx.fillStyle = d === DC.FLORM ? '#bff8ff' : '#e6b0ff'; cx.globalAlpha = 1 - q; cx.fillRect(Math.round(x * T + 4 + Math.sin(q * 9 + x) * 4), Math.round(y * T - q * 14), 1, 1); cx.globalAlpha = 1; }
