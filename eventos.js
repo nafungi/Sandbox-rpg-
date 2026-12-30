@@ -143,11 +143,11 @@ const EVIL_MINIONS = 20, TAINT = 254, CASTLE = 6;
 const jogFator = () => { const n = net.room ? [...PL.values()].filter(p => p.peer).length + (net.godPeer ? 1 : 0) : 1; return n >= 3 ? 2 : n === 2 ? 1.5 : 1; };
 const villain = () => units.find(u => u.evil && u.hp > 0);
 // a região da Floresta da Bruxa (mata em volta da passagem na superfície) nunca é corrompida
-const naBruxa = i => { const j = G.mapas && G.mapas.porta[1]; return j !== undefined && dist(X(i), Y(i), X(j), Y(j)) <= 12; };
+const naBruxa = i => { const j = G.mapas && G.mapas.porta[1]; return j !== undefined && dist(X(i), Y(i), X(j), Y(j)) <= 6; };
 // limpa o que já estava corrompido ali em jogos salvos
 function limpaBruxa() {
   const j = G.mapas && G.mapas.porta[1]; if (j === undefined) return;
-  disc(X(j), Y(j), 12, i => { if (naBruxa(i) && tainted(i)) { ter[i] = TER.WOODS; obj[i] = obj[i] === OB.DARKTREE ? OB.OAK : obj[i] === OB.RUIN ? OB.RUIN : 0; od[i] = rnd() * 250; terrDirty = true; redraw(X(i), Y(i), 1); } });
+  disc(X(j), Y(j), 6, i => { if (naBruxa(i) && tainted(i)) { ter[i] = TER.WOODS; obj[i] = obj[i] === OB.DARKTREE ? OB.OAK : obj[i] === OB.RUIN ? OB.RUIN : 0; od[i] = rnd() * 250; terrDirty = true; redraw(X(i), Y(i), 1); } });
 }
 function corrupt(cx_, cy_, rad) {
   disc(cx_, cy_, rad, i => {
