@@ -92,6 +92,7 @@ const inFree = u => { const v = vils.get(u.v); return !!v && v.r === FREE; };
 const side = x => { const p = x.party && PL.get(x.party); return p ? p.race : x.k; };
 function hostile(u, w) {
   if (w.hp <= 0 || u === w || w.hidden > G.t) return false;
+  if (u.coveiro || w.coveiro && (u.k < 4 || u.k === K.GHOST || u.k === K.CAVFANTASMA)) return false;
   // Floresta da Bruxa: só a bruxa ataca; o Cogumelo Colossal entra depois que ela for atacada
   if (u.reg === 2 && w.k < 4 && !u.bruxa && !(u.k === K.COGUMELO && G.mapas && G.mapas.irritou)) return false;
   if ((u.y >= SH && u.y < UY) !== (w.y >= SH && w.y < UY)) return false; // dentro dos prédios ninguém de fora alcança
@@ -254,6 +255,7 @@ function kill(a, b) {
   if (a.ally) { a.foe = 0; a = byId.get(a.ally) || a; }
   a.kills = (a.kills || 0) + 1; a.foe = 0;
   if (a.pl) b.porPL = 1; else if (b.evil) return; // só um jogador derruba o Rei do Mal
+  if (a.k < 4 && !a.pl && b.k > 3 && !isMon(b.k)) b.sumido = 1; // bicho caçado por morador é levado inteiro
   if (b.myth) mythDown(b);
   chefeNivel(a, b); afinAbate(a); mundoMorte(a, b); guerraMorte(a, b); mapasMorte(a, b); fase6Morte(a, b);
   if (a.k < 4 && isMon(b.k)) { if (!a.pl) misAdd('monstro'); if (b.horda) misAdd('horda'); }
@@ -311,6 +313,7 @@ function chefeFase(u) {
 }
 function think(u) {
   const i = at(u.x, u.y);
+  if (u.coveiro) return covThink(u, i);
   if (u.geared !== u.job && u.age >= ADULT && u.k < 4) equipNpc(u);
   if (u.party && !u.pl && companion(u, i)) return;
   if (u.champ && champThink(u, i)) return;
@@ -417,7 +420,7 @@ function live(u) {
   const Q = kind(u.k), sp = speedOf(u) * passo(u), i = at(u.x, u.y);
   if (u.k < 4 && u.rg) { const R_ = JEWELRY[u.rg - 1]; if (R_.sumir && !u.foe) u.hidden = G.t + 2; if (R_.cura && u.hp > 0) u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .002 * R_.cura); if (R_.idade) u.age -= (1 - R_.idade) / YEAR; if (R_.cansaco) u.hun = Math.max(0, u.hun - .2); }
   u.age += 1 / YEAR; u.hun += .22; if (u.cd > 0) u.cd--; if (u.deus || u.marcha || u.escolta) u.sick = u.hun = 0;
-  if (!u.hero && !u.den && !u.reg && !u.lair && !u.wb && !u.escolta && !u.totem && !u.mal && !Q.water && u.age > Q.life * (.85 + (u.id % 10) * .04)) { u.hp = 0; u.old = 1; return; }
+  if (!u.hero && !u.den && !u.reg && !u.lair && !u.wb && !u.escolta && !u.totem && !u.mal && !u.coveiro && !Q.water && u.age > Q.life * (.85 + (u.id % 10) * .04)) { u.hp = 0; u.old = 1; return; }
   if (fire[i] && !Q.burn) hurt(u, .5);
   if (u.ef && (G.t + u.id) % 20 === 0) { efeitos(u); if (u.hp <= 0) return; }
   if (u.sick) { u.hp -= .022; if (--u.sick % 25 === 0) { const w = near(u, 1.6, w => w.k < 4 && !w.sick && !w.imm); if (w && rnd() < .22) { w.sick = 420; w.imm = 1; } puff(u.x, u.y - .7, '#a5d84f', 1); } }
