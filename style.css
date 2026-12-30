@@ -474,3 +474,13 @@ html body[data-mode=aventura] #dock button{touch-action:none}
 /* três espaços de salvamento */
 #slots{display:flex;flex-direction:column;gap:6px;margin-top:8px}#slots[hidden]{display:none}
 #slots .slot{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:8px 10px;text-align:left}#slots .slot small{opacity:.7}#slots .slot:disabled{opacity:.5}
+
+/* chat do multiplayer */
+#chatbtn{position:absolute;right:6px;top:42%;z-index:6;min-height:40px;padding:4px 10px;opacity:.85}
+#chatbtn.novo{background:#ff7a66;color:#fff;opacity:1}
+#chatbox{position:absolute;right:6px;top:64px;z-index:9;width:min(300px,calc(100% - 12px));padding:8px}
+#chatbox[hidden],#chatbtn[hidden]{display:none}
+#chatbox header{display:flex;justify-content:space-between;align-items:center}
+#chatlog{max-height:28vh;overflow-y:auto;margin:6px 0;font-size:14px;overflow-wrap:anywhere}
+#chatform{display:flex;gap:6px}
+#chatin{flex:1;min-width:0;font-size:16px}

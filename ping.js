@@ -75,3 +75,23 @@ setInterval(() => {
   if (!$('netdlg').hidden && temLista() && Date.now() - lobby.at > 15000) procurar(); // procura de novo sozinho
   desenhaRede();
 }, 1000);
+
+// chat da sala
+const chatBox = netEl('section', { id: 'chatbox', className: 'box', hidden: true }), chatBtn = netEl('button', { type: 'button', id: 'chatbtn', className: 'box', textContent: 'Chat', hidden: true });
+chatBox.innerHTML = '<header><b>Chat</b><button type="button" id="chatx" aria-label="Fechar">×</button></header><div id="chatlog"></div><form id="chatform"><input id="chatin" maxlength="120" placeholder="Mensagem" autocomplete="off" enterkeyhint="send"><button>Enviar</button></form>';
+$('app').append(chatBtn, chatBox);
+function chatShow(n, t) {
+  const nome = String(n).slice(0, 20), texto = String(t).slice(0, 120), d = netEl('div', {});
+  d.append(netEl('b', { textContent: nome + ': ' }), texto); $('chatlog').append(d); while ($('chatlog').children.length > 50) $('chatlog').firstChild.remove();
+  $('chatlog').scrollTop = 1e9; if (chatBox.hidden) { chatBtn.classList.add('novo'); toast(`${nome}: ${texto}`); }
+}
+// no anfitrião: mostra e repassa a todos
+function chatPost(n, t) { const texto = String(t).trim().slice(0, 120); if (!texto) return; send({ k: 'C', n, t: texto }); chatShow(n, texto); }
+chatBtn.onclick = () => { chatBox.hidden = !chatBox.hidden; chatBtn.classList.remove('novo'); $('chatlog').scrollTop = 1e9; };
+$('chatx').onclick = () => { chatBox.hidden = true; };
+$('chatin').onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') chatBox.hidden = true; };
+$('chatform').onsubmit = e => {
+  e.preventDefault(); const t = $('chatin').value.trim(); if (!t || !net.room) return; $('chatin').value = '';
+  if (net.guest) cmd('chat', t); else chatPost($('nick').value.trim() || PL.get('eu')?.name || 'Anfitrião', t);
+};
+setInterval(() => { chatBtn.hidden = !net.room; if (!net.room) { chatBox.hidden = true; $('chatlog').replaceChildren(); chatBtn.classList.remove('novo'); } }, 500);
