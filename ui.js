@@ -136,7 +136,7 @@ function renderMissoes(force) {
   sec('Eventos no mapa', rows.filter(r => r.evento), 'Nenhum evento acontecendo agora.');
   box.replaceChildren(...nodes);
 }
-$('missbtn').onclick = () => { const abrir = $('missoes').hidden; onlyOne('miss'); $('missoes').hidden = !abrir; if (abrir) renderMissoes(true); };
+function missToggle() { const abrir = $('missoes').hidden; onlyOne('miss'); $('missoes').hidden = !abrir; if (abrir) renderMissoes(true); }
 $('missx').onclick = () => { $('missoes').hidden = true; };
 setInterval(() => { clearSeta(); if (!$('missoes').hidden) renderMissoes(); }, 300);
 function panels() {
@@ -224,7 +224,7 @@ function ctxIcon(u) {
   return 'act';
 }
 let missOn = false; // painel de missões aberto pelo botão Missões
-const actBtn = ([id, n, i, kk]) => { const b = toolBtn({ id: 'a-' + id, n, i: typeof i !== 'string' ? i : id === 'missoes' ? iconOf('shield', '#c9a25a') : id === 'heroica' ? iconOf('dash', '#bfe9ff') : S.icon[i] || S[i] }); b.title = `${n} (${kk})`; b.className = 'act'; b.removeAttribute('aria-pressed'); if (id === 'agir') { b.onclick = e => { if (!e.detail) cmd('agir'); }; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); input.hold = 1; cmd('agir'); }; b.onpointerup = b.onpointercancel = () => input.hold = 0; } else b.onclick = () => id === 'aliar' || id === 'rei' ? diplomacyOpen() : id === 'loja' ? ($('shop').hidden ? openPane(meUnit() && (shopNear(meUnit()) || mageNear(meUnit())) ? 'shop' : 'bag') : shop(false)) : id === 'social' ? social_() : id === 'pets' ? petsOpen() : id === 'arvore' ? ($('shop').hidden || pane !== 'tree' ? openPane('tree') : shop(false)) : id === 'missoes' ? (missOn = !missOn, panels()) : cmd(id); return b; };
+const actBtn = ([id, n, i, kk]) => { const b = toolBtn({ id: 'a-' + id, n, i: typeof i !== 'string' ? i : id === 'missoes' ? iconOf('shield', '#c9a25a') : id === 'heroica' ? iconOf('dash', '#bfe9ff') : S.icon[i] || S[i] }); b.title = `${n} (${kk})`; b.className = 'act'; b.removeAttribute('aria-pressed'); if (id === 'agir') { b.onclick = e => { if (!e.detail) cmd('agir'); }; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); input.hold = 1; cmd('agir'); }; b.onpointerup = b.onpointercancel = () => input.hold = 0; } else b.onclick = () => id === 'aliar' || id === 'rei' ? diplomacyOpen() : id === 'loja' ? ($('shop').hidden ? openPane(meUnit() && (shopNear(meUnit()) || mageNear(meUnit())) ? 'shop' : 'bag') : shop(false)) : id === 'social' ? social_() : id === 'pets' ? petsOpen() : id === 'arvore' ? ($('shop').hidden || pane !== 'tree' ? openPane('tree') : shop(false)) : id === 'missoes' ? missToggle() : cmd(id); return b; };
 $('acts').replaceChildren(...ACTS.map(actBtn)); $('social').replaceChildren(...SOCIAL.map(actBtn));
 function social_() { $('social').hidden = !$('social').hidden; if (!$('social').hidden) onlyOne('social'); }
 $('cls').replaceChildren(...[0, 1, 2].map(n => { const d = document.createElement('div'), b = document.createElement('button'), up = document.createElement('button'); b.id = 'cl' + n; b.append(document.createElement('i'), document.createElement('b'), document.createElement('small')); b.onclick = () => cmd('classe', n); up.id = 'up' + n; up.className = 'up'; up.textContent = '+'; up.setAttribute('aria-label', 'Subir habilidade ' + (n + 1)); up.onclick = () => cmd('subir', n); d.append(b, up); return d; }));
@@ -453,7 +453,7 @@ function guestReady() { if (!net.opts.god) { spSkill = npcSkill(); spins = 3; } 
 let livre = false, kingLock = false; // como vilão a câmera é livre; o botão trava no rei
 function setFree(on) { livre = on; document.documentElement.classList.toggle('zoomon', on); $('freecam').setAttribute('aria-pressed', on); $('freecam').textContent = on ? 'Seguir herói' : 'Câmera livre'; $('hudcam').setAttribute('aria-pressed', on); $('hudcam').textContent = on ? 'Seguir herói' : 'Câmera livre'; if (on) toast('Câmera livre: arraste com um dedo e aproxime com dois dedos. Toque num inimigo para o herói ir até ele'); }
 $('gopt').onclick = () => { const p = $('cfgpanel'); p.hidden = !p.hidden; $('gopt').setAttribute('aria-expanded', !p.hidden); };
-$('hudcfg').onclick = () => $('gopt').click();
+
 $('cfgx').onclick = () => { $('cfgpanel').hidden = true; $('gopt').setAttribute('aria-expanded', false); };
 $('cfgmenu').onclick = () => { $('cfgpanel').hidden = true; $('gopt').setAttribute('aria-expanded', false); openMenu(); inicioTela(true); };
 $('hudcam').onclick = () => $('freecam').click();
