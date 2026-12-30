@@ -32,7 +32,7 @@ WEAPONS.push(...TYPES_W.flatMap(([base, adj, range, magic, ico]) => TIERS_W.map(
 // lendário (só cai): no fim da lista para não mudar os índices salvos
 WEAPONS.push({ n: 'Cajado dos magos', atk: 20, range: 5.5, price: 9000, magic: 1, myth: 'magos', col: '#7fd3ff', ico: 'staff', leg: 1, d: 'Lendário: a cada golpe, um raio arcano atinge os inimigos próximos' });
 // lendária do Rei Afogado (só cai): cura a cada golpe e às vezes solta um lamento espectral em volta do alvo
-WEAPONS.push({ n: 'Espada do Rei Afogado', atk: 22, range: 2.2, price: 0, myth: 'afogado', col: '#2fd6b0', ico: 'rsword', leg: 1, d: 'Lendária: cura a cada golpe e às vezes solta um lamento espectral em volta do alvo' });
+WEAPONS.push({ n: 'Espada de Diego', atk: 22, range: 2.2, price: 0, myth: 'afogado', col: '#2fd6b0', ico: 'rsword', leg: 1, d: 'Lendária: cura a cada golpe e às vezes solta um lamento espectral em volta do alvo' });
 // só cai do Colosso das Cinzas
 const CHICOTE = WEAPONS.push({ n: 'Chicote de Fogo dos Deuses Caídos', atk: 24, range: 3.4, price: 0, myth: 'chicote', col: '#ff6a1f', ico: 'whip', leg: 1, d: 'Lendário: alcança longe e o fogo salta para até três inimigos' }) - 1;
 const ESPADA = WEAPONS.findIndex(w => w.myth === 'malakar'); // a Espada de Malakar
