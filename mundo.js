@@ -43,7 +43,7 @@ function mundoMorte(a, b) {
   if (b.k > 3 && isMon(b.k)) { const w = b.foe && byId.get(b.foe); if (w && w.k < 4 && !w.pl && w.hp > 0) { memoria(w, a.pl, 25, -30, 'salvo'); reputa(a.pl, w.k, 3); emote(w, 'feliz'); } const v = vilNear(b.x, b.y, 12); if (v && v.r < 4 && G.t >= (b.boss ? 0 : v.agr || 0)) { v.agr = G.t + 100; reputa(a.pl, v.r, 1); } }
 }
 // NPC anda mais devagar dentro da própria cidade, fora de emergência
-const passo = u => u.k < 4 && !u.pl && !u.hero && u.v && !u.raid && !u.foe && !(u.flee > 0) && !u.marcha && !u.party && !u.fol && !u.trade && own[at(u.x, u.y)] === u.v ? .7 : 1;
+const passo = u => u.k < 4 && !u.pl && !u.hero && u.v && !u.raid && !u.foe && !(u.flee > 0) && !u.marcha && !u.party && !u.fol && !u.trade && own[at(u.x, u.y)] === u.v && !(vils.get(u.v)?.alarme > G.t) ? .7 : 1;
 // quem tem medo do herói foge dele
 function temeHeroi(u) {
   if (!u.m || u.job === 'soldado' || u.party) return false;

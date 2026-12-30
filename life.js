@@ -22,7 +22,7 @@ function professions(v) {
     const u = pick(c); u.of = id; chronicle(u, `É ${OFICIOS[id][0].toLowerCase()} em ${v.n}`);
   }
 }
-// ---- rotina: trabalho, almoço, trabalho, conversa e sono ----
+// ---- rotina: café, trabalho, almoço, trabalho, passeio, conversa e sono ----
 const clock = () => (G.t % DAY) / DAY;
 const nightness = () => { const c = clock(); return c > .55 ? Math.min(1, (c - .55) * 14) : c < .03 ? 1 - c * 33 : 0; };
 // escuridão na tela: o anoitecer começa antes da hora em que os monstros saem
@@ -36,24 +36,34 @@ function homeOf(u, v) {
   return u.home = l.length ? l[u.id % l.length] : at(v.x, v.y);
 }
 const goNear = (u, i, j, r, act, w) => dist(u.x, u.y, X(j) + .5, Y(j) + .5) <= r ? (u.act = act, u.w = w, u.path = null, true) : go(u, find(i, u.k, t => dist(X(t), Y(t), X(j), Y(j)) <= r, 2500), act, w);
+// lugares da vila por onde os moradores circulam (refeito de tempos em tempos)
+function lugares(v) {
+  if (v._pts && G.t < v._ptsT) return v._pts;
+  const l = [at(v.x, v.y)]; for (const o of [OB.WELL, OB.SMITHY, OB.BARN, OB.HOSPITAL]) { const j = findAll(v, o); if (j >= 0) l.push(j); }
+  const t = tavernSpot(v); if (t >= 0) l.push(t);
+  for (let n = 0; n < 6; n++) { const a = n * 1.047, x = v.x + Math.cos(a) * 6 | 0, y = v.y + Math.sin(a) * 6 | 0; if (inside(x, y) && walk(at(x, y), v.r % 4)) l.push(at(x, y)); }
+  v._ptsT = G.t + 600; return v._pts = l;
+}
 function routine(u, v, i) {
   if (temeHeroi(u)) return true;
-  // quem é pacato foge do perigo em vez de lutar
-  if (peaceful(u)) { const m = near(u, 4, w => isMon(w.k) && hostile(u, w) || w.raid && atWar(u.k, w.k)); if (m) { u.flee = 40; u.fx = u.x + (u.x - m.x) * 5; u.fy = u.y + (u.y - m.y) * 5; emote(u, 'medo', .3); return true; } }
   if (u.job === 'soldado') {
     const m = near(u, VILA_R + 6, w => (isMon(w.k) || isPred(w.k)) && !w.den && hostile(u, w)); if (m) { u.foe = m.id; u.hunt = 80; u.act = ''; u.path = null; return true; }
     if (rnd() < .5 || clock() > .86) { const c = find(at(v.x, v.y), u.k, t => { const d = dist(X(t), Y(t), v.x, v.y); return d >= VILA_R - 1 && d <= VILA_R + 2 && rnd() < .05; }, 1200); if (c) return goNear(u, i, c[c.length - 1], 1, 'vigiar', 30); }
     return false;
   }
-  const c = (clock() + (u.id % 17) / 600) % 1;
+  // cada um tem o seu horário: os trabalhadores madrugam, os preguiçosos se atrasam
+  const c = (clock() + (u.id % 17) / 500 + (u.trait === 'trabalhador' ? .015 : u.trait === 'preguicoso' ? -.02 : 0) + 1) % 1;
+  if (c < .05) { u.hun = 0; return goNear(u, i, homeOf(u, v), 1, 'comer', 30); }
   if (c > .86) { const left = Math.min(200, Math.ceil((1 - c) * DAY) + 10); if (goNear(u, i, homeOf(u, v), 1, 'dormir', left)) { u.hp = Math.min(maxHp(u), u.hp + 1); if (u.act === 'dormir') emote(u, 'zzz', .25); return true; } return false; }
   if (c > .4 && c < .48) { u.hun = 0; if (rnd() < .15) emote(u, 'pao'); return goNear(u, i, at(v.x, v.y), 3, 'comer', 35); }
   if (u.id % 2 === 0 && u.y < SH && chovendo()) { u.act = ''; return goNear(u, i, homeOf(u, v), 1, 'abrigar', 60); }
+  if (c > .66 && c <= .78) { const l = lugares(v); if (rnd() < .06) emote(u, pick(['nota', 'feliz', 'fala'])); return goNear(u, i, l[(u.id * 7 + (G.t / 250 | 0)) % l.length], 2, 'passear', 25 + u.id % 20); }
   if (c > .78 && u.id % 2) { const t = tavernSpot(v); if (t >= 0) { if (rnd() < .12) emote(u, 'cerveja'); return goNear(u, i, t, 2, 'conversar', 40); } }
   if (c > .78) { if (rnd() < .12) emote(u, pick(['fala', 'nota', 'feliz', 'cerveja'])); return goNear(u, i, at(v.x, v.y), 3, 'conversar', 40); }
   if (u.job === 'campones') return farm(u, v, i);
   if (u.job === 'lenhador') return catarTronco(u, i) || go(u, find(i, u.k, j => isTree(obj[j]) && !fire[j] && (!own[j] || own[j] === v.id), 1100), 'cortar', 28);
   if (u.job === 'mineiro') return go(u, find(i, u.k, mineable, 1200), 'minerar', 34);
+  if ((u.job === 'artesao' || u.job === 'mago') && rnd() < .4) { const j = findAll(v, u.job === 'mago' ? OB.HOSPITAL : OB.SMITHY, u.job === 'mago' ? 1 : 0); if (j >= 0) return goNear(u, i, j, 2, 'trabalhar', 50); }
   return false;
 }
 // ---- humor, ícones e falas (raras) ----
