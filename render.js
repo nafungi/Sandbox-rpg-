@@ -429,7 +429,7 @@ function luzCasas(x0, y0, x1, y1) {
     const i = y * W + x, o = obj[i]; if (o !== OB.HOUSE) continue;
     const sp = objSprite(o, i); if (!sp) continue;
     const px = x * T + 4 - (sp.width >> 1) + (o < 9 ? (h2(x, y, 3) * 5 | 0) - 2 : 0), py = y * T + 8 - sp.height + (o < 9 ? h2(x, y, 4) * 3 | 0 : 0);
-    if (n >= .05) desenhaLuz(sp, px, py, n); if (CH.has(i)) fumaca(px, py, sp, n);
+    if (n >= .05 && h2(x, y, 51) < .5) desenhaLuz(sp, px, py, n); if (CH.has(i)) fumaca(px, py, sp, n); // só metade das casas acende, fixa por casa
   }
   for (const v of vils.values()) { // castelos das cidades, no mesmo lugar em que são desenhados
     if (v.x < x0 - 6 || v.x > x1 + 6 || v.y < y0 - 6 || v.y > y1 + 6 || !cidade(v)) continue;
