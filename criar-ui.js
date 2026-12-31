@@ -215,7 +215,7 @@ Minha ideia é: `;
     grade.onpointermove = e => { if (desenhando && (ed.ferr === 'lapis' || ed.ferr === 'borracha')) pincel(...ponto(e)); };
     grade.onpointerup = grade.onpointercancel = () => desenhando = false;
 
-    const ferr = (k, t) => btn(t, () => { ed.ferr = k; editor(); }, { ariaPressed: String(ed.ferr === k) });
+    const ferr = (k, t, nome) => btn(t, () => { ed.ferr = k; editor(); }, { ariaPressed: String(ed.ferr === k), title: nome, ariaLabel: nome });
     const corSel = el('input', { type: 'color', value: ed.cores[ed.cor], ariaLabel: 'Mudar a cor escolhida', onchange: () => { ed.cores[ed.cor] = corSel.value; ed.sujo = true; editor(); } });
     const paleta = el('div', { className: 'lin' }, ...[...L].map(l => btn('', () => { ed.cor = l; if (ed.ferr === 'borracha' || ed.ferr === 'conta') ed.ferr = 'lapis'; editor(); }, { className: 'cria-cor', style: `background:${ed.cores[l]}`, ariaLabel: 'Cor ' + l, ariaPressed: String(ed.cor === l) })));
 
@@ -233,10 +233,10 @@ Minha ideia é: `;
       el('div', { className: 'lin' }, btn('Voltar', voltar), nome, sel(ed.tam, (ed.tipo === 'enfeite' ? [16] : Cria.TAMS).map(t => [t, `${t}x${t}`]), v => mudarTamanho(+v)), btn('Salvar', salvar, { style: 'margin-left:auto' })),
       el('p', { id: 'criaaviso' }),
       el('div', { className: 'cria-tela' + (ed.ferr === 'mover' ? ' mover' : '') }, grade),
-      el('div', { className: 'lin' }, ferr('lapis', 'Lápis'), ferr('borracha', 'Borracha'), ferr('balde', 'Balde'), ferr('conta', 'Conta-gotas'),
-        btn('Espelho', () => { ed.espelho = !ed.espelho; editor(); }, { ariaPressed: String(ed.espelho) }),
-        btn(`Zoom ${ed.zoom}x`, () => { ed.zoom = ed.zoom % 3 + 1; if (ed.zoom === 1 && ed.ferr === 'mover') ed.ferr = 'lapis'; editor(); }), ed.zoom > 1 && ferr('mover', 'Mover'),
-        btn('Desfazer', () => { if (!ed.desf.length) return; ed.refaz.push(foto()); volta(ed.desf.pop()); editor(); }), btn('Refazer', () => { if (!ed.refaz.length) return; ed.desf.push(foto()); volta(ed.refaz.pop()); editor(); })),
+      el('div', { className: 'lin' }, ferr('lapis', '✏️', 'Lápis'), ferr('borracha', '🧽', 'Borracha'), ferr('balde', '🪣', 'Balde'), ferr('conta', '💧', 'Conta-gotas'),
+        btn('🪞', () => { ed.espelho = !ed.espelho; editor(); }, { ariaPressed: String(ed.espelho), title: 'Espelho', ariaLabel: 'Espelho' }),
+        btn(`🔍 ${ed.zoom}x`, () => { ed.zoom = ed.zoom % 3 + 1; if (ed.zoom === 1 && ed.ferr === 'mover') ed.ferr = 'lapis'; editor(); }), ed.zoom > 1 && ferr('mover', '✋', 'Mover'),
+        btn('↶', () => { if (!ed.desf.length) return; ed.refaz.push(foto()); volta(ed.desf.pop()); editor(); }, { title: 'Desfazer', ariaLabel: 'Desfazer' }), btn('↷', () => { if (!ed.refaz.length) return; ed.desf.push(foto()); volta(ed.refaz.pop()); editor(); }, { title: 'Refazer', ariaLabel: 'Refazer' })),
       paleta, el('div', { className: 'lin' }, 'Mudar a cor escolhida:', corSel), linhaRecentes,
       el('div', { className: 'lin' }, 'Degradê do animal (de → até):', degradeA, '→', degradeB, btn('Aplicar', () => degrade(degradeA.value, degradeB.value))),
       ...(item ? [el('p', { textContent: ed.tipo === 'enfeite' ? 'Desenhe por cima do boneco claro: é assim que vai ficar no seu personagem.' : 'Item usa só 1 ícone.' })] : [el('h3', { textContent: 'Ícones (movimento)' }), quadros,
