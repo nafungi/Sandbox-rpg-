@@ -45,7 +45,7 @@ function igrejaTick() {
     // uma vez erguido o templo não muda de lugar; só sai se o chão sumir (água, lava) ou uma construção for posta em cima
     if (v.ig > 0 && igLivre(v, X(v.ig), Y(v.ig), 2)) { igLimpa(v); continue; }
     const vx = v.x | 0, vy = v.y | 0, lojas = [shopSpot(v), tavernSpot(v)];
-    const fora = (x, y) => igPe(v).every(([a, b]) => !noCastelo(x + a - vx, y + b - vy)) && lojas.every(s => s < 0 || Math.abs(X(s) - x) > 4 || Math.abs(Y(s) - y + 1) > 2)
+    const fora = (x, y) => igPe(v).every(([a, b]) => !noCastelo(x + a - vx, y + b - vy) && !(typeof reservado === 'function' && (reservado(at(x + a, y + b)) || ehCentral(v) && Math.abs(x + a - vx) <= 1))) && lojas.every(s => s < 0 || Math.abs(X(s) - x) > 4 || Math.abs(Y(s) - y + 1) > 2)
       && ![...vils.values()].some(w => w !== v && w.ig > 0 && Math.abs(X(w.ig) - x) < 7 && Math.abs(Y(w.ig) - y) < 4);
     const semMuro = (x, y) => !muroDe(v) || igPe(v).every(([a, b]) => Math.round(formaMuro(v.r, x + a - vx, y + b - vy)) !== muroR(v));
     let p;

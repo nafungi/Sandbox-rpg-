@@ -73,6 +73,7 @@ function dropLoot(u, b) {
 // ---- loja da vila: uma barraca num espaço livre perto do centro ----
 const free = i => i >= 0 && i < W * SH && !obj[i] && ter[i] >= 3 && ter[i] <= 7;
 function shopSpot(v) {
+  if (typeof ehCentral === 'function' && ehCentral(v) && v.quartel && free(vaga(MERCADO.loja, v))) return v._shop = vaga(MERCADO.loja, v);
   if (v._shop !== undefined && free(v._shop)) return v._shop;
   for (let r = 3; r < 9; r++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1], [0, -1], [1, -1], [-1, -1]]) { const x = v.x + a * r, y = v.y + b * r; if (inside(x, y) && free(at(x, y)) && free(at(x, y) - 1) && free(at(x, y) + 1)) return v._shop = at(x, y); }
   return v._shop = -1;
