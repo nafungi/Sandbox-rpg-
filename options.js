@@ -160,7 +160,7 @@ const EFFECT = {
   thunder: t => { hiss(.15, 5000, .3, t, 'highpass'); hiss(.8, 350, .4, t + .05); },
   fall: t => slide(1400, 300, .7, 'sine', .08, t),
   magic: t => { slide(500, 1100, .22, 'triangle', .09, t); slide(750, 1500, .22, 'sine', .06, t + .08); },
-  step: t => hiss(.05, 260, .07, t, 'lowpass'),
+  step: t => hiss(.05, 170, .035, t, 'lowpass'),
   // batalha: tambores, corneta e metal; fogo estala; criança ri
   tambor: t => { slide(120, 50, .18, 'sine', .3, t); hiss(.04, 3000, .08, t, 'highpass'); }, // um toque só, sem repetir
   corneta: t => [392, 523, 659].forEach((f, n) => tone(f, .3, 'sawtooth', .05, t + n * .18, sndDest || sfxG)),
@@ -171,9 +171,9 @@ const EFFECT = {
   golpeAdaga: t => hiss(.07, 6000, .1, t, 'highpass'),
   golpePunho: t => slide(220, 90, .08, 'triangle', .1, t),
   golpeMagia: t => { slide(1400, 300, .25, 'sine', .1, t); slide(700, 1500, .18, 'triangle', .05, t + .05); },
-  passoAgua: t => { hiss(.18, 1200, .18, t, 'bandpass'); slide(500, 250, .12, 'sine', .05, t); }, // pé na água
-  passoNeve: t => { hiss(.06, 3500, .1, t, 'highpass'); hiss(.04, 2000, .06, t + .05, 'highpass'); }, // neve rangendo
-  passoLama: t => { slide(160, 70, .16, 'sine', .14, t); hiss(.08, 400, .08, t); }, // lama
+  passoAgua: t => { hiss(.18, 1000, .09, t, 'bandpass'); slide(500, 250, .06, 'sine', .05, t); }, // pé na água
+  passoNeve: t => { hiss(.06, 3000, .05, t, 'highpass'); hiss(.04, 1800, .03, t + .05, 'highpass'); }, // neve rangendo
+  passoLama: t => { slide(160, 70, .08, 'sine', .14, t); hiss(.08, 400, .04, t); }, // lama
   respira: t => { hiss(.5, 900, .05, t, 'bandpass'); hiss(.4, 900, .035, t + .55, 'bandpass'); }, // inspira e expira
   mochila: t => { tone(2600, .05, 'triangle', .07, t, sndDest || sfxG); tone(3300, .05, 'triangle', .05, t + .035, sndDest || sfxG); }, // tilintar de moedas
   flecha: t => { hiss(.25, 2500, .12, t, 'bandpass'); slide(900, 300, .2, 'sine', .04, t + .02); }, // flecha cortando o ar
