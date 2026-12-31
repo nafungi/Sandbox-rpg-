@@ -107,7 +107,9 @@ function enough(p, u, cost) { if (mpOf(u) >= cost) return true; tell(p, usesMana
 // ---- alvo marcado com um toque ----
 function setTarget(p, u, id, aim) {
   const w = id && byId.get(id), o = w && (w.ally && byId.get(w.ally) || w); if (!w || w.hp <= 0 || w === u || o === u || u.party && o.party === u.party || o.pl && !hostile(u, o)) { p.target = 0; return; }
-  p.target = id; p.aim = aim ? 1 : 0; tell(p, `Alvo: ${w.n || kind(w.k).sg}`);
+  p.target = id; p.aim = aim ? 1 : 0;
+  if (Date.now() - (p.altMs || 0) > 3000) tell(p, `Alvo: ${w.n || kind(w.k).sg}`); // cliques seguidos não empilham avisos
+  p.altMs = Date.now();
 }
 // anda até o alvo e ataca quando o jogador não está conduzindo o personagem
 function chase(p, u, i, s) {
