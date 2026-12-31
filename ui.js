@@ -486,7 +486,7 @@ function guestReady() { if (!net.opts.god) { spSkill = npcSkill(); spins = 3; } 
 // ---- tela: girar e tamanhos ----
 // O app do celular nem sempre gira sozinho, então o botão vira o jogo por CSS; os toques são convertidos aqui.
 let livre = false, kingLock = false; // como vilão a câmera é livre; o botão trava no rei
-function setFree(on) { livre = on; document.documentElement.classList.toggle('zoomon', on); $('freecam').setAttribute('aria-pressed', on); $('freecam').textContent = on ? 'Seguir herói' : 'Câmera livre'; $('hudcam').setAttribute('aria-pressed', on); $('hudcam').textContent = on ? 'Seguir herói' : 'Câmera livre'; if (on) toast('Câmera livre: arraste com um dedo e aproxime com dois dedos. Toque num inimigo para o herói ir até ele'); }
+function setFree(on, quieto) { livre = on; document.documentElement.classList.toggle('zoomon', on); $('freecam').setAttribute('aria-pressed', on); $('freecam').textContent = on ? 'Seguir herói' : 'Câmera livre'; $('hudcam').setAttribute('aria-pressed', on); $('hudcam').textContent = on ? 'Seguir herói' : 'Câmera livre'; if (on && !quieto) toast('Câmera livre: arraste com um dedo e aproxime com dois dedos. Toque num inimigo para o herói ir até ele'); }
 $('gopt').onclick = () => { const p = $('cfgpanel'); p.hidden = !p.hidden; $('gopt').setAttribute('aria-expanded', !p.hidden); };
 
 $('cfgx').onclick = () => { $('cfgpanel').hidden = true; $('gopt').setAttribute('aria-expanded', false); };
@@ -649,12 +649,16 @@ function teclaPC(k) {
   addEventListener('pointercancel', e => toques.delete(e.pointerId), true);
   // se o navegador também gerar o clique, ele não conta duas vezes
   addEventListener('click', e => { if (e.isTrusted && feito && performance.now() - feito[1] < 500 && e.target.closest('button') === feito[0]) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); }
+// espaço no PC: toque = agir; segurar (200 ms) = câmera livre enquanto estiver preso, e volta ao herói ao soltar
+let spaceT = 0, spaceCam = null;
+function spaceDown() { spaceT = setTimeout(() => { spaceT = 0; spaceCam = livre; setFree(true, true); }, 200); }
+function spaceUp() { if (spaceT) { clearTimeout(spaceT); spaceT = 0; if (mode === 'aventura') agir(); return; } if (spaceCam !== null) { setFree(spaceCam, true); spaceCam = null; } }
 const keys = new Set(); addEventListener('keydown', e => {
   if ($('dlg').open || /INPUT|SELECT/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
   if (mode === 'aventura' && !e.ctrlKey && !e.metaKey && teclaPC(k)) { e.preventDefault(); return; }
-  if (mode === 'aventura' && !e.ctrlKey && !e.metaKey) { if (k === ' ' || k === 'j') { e.preventDefault(); if (!e.repeat && !agir()) input.hold = 1; return; } const cs = ['1', '2', '3'].indexOf(k); if (cs >= 0) { if (!e.repeat) cmd('classe', cs); return; } if (k === 'g') { if (!e.repeat) social_(); return; } const slot = ['z', 'x', 'v', 'b'].indexOf(k); if (slot >= 0) { if (!e.repeat) cmd('skill', slot); return; } if (k === 'l') { if (!e.repeat) $('tool-a-loja').click(); return; } if (k === '7') { if (!e.repeat) diplomacyOpen(); return; } if (k === 'c') { obrasPainel(); return; } const a = { r: 'heroica', q: 'especial', 4: 'presentear', 5: 'recrutar', 6: 'casar', 7: 'aliar', 8: 'grupo' }[k]; if (a) { if (!e.repeat) cmd(a); return; } }
+  if (mode === 'aventura' && !e.ctrlKey && !e.metaKey) { if (k === ' ' || k === 'j') { e.preventDefault(); if (k === ' ') { if (!e.repeat) spaceDown(); return; } if (!e.repeat && !agir()) input.hold = 1; return; } const cs = ['1', '2', '3'].indexOf(k); if (cs >= 0) { if (!e.repeat) cmd('classe', cs); return; } if (k === 'g') { if (!e.repeat) social_(); return; } const slot = ['z', 'x', 'v', 'b'].indexOf(k); if (slot >= 0) { if (!e.repeat) cmd('skill', slot); return; } if (k === 'l') { if (!e.repeat) $('tool-a-loja').click(); return; } if (k === '7') { if (!e.repeat) diplomacyOpen(); return; } if (k === 'c') { obrasPainel(); return; } const a = { r: 'heroica', q: 'especial', 4: 'presentear', 5: 'recrutar', 6: 'casar', 7: 'aliar', 8: 'grupo' }[k]; if (a) { if (!e.repeat) cmd(a); return; } }
   if (/^arrow|^[wasd]$/.test(k)) { keys.add(k); if (k[1]) e.preventDefault(); } else if (k === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setSpeed(speed ? 0 : 1); } else if (k === '+' || k === '=') zoomTo(cam.s + 1); else if (k === '-') zoomTo(cam.s - 1); else if (k === 'escape') { setTool(LOOK); sel = null; card(); }
-}); addEventListener('keyup', e => { const k = e.key.toLowerCase(); keys.delete(k); if (k === ' ' || k === 'j') input.hold = 0; }); addEventListener('blur', () => { keys.clear(); input.hold = 0; });
+}); addEventListener('keyup', e => { const k = e.key.toLowerCase(); keys.delete(k); if (k === ' ') spaceUp(); else if (k === 'j') input.hold = 0; }); addEventListener('blur', () => { keys.clear(); input.hold = 0; if (spaceT) { clearTimeout(spaceT); spaceT = 0; } if (spaceCam !== null) { setFree(spaceCam, true); spaceCam = null; } });
 
 // ---- novo mundo ----
 const randSeed = () => pick(['ipê', 'jacaré', 'névoa', 'trovão', 'caju', 'brasa', 'maré', 'coruja', 'granito', 'aurora']) + '-' + (rnd() * 9000 + 1000 | 0);
