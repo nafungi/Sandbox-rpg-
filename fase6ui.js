@@ -47,9 +47,11 @@ function drawMontado(u) {
   const x = Math.round(u.x * T), y = Math.round(u.y * T), passo_ = u.moving ? frame >> 3 & 1 : 0, alto = voa ? 4 + (frame >> 4 & 1) : 0;
   cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 6, y + 1, 13, 2);
   const mt = u.mt; u.mt = 0;
-  if (voa) criaDesenha(mt === 4 ? 'grifo' : 'dragao', x, y - 9 - alto, ((frame + u.id * 5) / 5 | 0) % CRIA_Q, esq, .85);
+  if (voa && !(G.vest && G.vest[u.id] && G.vest[u.id].mont)) criaDesenha(mt === 4 ? 'grifo' : 'dragao', x, y - 9 - alto, ((frame + u.id * 5) / 5 | 0) % CRIA_Q, esq, .85);
   cx.save(); cx.translate(0, (voa ? -9 : -5) - alto - passo_); drawUnit(u); cx.restore(); u.mt = mt;
-  if (!voa) cx.drawImage(s, x - (s.width >> 1), y - s.height + 3 - alto - passo_);
+  const pele = G.vest && G.vest[u.id] && G.vest[u.id].mont;
+  if (pele) criaDesenhaDados(pele, x, y - alto - passo_ + 1, esq);
+  else if (!voa) cx.drawImage(s, x - (s.width >> 1), y - s.height + 3 - alto - passo_);
 }
 // marcas por cima dos bonecos: relíquias brilham, terra sombria corrompe os monstros
 function fase6Marcas(u, x, y, h) {

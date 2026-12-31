@@ -44,14 +44,14 @@ function torreTick() {
   if (G.t % 20) return;
   for (const p of PL.values()) {
     const u = p.uid && byId.get(p.uid); if (!u) continue;
-    if (p.enf && !u.enf) u.enf = p.enf;
     if (u.lvl >= TORRE_NIVEL && !torreDe(p).avisou) { p.torre.avisou = 1; tell(p, 'A porta da Torre da Estrela agora se abre para você'); }
   }
 }
 
 // ---- derrotados por tipo ----
-const torreAnimais = () => BEASTS.map((B, i) => ({ c: 'a' + (i + 4), n: B.sg, g: B.g })).filter(a => a.g === 'presa' || a.g === 'pred');
+const torreAnimais = () => BEASTS.map((B, i) => ({ c: 'a' + (i + 4), n: B.sg, g: B.g, cria: B.cria })).filter(a => !a.cria && (a.g === 'presa' || a.g === 'pred'));
 function torreChave(b) {
+  if (b.cri) return null;
   const c = bestChave(b); if (c) return c;
   return b.k > 3 && !b.ally && !b.totem && (kind(b.k).g === 'presa' || kind(b.k).g === 'pred') ? 'a' + b.k : null;
 }
@@ -62,16 +62,22 @@ function torreMissoes(p) {
   return { animais: conta(torreAnimais()), monstros: conta(l.filter(e => !e.chefe)), chefes: conta(l.filter(e => e.chefe && e.c !== 'mal')) };
 }
 
-// ---- o que já está liberado para criar (no modo Criador, tudo) ----
-function torreLiberado(tipo, comportamento) {
-  if (mode !== 'aventura') return '';
+// ---- o que já está liberado para criar (no modo Criador e com o código CRIADOR, tudo) ----
+const minhaVilaMaior = p => [...vils.values()].filter(v => v.minha && v.dono === p.id).sort((a, b) => (b.nivel || 0) - (a.nivel || 0))[0];
+function torreLiberado(tipo, sub) {
+  if (mode !== 'aventura' || net.guest) return '';
   const p = PL.get('eu'), u = p && byId.get(p.uid); if (!p || !u) return 'Entre no jogo com um personagem';
+  if (p.criaTudo) return '';
   const t = torreDe(p), m = torreMissoes(p);
   if (tipo === 'enfeite') return t.tut ? '' : 'Aceite o tutorial do velho, na Torre da Estrela';
-  if (tipo === 'item') return u.lvl >= TORRE_NIVEL && ofEscolhido(p, 'ferreiro') ? '' : `Peça nível ${TORRE_NIVEL} e o ofício de ferreiro`;
-  if (tipo === 'construcao') return 'As casas vão ser criadas pelo botão Construir (em breve)';
-  const monstro = comportamento === 'predador' || comportamento === 'monstro', x = monstro ? m.monstros : m.animais;
-  return t.tut === 2 && x.feito === x.total ? '' : `Libera na Torre da Estrela: derrote um de cada ${monstro ? 'monstro' : 'animal'} (${x.feito}/${x.total})`;
+  if (tipo === 'item') return t.tut === 2 && u.lvl >= TORRE_NIVEL && ofEscolhido(p, 'ferreiro') ? '' : `Pede o tutorial da torre, nível ${TORRE_NIVEL} e o ofício de ferreiro`;
+  if (tipo === 'construcao') return minhaVilaMaior(p) ? '' : 'Funde a sua vila para criar construções';
+  if (tipo === 'pet' || tipo === 'montaria' || tipo === 'visual') {
+    const o = sub || tipo, tem = o === 'pet' ? p.pets && Object.keys(p.pets).length : p.ad && p.ad.mt && Object.keys(p.ad.mt).length;
+    return t.tut === 2 && tem ? '' : `Pede o tutorial da torre e um${o === 'pet' ? ' pet' : 'a montaria'} seu`;
+  }
+  const qual = sub === 'chefe' ? ['chefes', 'chefe'] : sub === 'predador' || sub === 'monstro' ? ['monstros', 'monstro'] : ['animais', 'animal'], x = m[qual[0]];
+  return t.tut === 2 && x.feito === x.total ? '' : `Libera na Torre da Estrela: derrote um de cada ${qual[1]} (${x.feito}/${x.total})`;
 }
 
 // ---- desenho ----
@@ -112,18 +118,25 @@ function drawVelho(x, y, w) {
 }
 
 // ---- enfeites vestidos (grade 16x16: o boneco ocupa as colunas 4-11 e as linhas 7-13) ----
-function drawEnfeites(u, x, y, h) {
-  const ox = x - 8, oy = y - h - 4, vira = u.dir === 2;
-  for (const e of Object.values(u.enf)) for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const c = e.r[j][i]; if (c !== '.') { cx.fillStyle = e.c[c]; cx.fillRect(ox + (vira ? 15 - i : i), oy + j, 1, 1); } }
+function drawEnfeites(enf, vira, x, y, h) {
+  const ox = x - 8, oy = y - h - 4;
+  for (const e of Object.values(enf)) for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const c = e.r[j][i]; if (c !== '.') { cx.fillStyle = e.c[c]; cx.fillRect(ox + (vira ? 15 - i : i), oy + j, 1, 1); } }
 }
 function torreVestir(id, c) { // veste ou tira (um por lugar)
+  if (net.guest) return 'Só o anfitrião por enquanto';
   const p = PL.get('eu'), u = p && byId.get(p.uid); if (!u) return 'Entre no jogo com um personagem';
   const erro = torreLiberado('enfeite'); if (erro) return erro;
   const lugar = c.enfeite.lugar, enf = { ...(p.enf || {}) }, tira = enf[lugar] && enf[lugar].id === id;
   if (tira) delete enf[lugar];
-  else enf[lugar] = { id, c: c.cores, r: Array.from({ length: 16 }, (_, y) => Array.from({ length: 16 }, (_, x) => { for (let k = c.quadros[0].camadas.length - 1; k >= 0; k--) { const l = c.quadros[0].camadas[k][y][x]; if (l !== '.') return l; } return '.'; }).join('')) };
-  p.enf = u.enf = enf;
+  else enf[lugar] = { id, ...criaDadosVisual(c) };
+  p.enf = enf; criaVest()[u.id] = { ...(criaVest()[u.id] || {}), enf }; criaAplica(p, u);
   return tira ? `${c.nome}: guardado` : `${c.nome}: vestido`;
 }
 
+// código de teste: libera toda a criação no nível máximo
+CODIGOS.CRIADOR = (p, u) => {
+  p.criaTudo = 1; if (u.lvl < TORRE_NIVEL) { u.sharing = 1; for (let n = 0; n < 400 && u.lvl < TORRE_NIVEL; n++) gain(u, xpNeed(u.lvl) / 2); u.sharing = 0; u.hp = maxHp(u); }
+  const t = torreDe(p); t.tut = 2; t.avisou = 1; if (!(p.ofs || (p.ofs = [])).includes('ferreiro')) p.ofs.push('ferreiro'); p.gold += 5000;
+  return 'Criação toda liberada: abra o botão Criação';
+};
 CODIGOS.TORRE = (p, u) => { if (!G.torre) return 'A torre ainda não apareceu'; teleport(u, G.torre.x, G.torre.y + 1); return 'Você está diante da Torre da Estrela'; };

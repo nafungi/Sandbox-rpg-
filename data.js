@@ -48,7 +48,7 @@ const BEASTS = [
   { sg: 'Kraken', pl: 'krakens', g: 'monstro', life: 60, hp: 420, atk: 12, sp: 0.09, xp: 160, water: 1, range: 2.6 }
 ];
 const K = { SHEEP: 4, WOLF: 5, COW: 6, HEN: 7, HARE: 8, DEER: 9, BEAR: 10, SKEL: 11, SLIME: 12, OGRE: 13, DEMON: 14, DRAGON: 15, GHOST: 16, SPIDER: 17, BLACKWOLF: 18, SHARK: 19, SERPENT: 20, FISH: 21, BAT: 22, GOLEM: 23, FADA: 24, GOBLIN: 25, BRUXA: 26, CAVALEIRO: 27, SOBERANO: 28, HARPIA: 29, GRIFO: 30, SAPO: 31, CAVFANTASMA: 32, LOBOG: 33, COGUMELO: 34, ENTE: 35, ESCORPIAO: 36, YETI: 37, JAVALI: 38, KRAKEN: 39 };
-const kind = k => k < 4 ? RACES[k] : BEASTS[k - 4], isMon = k => k > 3 && BEASTS[k - 4].g === 'monstro', isPred = k => k === 5 || k === 10, isPrey = k => k > 3 && BEASTS[k - 4].g === 'presa';
+const kind = k => k < 4 ? RACES[k] : BEASTS[k - 4], isMon = k => k > 3 && BEASTS[k - 4].g === 'monstro', isPred = k => k === 5 || k === 10 || !!(k > 3 && BEASTS[k - 4] && BEASTS[k - 4].cacador), isPrey = k => k > 3 && BEASTS[k - 4].g === 'presa';
 const TRAITS = {
   corajoso: ['Corajoso', 'Bate mais forte e nunca foge'], medroso: ['Medroso', 'Foge quando está ferido'],
   trabalhador: ['Trabalhador', 'Trabalha mais rápido'], preguicoso: ['Preguiçoso', 'Descansa mais do que devia'],

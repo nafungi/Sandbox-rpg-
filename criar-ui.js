@@ -1,9 +1,9 @@
 // Minhas criações: biblioteca e editor de pixel art (guardado só no aparelho). Ver criar.js.
 (() => {
-  const CHAVE = 'sandbox-criacoes', MAX_N = 40, MAX_TOTAL = 500000, NOMES = { ser: 'Seres', item: 'Itens', construcao: 'Construções', enfeite: 'Enfeites' };
+  const CHAVE = 'sandbox-criacoes', MAX_N = 40, MAX_TOTAL = 500000, NOMES = { ser: 'Seres', item: 'Itens', construcao: 'Construções', enfeite: 'Enfeites', pet: 'Pets', montaria: 'Montarias' };
   const PALETA = ['#231530', '#fff5e4', '#e8404f', '#ff8a2b', '#ffd23f', '#3fa34d', '#8fe36a', '#3d7fd6', '#4fb0ff', '#7d4a8c', '#e08bff', '#8a5a3a', '#f2c08d', '#9aa3b5', '#5a4a6a', '#000000'];
   const L = Cria.LETRAS;
-  const ROTULO = { animal: 'Animal', predador: 'Predador', monstro: 'Monstro', npc: 'Morador (NPC)', campo: 'Campo', floresta: 'Floresta', 'floresta negra': 'Floresta negra', pantano: 'Pântano', deserto: 'Deserto', neve: 'Neve', montanha: 'Montanha', cemiterio: 'Cemitério', caverna: 'Caverna', arma: 'Arma', armadura: 'Armadura', acessorio: 'Acessório', objeto: 'Objeto', casa: 'Casa', enfeite: 'Enfeite', luz: 'Luz', nenhum: 'Nenhum', cura: 'Cura', veneno: 'Veneno', fogo: 'Fogo', 'roubar vida': 'Roubar vida', veloz: 'Veloz', ser: 'Ser', item: 'Item', construcao: 'Construção', enfeite: 'Enfeite de roupa', 'cabeça': 'Cabeça', rosto: 'Rosto', corpo: 'Corpo' };
+  const ROTULO = { animal: 'Animal', predador: 'Predador', monstro: 'Monstro', npc: 'Morador (NPC)', campo: 'Campo', floresta: 'Floresta', 'floresta negra': 'Floresta negra', pantano: 'Pântano', deserto: 'Deserto', neve: 'Neve', montanha: 'Montanha', cemiterio: 'Cemitério', caverna: 'Caverna', arma: 'Arma', armadura: 'Armadura', acessorio: 'Acessório', objeto: 'Objeto', casa: 'Casa', enfeite: 'Enfeite', luz: 'Luz', nenhum: 'Nenhum', cura: 'Cura', veneno: 'Veneno', fogo: 'Fogo', 'roubar vida': 'Roubar vida', veloz: 'Veloz', ser: 'Ser', item: 'Item', construcao: 'Construção', enfeite: 'Enfeite de roupa', pet: 'Visual de pet', montaria: 'Visual de montaria', chefe: 'Chefe', 'cabeça': 'Cabeça', rosto: 'Rosto', corpo: 'Corpo' };
 
   const el = (tag, props, ...kids) => { const e = document.createElement(tag); Object.assign(e, props); e.append(...kids.filter(k => k !== null && k !== undefined && k !== false)); return e; };
   const btn = (texto, onclick, props) => el('button', { type: 'button', textContent: texto, onclick, ...props });
@@ -26,6 +26,7 @@
 .cria-cartao{display:flex;gap:8px;align-items:center;margin:6px 0;padding:6px;border:1px solid var(--lift);border-radius:8px}
 .cria-cartao b{display:block}.cria-cartao .lin{margin:3px 0 0}
 #criaaviso{min-height:1.2em;color:#ffd23f}
+#tool-a-criacao:disabled{filter:grayscale(1);opacity:.45}
 ` }));
 
   const dlg = el('dialog', { id: 'criadlg', className: 'box' });
@@ -63,7 +64,17 @@
   // ---- travas da Aventura (ver torre.js) ----
   const trava = (tipo, comp) => typeof torreLiberado === 'function' ? torreLiberado(tipo, comp) : '';
   const maxEnfeites = id => mode === 'aventura' && !ler().some(x => x.id === id) && ler().filter(x => x.c.tipo === 'enfeite').length >= TORRE_ENFEITES ? `Na Aventura você pode ter ${TORRE_ENFEITES} enfeites` : '';
-  const abrirNova = () => { const erro = trava(aba) || (aba === 'enfeite' ? maxEnfeites() : ''); if (erro) return avisar(erro); editar(nova(aba)); };
+  const abrirNova = () => { const erro = (aba === 'ser' ? '' : trava(aba, aba)) || (aba === 'enfeite' ? maxEnfeites() : ''); if (erro) return avisar(erro); editar(nova(aba)); };
+
+  // o que se faz com cada criação no mundo
+  function usar(x) {
+    const c = x.c, faz = (t, f) => btn(t, async () => avisar(await f()));
+    if (c.tipo === 'ser') return [faz(net.guest ? 'Enviar ao anfitrião' : 'Soltar no mundo', () => criaSoltar(x.id, c))];
+    if (c.tipo === 'item') { const k = criaCusto(c); return c.item.classe === 'arma' || c.item.classe === 'armadura' ? [faz(mode === 'aventura' ? `Forjar (${k.ouro} ouro, ${k.ferro} ferro)` : 'Forjar', () => criaForjar(x.id, c))] : []; }
+    if (c.tipo === 'construcao') return [faz('Construir aqui', () => criaConstruir(x.id, c)), c.construcao.funcao === 'casa' && faz('Usar nas casas da vila', () => { const h = criaHeroi(); return criaUsarCasa(h && minhaVilaMaior(h.p), x.id, c); })].filter(Boolean);
+    if (c.tipo === 'enfeite') return [faz('Vestir / tirar', () => torreVestir(x.id, c))];
+    return [faz(c.tipo === 'pet' ? 'Usar no meu pet' : 'Usar na montaria', () => criaVisual(x.id, c, c.tipo === 'pet' ? 'pet' : 'mont'))];
+  }
 
   // ---- biblioteca ----
   function lista(msg = '') {
@@ -75,16 +86,18 @@
       const apagar = btn('Apagar', () => { if (!certeza) { certeza = true; apagar.textContent = 'Apagar mesmo?'; return; } lista(gravar(todos.filter(y => y.id !== x.id)) || 'Apagado.'); });
       return el('div', { className: 'cria-cartao' }, cv, el('div', {}, el('b', { textContent: x.c.nome }), el('small', { textContent: `${x.c.tam}x${x.c.tam}, ${x.c.quadros.length} quadro(s)` }),
         el('div', { className: 'lin' }, btn('Editar', () => editar(x.c, x.id)), btn('Duplicar', () => lista(gravar([...todos, { id: novoId(), c: { ...x.c, nome: (x.c.nome + ' 2').slice(0, 24) } }]) || 'Duplicado.')),
-          x.c.tipo === 'enfeite' && btn('Vestir / tirar', () => avisar(torreVestir(x.id, x.c))), btn('Copiar código', () => copiar(Cria.paraTexto(x.c))), apagar)));
+          ...usar(x), btn('Copiar código', () => copiar(Cria.paraTexto(x.c))), apagar)));
     });
     dlg.replaceChildren(
       el('div', { className: 'lin' }, el('h2', { textContent: 'Minhas criações' }), btn('Fechar', () => dlg.close(), { style: 'margin-left:auto' })),
       el('div', { className: 'lin' }, ...Cria.TIPOS.map(t => btn(NOMES[t], () => { aba = t; lista(); }, { ariaPressed: String(t === aba) }))),
-      el('div', { className: 'lin' }, btn('+ Nova', abrirNova), btn('Colar código', colar)),
-      el('p', { id: 'criaaviso', textContent: msg || trava(aba, 'animal') }),
+      el('div', { className: 'lin' }, btn('+ Nova', abrirNova), btn('Adicionar código', colar)),
+      el('p', { id: 'criaaviso', textContent: msg || trava(aba, aba === 'ser' ? 'animal' : aba) }),
       mode === 'aventura' && typeof torreRumo === 'function' && el('p', { textContent: torreRumo(typeof meUnit === 'function' && meUnit()) }),
       ...(cartoes.length ? cartoes : [el('p', { textContent: 'Nada aqui ainda. Toque em "+ Nova" para desenhar.' })]),
-      el('p', { textContent: 'Por enquanto elas ficam salvas neste aparelho; enfeites já podem ser vestidos, o resto entra no mundo nas próximas etapas.' }));
+      aba === 'construcao' && el('div', { className: 'lin' }, btn('Demolir a construção aqui perto', () => avisar(criaDemolir()))),
+      !!net.room && !net.guest && el('label', { className: 'campo' }, 'Convidados podem criar', el('input', { type: 'checkbox', checked: !!G.convCria, onchange: e => G.convCria = e.target.checked })),
+      el('p', { textContent: 'As criações ficam salvas neste aparelho. O mundo guarda uma cópia das que você usa.' }));
     let n = 0; relogio = setInterval(() => { n++; for (const [cv, c] of anim) if (c.quadros.length > 1) pintar(cv, c.quadros[Math.floor(n * c.fps / 12) % c.quadros.length].camadas, c.cores, c.tam, 1); }, 1000 / 12);
   }
 
@@ -93,18 +106,40 @@
     try { navigator.clipboard.writeText(texto).then(() => avisar('Código copiado.'), manual); } catch { manual(); }
   }
 
+  // texto para a pessoa colar numa IA (ChatGPT, Claude...) e receber o código pronto
+  function pedidoIA(tipo) {
+    const t = tipo === 'ser' ? 8 : 16, linha = '.'.repeat(t);
+    const extra = { ser: '"ser": { "comportamento": um de [animal, predador, monstro, chefe, npc], "vida": 1 a 300, "ataque": 0 a 40, "velocidade": 1 a 5, "bioma": um de [' + Cria.BIOMAS.join(', ') + '], "falas": (só npc) até 5 frases de 80 letras }',
+      item: '"item": { "classe": "arma" ou "armadura", "ataque": 0 a 40, "defesa": 0 a 20 }', construcao: '"construcao": { "funcao": um de [casa, enfeite, luz] }', enfeite: '"enfeite": { "lugar": um de [cabeça, rosto, corpo] }  (o personagem ocupa as colunas 5 a 12 e as linhas 8 a 14 da grade 16x16)', pet: '"pet": {}', montaria: '"montaria": {}  (o cavaleiro fica por cima, no meio)' }[tipo];
+    return `Quero criar algo para um jogo de pixel art visto de cima. Responda SÓ com o JSON, sem explicação.
+Formato:
+{ "v": 1, "tipo": "${tipo}", "nome": até 24 letras, "tam": ${tipo === 'enfeite' ? 16 : '8, 16 ou 32'}, "cores": até 16 cores com letras de a até p, como {"a":"#3fa34d"}, "fps": 1 a 12,
+  "quadros": [ { "camadas": [ [ "${linha}", ... ] ] } ], ${extra} }
+Regras do desenho:
+- Cada camada tem exatamente "tam" linhas e cada linha tem exatamente "tam" caracteres.
+- "." é transparente; as outras letras precisam existir em "cores".
+- ${tipo === 'ser' ? 'De 2 a 4 quadros para o andar; o ser olha para a direita.' : tipo === 'item' || tipo === 'enfeite' ? 'Só 1 quadro.' : 'De 1 a 4 quadros.'} Até 4 camadas por quadro; a de cima cobre a de baixo.
+Não invente outros campos.
+Minha ideia é: `;
+  }
   function colar() {
     parar(); tela = 'colar';
-    const campo = el('textarea', { placeholder: 'Cole o código aqui', style: 'height:220px' });
-    dlg.replaceChildren(el('div', { className: 'lin' }, btn('Voltar', voltar), el('h2', { textContent: 'Colar código' })), campo,
-      el('p', { textContent: 'O jogo lê só os dados do desenho. Nada do que for colado é executado.' }),
-      el('div', { className: 'lin' }, btn('Conferir e abrir', () => { const r = Cria.conferir(campo.value); if (!r.ok) return avisar(r.erro); editar(r.c); })),
+    let tipo = aba;
+    const campo = el('textarea', { placeholder: 'Cole aqui a resposta da IA', style: 'height:180px' });
+    const sel = el('select', { onchange: () => tipo = sel.value }, ...Cria.TIPOS.map(t => el('option', { value: t, textContent: ROTULO[t] }))); sel.value = tipo;
+    let ultimoErro = '';
+    const copiaErro = btn('Copiar o erro para a IA', () => copiar(`O jogo recusou o código: ${ultimoErro}. Corrija e mande o JSON inteiro de novo.`), { hidden: true });
+    dlg.replaceChildren(el('div', { className: 'lin' }, btn('Voltar', voltar), el('h2', { textContent: 'Adicionar código' })),
+      el('p', { textContent: '1. Escolha o que criar. 2. Copie o pedido, cole numa IA e conte sua ideia no final. 3. Cole a resposta aqui.' }),
+      el('div', { className: 'lin' }, 'Criar:', sel, btn('Copiar pedido para a IA', () => copiar(pedidoIA(tipo)))), campo,
+      el('p', { textContent: 'O jogo lê só os dados do desenho. Nada do que for colado é executado, e o jogo base não muda.' }),
+      el('div', { className: 'lin' }, btn('Conferir e abrir', () => { const r = Cria.conferir(campo.value); if (!r.ok) { ultimoErro = r.erro; copiaErro.hidden = false; return avisar(r.erro); } editar(r.c); }), copiaErro),
       el('p', { id: 'criaaviso' }));
   }
 
   // ---- editor ----
   const vazio = tam => Array.from({ length: tam }, () => Array(tam).fill('.'));
-  const nova = (tipo, t = tipo === 'ser' ? 8 : 16) => ({ tipo, nome: '', tam: t, cores: {}, fps: 6, quadros: [{ camadas: [Array(t).fill('.'.repeat(t))] }] });
+  const nova = (tipo, t = tipo === 'ser' || tipo === 'pet' ? 8 : 16) => ({ tipo, nome: '', tam: t, cores: {}, fps: 6, quadros: [{ camadas: [Array(t).fill('.'.repeat(t))] }] });
 
   function editar(c, id = null) {
     const cores = {}; [...L].forEach((l, i) => cores[l] = c.cores[l] || PALETA[i]);
@@ -221,8 +256,9 @@
       if (x.comportamento === 'npc') { const t = el('textarea', { value: (x.falas || []).join('\n'), placeholder: 'Uma fala por linha (até 5)', oninput: () => { x.falas = t.value.split('\n'); ed.sujo = true; } }); campos.push(t); }
     } else if (ed.tipo === 'item') campos = [escolha('Classe', 'classe', Cria.CLASSES_ITEM, 'objeto'), numero('Ataque', 'ataque', 0, 40, 0), numero('Defesa', 'defesa', 0, 20, 0), escolha('Efeito', 'efeito', Cria.EFEITOS, 'nenhum')];
     else if (ed.tipo === 'enfeite') campos = [escolha('Lugar', 'lugar', Cria.LUGARES, 'cabeça')];
+    else if (ed.tipo === 'pet' || ed.tipo === 'montaria') campos = [el('p', { textContent: 'Muda só a aparência: os poderes continuam os do seu ' + (ed.tipo === 'pet' ? 'pet.' : 'animal de montaria.') })];
     else campos = [escolha('Função', 'funcao', Cria.FUNCOES, 'enfeite'), escolha('Efeito', 'efeito', Cria.EFEITOS, 'nenhum')];
-    return el('div', {}, tipo, el('p', { textContent: ed.tipo === 'ser' ? 'Desenhe o ser olhando para a direita.' : '' }), ...campos);
+    return el('div', {}, tipo, el('p', { textContent: ed.tipo === 'ser' || ed.tipo === 'pet' || ed.tipo === 'montaria' ? 'Desenhe olhando para a direita.' : '' }), ...campos);
   }
 
   function montar() {
@@ -236,7 +272,7 @@
 
   function salvar() {
     const r = montar(); if (!r.ok) return avisar(r.erro);
-    const travado = trava(r.c.tipo, r.c.ser && r.c.ser.comportamento) || (r.c.tipo === 'enfeite' ? maxEnfeites(ed.id) : ''); if (travado) return avisar(travado);
+    const travado = trava(r.c.tipo === 'pet' || r.c.tipo === 'montaria' ? 'visual' : r.c.tipo, r.c.ser ? r.c.ser.comportamento : r.c.tipo) || (r.c.tipo === 'enfeite' ? maxEnfeites(ed.id) : ''); if (travado) return avisar(travado);
     const todos = ler(), id = ed.id || novoId(), i = todos.findIndex(x => x.id === id);
     if (i < 0) todos.push({ id, c: r.c }); else todos[i] = { id, c: r.c };
     const erro = gravar(todos); if (erro) return avisar(erro);
@@ -270,6 +306,27 @@
     if (!dlg.open) dlg.showModal();
   }
   window.torreDialogo = velho;
+
+  // aba "Meus" na paleta do Criador: tocar no mapa solta o ser desenhado
+  function abaMeus() {
+    const seres = ler().filter(x => x.c.tipo === 'ser');
+    for (const t of (TABS.meus ? TABS.meus[1] : [])) delete TOOL_NAMES[t.id];
+    if (!seres.length) { delete TABS.meus; if (tab === 'meus') tab = 'povos'; }
+    else TABS.meus = ['Meus', seres.map(x => ({ id: 'm-' + x.id, n: x.c.nome, i: criaQuadros(x.c)[0][0], one: 1, gap: 3, r: 1, tip: 'Toque na terra para soltar.', f: (px, py) => { const erro = criaGuardar(x.id, x.c); if (erro) return toast(erro); if (!criaNasce(criaPorId(x.id), px, py)) toast('Aqui ele não consegue ficar'); } }))];
+    for (const t of (TABS.meus ? TABS.meus[1] : [])) TOOL_NAMES[t.id] = t.n;
+    if (mode !== 'deus') setTab(tab);
+  }
+  dlg.addEventListener('close', abaMeus);
+  setTimeout(abaMeus, 500);
+  window.abrirCriacoes = t => { if (t) aba = t; abrir(); };
+
+  // botão Criação ao lado de Construir: cinza até concluir o tutorial da torre
+  const base = document.getElementById('tool-a-construir');
+  if (base) {
+    const b = el('button', { type: 'button', id: 'tool-a-criacao', title: 'Criação', onclick: () => abrir() }, iconOf('star', '#e08bff'), el('span', { textContent: 'Criação' }));
+    b.className = base.className; base.after(b);
+    setInterval(() => { const p = !net.guest && PL.get('eu'); b.disabled = !(net.guest || p && (p.criaTudo || p.torre && p.torre.tut === 2)); }, 500);
+  }
 
   // botões de entrada: menu inicial e painel da engrenagem
   const inicio = document.getElementById('stage'), cfg = document.getElementById('cfgmenu');

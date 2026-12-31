@@ -371,6 +371,7 @@ function roomy(j) {
   if (typeof reservado === 'function' && reservado(j)) return false;
   if (typeof igrejaOcupa === 'function' && igrejaOcupa(j)) return false;
   if (typeof torreOcupa === 'function' && torreOcupa(j)) return false;
+  if (typeof predioOcupa === 'function' && predioOcupa(j)) return false;
   if (X(j) < 1 || Y(j) < 2 || X(j) > W - 2 || Y(j) > SH - 2) return false;
   for (let b = -1; b <= 1; b++) for (let a = -2; a <= 2; a++) { const o = obj[j + b * W + a]; if (o === OB.HOUSE || o === OB.CAMP || isBuilding(o)) return false; }
   return true;
@@ -549,7 +550,7 @@ function tick() {
   for (const v of vils.values()) { repovoa(v); if (!v.pop && !protegidas.has(v.id)) endVillage(v); else { develop(v); village(v); } }
   if (G.t % YEAR === 0) { newYear(); evYear(); }
   bossTick(); modeTick(); evilTick(); marchaTick(); cercoTick(); renascerReis(); reisMenores(); dominioTick(); sagaTick(); marcosTick(); centralTick(); mythTick(); noturnos();
-  mercTick(); nature(); fires(); hazards(); players(); chatter(); affects(); avTick(); mundoTick(); guerraTick(); mapasTick(); fase6Tick(); if (typeof torreTick === 'function') torreTick(); fisicaTick(); decompTick(); if (typeof bestTick === 'function') bestTick(); if (typeof igrejaTick === 'function') igrejaTick();
+  mercTick(); nature(); fires(); hazards(); players(); chatter(); affects(); avTick(); mundoTick(); guerraTick(); mapasTick(); fase6Tick(); if (typeof torreTick === 'function') torreTick(); if (typeof criaTick === 'function') criaTick(); fisicaTick(); decompTick(); if (typeof bestTick === 'function') bestTick(); if (typeof igrejaTick === 'function') igrejaTick();
   for (const f of fx) if (f.k === 'm' && --f.t === 0) impact(f.x, f.y, f.god);
 }
 function endVillage(v) {

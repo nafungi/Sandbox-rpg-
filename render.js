@@ -109,6 +109,7 @@ function drawRoad(x, y) {
   cx.fillStyle = '#b08850'; cx.fillRect(x * T + 3 + (h2(x, y, 7) * 2 | 0), y * T + 3 + (h2(x, y, 8) * 2 | 0), 1, 1);
 }
 function objSprite(o, i) {
+  if (o === OB.HOUSE && typeof criaCasaSprite === 'function') { const s = criaCasaSprite(i); if (s) return s; }
   const vr = (vils.get(own[i]) || {}).r, vk = vr < 4 ? vr : 0; if (o === OB.HOSPITAL) return od[i] >= 4 ? S.vb.torre[od[i] - 4 & 3] : S.vb.hospital[vk]; if (o === OB.BARN) return S.vb.barn[vk]; if (o === OB.SMITHY) return S.vb.smithy[vk]; if (o === OB.WELL) return S.vb.well[vk];
   if (o === OB.ORE) return S.ore[od[i] & 3];
   const k = od[i]; switch (o) {
@@ -247,6 +248,7 @@ function draw() {
     for (const v of castelos_) if (y === Math.min(v.y | 0, y1)) { const c = casteloCidade(v.r < 4 ? v.r : 0), px = (v.x | 0) * T + 4 - (c.width >> 1), py = (v.y | 0) * T + 8 - c.height; cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(px + 2, py + c.height - 3, c.width, 4); cx.drawImage(c, px, py); }
     if (!under && typeof drawFe === 'function') drawFe(y, x0, x1, y1);
     if (!under && typeof drawTorre === 'function') drawTorre(y, x0, x1, y1);
+    if (!under && typeof drawPredios === 'function') drawPredios(y, x0, x1, y1);
     if (!under && typeof drawObras === 'function') drawObras(y, x0, x1);
     for (const [x, i, s] of stalls.get(y) || []) cx.drawImage(s, x * T - 4, y * T - 4);
     rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) { drawUnit(u); if (!u.corpo && temEf(u, 'queim')) cx.drawImage(S.fire[(frame >> 3) % 2], u.x * T - 4 | 0, u.y * T - 8 | 0); }
@@ -407,6 +409,8 @@ function drawBardo(u, x, y, h) {
 const emCasa = u => u.k < 4 && !u.pl && u.hidden > G.t;
 function drawUnit(u) {
   molhado(u);
+  if (u.k > 3 && BEASTS[u.k - 4] && BEASTS[u.k - 4].cria) return drawCriatura(u);
+  if (u.pet && G.vest && G.vest[u.id] && G.vest[u.id].pet) return criaDesenhaDados(G.vest[u.id].pet, u.x * T, u.y * T, u.dir === 2);
   if (u.mt && !u.fixo && !u.corpo && typeof drawMontado === 'function') return drawMontado(u);
   if (u.resto) return drawResto(u.resto);
   if (u.corpo) return drawCorpo(u.corpo);
@@ -437,7 +441,7 @@ function drawUnit(u) {
   const lunge = u.hit && G.t - u.hit < 3 ? (u.dir ? -2 : 2) : 0;
   if (u.hidden > G.t) cx.globalAlpha = .4; else if (u.k === K.GHOST) cx.globalAlpha = .7; if (u.k < 4 && !baby) lookBack(cx, u, x + lunge, y, u.dir === 2); cx.drawImage(f, x - (w >> 1) + lunge, y - h + 2, w, h); if (u.k < 4 && !baby) lookFront(cx, u, x + lunge, y, u.dir === 2); cx.globalAlpha = 1;
   if (typeof fase6Marcas === 'function') fase6Marcas(u, x, y, h);
-  if (u.enf && !baby && typeof drawEnfeites === 'function') drawEnfeites(u, x + lunge, y, h);
+  if (G.vest && G.vest[u.id] && G.vest[u.id].enf && !baby && typeof drawEnfeites === 'function') drawEnfeites(G.vest[u.id].enf, u.dir === 2, x + lunge, y, h);
   const A = u.k < 4 && u.ar ? ARMORS[u.ar] : null; if (A && A.helm) cx.drawImage(S.helm[A.helm], x - 4 + lunge, y - h + 1 - (A.helm === 'hat' || A.helm === 'dragon' ? 3 : 1));
   if (u.wp && S.wp[u.wp]) { const s = S.wp[u.wp], left = u.dir === 2, lift = u.hit && G.t - u.hit < 4 ? 3 : 0; cx.save(); cx.translate(x + (left ? -4 : 4) + lunge, y - 4 - lift); if (left) cx.scale(-1, 1); cx.drawImage(s, -1, -(s.height >> 1) - 1); cx.restore(); }
   if (u.nk && !baby) { cx.fillStyle = JEWELRY[u.nk - 1].col; cx.fillRect(x - 2, y - h + 9, 4, 1); }
