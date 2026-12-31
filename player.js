@@ -237,7 +237,7 @@ function use1(p, u, v, i) {
   if (f) {
     return golpear(u, f, isPrey(f.k) ? 1.5 : 1);
   }
-  if (tainted(i)) { if (!u.puri) { u.puri = { t: G.t + PURI_T, x: u.x, y: u.y }; tell(p, 'Descorrompendo: fique parado por 5 segundos'); } return; }
+  if (tainted(i)) { if (!u.puri) { u.puri = { t: G.t + PURI_T, x: u.x, y: u.y }; p.target = 0; p.walk = null; tell(p, 'Descorrompendo: fique parado por 5 segundos'); } return; }
   const work = (act, w, test) => { const j = around(u, i, test); if (j < 0) return false; if (u.carry) { p.gold += u.cn; u.carry = 0; u.cn = 0; } /* a carga anterior é paga, sem bloquear a ação */ u.act = act; u.w = w; u.tile = j; u.dir = X(j) + .5 < u.x ? 2 : 0; return true; };
   const ob = obraPerto(u); if (ob) { u.act = 'erguer'; u.w = 20; u.tile = ob.i; return; }
   // quem está numa missão de madeira corta a árvore antes de colher a moita do lado
