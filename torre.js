@@ -1,5 +1,6 @@
 // Torre da Estrela: construção única com a biblioteca do velho, que passa as missões que liberam as criações.
 // A torre fica em G.torre; o andamento fica em p.torre = { tut: 0|1|2, mortos: [] }; enfeites vestidos em p.enf.
+const SEM_CRIA = 'O Poder de Criador está desligado neste mundo';
 const TORRE_NIVEL = 20, TORRE_ENFEITES = 5;
 const torreDe = p => p.torre || (p.torre = { tut: 0, mortos: [] });
 
@@ -49,6 +50,7 @@ function torreRumo(u) {
   return `A torre fica a ${d} passos, para ${rumo}.`;
 }
 function torreTick() {
+  if (G.semCria) return;
   if (!G.torre) { if (G.t % 50 === 0 || !G.torreTentou) { G.torreTentou = 1; const t = torrePor(); if (t) G.torre = t; } return; }
   if (G.t % 20) return;
   torreClareira(); // vale também para torres de jogos já salvos
@@ -132,7 +134,7 @@ function drawEnfeites(enf, vira, x, y, h) {
   const ox = x - 8, oy = y - h - 4;
   for (const e of Object.values(enf)) for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const c = e.r[j][i]; if (c !== '.') { cx.fillStyle = e.c[c]; cx.fillRect(ox + (vira ? 15 - i : i), oy + j, 1, 1); } }
 }
-function torreVestir(id, c) { // veste ou tira (um por lugar)
+function torreVestir(id, c) { if (G.semCria) return SEM_CRIA; // veste ou tira (um por lugar)
   if (net.guest) return 'Só o anfitrião por enquanto';
   const p = PL.get('eu'), u = p && byId.get(p.uid); if (!u) return 'Entre no jogo com um personagem';
   const erro = torreLiberado('enfeite'); if (erro) return erro;
@@ -145,8 +147,9 @@ function torreVestir(id, c) { // veste ou tira (um por lugar)
 
 // código de teste: libera toda a criação no nível máximo
 CODIGOS.CRIADOR = (p, u) => {
+  if (G.semCria) return SEM_CRIA;
   p.criaTudo = 1; if (u.lvl < TORRE_NIVEL) { u.sharing = 1; for (let n = 0; n < 400 && u.lvl < TORRE_NIVEL; n++) gain(u, xpNeed(u.lvl) / 2); u.sharing = 0; u.hp = maxHp(u); }
   const t = torreDe(p); t.tut = 2; t.avisou = 1; if (!(p.ofs || (p.ofs = [])).includes('ferreiro')) p.ofs.push('ferreiro'); p.gold += 5000;
   return 'Criação toda liberada: abra o botão Criação';
 };
-CODIGOS.TORRE = (p, u) => { if (!G.torre) return 'A torre ainda não apareceu'; teleport(u, G.torre.x, G.torre.y + 1); return 'Você está diante da Torre da Estrela'; };
+CODIGOS.TORRE = (p, u) => { if (G.semCria) return SEM_CRIA; if (!G.torre) return 'A torre ainda não apareceu'; teleport(u, G.torre.x, G.torre.y + 1); return 'Você está diante da Torre da Estrela'; };

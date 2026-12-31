@@ -311,7 +311,7 @@ Minha ideia é: `;
 
   // aba "Meus" na paleta do Criador: tocar no mapa solta o ser desenhado
   function abaMeus() {
-    const seres = ler().filter(x => x.c.tipo === 'ser');
+    const seres = G.semCria ? [] : ler().filter(x => x.c.tipo === 'ser');
     for (const t of (TABS.meus ? TABS.meus[1] : [])) delete TOOL_NAMES[t.id];
     if (!seres.length) { delete TABS.meus; if (tab === 'meus') tab = 'povos'; }
     else TABS.meus = ['Meus', seres.map(x => ({ id: 'm-' + x.id, n: x.c.nome, i: criaQuadros(x.c)[0][0], one: 1, gap: 3, r: 1, tip: 'Toque na terra para soltar.', f: (px, py) => { const erro = criaGuardar(x.id, x.c); if (erro) return toast(erro); if (!criaNasce(criaPorId(x.id), px, py)) toast('Aqui ele não consegue ficar'); } }))];
@@ -320,7 +320,7 @@ Minha ideia é: `;
   }
   dlg.addEventListener('close', abaMeus);
   setTimeout(abaMeus, 500);
-  window.abrirCriacoes = t => { if (t) aba = t; abrir(); };
+  window.abrirCriacoes = t => { if (G.semCria) return toast(SEM_CRIA); if (t) aba = t; abrir(); };
 
   // botão Criação ao lado de Construir: cinza até concluir o tutorial da torre
   const base = document.getElementById('tool-a-construir');
@@ -329,6 +329,14 @@ Minha ideia é: `;
     b.className = base.className; base.after(b);
     setInterval(() => { const p = !net.guest && PL.get('eu'); b.disabled = !(net.guest || p && (p.criaTudo || p.torre && p.torre.tut === 2)); }, 500);
   }
+
+  // mundo sem Poder de Criador: esconde os botões e a aba
+  let semAntes = 0;
+  setInterval(() => {
+    const sem = G.semCria ? 1 : 0; if (sem === semAntes) return; semAntes = sem;
+    for (const id of ['tool-a-criacao', 'cfgcria']) { const b = document.getElementById(id); if (b) b.style.display = sem ? 'none' : ''; }
+    abaMeus();
+  }, 500);
 
   // botões de entrada: menu inicial e painel da engrenagem
   const inicio = document.getElementById('stage'), cfg = document.getElementById('cfgmenu');

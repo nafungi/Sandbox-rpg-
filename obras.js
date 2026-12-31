@@ -287,7 +287,7 @@ if (typeof document !== 'undefined') addEventListener('DOMContentLoaded', () => 
       if (vils.get(u.v)) itens.push(bt(`Construir ou melhorar casa em ${vils.get(u.v).n}`, () => cmd('construir')));
     } else {
       v.obras = v.obras || [];
-      itens.push(bt('Construções que você desenhou', () => window.abrirCriacoes && window.abrirCriacoes('construcao')));
+      if (!G.semCria) itens.push(bt('Construções que você desenhou', () => window.abrirCriacoes && window.abrirCriacoes('construcao')));
       const prox = NIVEIS[(v.nivel || 0) + 1], falta = Math.max(0, Math.ceil(((v.prox || 0) - G.t) / 20 / 60));
       itens.push(el('p', '', `${NIVEIS[v.nivel || 0][0]}${prox ? `. Para ${prox[0].toLowerCase()}: ${prox[1]} moradores${prox[2] ? ` e ${prox[2]} ataques defendidos` : ''}` : ''}. Ataque em cerca de ${falta} min.`));
       itens.push(linha(`Cofre: ${Math.floor(v.cofre || 0)} de ouro`, `${v.renda || 0} por dia de jogo (4 min)`, bt('Recolher', () => cmd('cofre'), !(v.cofre >= 1))));

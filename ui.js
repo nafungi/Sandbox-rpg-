@@ -718,6 +718,7 @@ $('form').onsubmit = async e => {
     if (net.room) leaveRoom(); dropPlayer('eu');
     if (fr) await openRoom(Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz'[rnd() * 23 | 0]).join(''), true, { name, race, style, god, cls, special: spSkill });
     if (!noAtual) newWorld($('shape').value === 'principal' ? 'ipê-2026' : $('seed').value.trim() || randSeed(), $('shape').value, $('peopled').checked || play !== 'criar', $('events').checked); else G.events = $('events').checked;
+    if (!noAtual) G.semCria = $('poder').checked ? 0 : 1; if (G.semCria) G.torre = null; // a torre nasce durante a criação do mundo
     G.diff = +$('diff').value; G.modo = fr ? $('modo').value : 'coop'; G.round = null; for (const p of PL.values()) p.out = p.inf = 0; G.dark = null; dropChamps();
     sel = null; evN = G.ev ? G.ev.n : 0; home(); if (play === 'criar') setMode('criar'); else if (god) { G.cool = {}; G.events = $('events').checked; setSpeed(1); G.dark = newDark(); if (!fr) startChamps(); else { smallKingdom(); awaken(); } setMode('deus'); toEvil(); } else { enter({ race, name, style, cls, special: spSkill }); spSkill = npcSkill(); spins = 3; }
     if (fr) { try { location.hash = 'sala-' + net.code; } catch { } toast(`Sala ${net.code.toUpperCase()} aberta. Passe o código ao seu amigo`, true); } if (!net.guest) marcaComeco(); save(); $('dlg').close();
