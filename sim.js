@@ -520,7 +520,18 @@ function live(u) {
   if (u.act) { arrive(u); u.path = null; if (u.act) return; }
   think(u);
 }
+// onde a corrupção saiu, as árvores que havia voltam em cerca de 1 minuto
+function rebrota() {
+  if (!G.matas) { G.matas = []; for (let i = 0; i < W * SH; i++) if (obj[i] === OB.DARKTREE) G.matas.push(i); }
+  const m = G.matas;
+  for (let n = Math.ceil(m.length / 1200); n > 0 && m.length; n--) {
+    const k = rnd() * m.length | 0, i = m[k]; if (ter[i] === TER.DARK) continue;
+    if (!isTree(obj[i])) { if (own[i] || obj[i] && obj[i] !== OB.FLOWER || ter[i] < TER.DRY) continue; obj[i] = ter[i] === TER.SNOW ? OB.PINE : OB.OAK; od[i] = rnd() * 250; redraw(X(i), Y(i), 1); }
+    m[k] = m[m.length - 1]; m.pop();
+  }
+}
 function nature() {
+  rebrota();
   const chuva = typeof chovendo === 'function' && chovendo(); // na chuva plantas crescem 3x mais rápido
   for (let n = 0; n < (chuva ? 210 : 70); n++) {
     const i = rnd() * W * SH | 0, t = ter[i], o = obj[i];
