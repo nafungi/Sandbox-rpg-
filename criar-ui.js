@@ -69,7 +69,8 @@
   // o que se faz com cada criação no mundo
   function usar(x) {
     const c = x.c, faz = (t, f) => btn(t, async () => avisar(await f()));
-    if (c.tipo === 'ser') return [faz(net.guest ? 'Enviar ao anfitrião' : 'Soltar no mundo', () => criaSoltar(x.id, c))];
+    if (net.guest) return [faz('Enviar ao anfitrião', () => criaEnviar(x.id, c))];
+    if (c.tipo === 'ser') return [faz('Soltar no mundo', () => criaSoltar(x.id, c))];
     if (c.tipo === 'item') { const k = criaCusto(c); return c.item.classe === 'arma' || c.item.classe === 'armadura' ? [faz(mode === 'aventura' ? `Forjar (${k.ouro} ouro, ${k.ferro} ferro)` : 'Forjar', () => criaForjar(x.id, c))] : []; }
     if (c.tipo === 'construcao') return [faz('Construir aqui', () => criaConstruir(x.id, c)), c.construcao.funcao === 'casa' && faz('Usar nas casas da vila', () => { const h = criaHeroi(); return criaUsarCasa(h && minhaVilaMaior(h.p), x.id, c); })].filter(Boolean);
     if (c.tipo === 'enfeite') return [faz('Vestir / tirar', () => torreVestir(x.id, c))];
@@ -299,7 +300,8 @@ Minha ideia é: `;
       if (t.tut) {
         const linha = (nome, x, libera) => el('details', {}, el('summary', { textContent: `${x.feito === x.total ? '✓' : '○'} ${nome}: ${x.feito}/${x.total} (${libera})` }), el('p', { textContent: x.falta.length ? 'Falta derrotar: ' + x.falta.join(', ') : 'Completo.' }));
         corpo.push(el('h3', { textContent: 'Missões' }), linha('Animais', m.animais, 'criar animais'), linha('Monstros', m.monstros, 'criar monstros'), linha('Chefes', m.chefes, 'criar chefes'),
-          el('p', { textContent: `${trava('item') ? '○' : '✓'} Armas: nível ${TORRE_NIVEL} e ofício de ferreiro` }));
+          el('p', { textContent: `${trava('item') ? '○' : '✓'} Armas: nível ${TORRE_NIVEL} e ofício de ferreiro` }),
+          el('h3', { textContent: 'Efeitos' }), ...Object.entries(CRIA_FEITO).map(([ef, f]) => el('p', { textContent: `${p.criaTudo || temFeito(p, f) ? '✓' : '○'} ${ROTULO[ef] || ef}: ${FEITOS[f][1]}` })));
       }
     }
     dlg.replaceChildren(el('div', { className: 'lin' }, el('h2', { textContent: 'O velho da biblioteca' }), btn('Sair', () => dlg.close(), { style: 'margin-left:auto' })), ...corpo, el('p', { id: 'criaaviso' }));

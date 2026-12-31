@@ -213,7 +213,7 @@ function golpeia(a, b, mul) {
   if (b.k < 4 && rnd() < Math.min(.4, stat(b, 4) * .012)) { puff(b.x, b.y - .6, '#ffffff', 1); return; } // esquiva
   const def = b.k < 4 ? 10 / (10 + stat(b, 2) * .5 + ARMORS[b.ar || 0].def + (b.pl ? 4 : 0)) : 1; a.hidden = 0; const dano = atkOf(a) * (.6 + rnd() * .8) * def * mul * fase6Golpe(a, b); hurt(b, dano); fase6Feriu(a, b, dano); if (a.wp && WEAPONS[a.wp].myth) mythStrike(a, b);
   agredido(a, b); const br = kind(a.k).burn; if (br && rnd() < br) ignite(at(b.x, b.y), 22);
-  golpeEf(a, b); encantoGolpe(a, b);
+  golpeEf(a, b); if (typeof criaGolpe === 'function') criaGolpe(a, b); encantoGolpe(a, b);
   if (b.pl) (b.por || (b.por = {}))[a.id] = G.t + 200;
   if (b.k < 4 && !b.pl && !b.foe && b.age >= ADULT) { b.foe = a.id; b.hunt = 40; } if (isPrey(b.k)) b.path = null, b.act = '';
   if (b.hp <= 0) kill(a, b);
@@ -515,7 +515,7 @@ function nature() {
     if (o === OB.FARM) { const v = vils.get(own[i]); if (!v) { if (rnd() < .1) obj[i] = 0; } else od[i] = Math.min(255, od[i] + 45 * [1, 1.2, .9, .4][season()] * POVO(v.r).farm * (1 + (v.r === FREE ? 0 : realmOf(v.r).lvl * .1))); }
     else if (o === OB.BUSH) { if (od[i] < 3 && rnd() < .5) od[i]++; }
     else if (o === OB.RUIN) { if (rnd() < .04) obj[i] = 0; }
-    else if (!o && !own[i] && rnd() < .035) { const x = X(i), y = Y(i); let c = 0; for (let d = 0; d < 8; d++) if (inside(x + DX[d], y + DY[d]) && isTree(obj[at(x + DX[d], y + DY[d])])) c++; if (c > 0 && c < 5 && t >= 5 && t <= 7) { obj[i] = t === 7 ? OB.PINE : OB.OAK; od[i] = rnd() * 250; } else if (rnd() < .05 && t >= 4 && t <= 6) { obj[i] = OB.BUSH; od[i] = 1; } }
+    else if (!o && !own[i] && rnd() < .035 && !(typeof torreLimpa === 'function' && torreLimpa(i))) { const x = X(i), y = Y(i); let c = 0; for (let d = 0; d < 8; d++) if (inside(x + DX[d], y + DY[d]) && isTree(obj[at(x + DX[d], y + DY[d])])) c++; if (c > 0 && c < 5 && t >= 5 && t <= 7) { obj[i] = t === 7 ? OB.PINE : OB.OAK; od[i] = rnd() * 250; } else if (rnd() < .05 && t >= 4 && t <= 6) { obj[i] = OB.BUSH; od[i] = 1; } }
   }
 }
 const burns = o => o >= OB.HOSPITAL && o <= OB.SMITHY || isTree(o) || o === OB.BUSH || o === OB.FARM || o === OB.HOUSE || o === OB.FLOWER || o === OB.DARKTREE || o === OB.WEB || o === OB.REED;

@@ -27,6 +27,15 @@ function torrePor() {
   return null;
 }
 const torreOcupa = j => !!(G.torre && j < W * SH && Math.abs(X(j) - G.torre.x) <= 2 && Y(j) - G.torre.y <= 1 && G.torre.y - Y(j) <= 3);
+// clareira: a arte da torre sobe 8 casas e é larga; nada de árvore, moita ou pedra em volta
+const torreLimpa = j => !!(G.torre && j < W * SH && Math.abs(X(j) - G.torre.x) <= 4 && Y(j) >= G.torre.y - 9 && Y(j) <= G.torre.y + 3);
+function torreClareira() {
+  const t = G.torre;
+  for (let y = t.y - 9; y <= t.y + 3; y++) for (let x = t.x - 4; x <= t.x + 4; x++) {
+    if (!inside(x, y)) continue; const j = at(x, y), o = obj[j];
+    if (o && (isTree(o) || o === OB.BUSH || o === OB.ROCK || o === OB.DARKTREE || o === OB.REED || o === OB.FLOWER)) { obj[j] = 0; redraw(x, y, 1); }
+  }
+}
 function torreAqui(u) { // para o botão "Entrar"
   const t = G.torre; if (!t || u.y >= SH || Math.hypot(t.x + .5 - u.x, t.y + .5 - u.y) > 2.4) return null;
   return { k: 'estrela', i: at(t.x, t.y) };
@@ -42,6 +51,7 @@ function torreRumo(u) {
 function torreTick() {
   if (!G.torre) { if (G.t % 50 === 0 || !G.torreTentou) { G.torreTentou = 1; const t = torrePor(); if (t) G.torre = t; } return; }
   if (G.t % 20) return;
+  torreClareira(); // vale também para torres de jogos já salvos
   for (const p of PL.values()) {
     const u = p.uid && byId.get(p.uid); if (!u) continue;
     if (u.lvl >= TORRE_NIVEL && !torreDe(p).avisou) { p.torre.avisou = 1; tell(p, 'A porta da Torre da Estrela agora se abre para você'); }

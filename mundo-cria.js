@@ -32,13 +32,13 @@ function criaSync(forcar) {
     const c = x.c, e = c[c.tipo];
     if (c.tipo === 'ser') {
       const comp = e.comportamento, q = criaQuadros(c), a = q[0][0], b = (q[1] || q[0])[0];
-      BEASTS.push({ sg: c.nome, pl: c.nome, g: comp === 'animal' ? 'presa' : comp === 'predador' ? 'pred' : comp === 'npc' ? 'npc' : 'monstro', life: comp === 'npc' ? 999 : 20, hp: e.vida, atk: comp === 'animal' || comp === 'npc' ? 0 : e.ataque, sp: CRIA_VEL[e.velocidade - 1], max: 40, bio: [], meat: comp === 'animal' ? 3 : 0, cria: x.id, cacador: comp === 'predador', dados: c });
+      BEASTS.push({ sg: c.nome, pl: c.nome, g: comp === 'animal' ? 'presa' : comp === 'predador' ? 'pred' : comp === 'npc' ? 'npc' : 'monstro', life: comp === 'npc' ? 999 : 20, hp: e.vida, atk: comp === 'animal' || comp === 'npc' ? 0 : e.ataque, sp: CRIA_VEL[e.velocidade - 1] * (e.efeito === 'veloz' ? 1.4 : 1), max: 40, bio: [], meat: comp === 'animal' ? 3 : 0, cria: x.id, cacador: comp === 'predador', dados: c });
       if (S.unit) S.unit[BEASTS.length + 3] = [a, b, q[0][1], (q[1] || q[0])[1]];
     } else if (c.tipo === 'item' && e.classe === 'arma') {
-      WEAPONS.push({ n: c.nome, atk: e.ataque, price: 0, cria: x.id, ico: 'sword', col: Object.values(c.cores)[0] });
+      WEAPONS.push({ n: c.nome, atk: e.ataque, price: 0, cria: x.id, ef: e.efeito, ico: 'sword', col: Object.values(c.cores)[0] });
       if (S.wp) { const m = document.createElement('canvas'), a = criaQuadros(c)[0][0]; m.width = m.height = 9; const g = m.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(a, 0, 0, 9, 9); S.wp[WEAPONS.length - 1] = m; }
     } else if (c.tipo === 'item' && e.classe === 'armadura') {
-      ARMORS.push({ n: c.nome, def: e.defesa, price: 0, cria: x.id, col: Object.values(c.cores)[0] });
+      ARMORS.push({ n: c.nome, def: e.defesa, price: 0, cria: x.id, ef: e.efeito, col: Object.values(c.cores)[0] });
       if (S.gear) S.gear.forEach((g, k) => { g[ARMORS.length - 1] = S.unit[k]; });
     }
   }
@@ -65,6 +65,31 @@ function criaCarrega() {
   criaSync(true);
 }
 
+// ---- efeitos especiais (liberados por conquistas na Aventura) ----
+const CRIA_FEITO = { fogo: 'dragoes', 'roubar vida': 'espectros', veneno: 'masmorras', cura: 'elfos', veloz: 'cavaleiro', luz: 'historia' };
+const CRIA_COR = { fogo: '#ff8a1f', veneno: '#6fd23a', cura: '#8dff9a', luz: '#ffe98a', 'roubar vida': '#d81e3c', veloz: '#8fe0ff' };
+const criaEf = c => (c[c.tipo] && c[c.tipo].efeito) || 'nenhum';
+const criaEfTrava = (c, p) => { const id = CRIA_FEITO[criaEf(c)]; return id && !p.criaTudo && !temFeito(p, id) ? `O efeito "${criaEf(c)}" pede a conquista "${FEITOS[id][0]}": ${FEITOS[id][1].toLowerCase()}` : ''; };
+function criaBate(a, b, ef) { // o efeito do atacante no alvo
+  const d = Math.min(atkOf(a) * .15, maxHp(b) * .03);
+  if (ef === 'fogo' && rnd() < .35) aplica(b, 'queim', 4, d, a);
+  else if (ef === 'veneno' && rnd() < .35) aplica(b, 'ven', 4, d, a);
+  else if (ef === 'cura' && rnd() < .35) aplica(a, 'regen', 3, maxHp(a) * .02);
+  else if (ef === 'roubar vida') a.hp = Math.min(maxHp(a), a.hp + d);
+  else if (ef === 'veloz' && rnd() < .25) hurt(b, d * 3);
+}
+function criaGolpe(a, b) { // chamado a cada golpe do jogo
+  if (a.cri && BEASTS[a.k - 4]) criaBate(a, b, BEASTS[a.k - 4].dados.ser.efeito);
+  const w = a.wp && WEAPONS[a.wp]; if (w && w.ef) criaBate(a, b, w.ef);
+  const r = b.ar && ARMORS[b.ar]; // armadura: cura quem veste ou devolve o efeito
+  if (r && r.ef) { if (r.ef === 'cura' && rnd() < .3) aplica(b, 'regen', 3, maxHp(b) * .02); else if ((r.ef === 'fogo' || r.ef === 'veneno') && rnd() < .2) criaBate(b, a, r.ef); }
+}
+// brilho em volta de quem tem efeito
+function criaBrilho(ef, x, y, r) {
+  const cor = CRIA_COR[ef]; if (!cor) return;
+  cx.globalAlpha = (ef === 'luz' ? .22 : .14) + .06 * Math.sin(frame / 10); cx.fillStyle = cor; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); cx.globalAlpha = 1;
+}
+
 // ---- colocar no mundo ----
 // devolve '' ou o motivo da recusa
 function criaGuardar(id, c) {
@@ -77,8 +102,9 @@ function criaGuardar(id, c) {
   criaSync(true); return '';
 }
 // limites de força na Aventura (o código CRIADOR e o modo Criador tiram os limites)
-function criaForca(c, u, p) {
-  if (mode !== 'aventura' || p && p.criaTudo) return '';
+function criaForca(c, u, p, convidado) {
+  if (mode !== 'aventura' && !convidado || p.criaTudo) return '';
+  const efeito = criaEfTrava(c, p); if (efeito) return efeito;
   const L = u.lvl;
   if (c.tipo === 'ser') {
     const e = c.ser;
@@ -134,13 +160,13 @@ function criaPovoar() {
 
 // ---- forjar arma e armadura ----
 function criaCusto(c) { const v = c.item.classe === 'arma' ? c.item.ataque : c.item.defesa; return { ouro: 50 + 30 * v, ferro: 1 + (v >> 2) }; }
-function criaForjar(id, c) {
-  if (net.guest) return 'Só o anfitrião forja por enquanto';
-  const h = criaHeroi(); if (!h) return 'Entre no jogo com um personagem';
+function criaForjar(id, c, quem) {
+  if (net.guest) return criaEnviar(id, c);
+  const h = quem || criaHeroi(), av = !!quem || mode === 'aventura'; if (!h) return 'Entre no jogo com um personagem';
   const { p, u } = h;
   if (c.item.classe !== 'arma' && c.item.classe !== 'armadura') return 'Por enquanto só armas e armaduras são forjadas';
-  if (mode === 'aventura') {
-    const erro = torreLiberado('item') || criaForca(c, u, p); if (erro) return erro;
+  if (av) {
+    const erro = (quem ? '' : torreLiberado('item')) || criaForca(c, u, p, !!quem); if (erro) return erro;
     const { ouro, ferro } = criaCusto(c);
     if (!p.criaTudo) {
       if (p.gold < ouro) return `Forjar pede ${ouro} de ouro`;
@@ -157,11 +183,11 @@ function criaForjar(id, c) {
 // ---- visual de pet, montaria e enfeites ----
 function criaVest() { return G.vest || (G.vest = {}); }
 const criaDadosVisual = c => ({ c: c.cores, r: criaLinhas(c) });
-function criaVisual(id, c, onde) { // onde: 'mont' ou 'pet'
-  if (net.guest) return 'Só o anfitrião por enquanto';
-  const h = criaHeroi(); if (!h) return 'Entre no jogo com um personagem';
+function criaVisual(id, c, onde, quem) { // onde: 'mont' ou 'pet'
+  if (net.guest) return criaEnviar(id, c);
+  const h = quem || criaHeroi(); if (!h) return 'Entre no jogo com um personagem';
   const { p, u } = h;
-  if (mode === 'aventura' && !p.criaTudo) {
+  if (!quem && mode === 'aventura' && !p.criaTudo) {
     const erro = torreLiberado('visual', onde === 'pet' ? 'pet' : 'montaria'); if (erro) return erro;
   }
   const chave = 'skin' + onde, tira = p[chave] && p[chave].id === id;
@@ -187,6 +213,7 @@ function drawCriatura(u) {
   const B = BEASTS[u.k - 4], c = B.dados, q = criaQuadros(c), x = Math.round(u.x * T), y = Math.round(u.y * T);
   const i = u.moving && q.length > 1 ? Math.floor(frame * c.fps / 60 + u.id) % q.length : 0, s = q[i][u.dir === 2 ? 1 : 0];
   cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - (s.width >> 2), y, s.width >> 1, 2);
+  criaBrilho(c.ser.efeito, x, y - (s.height >> 1), s.width * .7);
   cx.drawImage(s, x - (s.width >> 1), y - s.height + 2);
   if (u.hp < maxHp(u) && u.hp > 0) { const w = Math.max(10, s.width - 2); cx.fillStyle = OUT; cx.fillRect(x - w / 2 - 1, y - s.height - 3, w + 2, 3); cx.fillStyle = '#e8404f'; cx.fillRect(x - w / 2, y - s.height - 2, Math.round(w * u.hp / maxHp(u)), 1); }
   const chefe = c.ser.comportamento === 'chefe', npc = c.ser.comportamento === 'npc';
@@ -227,10 +254,20 @@ function criaVestSeguro(v) { // só letras e cores conferidas chegam ao desenho
 }
 // convidado: manda uma criação para o anfitrião (ele só aceita se ligou "Convidados podem criar")
 async function criaEnviar(id, c) {
-  if (c.tipo !== 'ser') return 'No multiplayer, por enquanto só seres podem ser enviados';
   const d = b64(await gz(JSON.stringify({ id, c }))), n = Math.ceil(d.length / LIM), seq = ++net.seq;
   for (let i = 0; i < n; i++) net.room.emit(TOPIC, { k: 'CG', seq, i, n, d: d.slice(i * LIM, (i + 1) * LIM), to: net.hostPeer }).catch(() => { });
   return 'Enviado ao anfitrião';
+}
+// o anfitrião aplica o que o convidado mandou, com as regras da Aventura (nível, força, conquistas e custos)
+function criaDoConvidado(h, id, c) {
+  const { p, u } = h;
+  if (c.tipo === 'item') return criaForjar(id, c, h);
+  if (c.tipo === 'construcao') return criaConstruir(id, c, h);
+  if (c.tipo === 'pet' || c.tipo === 'montaria') return criaVisual(id, c, c.tipo === 'pet' ? 'pet' : 'mont', h);
+  if (c.tipo === 'enfeite') { p.enf = { ...(p.enf || {}), [c.enfeite.lugar]: { id, ...criaDadosVisual(c) } }; criaAplica(p, u); return `${c.nome}: vestido`; }
+  const erro = criaForca(c, u, p, true) || criaGuardar(id, c); if (erro) return erro;
+  const x = criaPorId(id); x.solto = 1; criaNasce(x, u.x | 0, (u.y | 0) + 1) || criaNoBioma(x);
+  return `${c.nome} entrou no mundo`;
 }
 async function criaRecebe(m) { // no anfitrião
   const d = m && m.data; if (!d || d.k !== 'CG') return;
@@ -242,12 +279,8 @@ async function criaRecebe(m) { // no anfitrião
   criaConv.delete(chave);
   try {
     const texto = await ungz(un64(partes.join(''))); if (texto.length > 70000) return;
-    const o = JSON.parse(texto), r = Cria.conferir(o.c); if (!r.ok || r.c.tipo !== 'ser' || !/^c[a-z0-9]{4,30}$/.test(o.id)) return;
-    const id = o.id + 'g' + m.peer.slice(0, 6).replace(/[^a-z0-9]/gi, '');
-    const erro = criaForca(r.c, u, p) || criaGuardar(id, r.c); if (erro) return tell(p, erro);
-    const x = criaPorId(id); x.solto = 1;
-    criaNasce(x, u.x | 0, (u.y | 0) + 1) || criaNoBioma(x);
-    tell(p, `${r.c.nome} entrou no mundo`);
+    const o = JSON.parse(texto), r = Cria.conferir(o.c); if (!r.ok || !/^c[a-z0-9]{4,30}$/.test(o.id)) return;
+    const msg = criaDoConvidado({ p, u }, o.id + 'g' + m.peer.slice(0, 6).replace(/[^a-z0-9]/gi, ''), r.c); if (msg) tell(p, msg);
   } catch { }
 }
 
@@ -259,13 +292,14 @@ function criaCasaSprite(i) {
 }
 function criaUsarCasa(v, id, c) { // liga/desliga um modelo de casa numa vila sua
   if (net.guest) return 'Só o anfitrião por enquanto';
-  const h = criaHeroi();
-  if (!v || !h || v.dono !== h.p.id) return 'Só na sua vila';
+  const h = criaHeroi(), livre = mode !== 'aventura'; // no Criador, vale a vila mais perto da câmera, sem limite de tamanho
+  if (livre) v = [...vils.values()].sort((a, b) => Math.hypot(a.x - cam.x / T, a.y - cam.y / T) - Math.hypot(b.x - cam.x / T, b.y - cam.y / T))[0];
+  if (!v || !livre && (!h || v.dono !== h.p.id)) return 'Só na sua vila';
   if (!c.construcao || c.construcao.funcao !== 'casa') return 'Escolha uma criação do tipo casa';
-  const [tam, max] = CASAS_NIVEL[v.nivel || 0];
+  const [tam, max] = livre ? [32, 6] : CASAS_NIVEL[v.nivel || 0];
   v.modelos = (v.modelos || []).filter(m => criaPorId(m));
   if (v.modelos.includes(id)) { v.modelos = v.modelos.filter(m => m !== id); terrDirty = true; return `${c.nome}: tirado da vila`; }
-  if (!h.p.criaTudo && c.tam > tam) return `${NIVEIS[v.nivel || 0][0]} aceita casas até ${tam}x${tam}`;
+  if (!livre && !h.p.criaTudo && c.tam > tam) return `${NIVEIS[v.nivel || 0][0]} aceita casas até ${tam}x${tam}`;
   if (v.modelos.length >= max) return `${NIVEIS[v.nivel || 0][0]} aceita ${max} modelo(s). Tire um antes`;
   const erro = criaGuardar(id, c); if (erro) return erro;
   v.modelos.push(id); terrDirty = true; return `${c.nome}: as casas da vila usam este modelo`;
@@ -279,11 +313,13 @@ function predioOcupa(j) {
   if (!G.predios || j >= W * SH) return false;
   return G.predios.some(b => { const x = criaPorId(b.id); return x && predioTiles(X(b.i), Y(b.i), x.c.tam).some(([a, c]) => Math.abs(X(j) - a) <= 1 && Math.abs(Y(j) - c) <= 1); });
 }
-function criaConstruir(id, c) {
-  if (net.guest) return 'Só o anfitrião constrói por enquanto';
-  const h = criaHeroi(); if (mode === 'aventura' && !h) return 'Entre no jogo com um personagem';
-  const x0 = mode === 'aventura' ? h.u.x | 0 : cam.x / T | 0, y0 = mode === 'aventura' ? (h.u.y | 0) - 1 : cam.y / T | 0;
-  const livre = mode !== 'aventura' || h.p.criaTudo, v = h && minhaVilaMaior(h.p);
+function criaConstruir(id, c, quem) {
+  if (net.guest) return criaEnviar(id, c);
+  const h = quem || criaHeroi(), av = !!quem || mode === 'aventura'; if (av && !h) return 'Entre no jogo com um personagem';
+  const x0 = av ? h.u.x | 0 : cam.x / T | 0, y0 = av ? (h.u.y | 0) - 1 : cam.y / T | 0;
+  const livre = !av || !!quem || h.p.criaTudo, v = h && minhaVilaMaior(h.p); // o convidado não tem custo, mas tem limite
+  if (quem) { if ((G.predios || []).filter(b => b.dono === h.p.id).length >= 3) return 'Convidados podem ter 3 construções'; const e = criaEfTrava(c, h.p); if (e) return e; }
+  if (av && !quem && !h.p.criaTudo) { const e = criaEfTrava(c, h.p); if (e) return e; }
   if (!livre) {
     const erro = torreLiberado('construcao'); if (erro) return erro;
     if (c.tam > CASAS_NIVEL[v.nivel || 0][0]) return `${NIVEIS[v.nivel || 0][0]} aceita construções até ${CASAS_NIVEL[v.nivel || 0][0]}x${CASAS_NIVEL[v.nivel || 0][0]}`;
@@ -293,7 +329,7 @@ function criaConstruir(id, c) {
     if (!inside(a, b) || b >= SH) return 'Não dá para construir aqui';
     const j = at(a, b), o = obj[j];
     if (ter[j] < 3 || ter[j] > 7 && ter[j] < 12) return 'Precisa de terra firme aqui';
-    if (own[j] && (!v || own[j] !== v.id) && mode === 'aventura') return 'Aqui é território de outra vila';
+    if (own[j] && (!v || own[j] !== v.id) && av) return 'Aqui é território de outra vila';
     if (o && !isTree(o) && o !== OB.BUSH && o !== OB.FLOWER || predioOcupa(j) || torreOcupa(j)) return 'O lugar não está livre';
   }
   const [mad, ped] = PREDIO_CUSTO[c.tam];
@@ -301,7 +337,7 @@ function criaConstruir(id, c) {
   const erro = criaGuardar(id, c); if (erro) return erro;
   if (!livre) { v.wood -= mad; v.stone -= ped; }
   for (const [a, b] of predioTiles(x0, y0, c.tam)) if (obj[at(a, b)]) { obj[at(a, b)] = 0; redraw(a, b, 1); }
-  (G.predios || (G.predios = [])).push({ i: at(x0, y0), id });
+  (G.predios || (G.predios = [])).push({ i: at(x0, y0), id, dono: h ? h.p.id : '' });
   return `${c.nome} construída`;
 }
 function criaDemolir() { // tira a construção criada mais perto do herói
@@ -316,13 +352,17 @@ function drawPredios(y, x0, x1, y1) {
     const x = criaPorId(b.id); if (!x) continue;
     const s = criaQuadros(x.c)[0][0], px = bx * T + (predioLargo(x.c.tam) % 2 ? 4 : 0) - (s.width >> 1), py = by * T + 8 - s.height + 1;
     cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(px + 2, by * T + 6, s.width - 4, 3); cx.drawImage(s, px, py);
-    if (x.c.construcao.funcao === 'luz') { cx.globalAlpha = .18 + .06 * Math.sin(frame / 10); cx.fillStyle = '#ffd84a'; cx.beginPath(); cx.arc(px + s.width / 2, py + s.height / 2, s.width * .8, 0, 7); cx.fill(); cx.globalAlpha = 1; }
+    criaBrilho(x.c.construcao.funcao === 'luz' ? 'luz' : x.c.construcao.efeito, px + s.width / 2, py + s.height / 2, s.width * .8);
   }
 }
 
 function criaTick() {
   if (G.t % 10 === 0) { criaSync(); criaRede(); if (!net.guest) for (const p of PL.values()) { const u = byId.get(p.uid); if (u && (p.enf || p.skinmont || p.skinpet)) criaAplica(p, u); } }
   if (!net.guest && G.t % 300 === 0) criaPovoar();
+  if (!net.guest && G.t % 40 === 0) for (const b of G.predios || []) { // construção com cura
+    const x = criaPorId(b.id); if (!x || x.c.construcao.efeito !== 'cura') continue;
+    for (const p of PL.values()) { const u = byId.get(p.uid); if (u && u.hp > 0 && Math.abs(u.x - X(b.i)) < 4 && Math.abs(u.y - Y(b.i)) < 4) aplica(u, 'regen', 2, maxHp(u) * .03); }
+  }
 }
 { // ao restaurar um jogo salvo, os seres criados voltam a existir antes de qualquer desenho
   const antes = restore; restore = d => { const ok = antes(d); if (ok) criaCarrega(); return ok; };
