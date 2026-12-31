@@ -95,6 +95,7 @@ function dominioExtra() {
     if (!t.tot) { if (E) t.tot = totemDominio(t.x, t.y, t.id).id; continue; }
     if (totemDe(t.id)) continue; // destruído o totem, a região é purificada
     const perto = heroes().filter(h => dist(h.u.x, h.u.y, t.x, t.y) < 14);
+    if (!perto.length && E && !G.dark && E.pc >= 30) continue; // com o mal forte, só um jogador retoma a vila
     retomaVila(t); for (const u of units) if (u.tot === t.tot) u.hp = 0;
     for (const { p, u } of perto) { quest(u, 'retoma'); premio(p, u, 120, `Você retomou ${t.n}`); }
   }

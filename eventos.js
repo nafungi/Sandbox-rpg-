@@ -144,7 +144,8 @@ const EVIL_MINIONS = 20, TAINT = 254, CASTLE = 6;
 // vida do Rei do Mal e da guarda só sobe com mais jogadores quando o rei é a IA
 // o rei da IA começa com 35% da força e chega ao máximo com 50% de domínio (depois da 1ª derrota volta inteiro)
 const forcaDom = () => G.dark || G.reiVencido ? 1 : .35 + .65 * Math.min(1, (G.evil && G.evil.pc || 0) / 50);
-const vidaJog = () => (G.dark ? 1 : jogFator()) * forcaDom();
+const vidaRei = () => G.dark ? 1 : jogFator(); // a vida do Rei só muda com a quantidade de jogadores
+const vidaJog = () => vidaRei() * forcaDom(); // guarda do rei
 const jogFator = () => { const n = net.room ? [...PL.values()].filter(p => p.peer).length + (net.godPeer ? 1 : 0) : 1; return 1 + .5 * Math.max(0, n - 1); }; // +50% por jogador além do primeiro
 const villain = () => units.find(u => u.evil && u.hp > 0);
 // a região da Floresta da Bruxa (mata em volta da passagem na superfície) nunca é corrompida
@@ -228,7 +229,7 @@ function awaken(x, y) {
   const sozinho = x === undefined; if (sozinho) { const i = pontaDistante(); if (i < 0) return; x = X(i); y = Y(i); }
   if (!walk(at(x, y), K.GHOST)) return;
   G.evil = { x, y, r: CASTLE + 3 }; buildCastle(G.evil); if (sozinho) vizinhas(x, y);
-  const B = WBOSS[K.GHOST], u = spawn(K.GHOST, x, y, { wb: 1, evil: 1, n: G.saga ? SAGA.king : B.n, home: [x, y], hit_: {} }); u.hp = maxHp(u); u.jf = vidaJog();
+  const B = WBOSS[K.GHOST], u = spawn(K.GHOST, x, y, { wb: 1, evil: 1, n: G.saga ? SAGA.king : B.n, home: [x, y], hit_: {} }); u.hp = maxHp(u); u.jf = vidaRei();
   event(G.reiVencido ? `${u.n} voltou ao castelo. O domínio dele não avança mais` : `O REINO DO MAL desperta. ${u.n} quer corromper o mundo!`, B.col); G.shake = 30; big({ k: 'b', x: x + .5, y: y + .5, t: 9, s: rnd() * 1e6 | 0 });
 }
 function evilDown(b) {
@@ -240,6 +241,37 @@ function evilDown(b) {
   if (G.modo === 'mal') roundEnd(true);
 }
 const AVANCO = 24; // pedaços que o rei IA toma a cada avanço (DAS: 40% do mapa em ~1 h a 1x)
+// maré do mal: sem ninguém deter o rei IA, o domínio chega a quase 100% em 3 h a 1x (1800 anos). Matar o rei para tudo
+const MARE_ANOS = 1650, MARE_PEDACOS = 60;
+function cercada(v) { // a corrupção já encostou em boa parte da muralha
+  let n = 0;
+  for (let k = 0; k < 24; k++) for (let r = 5; r < 28; r++) { const x = Math.round(v.x + Math.cos(k / 24 * Math.PI * 2) * r), y = Math.round(v.y + Math.sin(k / 24 * Math.PI * 2) * r); if (!inside(x, y) || y >= SH) break; if (muroEm(x, y, 0) || dist(x, y, v.x, v.y) < 9) continue; if (ter[at(x, y)] === TER.DARK) n++; break; }
+  return n >= 6;
+}
+function mare(E) {
+  if (G.reiVencido || G.semCorr || !units.some(u => u.evil)) return;
+  if (E.ini === undefined) E.ini = year();
+  const meta = Math.min(100, (year() - E.ini) / MARE_ANOS * 100);
+  if ((E.pc || 0) >= meta) return;
+  if (meta >= 40) for (const v of vils.values()) if (!v.serv && muroDe(v) && !(v.caiu > G.t) && cercada(v)) { // cerco derruba a muralha
+    v.mhp = muroVida(v) - muroMax(v) / 4;
+    if (v.mhp <= 0) { v.mhp = 0; v.caiu = G.t + 2400; event(`A muralha de ${v.n} caiu no cerco!`, '#ff6f91'); corrupt(v.x | 0, v.y | 0, 9); } // entra na vila pela brecha
+  }
+  let livre = 0; // casas de terra, para medir o atraso
+  const beira = [], longe = [], escuro = i => i >= 0 && i < W * SH && ter[i] === TER.DARK;
+  for (let i = 0; i < W * SH; i++) {
+    if (ter[i] < 3 || ter[i] === TER.PEAK || fixture(obj[i])) continue;
+    livre++; if (ter[i] === TER.DARK) continue;
+    const perto = escuro(i - 1) || escuro(i + 1) || escuro(i - W) || escuro(i + W);
+    if ((!perto && rnd() > .03) || ehVulcao(i) || abrigado(i) || orcServo(i) || naBruxa(i)) continue;
+    (perto ? beira : longe).push(i);
+  }
+  const falta = Math.max(MARE_PEDACOS, Math.min(800, (meta - (E.pc || 0)) / 100 * livre / 4 | 0)); // quanto mais atrasado, mais avança
+  for (let n = 0; n < falta && beira.length; n++) { const k = rnd() * beira.length | 0, i = beira[k]; beira[k] = beira[beira.length - 1]; beira.pop(); corrupt(X(i), Y(i), 0); }
+  if (falta <= MARE_PEDACOS && beira.length) return;
+  const d = i => dist(X(i), Y(i), E.x, E.y); // ilhas: atravessa o mar
+  for (const i of longe.sort((a, b) => d(a) - d(b)).slice(0, 8)) corrupt(X(i), Y(i), 3);
+}
 // o rei sempre empurra a corrupção: a cada pouco toma um pedaço na beira da terra sombria
 function spread(E) {
   for (let n = 0; n < 40; n++) {
@@ -362,11 +394,12 @@ function evilTick() {
   if (G.dark && G.evil && G.t % 20 === 0) { for (const v of vils.values()) if (inside(v.x + 1, v.y) && ter[at(v.x + 1, v.y)] === TER.DARK) G.dark.taken[v.id] = 1; G.dark.pts = Math.min(ptsMax(), G.dark.pts + ganho()); reiEarned(); }
   const E = G.evil; if (!E) { if (G.t % 40 === 0 && !G.purge && year() >= (G.nextEvil || 0)) awaken(); return; } // todo mapa tem o rei do mal
   if (G.t % 20 === 0) { const k = villain(); if (k) { const out = k.y >= SH || ter[at(k.x, k.y)] !== TER.DARK; k.hp = out ? k.hp - maxHp(k) * .01 : Math.min(maxHp(k), k.hp + maxHp(k) * .003); if (out && G.t % 200 === 0) event('O Rei do Mal perde vida fora do seu domínio', '#c04dff'); } }
-  if (G.t % 20 === 0) { const f = vidaJog(); for (const w of [villain(), units.find(u => u.id === E.guarda)]) if (w && w.hp > 0 && (w.jf || 1) !== f) { w.hp = w.hp * f / (w.jf || 1); w.jf = f; } } // vida acompanha quem entra no meio da partida
+  if (G.t % 20 === 0) { const r = villain(); if (r && r.hp > maxHp(r)) r.hp = maxHp(r); for (const w of [villain(), units.find(u => u.id === E.guarda)]) { const f = w && w.evil ? vidaRei() : vidaJog(); if (w && w.hp > 0 && (w.jf || 1) !== f) { w.hp = w.hp * f / (w.jf || 1); w.jf = f; } } } // vida acompanha quem entra no meio da partida
   if (G.t % 20 === 0) { guardaTick(E); const k = G.dark && villain(); if (k) { G.dark.vida = Math.max(1, Math.round(k.hp / maxHp(k) * 100)); G.dark.tropa = callCount(); } } servosTick(E); totemIA(E);
   if (!G.dark) reiIA(E);
   if (G.t % 200 === 0) reinosTick(E);
   if (G.t % 200 === 0) { limpaBruxa(); let land = 0, dark = 0; for (let i = 0; i < W * SH; i++) if (ter[i] === TER.DARK) { if (od[i] === TAINT) dark++, land++; } else if (ter[i] >= 3 && ter[i] !== TER.PEAK && !fixture(obj[i]) && !naBruxa(i)) land++; E.pc = land ? Math.floor(dark / land * 100) : 0; if (G.dark) G.dark.pc = E.pc; }
+  if (!G.dark && G.t % 200 === 0) mare(E);
   // o reino do vilão começa pequeno e cresce mais depressa a cada nível de domínio
   if (G.dark && G.t % 20 === 0) G.dark.call = callCount();
   const noite = !G.reiVencido && nightness() > 0, ritmo = (E.pc || 0) >= 40 && (G.diff ?? 1) === 1 ? 200 : diff()[2]; // o domínio só avança à noite; com 40% do mapa os reinos mandam tropas e o Normal volta a 200
