@@ -359,12 +359,32 @@ function areaTomada(r) { // para uma construção nova: há algo pronto ou em ob
   }
   return false;
 }
-function tiraMato(x0, y0, x1, y1) { // tira árvore e moita que ficariam por cima do desenho
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inside(x, y)) { const j = at(x, y); if (isTree(obj[j]) || obj[j] === OB.BUSH) { obj[j] = 0; redraw(x, y, 1); } }
+// toda estrutura do mapa (vila, ruína, masmorra, portal, decoração do mundo) reserva um espaço sem mata
+const DECO_NATURAL = [DC.COGU, DC.COGU2, DC.COGUP, DC.ESPINHO, DC.FLORM, DC.ARVORE];
+const OBJ_ESTRUTURA = [OB.HOUSE, OB.CAMP, OB.RUIN, OB.WALL, OB.CHEST, OB.STAIRS, OB.EXIT, OB.TOMB, OB.HOSPITAL, OB.BARN, OB.SMITHY, OB.WELL, OB.PORTAL, OB.DECO];
+function folgaDe(j) { // [para os lados, para cima, para baixo] ou null
+  const o = obj[j]; if (!OBJ_ESTRUTURA.includes(o)) return null;
+  if (o === OB.PORTAL) return [2, 4, 1];
+  if (o !== OB.DECO) return o === OB.TOMB || o === OB.CHEST ? [1, 1, 1] : [1, 2, 1];
+  const d = od[j]; if (DECO_NATURAL.includes(d)) return null;
+  if (d >= DC.CASTELO0 && d < DC.CASTELO0 + 4 || d === DC.CASTELOQ) return [4, 7, 1];
+  return d === DC.TORREQ || d === DC.CASAQ || d === DC.VULCAO ? [2, 4, 1] : [1, 2, 1];
+}
+const reservaMato = new Uint8Array(W * SH); // onde a mata não volta a crescer
+function reservaArea(x0, y0, x1, y1) {
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inside(x, y) && y < SH) {
+    const j = at(x, y); reservaMato[j] = 1;
+    if (isTree(obj[j]) || obj[j] === OB.BUSH || obj[j] === OB.DARKTREE || obj[j] === OB.DECO && od[j] === DC.ARVORE) { obj[j] = 0; redraw(x, y, 1); }
+  }
 }
 function limpaEstruturas() { // vale também para o que já está no mapa e para mata que cresceu depois
-  for (let j = 0; j < W * SH; j++) if (temEstrutura(j)) tiraMato(X(j) - 1, Y(j) - 1, X(j) + 1, Y(j) + 1);
-  for (const b of G.predios || []) { const x = criaPorId(b.id); if (x) { const r = predioArea(X(b.i), Y(b.i), x.c.tam); tiraMato(r.x0, r.y0, r.x1, r.y1); } }
+  reservaMato.fill(0);
+  for (let j = 0; j < W * SH; j++) { const f = folgaDe(j); if (f) reservaArea(X(j) - f[0], Y(j) - f[1], X(j) + f[0], Y(j) + f[2]); }
+  for (const v of vils.values()) {
+    if (cidade(v)) reservaArea((v.x | 0) - 4, (v.y | 0) - 7, (v.x | 0) + 4, (v.y | 0) + 1); // castelo da capital
+    if (typeof igCasa === 'function' && igCasa(v)) reservaArea(X(v.ig) - (igCidade(v) ? 3 : 2), Y(v.ig) - 4, X(v.ig) + IG_PADRE + 1, Y(v.ig) + 1);
+  }
+  for (const b of G.predios || []) { const x = criaPorId(b.id); if (x) { const r = predioArea(X(b.i), Y(b.i), x.c.tam); reservaArea(r.x0, r.y0, r.x1, r.y1); } }
 }
 function criaConstruir(id, c, quem) {
   if (G.semCria) return SEM_CRIA;
@@ -393,7 +413,7 @@ function criaConstruir(id, c, quem) {
   const erro = criaGuardar(id, c); if (erro) return erro;
   if (!livre) { v.wood -= mad; v.stone -= ped; }
   for (const [a, b] of predioTiles(x0, y0, c.tam)) if (obj[at(a, b)]) { obj[at(a, b)] = 0; redraw(a, b, 1); }
-  tiraMato(area.x0, area.y0, area.x1, area.y1);
+  reservaArea(area.x0, area.y0, area.x1, area.y1);
   if (av && criaCorrompe(h)) { totem(x0, y0).n = `Totem: ${c.nome}`; return `${c.nome} virou um totem do Rei do Mal`; }
   (G.predios || (G.predios = [])).push({ i: at(x0, y0), id, dono: h ? h.p.id : '' });
   return `${c.nome} construída`;
