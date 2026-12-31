@@ -87,6 +87,7 @@ function arrasa(x, y, r, casa, arvore) {
     if (i >= W * SH) return;
     if (ter[i] <= TER.SHOAL) { if (rnd() < .03) respingo(X(i) + .5, Y(i) + .5, 8); return; }
     if (obj[i] === OB.HOUSE && rnd() < casa) { obj[i] = OB.RUIN; muda = true; destrocos(X(i) + .5, Y(i) + .3); }
+    else if (isBuilding(obj[i]) && obj[i] !== OB.WELL && rnd() < casa * .6) { obj[i] = OB.RUIN; muda = true; destrocos(X(i) + .5, Y(i) + .3); } // ferreiro, celeiro, hospital também caem
     else if ((isTree(obj[i]) || obj[i] === OB.DARKTREE) && rnd() < arvore) { tomba(i, x); obj[i] = 0; muda = true; }
     else if (obj[i] < OB.HOUSE && obj[i] && rnd() < arvore) { obj[i] = 0; muda = true; }
   });

@@ -174,13 +174,23 @@ function drawLavoura(i, x, y) {
   if (fora(i - 1)) { cx.fillRect(px - 1, py + 1, 1, 2); cx.fillRect(px - 1, py + 5, 1, 2); }
   if (fora(i + 1)) { cx.fillRect(px + T, py + 1, 1, 2); cx.fillRect(px + T, py + 5, 1, 2); }
 }
-function drawMuro(cx_, cy_, n, vida, y, R, povo) {
-  const pts = (povo === 3 ? quadroMuro(R) : povo === 1 || povo === 2 ? poliMuro(R, povo) : anelMuro(R))[y - cy_]; if (!pts) return; const M = MURO_MAT[povo] || MURO_MAT[0];
+const MADEIRA = { c: '#8a5a34', s: '#6b4226', l: '#c89a62' }; // vilas menores: paliçada torta, mesma resistência da pedra
+function drawMuro(cx_, cy_, n, vida, y, R, povo, madeira) {
+  const pts = (povo === 3 ? quadroMuro(R) : povo === 1 || povo === 2 ? poliMuro(R, povo) : anelMuro(R))[y - cy_]; if (!pts) return; const M = madeira ? MADEIRA : MURO_MAT[povo] || MURO_MAT[0];
   const lista = [];
   for (const [dx, dy, k, torre] of pts) {
     const px = cx_ * T + 4 + dx - 2, base = cy_ * T + 4 + dy + 3; if (!inside(px / T, base / T) || ter[at(px / T, base / T)] <= 2) continue;
     if (vida <= 0 || vida < .5 && k % 5 < 2) { if (k % 2) { cx.fillStyle = OUT; cx.fillRect(px, base - 3, 4, 3); cx.fillStyle = M.c; cx.fillRect(px + 1, base - 2, 2, 2); } continue; }
     lista.push([px, base, k, torre, M.alt + n * 2 + (torre ? 4 : 0)]);
+  }
+  if (madeira) { // estacas tortas, cada uma um pouco fora da linha
+    for (const [px0, base0, k] of lista) {
+      const q = k * 13 + cx_ * 7 + cy_ * 3, px = px0 + q % 5 - 2, base = base0 + (q * 3 >> 1) % 3 - 1, h = 4 + n + q % 4, ponta = px + 1 + q % 3 - 1;
+      cx.fillStyle = OUT; cx.fillRect(px, base - h, 4, h + 1); cx.fillRect(ponta, base - h - 2, 3, 2);
+      cx.fillStyle = q % 3 ? M.c : M.s; cx.fillRect(px + 1, base - h, 2, h); cx.fillStyle = M.l; cx.fillRect(ponta + 1, base - h - 1, 1, 1);
+      if (q % 4 === 0) { cx.fillStyle = OUT; cx.fillRect(px, base - (h >> 1), 4, 1); } // amarração
+    }
+    return;
   }
   if (povo === 3) { // orcs: estacas baixas, cada uma de um tamanho, algumas com a ponta torta
     for (const [px, base, k] of lista) {
@@ -228,7 +238,7 @@ function draw() {
   if (under !== 2) for (const c of G.corpos || []) if (c.x >= x0 - 1 && c.x <= x1 + 2 && rows[c.y | 0]) rows[c.y | 0].push({ corpo: c, x: c.x, y: c.y });
   if (under !== 2) for (const r of G.restos || []) if (r.x >= x0 - 1 && r.x <= x1 + 2 && rows[r.y | 0]) rows[r.y | 0].push({ resto: r, x: r.x, y: r.y | 0 });
   if ((!under || under === 5) && typeof fixosNoMapa === 'function') for (const u of fixosNoMapa()) if (u.x >= x0 - 1 && u.x <= x1 + 2) (rows[u.y | 0] || []).push(u);
-  const muros = under ? [] : [...vils.values()].filter(v => muroDe(v)).map(v => [v, muroDe(v), muroVida(v) / muroMax(v), muroR(v), v.r < 4 ? v.r : 0]);
+  const muros = under ? [] : [...vils.values()].filter(v => muroDe(v)).map(v => [v, muroDe(v), muroVida(v) / muroMax(v), muroR(v), v.r < 4 ? v.r : 0, !cidade(v)]);
   const castelos_ = under ? [] : [...vils.values()].filter(cidade);
   const props = new Map(); if (!under) for (const v of vils.values()) if (v.roca && obj[v.roca] === OB.BARN) props.set(v.roca + 2, v.r < 4 ? v.r : 0);
   if (!under && typeof drawChaoCidade === 'function') drawChaoCidade();
@@ -244,7 +254,7 @@ function draw() {
       }
       if (fire[i]) { cx.drawImage(S.fire[(frame + x * 5 >> 3) % 2], x * T, y * T); const fu = (frame * .6 + x * 13 + y * 7) % 28; cx.fillStyle = `rgba(70,66,80,${(.45 - fu / 70).toFixed(2)})`; cx.fillRect(x * T + 5 + (fu / 9 | 0), y * T - (fu / 2 | 0), 3, 2); } // fumaça de cada chama
     }
-    for (const [v, n, vida, R, povo] of muros) drawMuro(v.x | 0, v.y | 0, n, vida, y, R, povo);
+    for (const [v, n, vida, R, povo, madeira] of muros) drawMuro(v.x | 0, v.y | 0, n, vida, y, R, povo, madeira);
     for (const v of castelos_) if (y === Math.min(v.y | 0, y1)) { const c = casteloCidade(v.r < 4 ? v.r : 0), px = (v.x | 0) * T + 4 - (c.width >> 1), py = (v.y | 0) * T + 8 - c.height; cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(px + 2, py + c.height - 3, c.width, 4); cx.drawImage(c, px, py); }
     if (!under && typeof drawFe === 'function') drawFe(y, x0, x1, y1);
     if (!under && typeof drawTorre === 'function') drawTorre(y, x0, x1, y1);
