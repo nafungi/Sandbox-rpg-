@@ -224,7 +224,7 @@ const CLERIGO_ALCANCE = 6, ESCUDO_DURA = 100, ESCUDO_ESPERA = 600;
 function clerigoTick() {
   if (G.t % 40) return;
   for (const c of units) {
-    if (!c.clerigo || c.hp <= 0) continue;
+    if (!c.clerigo || c.hp <= 0 || !units.some(m => m.mal && m.hp > 0 && dist(m.x, m.y, c.x, c.y) < 10)) continue; // só age em batalha
     const aliados = units.filter(w => w.k < 4 && !w.mal && !w.sombrio && w.hp > 0 && dist(w.x, w.y, c.x, c.y) <= CLERIGO_ALCANCE);
     for (const w of aliados) if (w.hp < maxHp(w)) { w.hp = Math.min(maxHp(w), w.hp + maxHp(w) * .12); puff(w.x, w.y - .5, '#8fe06a', 4, .6); }
     if (!(c.escT > G.t) && aliados.some(w => w.foe)) { c.escT = G.t + ESCUDO_ESPERA; for (const w of aliados) { w.shield = G.t + ESCUDO_DURA; puff(w.x, w.y - .5, '#ffe98a', 5, .7); } }
@@ -255,7 +255,8 @@ function invade(v, n, by) {
   for (let t = 0; t < 120 && ok < n; t++) {
     const a = rnd() * 6.283, r = muroR(v) + 3 + rnd() * 3, x = v.x + Math.cos(a) * r | 0, y = v.y + Math.sin(a) * r | 0;
     if (!inside(x, y) || y >= SH || !walk(at(x, y), K.SKEL)) continue;
-    const u = spawn(ok % 6 === 5 ? K.OGRE : K.SKEL, x, y, { mal: 1, inv: v.id }); byId.set(u.id, u); ok++;
+    const u = spawn(ok % 6 === 5 && (by !== 'ia' || G.evil.pc >= 30) ? K.OGRE : K.SKEL, x, y, { mal: 1, inv: v.id }); byId.set(u.id, u); ok++;
+    if (by === 'ia') { u.pow = Math.max(.6, (u.pow || 1) * forcaDom()); u.hp = maxHp(u); } // tropa do rei mais fraca no começo
   }
   if (!ok) return false;
   G.inv = { v: v.id, t: G.t + 3600, by }; event(`${v.n} está sendo invadida!`, '#ff6f91'); return true;
@@ -279,9 +280,9 @@ function invasaoTick() {
   catapultaTick();
   const E = G.evil;
   const feroz = ofensivaRei(); // com 40% do domínio: invasões mais frequentes, de dia ou de noite
-  if (E && !G.dark && G.events && G.t % (feroz ? 1200 : 3000) === (feroz ? 600 : 1500) && year() > 12 && (E.pc || 0) >= 8 && (feroz || nightness() > 0)) {
+  if (E && !G.dark && G.events && G.t % (feroz ? 1200 : 3000) === (feroz ? 600 : 1500) && year() > 12 && (E.pc || 0) >= 20 && (feroz || nightness() > 0)) { // antes de 20% de domínio não há invasão
     const l = [...vils.values()].filter(v => v.r < 4 && !v.serv).sort((a, b) => dist(a.x, a.y, E.x, E.y) - dist(b.x, b.y, E.x, E.y)), v = l[rnd() * Math.min(3, l.length) | 0];
-    if (v) { if (longe(v.x, v.y)) { v.mhp = Math.max(0, muroVida(v) - 80); ataqueLonge(v); } else invade(v, 6 + Math.min(8, E.pc / 8 | 0), 'ia'); }
+    if (v) { if (longe(v.x, v.y)) { v.mhp = Math.max(0, muroVida(v) - 80 * forcaDom()); ataqueLonge(v); } else invade(v, 3 + Math.min(11, E.pc / 8 | 0), 'ia'); }
   }
   if (G.t % 20 === 0) for (const v of vils.values()) if (v.mhp !== undefined && !(v.caiu > G.t) && (!G.inv || G.inv.v !== v.id)) { v.mhp = Math.min(muroMax(v), v.mhp + 1); if (v.mhp >= muroMax(v)) delete v.mhp; }
   const I = G.inv; if (!I || G.t % 20) return;
