@@ -41,16 +41,34 @@ function almasRemonta(u) {
 }
 const ehAlmas = u => u.almas || u.k === K.SKEL && u.ar === 255; // 255: aviso que vai pela rede
 let almasArt = null;
+function almasSprites() {
+  const c = { b: '#cbc2a8', s: '#a1977f', d: '#2b2233', w: '#e6dfc8', g: '#6dffd0' };
+  return almasArt = {
+    cabeca: spr(['....w.w.w....', '....wwwww....', '...bbbbbbb...', '..bbbbbbbbb..', '..bddbbbddb..', '..bdgbbbgdb..', '..bbbbdbbbb..', '....sssss....'], c),
+    queixo: spr(['bwbwbwb', '.sssss.'], c),
+    tronco: spr(['bb.bsb.bb', 'bbbbsbbbb', '.bbbsbbb.', '..b.s.b..', '.bbbsbbb.', '..b.s.b..', '...bsb...', '.bbbbbbb.', '..bb.bb..'], c),
+    braco: spr(['bbb', 'bb.', 'bs.', 'bs.', 'bb.', '.bs', '.bs', 'www', 'w.w'], c),
+    perna: spr(['bb.', 'bs.', 'bs.', 'bbb', '.bs', '.bs', 'bbbb'], c)
+  };
+}
+// esqueleto em partes: pernas e braços balançam ao andar, o queixo bate e o braço da frente golpeia ao atacar
 function drawAlmas(u) {
-  const x = Math.round(u.x * T), y = Math.round(u.y * T);
-  almasArt = almasArt || spr([
-    '....w.w.w....', '....wwwww....', '...bbbbbbb...', '..bbbbbbbbb..', '..bddbbbddb..', '..bdgbbbgdb..', '..bbbbdbbbb..', '...bwbwbwb...', '....sssss....',
-    '.bb..bsb..bb.', 'bbbbbbsbbbbbb', 'bb.bbbsbbb.bb', 'bs..b.s.b..sb', 'bb.bbbsbbb.bb', 'bs..b.s.b..sb', 'bb...bsb...bb', 'www.bbbbb.www', 'w.w.bb.bb.w.w',
-    '....bs.sb....', '....bb.bb....', '...sbb.bbs...', '..bbbb.bbbb..'], { b: '#cbc2a8', s: '#a1977f', d: '#2b2233', w: '#e6dfc8', g: '#6dffd0' });
+  const x = Math.round(u.x * T), y = Math.round(u.y * T), A = almasArt || almasSprites();
   cx.fillStyle = 'rgba(30,20,60,.3)'; cx.fillRect(x - 10, y, 21, 3);
   if (u.frozen > G.t) { const e = decOssada(K.OGRE, 0); cx.drawImage(e, x - e.width, y - e.height + 2, e.width * 2, e.height * 2); return; } // desmontado no chão
-  const f = almasArt, w = f.width * 2, h = f.height * 2, b = u.moving ? (G.t >> 2) % 2 : 0;
-  cx.drawImage(f, x - (w >> 1), y - h + 3 - b, w, h);
+  const anda = u.moving, golpe = u.hit && G.t - u.hit < 5, f = (frame + u.id * 7) / 7, p = anda ? Math.sin(f) : 0;
+  const sobe = anda ? Math.round(Math.abs(Math.cos(f)) * 2) : Math.round((Math.sin(frame / 22) + 1) / 2);
+  const h = 48, lado = u.dir === 2 ? -1 : 1;
+  cx.save(); cx.translate(x, y + 2); cx.scale(lado * 2, 2); // desenhado olhando para a direita
+  const peca = (img, px, py, ang, ox) => { cx.save(); cx.translate(px, py); cx.rotate(ang); cx.drawImage(img, -ox, 0); cx.restore(); };
+  for (const n of [-1, 1]) peca(A.perna, n * 2, -7 - Math.max(0, n * Math.cos(f)) * (anda ? 2 : 0), -n * p * .55, 1); // passada
+  cx.translate(anda ? Math.round(p) : 0, -sobe);
+  peca(A.braco, -4, -15, .25 + p * .6, 1);
+  cx.drawImage(A.tronco, -4, -15);
+  cx.drawImage(A.cabeca, -6, -22 - (anda && Math.abs(p) > .7 ? 1 : 0));
+  cx.drawImage(A.queixo, -3, -15 + (golpe || Math.sin(frame / 9) > .6 ? 1 : 0));
+  peca(A.braco, 4, -15, golpe ? -2.2 + (G.t - u.hit) * .4 : -.25 - p * .6, 1);
+  cx.restore();
   for (let n = 0; n < 6; n++) { const q = (frame / 60 + n / 6) % 1; cx.globalAlpha = 1 - q; cx.fillStyle = '#9ff0d8'; cx.fillRect(Math.round(x + Math.sin(n * 2.4 + frame / 25) * 16), Math.round(y - q * h), 1, 2); } cx.globalAlpha = 1;
   const v = Math.max(0, Math.min(1, u.hp / maxHp(u)));
   cx.fillStyle = OUT; cx.fillRect(x - 13, y - h - 3, 26, 4); cx.fillStyle = '#e8404f'; cx.fillRect(x - 12, y - h - 2, Math.round(24 * v), 2);
