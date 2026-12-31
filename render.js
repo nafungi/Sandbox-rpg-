@@ -285,11 +285,7 @@ function draw() {
   if (mode === 'criar' && hover && tool.r !== undefined) { const r = tool.one ? .5 : brush - .5; cx.strokeStyle = '#fff5e4'; cx.lineWidth = 1; const a = Math.floor(hover[0]), b = Math.floor(hover[1]); cx.strokeRect((a + .5 - r) * T - .5, (b + .5 - r) * T - .5, r * 2 * T + 1, r * 2 * T + 1); }
   if (sel && sel.u && sel.u.hp > 0) {
     const u = sel.u;
-    if (u.cri) { // criação invocada: círculo de invocação pulsando sob os pés, como o do modo fantasma
-      const r = 9 + Math.sin(G.t / 6) * 1.5, x = Math.round(u.x * T), y = Math.round(u.y * T) + 2;
-      cx.save(); cx.strokeStyle = '#c9a6ff'; cx.lineWidth = 1.5; cx.globalAlpha = .8; cx.beginPath(); cx.ellipse(x, y, r, r * .5, 0, 0, 7); cx.stroke();
-      cx.globalAlpha = .4; cx.beginPath(); cx.ellipse(x, y, r * .6, r * .3, 0, 0, 7); cx.stroke(); cx.restore();
-    } else { cx.strokeStyle = '#ffffff'; cx.lineWidth = 1; cx.strokeRect(Math.round(u.x * T) - 6.5, Math.round(u.y * T) - 11.5, 13, 14); }
+    if (!u.cri) { cx.strokeStyle = '#ffffff'; cx.lineWidth = 1; cx.strokeRect(Math.round(u.x * T) - 6.5, Math.round(u.y * T) - 11.5, 13, 14); }
   }
   if (mode === 'deus' && tool.id === 'marchar' && pincelMarcha.r < 99 && !pincelMarcha.um) { // o círculo da marcha e os monstros que ele pega
     const P = pincelMarcha, c = P.de ? [P.de[0] + .5, P.de[1] + .5] : hover || toWorld(VW / 2, VH / 2);
