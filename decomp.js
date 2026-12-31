@@ -401,7 +401,7 @@ function drawResto(r) {
     const i = at(r.x, r.y), t = ter[i]; if (obj[i] || t < TER.DRY || t > TER.HILL && t < TER.GRAVE) return;
     return poe(A.flora[(r.t + (r.y * 10 | 0)) % 3]);
   }
-  if (r.tr) { if (a > 30) { const s = (natArt || natSprites()).caidas[0]; poe(decTronco(s, a < 900 ? 0 : a < 2400 ? 1 : 2), 1); } return; }
+  if (r.tr) { if (a > 32) { const s = (natArt || natSprites()).caidas[0]; cx.save(); cx.translate(x, 0); cx.scale(r.m === -3 ? -1 : 1, 1); cx.translate(5 - x, 0); poe(decTronco(s, a < 900 ? 0 : a < 2400 ? 1 : 2), 1); cx.restore(); } return; }
   const f = (r.m >= 0 && S.mix[r.k] && S.mix[r.k][r.m] || S.unit[r.k])[0], g = r.m === -2 ? 1.5 : 1;
   if (a >= DEC_CORPO) {
     const e = decOssada(r.k, (r.t + (r.x * 10 | 0)) & 1), w = e.width * g, h = e.height * g; cx.globalAlpha = a > DEC_OSSO - 400 ? .55 : 1;

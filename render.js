@@ -483,6 +483,40 @@ function drawMeteoro(f, x, y) {
   }
   cx.globalAlpha = 1; cx.drawImage(meteoroArt || (meteoroArt = meteoroSprite()), a - 10, b - 10);
 }
+// árvore caindo: treme, tomba cada vez mais rápido com a copa atrasada, quica e levanta folhas e poeira
+function drawQueda(f) {
+  const q = 1 - f.t / f.m, o = f.o || OB.OAK, i = f.i, tx = X(i), ty = Y(i), d = f.d;
+  const sp = natArvore(o, i, tx, ty) || objSprite(o, i), w = sp.width, h = sp.height;
+  const px = tx * T + 4 + (o < 9 ? (h2(tx, ty, 3) * 5 | 0) - 2 : 0), py = ty * T + 8 + (o < 9 ? h2(tx, ty, 4) * 3 | 0 : 0); // mesma posição da árvore em pé
+  let a = 0, copa = 0;
+  if (q < .16) { a = Math.sin(q * 90) * .06; copa = Math.sin(q * 70) * 1.6; }
+  else if (q < .66) { const p = (q - .16) / .5; a = 1.5 * Math.pow(p, 2.3); copa = -(1 - p) * p * 7 + Math.sin(p * 12) * .8; } // a copa fica para trás
+  else if (q < .82) { const p = (q - .66) / .16; a = 1.5 - Math.sin(p * Math.PI) * .2; copa = Math.sin(p * 9) * 2 * (1 - p); }
+  else a = 1.5;
+  const alfa = q < .84 ? 1 : Math.max(0, (1 - q) / .16), meio = h * .62 | 0;
+  cx.save(); cx.globalAlpha = alfa; cx.translate(px, py); cx.rotate(a * d);
+  cx.drawImage(sp, 0, meio, w, h - meio, -(w >> 1), meio - h, w, h - meio); // tronco
+  cx.drawImage(sp, 0, 0, w, meio, -(w >> 1) + Math.round(copa * d), -h, w, meio); // copa
+  cx.restore();
+  const folha = o === OB.DARKTREE ? ['#5a4a6e', '#3d3450'] : o === OB.PINE ? ['#2f6b4a', '#3f8f5a'] : ['#57a845', '#8fd14f'];
+  if (q > .2) { // folhas soltas pelo caminho
+    for (let n = 0; n < 8; n++) {
+      const p = q - .2 - n * .045; if (p < 0) continue;
+      const ang = Math.min(1.5, n * .2), r = h * .75, lx = px + d * Math.sin(ang) * r + Math.sin(p * 14 + n) * 3, ly = Math.min(py + (n % 3) - 1, py - Math.cos(ang) * r + p * p * 70 + p * 6);
+      cx.globalAlpha = alfa; cx.fillStyle = folha[n & 1]; cx.fillRect(lx | 0, ly | 0, 2, n % 3 ? 1 : 2);
+    }
+  }
+  if (q > .66) { // baque: poeira no chão e folhas espalhando
+    const p = (q - .66) / .34;
+    for (let n = 0; n < 9; n++) {
+      const bx = px + d * h * (n / 9) + Math.sin(n * 7) * 2, lado = n & 1 ? 1 : -1;
+      cx.globalAlpha = (1 - p) * .55; cx.fillStyle = n % 3 ? '#cbb794' : '#a8936f';
+      cx.beginPath(); cx.arc(bx + lado * p * 5, py - p * (3 + n % 3 * 2), 1 + p * 3, 0, 7); cx.fill();
+      if (n > 3) { cx.globalAlpha = 1 - p; cx.fillStyle = folha[n & 1]; cx.fillRect(px + d * h * .75 + lado * p * (4 + n) | 0, py - Math.sin(p * Math.PI) * (3 + n % 4 * 2) | 0, 2, 2); }
+    }
+  }
+  cx.globalAlpha = 1;
+}
 function drawFx(f, s) {
   const x = f.x * T, y = f.y * T;
   if (f.k === 'v') return drawSpell(f);
@@ -492,7 +526,7 @@ function drawFx(f, s) {
     for (let n = 1; n < 5; n++) { const [c, d] = p(q - n * .05); cx.fillStyle = f.c === 1 ? '#b7a0ff' : f.c === 2 ? '#ff8a2b' : '#c9a15a'; if (q > n * .05) cx.fillRect(c | 0, d | 0, f.c ? 3 : 2, f.c ? 3 : 2); }
     cx.fillStyle = f.c === 1 ? '#ffffff' : f.c === 2 ? '#ffd23f' : '#fff5e4'; cx.fillRect((a | 0) - 1, (b | 0) - 1, f.c ? 5 : 3, f.c ? 5 : 3); return;
   }
-  if (f.k === 'arv') { const q = 1 - f.t / f.m, a = f.d * q * q * 1.5; cx.save(); cx.translate(x, y); cx.rotate(a); cx.globalAlpha = Math.min(1, f.t / 8); cx.fillStyle = '#6b4428'; cx.fillRect(-1, -9, 3, 9); cx.fillStyle = '#3f8f45'; cx.fillRect(-5, -17, 11, 9); cx.fillStyle = '#57a845'; cx.fillRect(-3, -20, 7, 5); cx.restore(); return; }
+  if (f.k === 'arv') return drawQueda(f);
   if (f.k === 'agua') { const q = 1 - f.t / f.m; cx.save(); cx.strokeStyle = f.c || '#d3f3f6'; cx.lineWidth = 2; cx.globalAlpha = 1 - q; for (const k of [1, .6, .3]) { cx.beginPath(); cx.ellipse(x, y, q * 30 * k + 2, q * 18 * k + 1, 0, 0, 7); cx.stroke(); } cx.restore(); return; }
   if (f.k === 'z') { const t = 1 - f.t / f.m, X = f.x2 * T, Y = f.y2 * T; if (f.c === 3 || f.c === 4) { cx.fillStyle = f.c === 3 ? '#bfeaff' : '#ffe14a'; for (let n = 0; n <= 10; n++) { const q = n / 10, j = f.c === 4 && n % 10 ? (n % 2 ? 3 : -3) : 0; cx.fillRect(x + (X - x) * q + j - 1 | 0, y + (Y - y) * q + j - 1 | 0, 3, 3); } } else if (f.c === 2) { cx.fillStyle = '#ff8a2b'; for (let n = 0; n < 7; n++) cx.fillRect(x + (X - x) * Math.min(1, t + n * .09) - 2 | 0, y + (Y - y) * Math.min(1, t + n * .09) + Math.sin(n * 2 + f.t) * 3 - 2 | 0, 5, 5); } else { cx.fillStyle = f.c ? '#b7a0ff' : '#fff5d6'; for (let n = 0; n < 4; n++) cx.fillRect(x + (X - x) * t - (X - x) * n * .03 | 0, y + (Y - y) * t - (Y - y) * n * .03 | 0, f.c ? 3 : 2, f.c ? 3 : 1); } return; }
   if (f.k === 'p') { cx.fillStyle = f.col; const z = f.t > 10 ? 2 : 1; cx.fillRect(Math.round(x), Math.round(y), z, z); }
