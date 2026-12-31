@@ -43,7 +43,7 @@ function develop(v, now = false) {
   if (!now && G.t < (v.imp || 0)) return; v.imp = G.t + 250 + rnd() * 200;
   const built = !v.minha && BUILDS.find(([o, pop, , t]) => v.pop >= pop && findAll(v, o, t) < 0);
   if (built && build(v, built[0], built[3]) && year() > 2 && built[0] !== OB.WELL) say(`${v.n} construiu ${built[2]}`, POVO(v.r).col);
-  if (findAll(v, OB.BARN) >= 0) v.food += 2;
+  if (findAll(v, OB.BARN) >= 0) v.food += v.celeiro ? 6 : 2;
   if (findAll(v, OB.SMITHY) >= 0 && v.arms < 5 && rnd() < .2) v.arms++;
   if (!now && !v.minha && v.pop >= 8 && !v.roca && !v.serv && abreRoca(v) && year() > 2) say(`${v.n} abriu uma roça fora da vila`, POVO(v.r).col);
   professions(v); if (!v.minha) roads(v);
