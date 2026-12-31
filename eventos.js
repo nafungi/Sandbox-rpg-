@@ -177,7 +177,7 @@ function limpaBruxa() {
   disc(X(j), Y(j), 9, i => { if (naBruxa(i) && tainted(i)) { ter[i] = TER.WOODS; obj[i] = obj[i] === OB.DARKTREE ? OB.OAK : obj[i] === OB.RUIN ? OB.RUIN : 0; od[i] = rnd() * 250; terrDirty = true; redraw(X(i), Y(i), 1); } });
 }
 function corrupt(cx_, cy_, rad, forca) {
-  if (G.semCorr && !forca) return; // desligada nos testes do Criador
+  if ((G.semCorr || G.reiVencido) && !forca) return; // desligada nos testes do Criador e depois da 1ª derrota do rei
   disc(cx_, cy_, rad, i => {
     const t = ter[i], o = obj[i]; if (i >= W * SH || t < 3 || t === TER.PEAK || t === TER.DARK || fixture(o) || ehVulcao(i) || abrigado(i) || orcServo(i) || naBruxa(i)) return;
     ter[i] = TER.DARK; own[i] = 0; fire[i] = 0; od[i] = TAINT;
@@ -222,14 +222,16 @@ function vizinhas(x, y) {
 }
 function awaken(x, y) {
   if (G.evil) return;
+  if (G.nextEvil > 0 && G.nextEvil < 1e9) G.reiVencido = 1; // já foi derrotado (inclui jogos salvos): volta sem espalhar
   const sozinho = x === undefined; if (sozinho) { const i = pontaDistante(); if (i < 0) return; x = X(i); y = Y(i); }
   if (!walk(at(x, y), K.GHOST)) return;
   G.evil = { x, y, r: CASTLE + 3 }; buildCastle(G.evil); if (sozinho) vizinhas(x, y);
   const B = WBOSS[K.GHOST], u = spawn(K.GHOST, x, y, { wb: 1, evil: 1, n: G.saga ? SAGA.king : B.n, home: [x, y], hit_: {} }); u.hp = maxHp(u); u.jf = vidaJog();
-  event(`O REINO DO MAL desperta. ${B.n} quer corromper o mundo!`.replace(B.n, u.n), B.col); G.shake = 30; big({ k: 'b', x: x + .5, y: y + .5, t: 9, s: rnd() * 1e6 | 0 });
+  event(G.reiVencido ? `${u.n} voltou ao castelo. O domínio dele não avança mais` : `O REINO DO MAL desperta. ${u.n} quer corromper o mundo!`, B.col); G.shake = 30; big({ k: 'b', x: x + .5, y: y + .5, t: 9, s: rnd() * 1e6 | 0 });
 }
 function evilDown(b) {
   G.evil = null; G.purge = { x: X(at(b.x, b.y)), y: b.y | 0, n: 900 }; G.nextEvil = G.dark ? 1e9 : year() + 100; // com um jogador de rei, ele não renasce
+  if (!G.dark) G.reiVencido = 1; // derrotado uma vez: a corrupção nunca mais avança
   event(`${b.n} caiu! O Reino do Mal desmorona`, '#ffe98a'); for (const u of units) if (u.mal) u.hp = 0;
   const all = heroes(); if (all.length && rnd() < .1) { const h = pick(all); bagOf(h.p).push({ t: 'w', i: ESPADA, n: 1 }); tell(h.p, 'O Rei do Mal deixou cair a espada dele! Está na sua mochila'); event(`A Espada de Malakar caiu nas mãos de ${h.u.n}`, '#c04dff'); }
   for (const { p, u } of all) { quest(u, 'reimal'); p.gold += 500; gainSolo(u, (900 + u.lvl * 40) * 1.2 / Math.sqrt(all.length)); tell(p, 'O mal foi vencido! +500 de ouro e muito XP'); }
@@ -322,7 +324,10 @@ function evilTick() {
   champTick();
   if (G.purge && G.t % 4 === 0) { // a terra volta a florescer
     const c = G.purge; let done = 0; for (let n = 0; n < 4000 && done < 40; n++) { const i = rnd() * W * SH | 0; if (ter[i] === TER.DARK && od[i] === TAINT) { ter[i] = TER.GRASS; obj[i] = rnd() < .06 ? OB.FLOWER : 0; od[i] = rnd() * 250; done++; redraw(X(i), Y(i), 1); } }
-    terrDirty = true; if (!done || --c.n <= 0) G.purge = null;
+    terrDirty = true; if (!done || --c.n <= 0) { // passada final: nada de terra corrompida sobrando
+      for (let i = 0; i < W * SH; i++) if (ter[i] === TER.DARK && od[i] === TAINT) { ter[i] = TER.GRASS; obj[i] = 0; od[i] = rnd() * 250; redraw(X(i), Y(i), 1); }
+      G.purge = null;
+    }
   }
   if (G.dark && G.evil && G.t % 20 === 0) { for (const v of vils.values()) if (inside(v.x + 1, v.y) && ter[at(v.x + 1, v.y)] === TER.DARK) G.dark.taken[v.id] = 1; G.dark.pts = Math.min(ptsMax(), G.dark.pts + ganho()); reiEarned(); }
   const E = G.evil; if (!E) { if (G.t % 40 === 0 && !G.purge && year() >= (G.nextEvil || 0)) awaken(); return; } // todo mapa tem o rei do mal
@@ -334,7 +339,7 @@ function evilTick() {
   if (G.t % 200 === 0) { limpaBruxa(); let land = 0, dark = 0; for (let i = 0; i < W * SH; i++) if (ter[i] === TER.DARK) { if (od[i] === TAINT) dark++, land++; } else if (ter[i] >= 3 && ter[i] !== TER.PEAK && !fixture(obj[i]) && !naBruxa(i)) land++; E.pc = land ? Math.floor(dark / land * 100) : 0; if (G.dark) G.dark.pc = E.pc; }
   // o reino do vilão começa pequeno e cresce mais depressa a cada nível de domínio
   if (G.dark && G.t % 20 === 0) G.dark.call = callCount();
-  const noite = nightness() > 0, ritmo = (E.pc || 0) >= 40 && (G.diff ?? 1) === 1 ? 200 : diff()[2]; // o domínio só avança à noite; com 40% do mapa os reinos mandam tropas e o Normal volta a 200
+  const noite = !G.reiVencido && nightness() > 0, ritmo = (E.pc || 0) >= 40 && (G.diff ?? 1) === 1 ? 200 : diff()[2]; // o domínio só avança à noite; com 40% do mapa os reinos mandam tropas e o Normal volta a 200
   if (noite && G.dark && G.t % Math.max(10, Math.round(Math.max(3, 16 - domLevel()) * ritmo / 8 * (1 - .15 * reiLv('corrupcao')))) === 0) spread(E);
   if (G.t % 10) return;
   if (!E.castle) buildCastle(E);

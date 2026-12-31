@@ -191,11 +191,12 @@ function monster(u, i) {
     go(u, find(i, u.k, j => dist(X(j), Y(j), x, y) < 1.5, 6000), 'marchar', 1) || stepTo(u, x, y, sp); return;
   }
   if (u.evil) { // o rei do jogador só anda quando mandado; o da IA, só depois que o guarda cai
-    u.path = null; u.act = ''; if (G.dark || guardaVivo() || !u.home) return;
+    u.path = null; u.act = ''; if (G.dark || G.reiVencido || guardaVivo() || !u.home) return;
     const f = near(u, 20, w => w.k < 4 && !w.mal), x = f ? f.x : u.home[0], y = f ? f.y : u.home[1];
     if (dist(u.x, u.y, x, y) > 3) go(u, find(i, u.k, j => ter[j] === TER.DARK && dist(X(j), Y(j), x, y) < 3, 4000), 'andar', 1); return;
   }
   if (u.mal) { // marcham até a fronteira e conquistam a terra aos poucos
+    if (G.reiVencido) return wander(u, 5); // rei já derrotado: os monstros ficam por perto do castelo
     const R = u.rally; // ordem do rei vale mais que a hora do dia
     if (R && G.t < R.t) { if (dist(u.x, u.y, R.x, R.y) > 4 && (go(u, find(i, u.k, j => dist(X(j), Y(j), R.x, R.y) < 3, N), 'marchar', 2) || stepTo(u, R.x, R.y, speedOf(u)) !== null)) return; return wander(u, 2); }
     if (u.id % 2 === 0 && !u.totem && !u.doRei && !u.ttl && ofensivaRei()) return raider(u, i);
