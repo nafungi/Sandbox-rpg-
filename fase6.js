@@ -257,6 +257,7 @@ function fase6Morte(a, b) {
   if (b.pl) { const p = PL.get(b.pl); if (p) conta6(p, 'morte'); if (p && p.ad) p.ad.ride = ''; b.mt = 0; return; }
   const p = a.pl && PL.get(a.pl); if (!p) return;
   if (b.k > 3 && !b.ally) { const ad = G.adapt || (G.adapt = {}); ad[b.k] = (ad[b.k] || 0) + 1; }
+  if (typeof torreMorte === 'function') torreMorte(p, b);
   if (b.k === K.DRAGON) conta6(p, 'dragao'); if (b.k === K.GHOST || b.k === K.CAVFANTASMA) conta6(p, 'espectro'); if (b.k === K.HEN) conta6(p, 'galinha');
   if (isMon(b.k)) { if (usa(a, 'reinos')) p.gold += 3; if (rnd() < (b.boss ? .3 : .012)) novoMapa(p); if (b.boss && !b.den && rnd() < .12) ganhaRel(p); }
   if (b.k < 4 && isKing(b)) { // baú do rei, dividido com o grupo, e a chave misteriosa

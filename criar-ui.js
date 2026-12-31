@@ -1,9 +1,9 @@
 // Minhas criações: biblioteca e editor de pixel art (guardado só no aparelho). Ver criar.js.
 (() => {
-  const CHAVE = 'sandbox-criacoes', MAX_N = 40, MAX_TOTAL = 500000, NOMES = { ser: 'Seres', item: 'Itens', construcao: 'Construções' };
+  const CHAVE = 'sandbox-criacoes', MAX_N = 40, MAX_TOTAL = 500000, NOMES = { ser: 'Seres', item: 'Itens', construcao: 'Construções', enfeite: 'Enfeites' };
   const PALETA = ['#231530', '#fff5e4', '#e8404f', '#ff8a2b', '#ffd23f', '#3fa34d', '#8fe36a', '#3d7fd6', '#4fb0ff', '#7d4a8c', '#e08bff', '#8a5a3a', '#f2c08d', '#9aa3b5', '#5a4a6a', '#000000'];
   const L = Cria.LETRAS;
-  const ROTULO = { animal: 'Animal', predador: 'Predador', monstro: 'Monstro', npc: 'Morador (NPC)', campo: 'Campo', floresta: 'Floresta', 'floresta negra': 'Floresta negra', pantano: 'Pântano', deserto: 'Deserto', neve: 'Neve', montanha: 'Montanha', cemiterio: 'Cemitério', caverna: 'Caverna', arma: 'Arma', armadura: 'Armadura', acessorio: 'Acessório', objeto: 'Objeto', casa: 'Casa', enfeite: 'Enfeite', luz: 'Luz', nenhum: 'Nenhum', cura: 'Cura', veneno: 'Veneno', fogo: 'Fogo', 'roubar vida': 'Roubar vida', veloz: 'Veloz', ser: 'Ser', item: 'Item', construcao: 'Construção' };
+  const ROTULO = { animal: 'Animal', predador: 'Predador', monstro: 'Monstro', npc: 'Morador (NPC)', campo: 'Campo', floresta: 'Floresta', 'floresta negra': 'Floresta negra', pantano: 'Pântano', deserto: 'Deserto', neve: 'Neve', montanha: 'Montanha', cemiterio: 'Cemitério', caverna: 'Caverna', arma: 'Arma', armadura: 'Armadura', acessorio: 'Acessório', objeto: 'Objeto', casa: 'Casa', enfeite: 'Enfeite', luz: 'Luz', nenhum: 'Nenhum', cura: 'Cura', veneno: 'Veneno', fogo: 'Fogo', 'roubar vida': 'Roubar vida', veloz: 'Veloz', ser: 'Ser', item: 'Item', construcao: 'Construção', enfeite: 'Enfeite de roupa', 'cabeça': 'Cabeça', rosto: 'Rosto', corpo: 'Corpo' };
 
   const el = (tag, props, ...kids) => { const e = document.createElement(tag); Object.assign(e, props); e.append(...kids.filter(k => k !== null && k !== undefined && k !== false)); return e; };
   const btn = (texto, onclick, props) => el('button', { type: 'button', textContent: texto, onclick, ...props });
@@ -60,6 +60,11 @@
   }
   const miniatura = (c, i = 0) => { const cv = el('canvas'); pintar(cv, c.quadros[i % c.quadros.length].camadas, c.cores, c.tam, 1); return cv; };
 
+  // ---- travas da Aventura (ver torre.js) ----
+  const trava = (tipo, comp) => typeof torreLiberado === 'function' ? torreLiberado(tipo, comp) : '';
+  const maxEnfeites = id => mode === 'aventura' && !ler().some(x => x.id === id) && ler().filter(x => x.c.tipo === 'enfeite').length >= TORRE_ENFEITES ? `Na Aventura você pode ter ${TORRE_ENFEITES} enfeites` : '';
+  const abrirNova = () => { const erro = trava(aba) || (aba === 'enfeite' ? maxEnfeites() : ''); if (erro) return avisar(erro); editar(nova(aba)); };
+
   // ---- biblioteca ----
   function lista(msg = '') {
     parar(); tela = 'lista'; ed = null;
@@ -70,15 +75,16 @@
       const apagar = btn('Apagar', () => { if (!certeza) { certeza = true; apagar.textContent = 'Apagar mesmo?'; return; } lista(gravar(todos.filter(y => y.id !== x.id)) || 'Apagado.'); });
       return el('div', { className: 'cria-cartao' }, cv, el('div', {}, el('b', { textContent: x.c.nome }), el('small', { textContent: `${x.c.tam}x${x.c.tam}, ${x.c.quadros.length} quadro(s)` }),
         el('div', { className: 'lin' }, btn('Editar', () => editar(x.c, x.id)), btn('Duplicar', () => lista(gravar([...todos, { id: novoId(), c: { ...x.c, nome: (x.c.nome + ' 2').slice(0, 24) } }]) || 'Duplicado.')),
-          btn('Copiar código', () => copiar(Cria.paraTexto(x.c))), apagar)));
+          x.c.tipo === 'enfeite' && btn('Vestir / tirar', () => avisar(torreVestir(x.id, x.c))), btn('Copiar código', () => copiar(Cria.paraTexto(x.c))), apagar)));
     });
     dlg.replaceChildren(
       el('div', { className: 'lin' }, el('h2', { textContent: 'Minhas criações' }), btn('Fechar', () => dlg.close(), { style: 'margin-left:auto' })),
       el('div', { className: 'lin' }, ...Cria.TIPOS.map(t => btn(NOMES[t], () => { aba = t; lista(); }, { ariaPressed: String(t === aba) }))),
-      el('div', { className: 'lin' }, btn('+ Nova', () => editar(nova(aba))), btn('Colar código', colar)),
-      el('p', { id: 'criaaviso', textContent: msg }),
+      el('div', { className: 'lin' }, btn('+ Nova', abrirNova), btn('Colar código', colar)),
+      el('p', { id: 'criaaviso', textContent: msg || trava(aba, 'animal') }),
+      mode === 'aventura' && typeof torreRumo === 'function' && el('p', { textContent: torreRumo(typeof meUnit === 'function' && meUnit()) }),
       ...(cartoes.length ? cartoes : [el('p', { textContent: 'Nada aqui ainda. Toque em "+ Nova" para desenhar.' })]),
-      el('p', { textContent: 'Por enquanto elas ficam salvas neste aparelho; colocar no mundo vem nas próximas etapas.' }));
+      el('p', { textContent: 'Por enquanto elas ficam salvas neste aparelho; enfeites já podem ser vestidos, o resto entra no mundo nas próximas etapas.' }));
     let n = 0; relogio = setInterval(() => { n++; for (const [cv, c] of anim) if (c.quadros.length > 1) pintar(cv, c.quadros[Math.floor(n * c.fps / 12) % c.quadros.length].camadas, c.cores, c.tam, 1); }, 1000 / 12);
   }
 
@@ -98,7 +104,7 @@
 
   // ---- editor ----
   const vazio = tam => Array.from({ length: tam }, () => Array(tam).fill('.'));
-  const nova = tipo => ({ tipo, nome: '', tam: tipo === 'ser' ? 8 : 16, cores: {}, fps: 6, quadros: [{ camadas: [Array(tipo === 'ser' ? 8 : 16).fill('.'.repeat(tipo === 'ser' ? 8 : 16))] }] });
+  const nova = (tipo, t = tipo === 'ser' ? 8 : 16) => ({ tipo, nome: '', tam: t, cores: {}, fps: 6, quadros: [{ camadas: [Array(t).fill('.'.repeat(t))] }] });
 
   function editar(c, id = null) {
     const cores = {}; [...L].forEach((l, i) => cores[l] = c.cores[l] || PALETA[i]);
@@ -140,6 +146,7 @@
     const lado = Math.min(dlg.clientWidth - 22, innerHeight * .5), px = Math.max(4, Math.floor(lado / ed.tam)) * ed.zoom, n = ed.tam;
     cv.width = cv.height = n * px; const g = cv.getContext('2d');
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { g.fillStyle = (x + y) % 2 ? '#8b829a' : '#9a92a8'; g.fillRect(x * px, y * px, px, px); }
+    if (ed.tipo === 'enfeite') { const [corpo, pernas, , pal] = PEOPLE[0]; g.globalAlpha = .4; [...corpo, pernas].forEach((l, y) => [...l].forEach((c, x) => { if (c !== '.') { g.fillStyle = pal[c]; g.fillRect((x + 4) * px, (y + 7) * px, px, px); } })); g.globalAlpha = 1; }
     ed.quadros[ed.q].forEach((cam, k) => { if (ed.ocultas[k]) return; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (cam[y][x] !== '.') { g.fillStyle = ed.cores[cam[y][x]]; g.fillRect(x * px, y * px, px, px); } });
     const m = dlg.querySelectorAll('.cria-mini canvas')[ed.q]; if (m) pintar(m, ed.quadros[ed.q], ed.cores, n, 1, ed.ocultas);
   }
@@ -147,7 +154,7 @@
   function editor() {
     parar(); tela = 'editor';
     const rolar = dlg.scrollTop, velha = dlg.querySelector('.cria-tela'), pos = velha ? [velha.scrollLeft, velha.scrollTop] : [0, 0];
-    const item = ed.tipo === 'item';
+    const item = ed.tipo === 'item' || ed.tipo === 'enfeite';
     if (item) { ed.q = 0; }
     const nome = el('input', { type: 'text', value: ed.nome, maxLength: 24, placeholder: 'Nome', oninput: () => { ed.nome = nome.value; ed.sujo = true; } });
     const sel = (valor, ops, ao) => { const s = el('select', { onchange: () => ao(s.value) }, ...ops.map(([v, t]) => el('option', { value: v, textContent: t }))); s.value = valor; return s; };
@@ -171,7 +178,7 @@
     const trocar = d => { const k = ed.cam, j = k + d; if (j < 0 || j >= camadas.length) return; marcar(); [camadas[k], camadas[j]] = [camadas[j], camadas[k]]; [ed.ocultas[k], ed.ocultas[j]] = [ed.ocultas[j], ed.ocultas[k]]; ed.cam = j; editor(); };
 
     dlg.replaceChildren(
-      el('div', { className: 'lin' }, btn('Voltar', voltar), nome, sel(ed.tam, Cria.TAMS.map(t => [t, `${t}x${t}`]), v => mudarTamanho(+v)), btn('Salvar', salvar, { style: 'margin-left:auto' })),
+      el('div', { className: 'lin' }, btn('Voltar', voltar), nome, sel(ed.tam, (ed.tipo === 'enfeite' ? [16] : Cria.TAMS).map(t => [t, `${t}x${t}`]), v => mudarTamanho(+v)), btn('Salvar', salvar, { style: 'margin-left:auto' })),
       el('p', { id: 'criaaviso' }),
       el('div', { className: 'cria-tela' + (ed.ferr === 'mover' ? ' mover' : '') }, grade),
       el('div', { className: 'lin' }, ferr('lapis', 'Lápis'), ferr('borracha', 'Borracha'), ferr('balde', 'Balde'), ferr('conta', 'Conta-gotas'),
@@ -179,7 +186,7 @@
         btn(`Zoom ${ed.zoom}x`, () => { ed.zoom = ed.zoom % 3 + 1; if (ed.zoom === 1 && ed.ferr === 'mover') ed.ferr = 'lapis'; editor(); }), ed.zoom > 1 && ferr('mover', 'Mover'),
         btn('Desfazer', () => { if (!ed.desf.length) return; ed.refaz.push(foto()); volta(ed.desf.pop()); editor(); }), btn('Refazer', () => { if (!ed.refaz.length) return; ed.desf.push(foto()); volta(ed.refaz.pop()); editor(); })),
       paleta, el('div', { className: 'lin' }, 'Mudar a cor escolhida:', corSel),
-      ...(item ? [el('p', { textContent: 'Item usa só 1 quadro.' })] : [el('h3', { textContent: 'Quadros (movimento)' }), quadros,
+      ...(item ? [el('p', { textContent: ed.tipo === 'enfeite' ? 'Desenhe por cima do boneco claro: é assim que vai ficar no seu personagem.' : 'Item usa só 1 quadro.' })] : [el('h3', { textContent: 'Quadros (movimento)' }), quadros,
         el('div', { className: 'lin' },
           btn('+ Quadro', () => { if (ed.quadros.length >= 8) return avisar('Máximo de 8 quadros.'); marcar(); ed.quadros.splice(ed.q + 1, 0, ed.quadros[ed.q].map(c => c.map(r => [...r]))); ed.q++; editor(); }),
           btn('Apagar quadro', () => { if (ed.quadros.length < 2) return; marcar(); ed.quadros.splice(ed.q, 1); ed.q = Math.max(0, ed.q - 1); ed.cam = 0; editor(); }),
@@ -203,8 +210,9 @@
     const escolha = (t, k, ops, pad, redesenha) => campo(t, sel(x[k] || pad, ops.map(o => [o, ROTULO[o] || o]), v => { x[k] = v; ed.sujo = true; if (redesenha) editor(); }));
     const numero = (t, k, min, max, pad) => { const i = el('input', { type: 'number', inputMode: 'numeric', min, max, value: x[k] ?? pad, style: 'width:80px', onchange: () => { x[k] = Math.max(min, Math.min(max, Math.round(+i.value || 0))); i.value = x[k]; ed.sujo = true; } }); return campo(`${t} (${min} a ${max})`, i); };
     const tipo = campo('Tipo', sel(ed.tipo, Cria.TIPOS.map(t => [t, ROTULO[t]]), v => {
-      if (v === 'item' && ed.quadros.length > 1 && !ed.avisouItem) { ed.avisouItem = true; editor(); return avisar('Item fica só com o primeiro quadro. Escolha Item de novo para confirmar.'); }
-      if (v === 'item') { marcar(); ed.quadros.length = 1; ed.cam = 0; }
+      if ((v === 'item' || v === 'enfeite') && ed.quadros.length > 1 && !ed.avisouItem) { ed.avisouItem = true; editor(); return avisar('Item fica só com o primeiro quadro. Escolha Item de novo para confirmar.'); }
+      if (v === 'item' || v === 'enfeite') { marcar(); ed.quadros.length = 1; ed.cam = 0; }
+      if (v === 'enfeite' && ed.tam !== 16) mudarTamanho(16);
       ed.tipo = v; ed.extra = {}; ed.sujo = true; editor();
     }));
     let campos;
@@ -212,6 +220,7 @@
       campos = [escolha('Comportamento', 'comportamento', Cria.COMPORTAMENTOS, 'animal', true), numero('Vida', 'vida', 1, 300, 20), numero('Ataque', 'ataque', 0, 40, 0), numero('Velocidade', 'velocidade', 1, 5, 2), escolha('Onde vive', 'bioma', Cria.BIOMAS, 'campo'), escolha('Efeito', 'efeito', Cria.EFEITOS, 'nenhum')];
       if (x.comportamento === 'npc') { const t = el('textarea', { value: (x.falas || []).join('\n'), placeholder: 'Uma fala por linha (até 5)', oninput: () => { x.falas = t.value.split('\n'); ed.sujo = true; } }); campos.push(t); }
     } else if (ed.tipo === 'item') campos = [escolha('Classe', 'classe', Cria.CLASSES_ITEM, 'objeto'), numero('Ataque', 'ataque', 0, 40, 0), numero('Defesa', 'defesa', 0, 20, 0), escolha('Efeito', 'efeito', Cria.EFEITOS, 'nenhum')];
+    else if (ed.tipo === 'enfeite') campos = [escolha('Lugar', 'lugar', Cria.LUGARES, 'cabeça')];
     else campos = [escolha('Função', 'funcao', Cria.FUNCOES, 'enfeite'), escolha('Efeito', 'efeito', Cria.EFEITOS, 'nenhum')];
     return el('div', {}, tipo, el('p', { textContent: ed.tipo === 'ser' ? 'Desenhe o ser olhando para a direita.' : '' }), ...campos);
   }
@@ -227,6 +236,7 @@
 
   function salvar() {
     const r = montar(); if (!r.ok) return avisar(r.erro);
+    const travado = trava(r.c.tipo, r.c.ser && r.c.ser.comportamento) || (r.c.tipo === 'enfeite' ? maxEnfeites(ed.id) : ''); if (travado) return avisar(travado);
     const todos = ler(), id = ed.id || novoId(), i = todos.findIndex(x => x.id === id);
     if (i < 0) todos.push({ id, c: r.c }); else todos[i] = { id, c: r.c };
     const erro = gravar(todos); if (erro) return avisar(erro);
@@ -234,6 +244,32 @@
   }
 
   function abrir() { const p = document.getElementById('cfgpanel'); if (p) p.hidden = true; lista(); if (!dlg.open) dlg.showModal(); }
+
+  // ---- o velho da torre ----
+  function velho() {
+    parar(); tela = 'velho';
+    const p = !net.guest && PL.get('eu'), fala = t => el('p', { textContent: t, style: 'font-size:14px;color:var(--ink)' });
+    const corpo = [];
+    if (!p) corpo.push(fala('No multiplayer, só o anfitrião pode estudar comigo por enquanto. Volte mais tarde, viajante.'));
+    else {
+      const t = torreDe(p), m = torreMissoes(p), feitos = ler().filter(x => x.c.tipo === 'enfeite').length;
+      if (!t.tut) corpo.push(fala('Ah, um viajante. Há muitos anos ninguém sobe estes degraus. Quer aprender a arte de criar? Comece pelo simples: faça 5 enfeites de roupa.'),
+        el('div', { className: 'lin' }, btn('Aceitar o tutorial', () => { t.tut = 1; velho(); })));
+      else if (t.tut === 1) corpo.push(fala('Seu tutorial:'), el('ol', {}, ...['Toque em "Desenhar enfeite" e pinte por cima do boneco claro.', 'Na ficha, escolha o lugar: cabeça, rosto ou corpo.', 'Salve. Na biblioteca, toque em "Vestir".', `Faça ${TORRE_ENFEITES} enfeites e volte para me mostrar.`].map(x => el('li', { textContent: x, style: 'font-size:13px' }))),
+        fala(`Enfeites prontos: ${Math.min(feitos, TORRE_ENFEITES)}/${TORRE_ENFEITES}`),
+        el('div', { className: 'lin' }, btn('Desenhar enfeite', () => { aba = 'enfeite'; lista(); }), feitos >= TORRE_ENFEITES && btn('Mostrar ao velho', () => { t.tut = 2; velho(); })));
+      else corpo.push(fala('Você aprendeu o começo. Agora, para criar vida, é preciso conhecê-la. Traga-me as vitórias que faltam.'),
+        el('div', { className: 'lin' }, btn('Abrir minhas criações', () => lista())));
+      if (t.tut) {
+        const linha = (nome, x, libera) => el('details', {}, el('summary', { textContent: `${x.feito === x.total ? '✓' : '○'} ${nome}: ${x.feito}/${x.total} (${libera})` }), el('p', { textContent: x.falta.length ? 'Falta derrotar: ' + x.falta.join(', ') : 'Completo.' }));
+        corpo.push(el('h3', { textContent: 'Missões' }), linha('Animais', m.animais, 'criar animais'), linha('Monstros', m.monstros, 'criar monstros'), linha('Chefes', m.chefes, 'criar chefes'),
+          el('p', { textContent: `${trava('item') ? '○' : '✓'} Armas: nível ${TORRE_NIVEL} e ofício de ferreiro` }));
+      }
+    }
+    dlg.replaceChildren(el('div', { className: 'lin' }, el('h2', { textContent: 'O velho da biblioteca' }), btn('Sair', () => dlg.close(), { style: 'margin-left:auto' })), ...corpo, el('p', { id: 'criaaviso' }));
+    if (!dlg.open) dlg.showModal();
+  }
+  window.torreDialogo = velho;
 
   // botões de entrada: menu inicial e painel da engrenagem
   const inicio = document.getElementById('stage'), cfg = document.getElementById('cfgmenu');

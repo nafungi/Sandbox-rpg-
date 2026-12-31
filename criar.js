@@ -2,12 +2,12 @@
 // conferido campo por campo e copiado; nada do que o jogador escreve é executado.
 // Sem tela: roda em Node (testes).
 const Cria = (() => {
-  const TIPOS = ['ser', 'item', 'construcao'], TAMS = [8, 16, 32], LETRAS = 'abcdefghijklmnop';
+  const TIPOS = ['ser', 'item', 'construcao', 'enfeite'], LUGARES = ['cabeça', 'rosto', 'corpo'], TAMS = [8, 16, 32], LETRAS = 'abcdefghijklmnop';
   const EFEITOS = ['nenhum', 'cura', 'veneno', 'fogo', 'luz', 'roubar vida', 'veloz'];
   const COMPORTAMENTOS = ['animal', 'predador', 'monstro', 'npc'], BIOMAS = ['campo', 'floresta', 'floresta negra', 'pantano', 'deserto', 'neve', 'montanha', 'cemiterio', 'caverna'];
   const CLASSES_ITEM = ['arma', 'armadura', 'acessorio', 'objeto'], FUNCOES = ['casa', 'enfeite', 'luz'];
   const MAX_TEXTO = 60000, MAX_BYTES = 40000;
-  const PROPRIOS = { ser: ['comportamento', 'vida', 'ataque', 'velocidade', 'bioma', 'efeito', 'falas'], item: ['classe', 'ataque', 'defesa', 'efeito'], construcao: ['funcao', 'efeito'] };
+  const PROPRIOS = { ser: ['comportamento', 'vida', 'ataque', 'velocidade', 'bioma', 'efeito', 'falas'], item: ['classe', 'ataque', 'defesa', 'efeito'], construcao: ['funcao', 'efeito'], enfeite: ['lugar'] };
 
   class Erro extends Error { }
   const falha = m => { throw new Erro(m); };
@@ -37,9 +37,10 @@ const Cria = (() => {
       if (typeof c0[l] !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(c0[l])) falha(`A cor "${l}" deve ser como #3fa34d`);
       cores[l] = c0[l].toLowerCase();
     }
+    if (tipo === 'enfeite' && tam !== 16) falha('Enfeite usa "tam": 16');
     const fps = inteiro(d.fps, 1, 12, 6, '"fps"');
     let pintados = 0;
-    const quadros = lista(d.quadros, 1, tipo === 'item' ? 1 : 8, `"quadros" (${tipo})`).map((q, i) => {
+    const quadros = lista(d.quadros, 1, tipo === 'item' || tipo === 'enfeite' ? 1 : 8, `"quadros" (${tipo})`).map((q, i) => {
       const on = `Quadro ${i + 1}`;
       soCampos(objeto(q, on), ['camadas'], on);
       return {
@@ -58,7 +59,7 @@ const Cria = (() => {
     if (!pintados) falha('O desenho está vazio');
     const b = d[tipo] === undefined ? {} : objeto(d[tipo], `"${tipo}"`);
     soCampos(b, PROPRIOS[tipo], `"${tipo}"`);
-    const efeito = escolha(b.efeito, EFEITOS, 'nenhum', `"${tipo}.efeito"`);
+    const efeito = tipo === 'enfeite' ? undefined : escolha(b.efeito, EFEITOS, 'nenhum', `"${tipo}.efeito"`);
     let extra;
     if (tipo === 'ser') {
       extra = {
@@ -72,7 +73,8 @@ const Cria = (() => {
       }
     } else if (tipo === 'item') {
       extra = { classe: escolha(b.classe, CLASSES_ITEM, 'objeto', '"item.classe"'), ataque: inteiro(b.ataque, 0, 40, 0, '"item.ataque"'), defesa: inteiro(b.defesa, 0, 20, 0, '"item.defesa"'), efeito };
-    } else extra = { funcao: escolha(b.funcao, FUNCOES, 'enfeite', '"construcao.funcao"'), efeito };
+    } else if (tipo === 'enfeite') extra = { lugar: escolha(b.lugar, LUGARES, 'cabeça', '"enfeite.lugar"') };
+    else extra = { funcao: escolha(b.funcao, FUNCOES, 'enfeite', '"construcao.funcao"'), efeito };
     const c = { v: 1, tipo, nome, tam, cores, fps, quadros, [tipo]: extra };
     if (bytes(c) > MAX_BYTES) falha('A criação ficou grande demais (máximo 40 KB). Use menos quadros ou camadas');
     return c;
@@ -97,6 +99,6 @@ const Cria = (() => {
   // um texto compacto, mas com cada linha do desenho em sua própria linha
   const paraTexto = c => JSON.stringify(c, null, 1);
 
-  return { TIPOS, TAMS, LETRAS, EFEITOS, COMPORTAMENTOS, BIOMAS, CLASSES_ITEM, FUNCOES, conferir, paraTexto, bytes };
+  return { LUGARES, TIPOS, TAMS, LETRAS, EFEITOS, COMPORTAMENTOS, BIOMAS, CLASSES_ITEM, FUNCOES, conferir, paraTexto, bytes };
 })();
 if (typeof module !== 'undefined') module.exports = Cria;

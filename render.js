@@ -246,6 +246,7 @@ function draw() {
     for (const [v, n, vida, R, povo] of muros) drawMuro(v.x | 0, v.y | 0, n, vida, y, R, povo);
     for (const v of castelos_) if (y === Math.min(v.y | 0, y1)) { const c = casteloCidade(v.r < 4 ? v.r : 0), px = (v.x | 0) * T + 4 - (c.width >> 1), py = (v.y | 0) * T + 8 - c.height; cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(px + 2, py + c.height - 3, c.width, 4); cx.drawImage(c, px, py); }
     if (!under && typeof drawFe === 'function') drawFe(y, x0, x1, y1);
+    if (!under && typeof drawTorre === 'function') drawTorre(y, x0, x1, y1);
     if (!under && typeof drawObras === 'function') drawObras(y, x0, x1);
     for (const [x, i, s] of stalls.get(y) || []) cx.drawImage(s, x * T - 4, y * T - 4);
     rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) { drawUnit(u); if (!u.corpo && temEf(u, 'queim')) cx.drawImage(S.fire[(frame >> 3) % 2], u.x * T - 4 | 0, u.y * T - 8 | 0); }
@@ -436,6 +437,7 @@ function drawUnit(u) {
   const lunge = u.hit && G.t - u.hit < 3 ? (u.dir ? -2 : 2) : 0;
   if (u.hidden > G.t) cx.globalAlpha = .4; else if (u.k === K.GHOST) cx.globalAlpha = .7; if (u.k < 4 && !baby) lookBack(cx, u, x + lunge, y, u.dir === 2); cx.drawImage(f, x - (w >> 1) + lunge, y - h + 2, w, h); if (u.k < 4 && !baby) lookFront(cx, u, x + lunge, y, u.dir === 2); cx.globalAlpha = 1;
   if (typeof fase6Marcas === 'function') fase6Marcas(u, x, y, h);
+  if (u.enf && !baby && typeof drawEnfeites === 'function') drawEnfeites(u, x + lunge, y, h);
   const A = u.k < 4 && u.ar ? ARMORS[u.ar] : null; if (A && A.helm) cx.drawImage(S.helm[A.helm], x - 4 + lunge, y - h + 1 - (A.helm === 'hat' || A.helm === 'dragon' ? 3 : 1));
   if (u.wp && S.wp[u.wp]) { const s = S.wp[u.wp], left = u.dir === 2, lift = u.hit && G.t - u.hit < 4 ? 3 : 0; cx.save(); cx.translate(x + (left ? -4 : 4) + lunge, y - 4 - lift); if (left) cx.scale(-1, 1); cx.drawImage(s, -1, -(s.height >> 1) - 1); cx.restore(); }
   if (u.nk && !baby) { cx.fillStyle = JEWELRY[u.nk - 1].col; cx.fillRect(x - 2, y - h + 9, 4, 1); }
@@ -731,6 +733,7 @@ function drawHouse(r) {
     else if (k === 'cauldron') { R(x + 1, y + 1, w - 2, h - 2, '#2a2430'); R(x, y, w, 3, '#4a4f60'); R(x + 3, y - 2 - (f % 2), 4, 3, '#8fd14f'); R(x + w - 7, y - 4 + (f % 2), 3, 3, '#b07bff'); }
     else if (k === 'crystal') { R(x + 2, y + h - 5, w - 4, 5, wd2); R(x + 4, y - 3, w - 8, h - 2, '#7fd4ff'); R(x + 5, y - 2, 3, 4, '#ffffff'); if (f % 4 < 2) R(x + w - 4, y - 5, 2, 2, '#e6b0ff'); }
     else if (k === 'table') { R(x, y - 2, w, h, wd); R(x, y + h - 3, w, 3, wd2); R(x + 4, y - 4, 3, 3, '#ffd23f'); R(x + w - 7, y - 3, 3, 2, '#e8404f'); }
+    else if (k === 'velho') { if (typeof drawVelho === 'function') drawVelho(ox + x, oy + y, w); }
     else if (k === 'chair') { R(x + 2, y - 2, 4, 6, wd2); R(x + 1, y + 2, 6, 3, wd); }
     else if (k === 'counter') { R(x, y - 3, w, h + 3, wd); R(x, y - 3, w, 2, '#e0b070'); for (let n = x + 6; n < x + w - 3; n += 8) R(n, y + 2, 1, h - 3, wd2); R(x + 3, y - 6, 3, 3, '#ffd23f'); R(x + w - 7, y - 7, 3, 4, '#7fd4ff'); }
     else if (k === 'shelf') { R(x, y + 2, w, h - 2, wd2); for (let j = 0; j < 2; j++) { R(x, y + 7 + j * 7, w, 1, '#c99a62'); for (let n = 0; n < gw * 2 - 1; n++) R(x + 2 + n * 4, y + 3 + j * 7, 2, 4, ['#e8404f', '#ffd23f', '#7fd4ff', '#8fd14f', '#b07bff'][(n + j * 2) % 5]); } }

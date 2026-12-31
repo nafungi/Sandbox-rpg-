@@ -12,6 +12,7 @@ function roomButtons(u, st, r) {
     if (a === 6) add('rsnack', 'Fazer um lanche', go(6));
     if (a === 9 && shopNear(u)) add('rshop', 'Ver o que vende', () => openPane('shop'));
     if (a === 9 && r.k === 'torre') add('rmago', 'Poções e feitiços', () => openPane('shop'));
+    if (a === 11) add('rvelho', 'Falar com o velho', () => torreDialogo());
     if (a === 4) add('rbed', st.bed === r.i ? 'Levantar' : 'Deitar na cama', go(4));
     if (a === 5 && st.bed === r.i && st.mate) add('rlove', 'Ter um bebê', go(5));
   }
@@ -23,7 +24,7 @@ function roomTick() {
   const u = mode === 'aventura' && meUnit(), st = u ? myRoom() : null;
   if (net.guest && st && st.in) G.rooms = { [st.in.slot]: st.in };
   const r = u && roomOf(u), here = u && !r && placeNear(u, st.homes);
-  $('enter').hidden = !here; if (here) $('enter').textContent = `Entrar: ${roomTitle(here.k, here.v)}`;
+  $('enter').hidden = !here; if (here) $('enter').textContent = `Entrar: ${roomTitle(here.k, here.v)}${here.k === 'estrela' && u.lvl < TORRE_NIVEL ? ` (nível ${TORRE_NIVEL})` : ''}`;
   $('inside').hidden = !r; if (!r) { roomKey = ''; return; }
   $('roomname').textContent = roomTitle(r.k, vils.get(r.v));
   const key = [r.k, r.slot, st.bed, st.mate, spotNear(u, r).join(), !!shopNear(u)].join(); if (key !== roomKey) { roomKey = key; $('roomacts').replaceChildren(...roomButtons(u, st, r)); }
