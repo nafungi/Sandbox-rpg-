@@ -234,14 +234,14 @@ function ctxIcon(u) {
   const i = at(u.x | 0, u.y | 0);
   if (near(u, Math.max(1.7, rangeOf(u)), w => hostile(u, w) && !isPrey(w.k))) return 'sword';
   if (tainted(i)) return 'star';
-  if (obraPerto(u)) return 'pick';
+  if (typeof obraPerto === 'function' && obraPerto(u)) return 'pick';
   const tree = around(u, i, j => isTree(obj[j]) || obj[j] === OB.DARKTREE) >= 0, q = meInfo(), wood = (G.mis && G.mis.k === 'madeira') || (q && q.quest && q.quest.k === 'madeira');
   // mesma ordem do botão: missão de madeira corta antes; senão a moita com frutinhas vem primeiro
   if (!(wood && tree) && around(u, i, j => obj[j] === OB.BUSH && od[j] > 0 || obj[j] === OB.FARM && od[j] >= 200 && own[j] === u.v) >= 0) return 'berry';
   if (tree) return 'axe';
   if (around(u, i, j => obj[j] === OB.ROCK || obj[j] === OB.CRYSTAL || obj[j] === OB.ORE) >= 0) return 'pick';
   // água ao lado e nada mais para fazer: o botão vira pesca (bicho-peixe não conta como alvo)
-  if (aguaPerto(u) && !near(u, 1.6, w => isPrey(w.k) && w.k !== K.FISH) && around(u, i, j => obj[j] === OB.CHEST) < 0) return 'fish';
+  if (typeof aguaPerto === 'function' && aguaPerto(u) && !near(u, 1.6, w => isPrey(w.k) && w.k !== K.FISH) && around(u, i, j => obj[j] === OB.CHEST) < 0) return 'fish';
   return 'act';
 }
 let missOn = false; // painel de missões aberto pelo botão Missões
