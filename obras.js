@@ -66,12 +66,14 @@ const alvosSaque = v => { // os 6 mais próximos, sempre com o Reino Central
 };
 // ---- guerra de conquista: vencendo, o jogador anexa ou destrói a vila ----
 const tropaGuerra = (v, pid) => [...tropaSaque(v), ...tropaDe(pid).filter(u => !ehReal(u))];
-const chanceGuerra = (tropa, w) => { const a = tropa.reduce((s, u) => s + (u.job === 'mago' ? 3 : 2), 0); return Math.max(.05, Math.min(.85, a / (a + forcaVila(w) || 1))); };
+const ehCapital = w => ehCentral(w) || cidade(w); // Reino Central e sede de cada povo: muito mais difíceis
+const minGuerra = w => ehCapital(w) ? 20 : 5;
+const chanceGuerra = (tropa, w) => { const cap = ehCapital(w), a = tropa.reduce((s, u) => s + (u.job === 'mago' ? 3 : 2), 0); return Math.max(.05, Math.min(cap ? .6 : .85, a / (a + forcaVila(w) * (cap ? 3 : 1) || 1))); };
 function saquear(p, id, guerra) {
   const v = minhaVila(p.id, p.key), w = vils.get(id); if (!v || !alvoOk(v, w)) return;
   if (v.saque) return tell(p, 'A tropa ainda não voltou');
   if (v.vitoria) return tell(p, `Escolha antes o destino de ${v.vitoria[1]}`);
-  const tropa = guerra ? tropaGuerra(v, p.id) : tropaSaque(v), min = guerra ? 5 : 3; if (tropa.length < min) return tell(p, `Precisa de ${min} guerreiros ou magos`);
+  const tropa = guerra ? tropaGuerra(v, p.id) : tropaSaque(v), min = guerra ? minGuerra(w) : 3; if (tropa.length < min) return tell(p, `Precisa de ${min} guerreiros ou magos`);
   if (tropaSaque(v).length >= moradoresVila(v).length) return tell(p, 'Alguém precisa ficar na vila');
   const fora = new Set(tropa.map(u => u.id)), chance = (guerra ? chanceGuerra : chanceSaque)(tropa, w); units = units.filter(u => !fora.has(u.id)); index();
   for (const u of tropa) Object.assign(u, { path: null, act: '', foe: 0, w: 0 });
@@ -130,7 +132,7 @@ function nivelTick(v) {
 function vilaTick(v) {
   if ((G.t + v.id * 7) % 40) return;
   contaFuncoes(v); chegaMorador(v); saqueTick(v); rendaTick(v); ataqueTick(v); nivelTick(v);
-  v.alvos = alvosSaque(v).map(w => [w.id, w.n, Math.round(chanceSaque(tropaSaque(v), w) * 100), Math.round(chanceGuerra(tropaGuerra(v, v.dono), w) * 100)]); v.renda = rendaDia(v);
+  v.alvos = alvosSaque(v).map(w => [w.id, w.n, Math.round(chanceSaque(tropaSaque(v), w) * 100), Math.round(chanceGuerra(tropaGuerra(v, v.dono), w) * 100), minGuerra(w)]); v.renda = rendaDia(v);
 }
 const minhaVila = (pid, key) => { for (const v of vils.values()) if (v.minha && (v.dono === pid || key && v.minha === key)) return v; return null; };
 const obraCusto = (v, k) => { const t = OBRAS[k], n = k === 'muralha' ? (v.muro || 0) + 1 : 1; return [t.mad * n, t.ped * n]; };
@@ -341,8 +343,8 @@ if (typeof document !== 'undefined') addEventListener('DOMContentLoaded', () => 
       const tropa = Math.min(10, c[4] + c[5]), volta = Math.max(0, Math.ceil(((v.saqueT || 0) - G.t) / 20));
       const exer = tropaDe(u.pl).length, livre = !v.saqueT && !v.vitoria;
       if (v.vitoria) itens.push(linha(`Vitória: ${v.vitoria[1]} caiu`, 'Escolha o destino da vila', el('div', '', bt('Anexar', () => cmd('vitoria', 1)), ' ', bt('Destruir', () => cmd('vitoria', 2)))));
-      itens.push(el('p', '', v.saqueT ? `Tropa em campanha: ${v.saqueN} voltam em ${volta} s.` : `Tropa: ${tropa} guerreiros e magos da vila, mais seu exército. Saque pede 3; guerra pede 5 e permite anexar ou destruir.`));
-      for (const [id, nome_, ch, cg] of v.alvos || []) itens.push(linha(nome_, `saque ${ch}%, guerra ${cg}%`, el('div', '', bt('Saquear', () => cmd('saque', id), !livre || tropa < 3), ' ', bt('Guerra', () => cmd('guerra', id), !livre || tropa + exer < 5))));
+      itens.push(el('p', '', v.saqueT ? `Tropa em campanha: ${v.saqueN} voltam em ${volta} s.` : `Tropa: ${tropa} guerreiros e magos da vila, mais seu exército. Saque pede 3; guerra pede 5 (capitais: 20) e permite anexar ou destruir.`));
+      for (const [id, nome_, ch, cg, min = 5] of v.alvos || []) itens.push(linha(nome_, `saque ${ch}%, guerra ${cg}%${min > 5 ? `. Capital: pede ${min}` : ''}`, el('div', '', bt('Saquear', () => cmd('saque', id), !livre || tropa < 3), ' ', bt('Guerra', () => cmd('guerra', id), !livre || tropa + exer < min))));
     }
     const k = itens.map(e => e.textContent + [...e.querySelectorAll('button')].map(b => b.disabled)).join() + itens.map(e => e.disabled).join();
     if (k === chave) return; chave = k;

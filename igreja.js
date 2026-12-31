@@ -193,7 +193,7 @@ function drawFe(y, x0, x1, igFim) {
   }
   for (const v of igTemplos) {
     if (!v.ig || y !== Math.min(Y(v.ig), igFim)) continue;
-    const fe = igFe(v), base = Y(v.ig);
+    const fe = igFe(v), base = Y(v.ig); if (fe < 0) continue; // vila destruída depois de a lista do quadro ser montada
     const cid = igCidade(v), c = (cid ? A.templos : A.capelas)[fe], px = X(v.ig) * T + 4 - (c.width >> 1), py = base * T + 8 - c.height;
     cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(px + 3, py + c.height - 3, c.width - 4, 5); cx.drawImage(c, px, py);
     igVida(fe, px, py, cid);
