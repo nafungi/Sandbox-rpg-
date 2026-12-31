@@ -49,6 +49,8 @@ RACES.forEach((_, k) => $('rp' + k).append(pic(U(k))));
 const pairs = o => Object.keys(o).map(k => k.split('-').map(r => RACES[r] ? RACES[r].n : '').join(' e ')).join('; ');
 let lastLog = '', evN = null, msgN = null;
 function toast(text, hot) { const d = document.createElement('div'); d.textContent = text; if (hot) d.className = 'hot'; $('toast').prepend(d); while ($('toast').children.length > (innerWidth < 600 || innerHeight < 600 ? 2 : 3)) $('toast').lastChild.remove(); setTimeout(() => d.remove(), 5200); }
+// painel aberto: os avisos entram dentro dele, para não cobrir o texto de nenhuma aba
+new MutationObserver(() => $('shop').hidden ? $('app').append($('toast')) : $('money').before($('toast'))).observe($('shop'), { attributeFilter: ['hidden'] });
 // catástrofes e eventos: letra pequena no canto
 function avisoSutil(text) { let box = $('evmsg'); if (!box) { box = document.createElement('div'); box.id = 'evmsg'; box.setAttribute('role', 'status'); $('app').append(box); } const d = document.createElement('div'); d.textContent = text; box.prepend(d); while (box.children.length > 2) box.lastChild.remove(); setTimeout(() => d.remove(), 6000); }
 // a ficha do vilão: vida, força e o quanto já dominou
