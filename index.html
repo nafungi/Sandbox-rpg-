@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <script>
 // Versão deste arquivo. Ao publicar uma versão nova, mude aqui e em version.json (mesmo número).
-const VERSAO = '1.276';
+const VERSAO = '1.277';
 // Atualização automática: se version.json tiver outro número, recarrega com ?v=número (o celular busca o HTML novo).
 // Sem botão. Quem está numa versão sem esta checagem (ex.: 1.36) não é atualizado por este código.
 (function () {
@@ -90,12 +90,6 @@ const VERSAO = '1.276';
   <label class="chk"><input type="checkbox" id="o-noite">Escurecer à noite</label>
 <label class="chk"><input type="checkbox" id="o-leve">Modo leve (mais rápido, imagem menos nítida)</label>
   <div class="row"><button type="button" id="v-close">Fechar</button></div></form></dialog>
-<dialog id="ctl" class="box"><form method="dialog"><button type="button" id="c-x" aria-label="Fechar">×</button><h2>Controles da tela</h2>
-  <p>Escolha o que aparece, o tamanho de cada botão e o lado. Vale só neste aparelho.</p>
-  <label>Tamanho geral dos botões <input type="range" id="o-botoes" min="70" max="120" step="5"></label>
-  <label class="chk"><input type="checkbox" id="c-lado">Habilidades à direita e ações à esquerda (Aventura)</label>
-  <div id="c-lista"></div>
-  <div class="row"><button type="button" id="c-reset">Padrões</button><button type="button" id="c-close">Fechar</button></div></form></dialog>
 <div id="shade" hidden></div>
 <div id="load">Criando o mundo…</div>
 </div>
