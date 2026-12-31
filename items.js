@@ -9,7 +9,7 @@ const STOCK = [
   { n: 'Forja dos Anões', w: ['Adaga', 'Machado de guerra', 'Martelo de guerra', 'Maça', 'Besta', 'Machado', 'Martelo', 'Martelo do trovão'], a: ['Cota de malha', 'Armadura de placas', 'Escamas de aço', 'Armadura do Rei', 'Elmo', 'Peitoral', 'Escudo', 'Bota'], j: ['Colar de ferro', 'Anel de ouro', 'Anel de mithril', 'Anel de topázio', 'Anel do dragão'] },
   { n: 'Barraca dos Orcs', w: ['Machado de guerra', 'Maça', 'Foice', 'Adagas gêmeas', 'Lança', 'Grimório', 'Foice das almas', 'Machado'], a: ['Couro', 'Brigantina', 'Capa das sombras', 'Manto das sombras', 'Armadura da fênix', 'Calça', 'Luva', 'Manto', 'Bota'], j: ['Colar de ferro', 'Anel de rubi', 'Amuleto do lobo', 'Anel de ametista', 'Amuleto da fênix'] }
 ];
-function sells(v, t, i) { if ((t === 'w' ? WEAPONS : t === 'a' ? ARMORS : JEWELRY)[i]?.leg) return false; const s = v && STOCK[v.r]; const x = (t === 'w' ? WEAPONS : t === 'a' ? ARMORS : JEWELRY)[i]; return !s || t === 'p' || s[t].includes(x.n) || !!x.base && s[t].includes(x.base); }
+function sells(v, t, i, p) { if ((t === 'w' ? WEAPONS : t === 'a' ? ARMORS : JEWELRY)[i]?.leg) return false; const f = t === 'j' ? JEWELRY[i].fac : undefined; if (f !== undefined) return !!v && v.r === f && repP(p, f) >= FAC_ITEM; const s = v && STOCK[v.r]; const x = (t === 'w' ? WEAPONS : t === 'a' ? ARMORS : JEWELRY)[i]; return !s || t === 'p' || s[t].includes(x.n) || !!x.base && s[t].includes(x.base); }
 const bagMax = p => BAG + 6 * ((p && p.up) || 0);
 function buyPack(p, u) {
   const v = shopNear(u); if (!v) return needShop(p);
@@ -78,12 +78,14 @@ function shopSpot(v) {
   return v._shop = -1;
 }
 const SHOP_R = 3.5;
-function shopNear(u, r = SHOP_R) { const q = roomOf(u); if (q) { const v = (q.k === 'loja' || q.k === 'ferraria') && vils.get(q.v); return v && !(v.r < 4 && u.k < 4 && atWar(u.k, v.r)) ? v : null; } for (const v of vils.values()) { const i = shopSpot(v); if (i >= 0 && Math.hypot(X(i) + .5 - u.x, Y(i) + .5 - u.y) <= r && !(v.r < 4 && u.k < 4 && atWar(u.k, v.r))) return v; } return null; }
+// loja de um povo que procura o herói fica fechada para ele
+const fechada = (v, u) => v.r < 4 && (u.k < 4 && atWar(u.k, v.r) || !!u.pl && repP({ id: u.pl }, v.r) <= FAC_ODIO);
+function shopNear(u, r = SHOP_R) { const q = roomOf(u); if (q) { const v = (q.k === 'loja' || q.k === 'ferraria') && vils.get(q.v); return v && !fechada(v, u) ? v : null; } for (const v of vils.values()) { const i = shopSpot(v); if (i >= 0 && Math.hypot(X(i) + .5 - u.x, Y(i) + .5 - u.y) <= r && !fechada(v, u)) return v; } return null; }
 const needShop = p => tell(p, 'Vá até a barraca da loja numa vila amiga');
 function buy(p, u, t, i) {
   const v = shopNear(u); if (!v) return needShop(p);
   const base = t === 'p' ? POTION : t === 'j' ? JEWELRY[i].price : ((t === 'w' ? WEAPONS : ARMORS)[i] || {}).price; if (!base) return; const price = Math.round(base * fatorCompra(v, u));
-  if (!sells(v, t, i)) return tell(p, 'Esta loja não vende isso. Procure a vila de outro povo');
+  if (!sells(v, t, i, p)) return tell(p, 'Esta loja não vende isso. Procure a vila de outro povo');
   if (p.gold < price) return tell(p, `Faltam ${Math.ceil(price - p.gold)} de ouro`);
   if (!(t === 'p' ? addItem(p, 'p', 0) : t === 'j' ? addItem(p, 'j', i) : gainGear(p, u, t, i, true))) return tell(p, 'Mochila cheia. Venda algo antes');
   p.gold -= price; v.gold += price; tell(p, `Comprado: ${itemName({ t, i })}`);

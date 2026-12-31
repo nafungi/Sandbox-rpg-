@@ -25,6 +25,9 @@ const OWN = [
 ];
 function newQuest(p) {
   const prev = p.quest && p.quest.t, mine = rnd() < .5, early = year() <= 12;
+  // quem respeita o herói também passa as missões do próprio povo
+  const amigos = [0, 1, 2, 3].filter(r => r !== p.race && repP(p, r) >= FAC_MISSAO), alia = amigos.length && rnd() < .4 ? pick(amigos) : -1;
+  if (alia >= 0) { const q = pick(OWN[alia].filter(q => q[2] !== prev)); p.quest = { k: q[0], m: q[1], c: 0, t: q[2], own: alia, pay: 80 }; return; }
   const list = (mine ? OWN[p.race] : COMMON).filter(q => q[2] !== prev && !(early && !mine && (q[0] === 'monstro' || q[0] === 'luta'))), q = pick(list);
   p.quest = { k: q[0], m: q[1], c: 0, t: q[2], own: mine ? p.race : -1, pay: mine ? 60 : 25 };
 }
@@ -73,18 +76,21 @@ function mainAdd(p, k, n) {
 function mainCmd(p, u, x) {
   const s = mainOf(p), q = MAIN[s.i]; if (!q) return;
   const g = NPCS.find(n => !n.q && npcDist(n.id, u) <= GENERAL_R + 1); if (!g) return tell(p, 'Chegue perto de um general');
+  if (recusa(p, g.r)) return;
   if (x === 1 && !s.on && u.lvl < q[3]) return tell(p, `Volte no nível ${q[3]}`);
   if (x === 1 && !s.on) { s.on = 1; s.c = 0; return tell(p, `Missão aceita: ${q[2]}`); }
   if (x !== 2 || !s.on || s.c < q[1]) return;
-  const ouro = 60 + s.i * 30; p.gold += ouro; p.done = (p.done || 0) + 1; s.i++; s.c = 0; s.on = 0; gain(u, 40 + u.lvl * 14); tell(p, `${g.n}: +${ouro} de ouro`);
+  const ouro = 60 + s.i * 30; p.gold += ouro; p.done = (p.done || 0) + 1; s.i++; s.c = 0; s.on = 0; reputa(p.id, g.r, 6); gain(u, 40 + u.lvl * 14); tell(p, `${g.n}: +${ouro} de ouro`);
 }
 // x = número do morador em NPCS * 10 + ação (1 aceita, 2 recebe)
 function sideCmd(p, u, x) {
   const n = NPCS[x / 10 | 0], a = x % 10; if (!n || !n.q) return;
   if (npcDist(n.id, u) > GENERAL_R + 1) return tell(p, `Chegue perto: ${n.n}`);
+  if (recusa(p, n.r)) return;
   const S = sideOf(p), s = S[n.id] || (S[n.id] = { i: 0, c: 0, on: 0 }), q = n.q[s.i]; if (!q) return;
   if (a === 1 && !s.on) { s.on = 1; s.c = 0; return tell(p, `Missão aceita: ${q[2]}`); }
   if (a !== 2 || !s.on || s.c < q[1]) return;
+  if (n.r >= 0) reputa(p.id, n.r, 8);
   const ouro = (30 + s.i * 25) * (n.rei ? 4 : 1); p.gold += ouro; p.done = (p.done || 0) + 1; s.i++; s.c = 0; s.on = 0; gain(u, (25 + u.lvl * 8) * (n.rei ? 4 : 1)); tell(p, `${n.n}: +${ouro} de ouro`);
 }
 // ---- matar muitos de um povo começa uma guerra ----

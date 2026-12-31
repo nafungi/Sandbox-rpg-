@@ -76,7 +76,7 @@ function densYear() {
   if (year() % 3 === 0) fillLairs();
 }
 // itens à venda a partir de um preço, para sortear prêmios diferentes
-const lootPool = min => [['w', WEAPONS], ['a', ARMORS], ['j', JEWELRY]].flatMap(([t, L]) => L.map((x, i) => x.price >= min ? [t, i] : null).filter(Boolean));
+const lootPool = min => [['w', WEAPONS], ['a', ARMORS], ['j', JEWELRY]].flatMap(([t, L]) => L.map((x, i) => x.price >= min && x.fac === undefined ? [t, i] : null).filter(Boolean));
 // em equipe: ouro e XP divididos, e cada um leva itens diferentes
 function shareChest(p, u, team, gold, xp, loot, den) {
   const pool = lootPool(150).filter(([t, i]) => !loot.some(q => q[0] === t && q[1] === i)), all = [...loot];
