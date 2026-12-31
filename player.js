@@ -83,7 +83,7 @@ function acampar(p, u) {
   if (i === undefined) return tell(p, 'Não há chão livre por perto para o acampamento');
   if (p.gold < CAMP_PRICE) return tell(p, `Faltam ${Math.ceil(CAMP_PRICE - p.gold)} de ouro`);
   const dono = p.key || p.id, id = `${dono}:${G.t}`; p.gold -= CAMP_PRICE;
-  G.camps = (G.camps || []).filter(c => c.dono !== dono); G.camps.push({ id, dono, x: X(i) + .5, y: Y(i) + .5, n: CAMP_USES });
+  G.camps = (G.camps || []).filter(c => c.dono !== dono); G.camps.push({ id, dono, k: u.k | 0, x: X(i) + .5, y: Y(i) + .5, n: CAMP_USES });
   p.rp = { t: 'camp', id }; tell(p, `Acampamento montado: você renasce aqui (${CAMP_USES} vezes)`);
 }
 // onde renascer: acampamento ou hospital escolhido; -1 usa a vila, como sempre
