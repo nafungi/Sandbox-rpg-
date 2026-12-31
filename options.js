@@ -146,7 +146,7 @@ const EFFECT = {
   magic: t => { slide(500, 1100, .22, 'triangle', .09, t); slide(750, 1500, .22, 'sine', .06, t + .08); },
   step: t => hiss(.05, 260, .07, t, 'lowpass'),
   // batalha: tambores, corneta e metal; fogo estala; criança ri
-  tambor: t => [0, .25, .5, .75].forEach((d, n) => { slide(120, 50, .18, 'sine', .3, t + d); if (n % 2) hiss(.04, 3000, .08, t + d, 'highpass'); }),
+  tambor: t => { slide(120, 50, .18, 'sine', .3, t); hiss(.04, 3000, .08, t, 'highpass'); }, // um toque só, sem repetir
   corneta: t => [392, 523, 659].forEach((f, n) => tone(f, .3, 'sawtooth', .05, t + n * .18, sndDest || sfxG)),
   metal: t => { [1500, 2350].forEach(f => tone(f, .2, 'triangle', .05, t, sndDest || sfxG)); hiss(.05, 5000, .1, t, 'highpass'); },
   fogo: t => { for (let n = 0; n < 4; n++) hiss(.03, 1800 + n * 400, .07, t + n * .06, 'bandpass'); },
@@ -205,7 +205,7 @@ const BIOMA = {
   deserto: (t, n) => { const f = [294, 330, 370, 440, 494][n % 5]; if (n % 3 === 0) tone(f, .8, 'sine', .12, t, musG); if (n % 4 === 1) hiss(1.2, 800, .06, t, 'lowpass', musG); return .55; },
   neve: (t, n) => { const f = [1047, 1319, 1568, 1319, 880][n % 5]; if (n % 2 === 0) tone(f, 1.6, 'sine', .07, t, musG); tone(n % 8 === 0 ? 131 : 196, 1.4, 'sine', .15, t, musG); return .7; },
   bruxa: (t, n) => { const f = [220, 233, 262, 277, 330][n % 5]; slide(f, f * 1.12, .9, 'sine', .08, t, musG); if (n % 4 === 3) tone(f / 2, 1.2, 'triangle', .14, t, musG); return .9; },
-  batalha: (t, n) => { const f = [147, 147, 175, 147, 196, 175, 147, 131][n % 8]; if (n % 2 === 0) tone(65, .2, 'sine', .5, t, musG); tone(f, .18, 'square', .05, t, musG); if (n % 2) hiss(.03, 3000, .06, t, 'highpass', musG); return .3; }
+  batalha: (t, n) => { const f = [147, 147, 175, 147, 196, 175, 147, 131][n % 8]; tone(f, .18, 'square', .05, t, musG); if (n % 2) hiss(.03, 3000, .06, t, 'highpass', musG); return .3; }
 };
 function placeMusic(place) {
   if (mt < AC.currentTime) mt = AC.currentTime + .05;
