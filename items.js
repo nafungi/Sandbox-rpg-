@@ -88,10 +88,10 @@ function buy(p, u, t, i) {
   if (!sells(v, t, i, p)) return tell(p, 'Esta loja não vende isso. Procure a vila de outro povo');
   if (p.gold < price) return tell(p, `Faltam ${Math.ceil(price - p.gold)} de ouro`);
   if (!(t === 'p' ? addItem(p, 'p', 0) : t === 'j' ? addItem(p, 'j', i) : gainGear(p, u, t, i, true))) return tell(p, 'Mochila cheia. Venda algo antes');
-  p.gold -= price; v.gold += price; tell(p, `Comprado: ${itemName({ t, i })}`);
+  p.gold -= price; v.gold += price; tell(p, `Comprado: ${itemName({ t, i })}`); if (p === PL.get('eu')) playSnd(EFFECT, 'mochila', .2);
 }
 function sell(p, u, k) {
-  const it = bagOf(p)[k]; if (!it) return; const s = compraMais(u); if (!shopNear(u) && !(it.t === 'm' && s.has(it.i))) return needShop(p); const g = precoVenda(s, it); if (it.t === 'm') vendeu(it.i, 1); p.gold += g; quest(u, 'venda', g); tell(p, `Vendido: ${itemName(it)} por ${g} de ouro`); takeOne(p, k);
+  const it = bagOf(p)[k]; if (!it) return; const s = compraMais(u); if (!shopNear(u) && !(it.t === 'm' && s.has(it.i))) return needShop(p); const g = precoVenda(s, it); if (p === PL.get('eu')) playSnd(EFFECT, 'mochila', .2); if (it.t === 'm') vendeu(it.i, 1); p.gold += g; quest(u, 'venda', g); tell(p, `Vendido: ${itemName(it)} por ${g} de ouro`); takeOne(p, k);
 }
 function sellLoot(p, u) {
   const s = compraMais(u), loja = shopNear(u); if (!loja && !s.size) return needShop(p); let g = 0; p.bag = bagOf(p).filter(it => { if (it.t !== 'm' || it.i === PERG || !loja && !s.has(it.i)) return true; g += precoVenda(s, it) * it.n; vendeu(it.i, it.n); return false; }); p.gold += g; if (g) quest(u, 'venda', g); tell(p, g ? `Materiais vendidos por ${g} de ouro` : 'Não há materiais para vender');

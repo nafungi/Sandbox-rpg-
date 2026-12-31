@@ -1,5 +1,5 @@
 // Opções (som, música, visual) salvas no navegador; efeitos e música gerados com Web Audio, sem arquivos.
-const OPT = Object.assign({ som: true, vol: 60, musica: true, musVol: 40, emoji: true, particulas: true, noite: true, leve: false, botoes: 100, autoAtk: false, autoRev: false, autoDen: false }, (() => { try { return JSON.parse(localStorage.getItem('sandbox-opt')) || {}; } catch { return {}; } })());
+const OPT = Object.assign({ som: true, vol: 60, musica: true, musVol: 40, efx: 100, emoji: true, particulas: true, noite: true, leve: false, botoes: 100, autoAtk: false, autoRev: false, autoDen: false }, (() => { try { return JSON.parse(localStorage.getItem('sandbox-opt')) || {}; } catch { return {}; } })());
 let AC = null, sfxG = null, musG = null, musTimer = null, mt = 0, mIdx = 3, mBar = 0;
 const warNow = () => Object.values(G.war || {}).some(t => t > G.t);
 function audio() {
@@ -7,9 +7,12 @@ function audio() {
   sfxG = AC.createGain(); sfxG.connect(AC.destination); musG = AC.createGain(); musG.connect(AC.destination); applySound(); return AC;
 }
 // grupos de som que o jogador liga e desliga em Opções (OPT.grupos; ausente = ligado)
-const GRUPOS = ['batalha', 'armas', 'magias', 'biomas', 'bardos', 'animais', 'ambiente'];
+const GRUPOS = ['batalha', 'armas', 'magias', 'biomas', 'bardos', 'animais', 'ambiente', 'passos', 'mochila'];
+const EFX = ['armas', 'magias', 'passos', 'mochila']; // volume próprio (OPT.efx) para estes grupos
 const ouve = g => !(OPT.grupos && OPT.grupos[g] === false);
-const GRUPO_SOM = { hit: 'armas', metal: 'armas', flecha: 'armas', magic: 'magias', boom: 'magias', tambor: 'batalha', corneta: 'batalha', fogo: 'ambiente', risada: 'ambiente', bell: 'ambiente', chime: 'ambiente', anvil: 'ambiente', drum: 'ambiente' };
+const GRUPO_SOM = { hit: 'armas', metal: 'armas', flecha: 'armas', golpeEspada: 'armas', golpeMachado: 'armas', golpeAdaga: 'armas', golpePunho: 'armas', golpeMagia: 'magias', magic: 'magias', boom: 'magias', tambor: 'batalha', corneta: 'batalha', fogo: 'ambiente', risada: 'ambiente', bell: 'ambiente', chime: 'ambiente', anvil: 'ambiente', drum: 'ambiente', step: 'passos', passoAgua: 'passos', passoNeve: 'passos', passoLama: 'passos', respira: 'passos', mochila: 'mochila' };
+// arma do golpe: o som do impacto muda com o tipo de arma
+const golpeSom = w => { const W = WEAPONS[w || 0] || {}; return W.magic ? 'golpeMagia' : /Machado/.test(W.n) ? 'golpeMachado' : /Adaga/.test(W.n) ? 'golpeAdaga' : !w ? 'golpePunho' : 'golpeEspada'; };
 const grupoSom = (set, n) => set === VOICE ? 'animais' : set === SONG ? 'bardos' : GRUPO_SOM[n] || 'geral';
 function applySound() { if (!AC) return; sfxG.gain.value = OPT.som ? OPT.vol / 100 * .5 : 0; musG.gain.value = OPT.musica ? OPT.musVol / 100 * .22 : 0; }
 function tone(f, d, type, v, t, dest) {
@@ -25,6 +28,9 @@ function sfx(n) { if (!OPT.som || !audio() || !SFX[n]) return; if (AC.state !== 
 const SCALE = { paz: [262, 294, 330, 392, 440, 523, 587], guerra: [220, 247, 262, 330, 349, 392, 440] };
 function musicTick() {
   if (!AC || !OPT.musica || AC.state !== 'running') return;
+  // perto de um bardo a música baixa para ele cantar, e volta ao normal ao se afastar (a trilha continua tocando)
+  const cx0 = cam.x / T, cy0 = cam.y / T, duck = units.some(u => u.bardo && u.hp > 0 && Math.hypot(u.x - cx0, u.y - cy0) < AUDIO_R) ? .35 : 1;
+  musG.gain.setTargetAtTime(OPT.musica ? OPT.musVol / 100 * .22 * duck : 0, AC.currentTime, .4);
   const place = whereAmI(), biomaOn = place === 'batalha' ? ouve('batalha') : ['deserto', 'neve', 'bruxa'].includes(place) ? ouve('biomas') : true; if (place && biomaOn) return placeMusic(place);
   const war = warNow(), sc = SCALE[war ? 'guerra' : 'paz'], step = war ? .3 : .42;
   if (mt < AC.currentTime) mt = AC.currentTime + .05;
@@ -79,7 +85,7 @@ function bindControles() {
 function bindOptions() {
   const $$ = id => document.getElementById(id), set = {
     'o-som': ['som', 'checked'], 'o-musica': ['musica', 'checked'], 'o-emoji': ['emoji', 'checked'], 'o-part': ['particulas', 'checked'], 'o-noite': ['noite', 'checked'], 'o-leve': ['leve', 'checked'],
-    'o-aatk': ['autoAtk', 'checked'], 'o-arev': ['autoRev', 'checked'], 'o-aden': ['autoDen', 'checked'], 'o-vol': ['vol', 'value'], 'o-musvol': ['musVol', 'value'], 'o-botoes': ['botoes', 'value']
+    'o-aatk': ['autoAtk', 'checked'], 'o-arev': ['autoRev', 'checked'], 'o-aden': ['autoDen', 'checked'], 'o-vol': ['vol', 'value'], 'o-musvol': ['musVol', 'value'], 'o-efx': ['efx', 'value'], 'o-botoes': ['botoes', 'value']
   };
   const show = () => { for (const [id, [k, p]] of Object.entries(set)) $$(id)[p] = OPT[k]; $$('o-testes').hidden = !!net.guest || !(mode === 'criar' || PL.get('eu')?.testador); for (const k of Object.keys(FORCA)) $$('o-t-' + k).checked = !!FORCA[k]; for (const g of GRUPOS) $$('o-g-' + g).checked = ouve(g); };
   for (const g of GRUPOS) $$('o-g-' + g).addEventListener('input', e => { OPT.grupos = { ...(OPT.grupos || {}), [g]: e.target.checked }; try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } });
@@ -96,7 +102,7 @@ function bindOptions() {
   const enviar = () => { const t = $$('o-cod').value.trim(); if (t) guardado.push(t); $$('o-cod').value = ''; };
   $$('o-env').onclick = enviar; $$('o-cod').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); enviar(); } };
   setInterval(() => { if (guardado.length && mode === 'aventura' && !net.guest && meUnit()) { for (const t of guardado) cmd('codigo', t); guardado = []; } }, 500);
-  $$('o-reset').onclick = () => { Object.assign(OPT, { grupos: {}, autoAtk: false, autoRev: false, autoDen: false, som: true, vol: 60, musica: true, musVol: 40, emoji: true, particulas: true, noite: true, leve: false }); aplicaLeve(); escalaBotoes(); show(); applySound(); refreshVisual(); try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } };
+  $$('o-reset').onclick = () => { Object.assign(OPT, { grupos: {}, efx: 100, autoAtk: false, autoRev: false, autoDen: false, som: true, vol: 60, musica: true, musVol: 40, emoji: true, particulas: true, noite: true, leve: false }); aplicaLeve(); escalaBotoes(); show(); applySound(); refreshVisual(); try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } };
   escalaBotoes(); show(); bindControles();
   // o iPhone só libera o som no fim do toque, por isso vários eventos
   for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, () => { audio(); if (AC && AC.state !== 'running') AC.resume(); if (OPT.musica) startMusic(); }, { passive: true, capture: true });
@@ -156,6 +162,16 @@ const EFFECT = {
   corneta: t => [392, 523, 659].forEach((f, n) => tone(f, .3, 'sawtooth', .05, t + n * .18, sndDest || sfxG)),
   metal: t => { [1500, 2350].forEach(f => tone(f, .2, 'triangle', .05, t, sndDest || sfxG)); hiss(.05, 5000, .1, t, 'highpass'); },
   fogo: t => { for (let n = 0; n < 4; n++) hiss(.03, 1800 + n * 400, .07, t + n * .06, 'bandpass'); },
+  golpeEspada: t => { hiss(.1, 4500, .14, t, 'highpass'); slide(700, 300, .08, 'sawtooth', .05, t); },
+  golpeMachado: t => { slide(180, 60, .22, 'square', .14, t); hiss(.12, 600, .16, t); },
+  golpeAdaga: t => hiss(.07, 6000, .1, t, 'highpass'),
+  golpePunho: t => slide(220, 90, .08, 'triangle', .1, t),
+  golpeMagia: t => { slide(1400, 300, .25, 'sine', .1, t); slide(700, 1500, .18, 'triangle', .05, t + .05); },
+  passoAgua: t => { hiss(.18, 1200, .18, t, 'bandpass'); slide(500, 250, .12, 'sine', .05, t); }, // pé na água
+  passoNeve: t => { hiss(.06, 3500, .1, t, 'highpass'); hiss(.04, 2000, .06, t + .05, 'highpass'); }, // neve rangendo
+  passoLama: t => { slide(160, 70, .16, 'sine', .14, t); hiss(.08, 400, .08, t); }, // lama
+  respira: t => { hiss(.5, 900, .05, t, 'bandpass'); hiss(.4, 900, .035, t + .55, 'bandpass'); }, // inspira e expira
+  mochila: t => { tone(2600, .05, 'triangle', .07, t, sndDest || sfxG); tone(3300, .05, 'triangle', .05, t + .035, sndDest || sfxG); }, // tilintar de moedas
   flecha: t => { hiss(.25, 2500, .12, t, 'bandpass'); slide(900, 300, .2, 'sine', .04, t + .02); }, // flecha cortando o ar
   risada: t => [0, .12, .24].forEach((d, n) => slide(900 + n * 100, 1300, .1, 'triangle', .05, t + d))
 };
@@ -164,8 +180,10 @@ const SONG = { bardo: t => [523, 587, 659, 784, 659, 587, 523, 440, 392, 440, 52
 const lastPlay = {};
 // dist (em casas, de onde o som acontece até a câmera): o volume cai com a distância e some além de AUDIO_R
 function playSnd(set, n, gap, dist) {
-  if (!OPT.som || !AC || AC.state !== 'running' || !set[n] || !ouve(grupoSom(set, n))) return;
-  let g = null; if (dist !== undefined) { const f = falloff(dist); if (f < .03) return; g = AC.createGain(); g.gain.value = f; g.connect(sfxG); }
+  if (!OPT.som || !AC || AC.state !== 'running' || !set[n]) return;
+  const gr = grupoSom(set, n); if (!ouve(gr)) return;
+  let f = dist !== undefined ? falloff(dist) : 1; if (f < .03) return; if (EFX.includes(gr)) f *= (OPT.efx ?? 100) / 100;
+  let g = null; if (f !== 1) { g = AC.createGain(); g.gain.value = f; g.connect(sfxG); }
   const k = (set === VOICE ? 'v' : 'e') + n; if (AC.currentTime - (lastPlay[k] || -9) < gap) return; lastPlay[k] = AC.currentTime; sndDest = g; try { set[n](AC.currentTime + .01); } finally { sndDest = null; }
 }
 let heard = null, stepD = 0;
@@ -173,7 +191,7 @@ let heard = null, stepD = 0;
 function soundTick() {
   if (!OPT.som || !AC || AC.state !== 'running' || typeof cv === 'undefined' || $('dlg').open) return;
   const cx0 = cam.x / T, cy0 = cam.y / T, seen = [];
-  for (const u of units) { const d = Math.hypot(u.x - cx0, u.y - cy0); if (!(u.hp > 0) || d >= AUDIO_R) continue; if (u.hit && u.hit !== u.hv && G.t - u.hit < 30 && !(G.t - u.hs < 9)) { u.hv = u.hit; u.hs = G.t; playSnd(EFFECT, 'hit', .18, d); if (Math.random() < .4) playSnd(EFFECT, 'metal', .2, d); } if (VOICE[u.k]) seen.push([u, d]); }
+  for (const u of units) { const d = Math.hypot(u.x - cx0, u.y - cy0); if (!(u.hp > 0) || d >= AUDIO_R) continue; if (u.hit && u.hit !== u.hv && G.t - u.hit < 30 && !(G.t - u.hs < 9)) { u.hv = u.hit; u.hs = G.t; G.hitStop = 3; playSnd(EFFECT, golpeSom(u.wp), .18, d); playSnd(EFFECT, 'hit', .18, d); } if (VOICE[u.k]) seen.push([u, d]); }
   // bardos cantam perto do jogador; crianças riem; fogo estala; batalha tem tambores e corneta
   let batalha = null;
   for (const u of units) { if (!(u.hp > 0)) continue; const d = Math.hypot(u.x - cx0, u.y - cy0); if (d >= AUDIO_R) continue; if (u.bardo && Math.random() < .03) playSnd(SONG, 'bardo', 9, d); if (u.age < ADULT && u.k < 4 && Math.random() < .004) playSnd(EFFECT, 'risada', 3, d); if (u.hit && G.t - u.hit < 30 && (batalha === null || d < batalha)) batalha = d; }
@@ -186,7 +204,7 @@ function soundTick() {
   if (!u) { if (heard && mode === 'aventura') playSnd(EFFECT, 'death', 2); heard = null; return; }
   const now = { id: u.id, lvl: u.lvl, hp: u.hp, gold: p ? Math.floor(p.gold) : 0, room: under === 2, x: u.x, y: u.y };
   if (heard && heard.id === now.id) {
-    const md = Math.hypot(now.x - heard.x, now.y - heard.y); if (md < 1.5) stepD += md; if (stepD > .9) { stepD = 0; playSnd(EFFECT, 'step', .25); }
+    const md = Math.hypot(now.x - heard.x, now.y - heard.y); if (md < 1.5) stepD += md; if (md > .05) playSnd(EFFECT, 'respira', 3.5); if (stepD > .9) { stepD = 0; const tt = terAt(now.x | 0, now.y | 0); playSnd(EFFECT, tt === TER.SNOW ? 'passoNeve' : tt === TER.SWAMP ? 'passoLama' : tt <= TER.SHOAL ? 'passoAgua' : 'step', .25); }
     if (now.lvl > heard.lvl) playSnd(EFFECT, 'level', 1);
     if (now.gold > heard.gold) playSnd(EFFECT, 'coin', .3);
     if (now.hp < heard.hp - 1) playSnd(EFFECT, 'hurt', .5);
