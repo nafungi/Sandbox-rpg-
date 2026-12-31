@@ -3,7 +3,7 @@
   const p = document.getElementById('cfgpanel'); let d = null;
   p.addEventListener('pointerdown', ev => {
     if (ev.target.closest('button, input, select, textarea, label, a')) return;
-    const r = p.getBoundingClientRect(); d = { x: ev.clientX - r.left, y: ev.clientY - r.top }; p.setPointerCapture(ev.pointerId);
+    const r = p.getBoundingClientRect(); d = { x: ev.clientX - r.left, y: ev.clientY - r.top }; try { p.setPointerCapture(ev.pointerId); } catch { }
   });
   p.addEventListener('pointermove', ev => {
     if (!d) return;
