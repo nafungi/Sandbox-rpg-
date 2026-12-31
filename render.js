@@ -270,7 +270,7 @@ function draw() {
   }
   // acampamentos (com os renascimentos que restam), descorrupção em andamento e espíritos
   const andar = y => y >= MY ? under : y >= UY ? 1 : y >= SH ? 2 : 0;
-  if (!under) { for (const v of vils.values()) if (v.cat > 0 && v.forte > G.t) drawCata(...cataPos(v), 0); if (G.evil && G.evil.cat) drawCata(G.evil.cat.x, G.evil.cat.y, 1); }
+  if (!under) { for (const v of vils.values()) { if (v.cat > 0 && v.forte > G.t && dominioRei() >= CATA_DOMINIO) drawCata(...cataPos(v), 0); if (v.bx && v.forte > G.t) drawBalaoGuerra(v); } if (G.evil && G.evil.cat) drawCata(G.evil.cat.x, G.evil.cat.y, 1); }
   for (const c of G.camps || []) { if (andar(c.y) !== under) continue; const x = Math.round(c.x * T), y = Math.round(c.y * T) + 3; drawBarraca(c, x, y); cx.font = '7px monospace'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText(`${c.n}/${CAMP_USES}`, x + 1, y - 25); cx.fillStyle = '#fff'; cx.fillText(`${c.n}/${CAMP_USES}`, x, y - 26); cx.textAlign = 'left'; }
   for (const u of units) if (u.puri && andar(u.y) === under) { const x = Math.round(u.x * T), y = Math.round(u.y * T) - 18, k = Math.max(0, Math.min(1, 1 - (u.puri.t - G.t) / PURI_T)); cx.fillStyle = OUT; cx.fillRect(x - 10, y, 20, 4); cx.fillStyle = '#ffe98a'; cx.fillRect(x - 9, y + 1, 18 * k, 2); }
   for (const q of net.guest ? [net.p] : PL.values()) if (q && q.dead === 2 && q.sp && andar(q.sp.y) === under) { const f = S.unit[q.race || 0][0], x = Math.round(q.sp.x * T), y = Math.round(q.sp.y * T) - (frame >> 4) % 2; cx.globalAlpha = .55; cx.drawImage(f, x - (f.width >> 1), y - f.height + 1); cx.globalAlpha = 1; }
@@ -774,6 +774,10 @@ function drawCata(wx, wy, mal) { // base com rodas, braço de arremesso e pedra
   for (const a of [-9, 4]) { p(OUT, a, -3, 5, 5); p(mal ? '#c04dff' : '#c9a227', a + 2, -1, 1, 1); }
   for (let n = 0; n < 8; n++) { p(OUT, -4 + n, -8 - n, 3, 3); p(mad, -3 + n, -7 - n, 1, 1); }
   p(OUT, 3, -19, 7, 6); p(mal ? '#ff4a5e' : '#8f95a8', 4, -18, 5, 4);
+}
+function drawBalaoGuerra(v) { // balão da defesa: o mesmo desenho da montaria, voando alto, com sombra no chão
+  const s = balaoSprite(v.id % 4)[0], x = Math.round(v.bx / 16 * T), y = Math.round(v.by / 16 * T), alto = 34 + Math.round(Math.sin(frame / 25 + v.id) * 2);
+  cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 6, y - 1, 12, 3); cx.drawImage(s, x - (s.width >> 1), y - alto - s.height);
 }
 function drawTotem(u) {
   const f = totemSprite();
