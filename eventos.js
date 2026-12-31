@@ -141,6 +141,8 @@ const roundText = () => { const M = MODES[G.modo], R = G.round; if (!M || G.modo
 WBOSS[K.GHOST] = { n: 'Malakar, o Senhor do Mal', hp: 7000, atk: 28, col: '#c04dff', evil: 1 };
 const EVIL_MINIONS = 20, TAINT = 254, CASTLE = 6;
 // multiplayer: vida do rei e da guarda, e exército por vila, sobem com o número de jogadores (solo = 1x)
+// vida do Rei do Mal e da guarda só sobe com mais jogadores quando o rei é a IA
+const vidaJog = () => G.dark ? 1 : jogFator();
 const jogFator = () => { const n = net.room ? [...PL.values()].filter(p => p.peer).length + (net.godPeer ? 1 : 0) : 1; return n >= 3 ? 2 : n === 2 ? 1.5 : 1; };
 const villain = () => units.find(u => u.evil && u.hp > 0);
 // a região da Floresta da Bruxa (mata em volta da passagem na superfície) nunca é corrompida
@@ -223,7 +225,7 @@ function awaken(x, y) {
   const sozinho = x === undefined; if (sozinho) { const i = pontaDistante(); if (i < 0) return; x = X(i); y = Y(i); }
   if (!walk(at(x, y), K.GHOST)) return;
   G.evil = { x, y, r: CASTLE + 3 }; buildCastle(G.evil); if (sozinho) vizinhas(x, y);
-  const B = WBOSS[K.GHOST], u = spawn(K.GHOST, x, y, { wb: 1, evil: 1, n: G.saga ? SAGA.king : B.n, home: [x, y], hit_: {} }); u.hp = maxHp(u); u.jf = jogFator();
+  const B = WBOSS[K.GHOST], u = spawn(K.GHOST, x, y, { wb: 1, evil: 1, n: G.saga ? SAGA.king : B.n, home: [x, y], hit_: {} }); u.hp = maxHp(u); u.jf = vidaJog();
   event(`O REINO DO MAL desperta. ${B.n} quer corromper o mundo!`.replace(B.n, u.n), B.col); G.shake = 30; big({ k: 'b', x: x + .5, y: y + .5, t: 9, s: rnd() * 1e6 | 0 });
 }
 function evilDown(b) {
@@ -325,7 +327,7 @@ function evilTick() {
   if (G.dark && G.evil && G.t % 20 === 0) { for (const v of vils.values()) if (inside(v.x + 1, v.y) && ter[at(v.x + 1, v.y)] === TER.DARK) G.dark.taken[v.id] = 1; G.dark.pts = Math.min(ptsMax(), G.dark.pts + ganho()); reiEarned(); }
   const E = G.evil; if (!E) { if (G.t % 40 === 0 && !G.purge && year() >= (G.nextEvil || 0)) awaken(); return; } // todo mapa tem o rei do mal
   if (G.t % 20 === 0) { const k = villain(); if (k) { const out = k.y >= SH || ter[at(k.x, k.y)] !== TER.DARK; k.hp = out ? k.hp - maxHp(k) * .01 : Math.min(maxHp(k), k.hp + maxHp(k) * .003); if (out && G.t % 200 === 0) event('O Rei do Mal perde vida fora do seu domínio', '#c04dff'); } }
-  if (G.t % 20 === 0) { const f = jogFator(); for (const w of [villain(), units.find(u => u.id === E.guarda)]) if (w && w.hp > 0 && (w.jf || 1) !== f) { w.hp = w.hp * f / (w.jf || 1); w.jf = f; } } // vida acompanha quem entra no meio da partida
+  if (G.t % 20 === 0) { const f = vidaJog(); for (const w of [villain(), units.find(u => u.id === E.guarda)]) if (w && w.hp > 0 && (w.jf || 1) !== f) { w.hp = w.hp * f / (w.jf || 1); w.jf = f; } } // vida acompanha quem entra no meio da partida
   if (G.t % 20 === 0) { guardaTick(E); const k = G.dark && villain(); if (k) { G.dark.vida = Math.max(1, Math.round(k.hp / maxHp(k) * 100)); G.dark.tropa = callCount(); } } servosTick(E); totemIA(E);
   if (!G.dark) reiIA(E);
   if (G.t % 200 === 0) reinosTick(E);
@@ -347,7 +349,7 @@ function guardaTick(E) {
   const k = villain(); if (!k) return; E.rx = k.x; E.ry = k.y;
   if (E.guarda === undefined) {
     const i = find(at(k.x | 0, k.y | 0), K.OGRE, j => dist(X(j), Y(j), k.x, k.y) >= 2, 200), j = i ? i[i.length - 1] : at(k.x | 0, k.y | 0);
-    const u = spawn(K.OGRE, X(j), Y(j), { mal: 1, escolta: 1, n: 'Guarda do Rei' }); u.pow = 6; u.hp = maxHp(u); u.jf = jogFator(); u.capitao = 1; E.guarda = u.id;
+    const u = spawn(K.OGRE, X(j), Y(j), { mal: 1, escolta: 1, n: 'Guarda do Rei' }); u.pow = 6; u.hp = maxHp(u); u.jf = vidaJog(); u.capitao = 1; E.guarda = u.id;
   } else if (E.guarda && guardaVivo()) { // guarda de um mundo salvo antes: ganha a vida e a força novas
     const g = units.find(u => u.id === E.guarda); if (!g.capitao) { g.capitao = 1; g.pow = 6; g.hp = maxHp(g); }
     g.hp = Math.min(maxHp(g), g.hp + 15); // regenera 15 de vida por segundo
