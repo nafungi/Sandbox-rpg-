@@ -240,9 +240,9 @@ function evilDown(b) {
   for (const { p, u } of all) { quest(u, 'reimal'); p.gold += 500; gainSolo(u, (900 + u.lvl * 40) * 1.2 / Math.sqrt(all.length)); tell(p, 'O mal foi vencido! +500 de ouro e muito XP'); }
   if (G.modo === 'mal') roundEnd(true);
 }
-const AVANCO = 24; // pedaços que o rei IA toma a cada avanço (DAS: 40% do mapa em ~1 h a 1x)
-// maré do mal: sem ninguém deter o rei IA, o domínio chega a quase 100% em 3 h a 1x (1800 anos). Matar o rei para tudo
-const MARE_ANOS = 1650, MARE_PEDACOS = 60;
+const AVANCO = 19; // pedaços que o rei IA toma a cada avanço (DAS: 40% do mapa em ~1 h a 1x)
+// maré do mal: sem ninguém deter o rei IA, o domínio chega a quase 100% em uns 3h45 a 1x. Matar o rei para tudo
+const MARE_ANOS = 2060, MARE_PEDACOS = 48; // 20% mais lento (DAS)
 function cercada(v) { // a corrupção já encostou em boa parte da muralha
   let n = 0;
   for (let k = 0; k < 24; k++) for (let r = 5; r < 28; r++) { const x = Math.round(v.x + Math.cos(k / 24 * Math.PI * 2) * r), y = Math.round(v.y + Math.sin(k / 24 * Math.PI * 2) * r); if (!inside(x, y) || y >= SH) break; if (muroEm(x, y, 0) || dist(x, y, v.x, v.y) < 9) continue; if (ter[at(x, y)] === TER.DARK) n++; break; }
@@ -266,7 +266,7 @@ function mare(E) {
     if ((!perto && rnd() > .03) || ehVulcao(i) || abrigado(i) || orcServo(i) || naBruxa(i)) continue;
     (perto ? beira : longe).push(i);
   }
-  const falta = Math.max(MARE_PEDACOS, Math.min(800, (meta - (E.pc || 0)) / 100 * livre / 4 | 0)); // quanto mais atrasado, mais avança
+  const falta = Math.max(MARE_PEDACOS, Math.min(640, (meta - (E.pc || 0)) / 100 * livre / 4 | 0)); // quanto mais atrasado, mais avança
   for (let n = 0; n < falta && beira.length; n++) { const k = rnd() * beira.length | 0, i = beira[k]; beira[k] = beira[beira.length - 1]; beira.pop(); corrupt(X(i), Y(i), 0); }
   if (falta <= MARE_PEDACOS && beira.length) return;
   const d = i => dist(X(i), Y(i), E.x, E.y); // ilhas: atravessa o mar
