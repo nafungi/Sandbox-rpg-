@@ -77,7 +77,7 @@ function routine(u, v, i) {
   if (c >= .02 && c < .07) { u.hun = 0; return goNear(u, i, homeOf(u, v), 1, 'comer', 30); }
   if (c > .6 || c < .02) { const left = Math.min(200, Math.ceil(((1.02 - c) % 1) * DAY) + 10); if (goNear(u, i, homeOf(u, v), 1, 'dormir', left)) { u.hp = Math.min(maxHp(u), u.hp + 1); if (u.act === 'dormir') emote(u, 'zzz', .25); return true; } return false; }
   if (c > .28 && c < .33) { u.hun = 0; if (rnd() < .15) emote(u, 'pao'); return goNear(u, i, at(v.x, v.y), 3, 'comer', 35); }
-  if (u.bardo && c > .1) { const t = c > .54 && tavernSpot(v) >= 0 ? tavernSpot(v) : praca(v); if (rnd() < .5) emote(u, 'nota'); return goNear(u, i, t, c > .54 ? 2 : .5, 'tocar', 30); }
+  if (u.bardo && c > .1) { const l = lugares(v), k = ((G.t / 500 | 0) + u.id) % (l.length + 2), t = c > .54 && tavernSpot(v) >= 0 ? tavernSpot(v) : k < l.length ? l[k] : praca(v); if (rnd() < .5) emote(u, 'nota'); return goNear(u, i, t, 2, 'tocar', 60); }
   if (c > .48 ? u.id % 3 === 0 : rnd() < .04) { const b = near(u, 18, w => w.bardo && w.v === u.v && w.act === 'tocar'); if (b) { if (rnd() < .15) emote(u, pick(['fala', 'nota', 'feliz'])); return goNear(u, i, at(b.x, b.y), 2, 'conversar', 40); } }
   if (c > .48 && c <= .54) { const l = lugares(v); if (rnd() < .06) emote(u, pick(['nota', 'feliz', 'fala'])); return goNear(u, i, l[(u.id * 7 + (G.t / 250 | 0)) % l.length], 2, 'passear', 25 + u.id % 20); }
   if (c > .54 && u.id % 2) { const t = tavernSpot(v); if (t >= 0) { if (rnd() < .12) emote(u, 'cerveja'); return goNear(u, i, t, 2, 'conversar', 40); } }
