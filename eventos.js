@@ -183,6 +183,7 @@ function corrupt(cx_, cy_, rad, forca) {
   if ((G.semCorr || G.reiVencido) && !forca) return; // desligada nos testes do Criador e depois da 1ª derrota do rei
   disc(cx_, cy_, rad, i => {
     const t = ter[i], o = obj[i]; if (i >= W * SH || t < 3 || t === TER.PEAK || t === TER.DARK || fixture(o) || ehVulcao(i) || abrigado(i) || orcServo(i) || naBruxa(i)) return;
+    if (isTree(o)) (G.matas || (G.matas = [])).push(i); // lembra onde havia árvore, para a mata voltar
     ter[i] = TER.DARK; own[i] = 0; fire[i] = 0; od[i] = TAINT;
     obj[i] = isTree(o) ? OB.DARKTREE : o === OB.HOUSE || isBuilding(o) || o === OB.RUIN ? OB.RUIN : rnd() < .04 ? OB.BONES : rnd() < .015 ? OB.TOMB : 0;
   });
