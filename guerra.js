@@ -201,10 +201,29 @@ function catapultaRei() {
     E.cat = cataRei(x + .5, y + .5); E.cataT = G.t + CATA_ESPERA; return event(`O Rei do Mal ergueu uma catapulta contra ${v.n}`, '#ff6f91');
   }
 }
+// vilas ameaçadas: catapultas com 60% de domínio do rei, balões com bombas com 70%
+const CATA_DOMINIO = 60, BALAO_DOMINIO = 70, BALAO_PASSO = .07, BOMBA_CADA = 100;
+const dominioRei = () => G.evil && G.evil.pc || 0;
+const alvoDoMal = u => u.mal && !u.wb && !u.totem && u.hp > 0 && u.y < SH;
+function balaoTick() { // v.bx/v.by em 1/16 de casa (vão inteiros pela rede); 0 = sem balão
+  const ativo = dominioRei() >= BALAO_DOMINIO;
+  for (const v of vils.values()) {
+    if (!ativo || v.serv || !(v.forte > G.t)) { if (v.bx) v.bx = v.by = 0; continue; }
+    if (!v.bx) { v.bx = (v.x | 0) * 16 + 8; v.by = (v.y | 0) * 16 + 8; }
+    let f = v.balF && byId.get(v.balF);
+    if (G.t % 20 === 0 && (!f || !alvoDoMal(f))) { f = units.find(u => alvoDoMal(u) && dist(u.x, u.y, v.x, v.y) < 30); v.balF = f ? f.id : 0; }
+    const vivo = f && alvoDoMal(f), tx = vivo ? f.x : v.x + .5, ty = vivo ? f.y : v.y + .5, x = v.bx / 16, y = v.by / 16, d = dist(x, y, tx, ty), p = Math.min(1, BALAO_PASSO / (d || 1));
+    if (d > .1) { v.bx = Math.round((x + (tx - x) * p) * 16); v.by = Math.round((y + (ty - y) * p) * 16); }
+    if (!vivo || d > 1.5 || (G.t + v.id) % BOMBA_CADA) continue;
+    big({ k: 'z', x, y: y - 3, x2: f.x, y2: f.y, t: 12, m: 12, c: 2 }); puff(f.x, f.y - .3, '#ff8a2b', 14, 1.4);
+    for (const u of units) if (alvoDoMal(u) && dist(u.x, u.y, f.x, f.y) < 1.8) hurt(u, 40 * forcaContraRei());
+  }
+}
 function catapultaTick() {
+  balaoTick();
   if (G.t % 20) return; catapultaRei();
   for (const v of vils.values()) {
-    if (!(v.forte > G.t) || v.serv) continue;
+    if (!(v.forte > G.t) || v.serv || dominioRei() < CATA_DOMINIO) continue;
     const [x, y] = cataPos(v), assalto = units.filter(u => u.mal && u.hp > 0 && dist(u.x, u.y, x, y) < 1.6).length;
     if (!(v.cat > 0)) { if (!assalto && v.wood >= CATA_CUSTO[0] && v.stone >= CATA_CUSTO[1]) { v.wood -= CATA_CUSTO[0]; v.stone -= CATA_CUSTO[1]; v.cat = 100; } continue; }
     if (assalto) { v.cat = Math.max(0, v.cat - assalto * 10); continue; }
