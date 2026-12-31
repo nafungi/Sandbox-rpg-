@@ -270,6 +270,7 @@ function draw() {
   }
   // acampamentos (com os renascimentos que restam), descorrupção em andamento e espíritos
   const andar = y => y >= MY ? under : y >= UY ? 1 : y >= SH ? 2 : 0;
+  if (!under) { for (const v of vils.values()) if (v.cat > 0 && v.forte > G.t) drawCata(...cataPos(v), 0); if (G.evil && G.evil.cat) drawCata(G.evil.cat.x, G.evil.cat.y, 1); }
   for (const c of G.camps || []) { if (andar(c.y) !== under) continue; const x = Math.round(c.x * T), y = Math.round(c.y * T) + 3; drawBarraca(c, x, y); cx.font = '7px monospace'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText(`${c.n}/${CAMP_USES}`, x + 1, y - 25); cx.fillStyle = '#fff'; cx.fillText(`${c.n}/${CAMP_USES}`, x, y - 26); cx.textAlign = 'left'; }
   for (const u of units) if (u.puri && andar(u.y) === under) { const x = Math.round(u.x * T), y = Math.round(u.y * T) - 18, k = Math.max(0, Math.min(1, 1 - (u.puri.t - G.t) / PURI_T)); cx.fillStyle = OUT; cx.fillRect(x - 10, y, 20, 4); cx.fillStyle = '#ffe98a'; cx.fillRect(x - 9, y + 1, 18 * k, 2); }
   for (const q of net.guest ? [net.p] : PL.values()) if (q && q.dead === 2 && q.sp && andar(q.sp.y) === under) { const f = S.unit[q.race || 0][0], x = Math.round(q.sp.x * T), y = Math.round(q.sp.y * T) - (frame >> 4) % 2; cx.globalAlpha = .55; cx.drawImage(f, x - (f.width >> 1), y - f.height + 1); cx.globalAlpha = 1; }
@@ -767,6 +768,13 @@ function drawHouse(r) {
 // totem de nascimento: coluna de pedra com caveira de olhos acesos
 let totemF = null;
 const totemSprite = () => totemF || (totemF = spr(['.h......h.', '.hh.hh.hh.', '..hhhhhh..', '..hrhhrh..', '..hhhhhh..', '...hkkh...', '..gggggg..', '...gppg...', '...gggg...', '...gppg...', '...gggg...', '..gggggg..', '.GGGGGGGG.'], { h: '#e8e2d0', r: '#c04dff', k: '#2a1d3b', g: '#6f6a85', p: '#c04dff', G: '#4a3a64' }));
+function drawCata(wx, wy, mal) { // base com rodas, braço de arremesso e pedra
+  const x = Math.round(wx * T), y = Math.round(wy * T) + 4, p = (c, a, b, w, h) => { cx.fillStyle = c; cx.fillRect(x + a, y + b, w, h); }, mad = mal ? '#4a3348' : '#8a5a34';
+  p('rgba(30,20,60,.25)', -9, 0, 18, 3); p(OUT, -9, -6, 18, 5); p(mad, -8, -5, 16, 3);
+  for (const a of [-9, 4]) { p(OUT, a, -3, 5, 5); p(mal ? '#c04dff' : '#c9a227', a + 2, -1, 1, 1); }
+  for (let n = 0; n < 8; n++) { p(OUT, -4 + n, -8 - n, 3, 3); p(mad, -3 + n, -7 - n, 1, 1); }
+  p(OUT, 3, -19, 7, 6); p(mal ? '#ff4a5e' : '#8f95a8', 4, -18, 5, 4);
+}
 function drawTotem(u) {
   const f = totemSprite();
   const x = Math.round(u.x * T), y = Math.round(u.y * T) + 2, h = f.height + 4, r = Math.max(0, u.hp / maxHp(u));
