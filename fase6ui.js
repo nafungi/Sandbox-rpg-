@@ -84,34 +84,42 @@ function setaTesouro() {
 // ---- balão: sprite procedural maior, com sombra; 4 visuais: listrado vermelho/branco e 3 cores sólidas ----
 const BALAO_BASE = { K: '#3b2a20', Y: '#ffd23f', B: '#8a5a30', b: '#5e3c20', T: '#d9a86a' };
 const BALAO_PALS = [
-  { ...BALAO_BASE, R: '#d9423e', r: '#9e2a28', o: '#f06a5e', W: '#f5efe0', g: '#c9c2b0', h: '#ffffff' },
-  { ...BALAO_BASE, W: '#3d7fd6', g: '#2a5a9a', h: '#86b8f0' },
-  { ...BALAO_BASE, W: '#3fa34d', g: '#267a36', h: '#90d89c' },
-  { ...BALAO_BASE, W: '#7b33b5', g: '#5a2288', h: '#c294e6' }
+  { ...BALAO_BASE, R: '#d9423e', r: '#9e2a28', W: '#f5efe0', o: '#f06a5e', p: '#f5efe0', g: '#9e2a28', h: '#f06a5e', G: '#fffbe0', c: '#f5efe0' },
+  { ...BALAO_BASE, W: '#3d7fd6', p: '#6aa6ec', g: '#2a5a9a', h: '#9cc8f5', G: '#fffbe0', c: '#f5efe0' },
+  { ...BALAO_BASE, W: '#3fa34d', p: '#6cc47a', g: '#267a36', h: '#9ee0a8', G: '#fffbe0', c: '#f5efe0' },
+  { ...BALAO_BASE, W: '#7b33b5', p: '#9d5cd3', g: '#5a2288', h: '#c9a0ee', G: '#fffbe0', c: '#f5efe0' }
 ];
 const BALAO_PAL = BALAO_PALS[0];
 const BALAO_NOMES = ['listrado vermelho e branco', 'azul', 'verde', 'roxo'];
 let balSpr = null;
 function balaoSprite(v) { balSpr ||= [0, 1, 2, 3].map(k => { const a = spr(balaoLinhas(k), BALAO_PALS[k]); return [a, flip(a)]; }); return balSpr[v] || balSpr[0]; }
 function balaoLinhas(v = 0) {
-  const solido = v > 0, L = [];
-  for (let y = 0; y < 21; y++) {
+  // envelope redondo com textura de pontinhos, brilho em estrela, cordas finas e cesta de madeira clara
+  const base = v === 0 ? 'R' : 'W', dark = v === 0 ? 'r' : 'g', hi = v === 0 ? 'o' : 'h', dot = v === 0 ? 'W' : 'p';
+  const GL = [[6, 3], [5, 4], [6, 4], [7, 4], [4, 5], [5, 5], [6, 5], [7, 5], [8, 5], [5, 6], [6, 6], [7, 6], [6, 7]];
+  const L = [];
+  for (let y = 0; y < 19; y++) {
     let r = '';
     for (let x = 0; x < 20; x++) {
-      const cx = (x - 9.5) / 9.6, cy = (y - 10.2) / 10.6, d = cx * cx + cy * cy;
+      const cx = (x - 9.5) / 9.6, cy = (y - 9.2) / 9.6, d = cx * cx + cy * cy;
       if (d > 1) { r += '.'; continue; }
-      if (d > .86) { r += 'K'; continue; }
-      const sh = cx * .5 + cy * .6;
-      if (solido) { r += y <= 1 ? 'W' : sh > .45 ? 'g' : sh < -.4 ? 'h' : 'W'; continue; }
-      const band = Math.floor((x + (y >> 3)) / 4) % 2;
-      r += y <= 1 ? 'Y' : band ? (sh > .45 ? 'r' : sh < -.4 ? 'o' : 'R') : (sh > .45 ? 'g' : sh < -.4 ? 'h' : 'W');
+      if (d > .88) { r += 'K'; continue; }
+      if (GL.some(([gx, gy]) => gx === x && gy === y)) { r += 'G'; continue; }
+      const sh = cx * .45 + cy * .6;
+      if (sh > .5) r += dark;
+      else if (sh < -.55) r += hi;
+      else r += (x * 3 + y * 5) % 7 === 0 || (x + y * 2) % 11 === 0 ? dot : base;
     }
     L.push(r);
   }
-  for (let y = 21; y < 23; y++) { const r = Array(20).fill('.'); for (const x of [7, 12]) r[x] = 'K'; if (y === 22) { r[6] = 'K'; r[13] = 'K'; } L.push(r.join('')); }
-  for (let y = 23; y < 27; y++) {
+  for (let y = 19; y < 22; y++) {
+    const r = Array(20).fill('.'), xl = y === 19 ? 6 : y === 20 ? 6 : 5, xr = 19 - xl;
+    r[xl] = 'c'; r[xr] = 'c'; r[xl - 1] = 'K'; r[xr + 1] = 'K';
+    L.push(r.join(''));
+  }
+  for (let y = 22; y < 26; y++) {
     const r = Array(20).fill('.');
-    for (let x = 5; x <= 14; x++) r[x] = x === 5 || x === 14 ? 'K' : y === 23 ? 'T' : y === 26 ? 'b' : (x + y) % 2 ? 'B' : 'b';
+    for (let x = 4; x <= 15; x++) r[x] = x === 4 || x === 15 ? 'K' : y === 22 ? 'T' : y === 25 ? 'b' : (x + y) % 3 ? 'B' : 'b';
     L.push(r.join(''));
   }
   return L;
