@@ -393,7 +393,7 @@ function food(u, v, i) {
 function settle(u, i) {
   const v = vilNear(u.x, u.y, 14, u.k);
   if (v && v.pop < 40 && find(i, u.k, j => j === at(v.x, v.y), 1500)) { u.v = v.id; v.pop++; return wander(u, 3); }
-  if (u.age >= ADULT && buildable(i) && !own[i] && !(typeof predioOcupa === 'function' && predioOcupa(i)) && !vilNear(u.x, u.y, 13) && !G.realms.some(q => { const s = vils.get(q.sede); return s && dist(u.x, u.y, s.x, s.y) < 22; }) && !lairNear(u.x, u.y, 16) && RACES[u.k].home.includes(ter[i])) { found(u); return wander(u, 2); }
+  if (u.age >= ADULT && buildable(i) && !own[i] && !(typeof predioOcupa === 'function' && predioOcupa(i)) && !vilNear(u.x, u.y, 13) && !(typeof pertoPortal === 'function' && pertoPortal(i)) && !G.realms.some(q => { const s = vils.get(q.sede); return s && dist(u.x, u.y, s.x, s.y) < 22; }) && !lairNear(u.x, u.y, 16) && RACES[u.k].home.includes(ter[i])) { found(u); return wander(u, 2); }
   const p = find(i, u.k, j => buildable(j) && !own[j] && RACES[u.k].home.includes(ter[j]) && !vilNear(X(j), Y(j), 13) && !vilNear(X(j), Y(j), 14), 6000);
   go(u, p, 'procurar terra', 5) || wander(u, 8);
 }

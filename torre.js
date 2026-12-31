@@ -12,7 +12,7 @@ ROOM_NAME.estrela = 'Torre da Estrela';
 function torreLivre(x, y) {
   for (let b = -2; b <= 1; b++) for (let a = -2; a <= 2; a++) {
     const j = at(x + a, y + b), o = obj[j];
-    if (ter[j] < 3 || ter[j] > 7 || own[j] || o && !isTree(o) && o !== OB.BUSH && o !== OB.FLOWER && o !== OB.ROCK) return false;
+    if (typeof dentroDeVila === 'function' && dentroDeVila(j, 1) || ter[j] < 3 || ter[j] > 7 || own[j] || o && !isTree(o) && o !== OB.BUSH && o !== OB.FLOWER && o !== OB.ROCK) return false;
   }
   return true;
 }
@@ -52,7 +52,7 @@ function torreRumo(u) {
 function torreTick() {
   criadorTick(); // o que o Criador libera vale mesmo em mundo sem Poder de Criador
   if (G.semCria) return;
-  if (!G.torre) { if (G.t % 50 === 0 || !G.torreTentou) { G.torreTentou = 1; const t = torrePor(); if (t) G.torre = t; } return; }
+  if (!G.torre) { if (!G.central) return; if (G.t % 50 === 0 || !G.torreTentou) { G.torreTentou = 1; const t = torrePor(); if (t) G.torre = t; } return; }
   if (G.t % 20) return;
   torreClareira(); // vale também para torres de jogos já salvos
   for (const p of PL.values()) {

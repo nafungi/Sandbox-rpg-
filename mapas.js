@@ -99,7 +99,7 @@ function ruinaPorta(i) {
   redraw(X(i), Y(i), 6);
 }
 // ---- entradas na superfície ----
-const chaoLivre = i => { const x = X(i), y = Y(i); return x > 4 && y > 4 && x < W - 5 && y < SH - 6 && ter[i] >= 3 && ter[i] <= 7 && obj[i] !== OB.CAMP && obj[i] !== OB.HOUSE && obj[i] !== OB.STAIRS && !own[i] && !vilNear(x, y, 14) && !(G.mapas.porta || []).some(p => p !== undefined && dist(x, y, X(p), Y(p)) < 30); };
+const chaoLivre = i => { const x = X(i), y = Y(i); return x > 4 && y > 4 && x < W - 5 && y < SH - 6 && ter[i] >= 3 && ter[i] <= 7 && obj[i] !== OB.CAMP && obj[i] !== OB.HOUSE && obj[i] !== OB.STAIRS && !own[i] && !vilNear(x, y, 14) && !(typeof dentroDeVila === 'function' && dentroDeVila(i, 8)) && !(G.mapas.porta || []).some(p => p !== undefined && dist(x, y, X(p), Y(p)) < 30); };
 function achaTile(test, tries = 6000) { for (let n = 0; n < tries; n++) { const i = rnd() * W * SH | 0; if (chaoLivre(i) && test(i)) return i; } return -1; }
 const conta = (x, y, r, ts) => { let c = 0; disc(x, y, r, j => { if (ts.includes(ter[j])) c++; }); return c; };
 function limpaVolta(i, r, t) { disc(X(i), Y(i), r, j => { if (ter[j] >= 3 && ter[j] !== TER.PEAK && ter[j] !== TER.HILL && obj[j] !== OB.CAMP && obj[j] !== OB.HOUSE) { obj[j] = 0; if (t !== undefined) { ter[j] = t; od[j] = rnd() * 250; } } }); }
@@ -107,7 +107,7 @@ function portaSuperficie(n, M) {
   let i = -1;
   if (n === 0) { // ilhota no mar, ligada à costa por um banco de areia
     for (let t = 0; t < 4000 && i < 0; t++) {
-      const x = 8 + rnd() * (W - 16) | 0, y = 8 + rnd() * (SH - 16) | 0; if (ter[at(x, y)] > 2 || conta(x, y, 4, [0, 1, 2]) < 45 || vilNear(x, y, 16)) continue;
+      const x = 8 + rnd() * (W - 16) | 0, y = 8 + rnd() * (SH - 16) | 0; if (ter[at(x, y)] > 2 || conta(x, y, 4, [0, 1, 2]) < 45 || vilNear(x, y, 16) || typeof dentroDeVila === 'function' && dentroDeVila(at(x, y), 3)) continue;
       let alvo = null; for (let r = 5; r < 26 && !alvo; r++) for (let a = 0; a < 6.3; a += .35) { const bx = Math.round(x + Math.cos(a) * r), by = Math.round(y + Math.sin(a) * r); if (inside(bx, by) && by < SH && ter[at(bx, by)] >= 3 && ter[at(bx, by)] <= 7) { alvo = [bx, by]; break; } }
       if (!alvo) continue; i = at(x, y);
       const k = Math.max(Math.abs(alvo[0] - x), Math.abs(alvo[1] - y)); for (let s = 0; s <= k; s++) { const j = at(Math.round(x + (alvo[0] - x) * s / k), Math.round(y + (alvo[1] - y) * s / k)); if (ter[j] <= 2) { ter[j] = TER.SAND; obj[j] = 0; } }
