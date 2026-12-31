@@ -142,7 +142,9 @@ WBOSS[K.GHOST] = { n: 'Malakar, o Senhor do Mal', hp: 7000, atk: 28, col: '#c04d
 const EVIL_MINIONS = 20, TAINT = 254, CASTLE = 6;
 // multiplayer: vida do rei e da guarda, e exército por vila, sobem com o número de jogadores (solo = 1x)
 // vida do Rei do Mal e da guarda só sobe com mais jogadores quando o rei é a IA
-const vidaJog = () => G.dark ? 1 : jogFator();
+// o rei da IA começa com 35% da força e chega ao máximo com 50% de domínio (depois da 1ª derrota volta inteiro)
+const forcaDom = () => G.dark || G.reiVencido ? 1 : .35 + .65 * Math.min(1, (G.evil && G.evil.pc || 0) / 50);
+const vidaJog = () => (G.dark ? 1 : jogFator()) * forcaDom();
 const jogFator = () => { const n = net.room ? [...PL.values()].filter(p => p.peer).length + (net.godPeer ? 1 : 0) : 1; return 1 + .5 * Math.max(0, n - 1); }; // +50% por jogador além do primeiro
 const villain = () => units.find(u => u.evil && u.hp > 0);
 // a região da Floresta da Bruxa (mata em volta da passagem na superfície) nunca é corrompida
@@ -278,7 +280,7 @@ function soldados(v, n, extra) {
   for (let k = 0; k < n; k++) {
     const i = find(at(v.x, v.y), r, j => walk(j, r) && !obj[j] && !fire[j], 200); if (!i) return;
     const j = i[i.length - 1], u = spawn(r, X(j), Y(j), { av: 1, soldado: 1, v: v.id, age: 20, trait: 'corajoso', gold: 30, loot: [], avl: 1, ...extra });
-    setClass(u, pick(Object.keys(CLASSES))); u.job = u.cls === 'mago' ? 'mago' : ''; u.wp = CLASSES[u.cls].wp; u.ar = 0; u.hp = maxHp(u);
+    setClass(u, u.clerigo ? 'clerigo' : pick(Object.keys(CLASSES))); u.job = u.cls === 'mago' ? 'mago' : ''; u.wp = CLASSES[u.cls].wp; u.ar = 0; u.hp = maxHp(u);
   }
 }
 // a 60%: as vilas livres mais perto do rei recebem tropas dos outros povos, postas na divisa entre o domínio e a vila
@@ -305,10 +307,37 @@ function defendeVilas() {
     v.forte = G.t + 2400;
     const falta = (cidade(v) ? 6 : 4) - units.filter(u => u.guarnicao && u.v === v.id && u.hp > 0).length;
     if (falta > 0 && total < 80) { const n = Math.min(2, falta); soldados(v, n, { guarnicao: 1 }); total += n; }
+    if (!units.some(u => u.clerigo && u.v === v.id && u.hp > 0) && total < 100) { soldados(v, 1, { guarnicao: 1, clerigo: 1 }); total++; }
+  }
+}
+// equipes de socorro: quando o mal ataca uma vila ou cidade, outra manda um grupo (com clérigo e líder) até lá
+const EQUIPE = 5, EQUIPES_MAX = 3, EQUIPE_DURA = 2400, EQUIPE_ALCANCE = 100;
+const sobAtaque = v => !!(G.inv && G.inv.v === v.id) || units.filter(u => u.mal && !u.totem && u.hp > 0 && u.y < SH && dist(u.x, u.y, v.x, v.y) < 14).length >= 3 || units.some(u => u.evil && u.hp > 0 && dist(u.x, u.y, v.x, v.y) < 20);
+// nível das equipes: 1 a cada 2% de domínio do rei (50% = nível 25), com os atributos de cada nível
+function nivelaEquipe(u) {
+  const alvo = Math.floor(dominioRei() / 2); if (!(u.lvl < alvo)) return;
+  const antes = maxHp(u);
+  while (u.lvl < alvo) { u.lvl++; for (let n = 0; n < 2; n++) u.st[rnd() * 6 | 0]++; levelSkill(u); }
+  u.hp = Math.min(maxHp(u), u.hp + maxHp(u) - antes);
+}
+function equipesTick() {
+  const atacadas = [...vils.values()].filter(v => !v.serv && v.y < SH && sobAtaque(v)), ids = new Set(atacadas.map(v => v.id));
+  for (const u of units) if (u.equipe && (!ids.has(u.equipe) || G.t > u.eqFim)) { u.equipe = 0; u.guarnicao = 1; u.path = null; } // acabou o ataque: voltam para casa
+  for (const u of units) if (u.equipe) nivelaEquipe(u); // o domínio sobe e o nível acompanha
+  for (const v of atacadas) {
+    const ativas = new Set(units.filter(u => u.equipe && u.hp > 0).map(u => u.equipe));
+    if (ativas.size >= EQUIPES_MAX || ativas.has(v.id) || G.t < (v.socorroT || 0)) continue;
+    let o = null, bd = EQUIPE_ALCANCE; for (const w of vils.values()) if (w !== v && !w.serv && w.y < SH && !ids.has(w.id)) { const d = dist(w.x, w.y, v.x, v.y); if (d < bd) bd = d, o = w; }
+    if (!o) continue;
+    const extra = { equipe: v.id, eqFim: G.t + EQUIPE_DURA };
+    soldados(o, 1, { ...extra, lider: 1 }); soldados(o, 1, { ...extra, clerigo: 1 }); soldados(o, EQUIPE - 2, extra);
+    for (const u of units) if (u.equipe === v.id) nivelaEquipe(u);
+    v.socorroT = G.t + EQUIPE_DURA; event(`${o.n} enviou uma equipe para defender ${v.n}`, '#8fd14f');
   }
 }
 function reinosTick(E) {
   defendeVilas();
+  equipesTick();
   for (const v of vils.values()) if (!v.reiAtacou && inside(v.x + 1, v.y) && ter[at(v.x + 1, v.y)] === TER.DARK) {
     v.reiAtacou = 1; const r = v.r < 4 ? v.r : 0; G.reiGuerra = G.reiGuerra || {};
     if (!G.reiGuerra[r]) { G.reiGuerra[r] = 1; event(`${RACES[r].n} declaram guerra ao Rei do Mal`, '#c04dff'); }
@@ -345,7 +374,7 @@ function evilTick() {
   if (!E.castle) buildCastle(E);
   if (noite && !G.dark && G.t % (Math.round(ritmo / 10) * 10) === 0) spread(E);
   if (G.t % 40 === 0) for (const u of units) if (u.k < 4 && !u.sombrio && u.y < SH && ter[at(u.x, u.y)] === TER.DARK && dist(u.x, u.y, E.x, E.y) < E.r) { hurt(u, u.pl ? .5 : .8); }
-  if (G.t % 200 === 0 && units.filter(u => u.mal && !u.totem && !u.tot).length < Math.round((EVIL_MINIONS + 6 * jogFator() * takenCount()) * bonusTropa())) for (let n = 0; n < 2; n++) { const k = pick([K.SKEL, K.SKEL, K.BLACKWOLF, K.GHOST, K.DEMON]); spawn(k, E.x + (rnd() * 7 - 3 | 0), E.y + (rnd() * 5 - 2 | 0), { mal: 1 }); }
+  if (G.t % 200 === 0 && units.filter(u => u.mal && !u.totem && !u.tot).length < Math.round((EVIL_MINIONS * forcaDom() + 6 * jogFator() * takenCount()) * bonusTropa())) for (let n = 0; n < 2; n++) { const k = pick([K.SKEL, K.SKEL, K.BLACKWOLF, K.GHOST, K.DEMON]); spawn(k, E.x + (rnd() * 7 - 3 | 0), E.y + (rnd() * 5 - 2 | 0), { mal: 1 }); }
 }
 
 // o guarda anda com o rei e enfrenta quem vem atrás dele; enquanto vive, o rei não sai do lugar
@@ -406,7 +435,7 @@ function reiIA(E) {
     const bicho = pick([K.SKEL, K.SKEL, K.SKEL, K.SPIDER, K.OGRE, K.DEMON]);
     for (let n = bicho === K.SKEL ? 3 : 1; n > 0; n--) { const a = (k.x | 0) + (rnd() * 5 - 2 | 0), b = (k.y | 0) + (rnd() * 5 - 2 | 0); if (inside(a, b) && walk(at(a, b), bicho)) spawn(bicho, a, b, { mal: 1, doRei: 1 }); }
   }
-  const poder = longe > 9 ? pick(['bolt', 'burn', 'meteor']) : longe > 4 ? pick(['bolt', 'burn']) : 'bolt';
+  const poder = forcaDom() < .6 ? 'bolt' : longe > 9 ? pick(['bolt', 'burn', 'meteor']) : longe > 4 ? pick(['bolt', 'burn']) : 'bolt';
   POWERS[poder](x, y, 2); vfx('circle', k.x, k.y, '#c04dff', { t: 40 });
 }
 

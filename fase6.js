@@ -55,7 +55,7 @@ function montar(p, u, id) {
   if (!temMont(p, id)) return;
   if (roomOf(u)) return tell(p, 'Não dá para montar aqui dentro');
   if (!terraOk(u, u.x, u.y) && !voaMont({ mt: montaria(id) + 1 })) return tell(p, 'Essa montaria não anda na água');
-  a.ride = id; u.mt = montaria(id) + 1; tell(p, `Montado: ${MONTARIAS[u.mt - 1][1]}`);
+  a.ride = id; u.mt = montaria(id) + 1; u.balV = a.balV | 0; tell(p, `Montado: ${MONTARIAS[u.mt - 1][1]}`);
 }
 // grifo, dragão e cervo passam onde o herói não passa (só na superfície e nos mapas)
 const passaVoando = (u, x, y) => y < SH && inside(x, y) && (u.mt === 4 || u.mt === 5 || u.mt === 7 || (u.mt === 6 || temRel(u, 'vento')) && ter[at(x, y)] <= 2 && ter[at(x, y)] > 0);
