@@ -9,7 +9,7 @@ const enviar = (ws, o) => { try { ws.send(JSON.stringify(o)); } catch (e) { /* j
 export class Mundo {
   constructor(ctx) { this.ctx = ctx; this.gente = new Map(); this.m = null; this.avisa = () => {}; this.codigo = ''; }
 
-  async preparar(q, enviado) {
+  async preparar(q, enviado, dbg = () => {}) {
     const gente = this.gente, self = this;
     const sala = {
       emit: (t, d) => { const s = JSON.stringify({ m: { t, d } }); for (const [id, c] of gente) if (!d.to || d.to === id) try { c.ws.send(s); } catch (e) { /* já fechou */ } return Promise.resolve(); },
@@ -19,9 +19,12 @@ export class Mundo {
     };
     const salvo = await this.ctx.storage.get('mundo');
     if (!salvo && (q.get('novo') !== '1' || (q.get('envia') === '1' && !enviado))) return;
+    dbg('criando');
     const m = criarMundo({ join: async () => sala });
+    dbg('criado');
     if (salvo || enviado) { if (!m.restore(JSON.parse(await ungz(salvo || Uint8Array.from(atob(enviado), c => c.charCodeAt(0)))))) throw Error('save'); } // enviado: o jogo de quem abriu a sala
     else m.criar({ forma: q.get('forma'), semente: q.get('semente'), modo: q.get('modo'), dif: q.get('dif'), eventos: q.get('eventos') !== '0', poder: q.get('poder') !== '0', god: q.get('god') === '1' });
+    dbg('restaurado');
     this.m = m;
     if (!salvo) await this.salvar();
   }
@@ -66,8 +69,9 @@ export class Mundo {
       if (typeof ev.data !== 'string' || ev.data.length > (this.m ? 200000 : 4000000)) return;
       let o; try { o = JSON.parse(ev.data); } catch (e) { return; }
       if (o && typeof o.mundo === 'string' && espera && !this.m && !this.pronto) {
-        this.pronto = this.preparar(q, o.mundo).finally(() => { this.pronto = null; });
-        try { await this.pronto; await this.ligar(); this.avisa(); } catch (e) { console.error('receber', e); enviar(ws, { erro: 'network' }); ws.close(1000, 'network'); }
+        enviar(ws, { dbg: 'recebido ' + o.mundo.length });
+        this.pronto = this.preparar(q, o.mundo, t => enviar(ws, { dbg: t })).finally(() => { this.pronto = null; });
+        try { await this.pronto; await this.ligar(); this.avisa(); } catch (e) { console.error('receber', e); enviar(ws, { dbg: String(e && e.stack || e).slice(0, 400) }); enviar(ws, { erro: 'network' }); ws.close(1000, 'network'); }
         return;
       }
       const p = o && o.m && o.m.p; if (p && typeof p === 'object') { c.presence = p; try { this.avisa(); } catch (e) { console.error('jogador', e); } }
