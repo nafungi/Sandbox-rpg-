@@ -317,6 +317,8 @@ function command(p, u, v, i, c, x) {
   if (c === 'oferta') return offer(p, u, x);
   if (c === 'trocar') return deal(p, u, x);
   if (c === 'heroica') return heroic(p, u);
+  if (c === 'peixe') return pescar(p, u, x);
+  if (c === 'dados') return jogarDados(p, u, x);
   if (c === 'agir') { if (!u.cd) use1(p, u, v, i); return; }
   if (c === 'ponto') { if (u.pts > 0 && x >= 0 && x < 6) { u.pts--; u.st[x]++; if (!x) u.hp += 1.6; } return; }
   if (c === 'especial') { if (p.cd > 0) return; p.cd = 240; return special(p, u); }
