@@ -126,7 +126,7 @@ function balaoLinhas(v = 0) {
 }
 // Santos Dumont: fica numa cidade (como o Ajudante), vende balões de 3000 de ouro
 let santosF = null;
-const santosSprite = () => santosF || (santosF = spr(["...kkkkkk...", "...kkkkkk...", "...KKKKKK...", ".kkkkkkkkkk.", "..ssssssss..", "..sesssses..", "..ssmmmmss..", "...smmmms...", "...ssSSss...", "....ssss....", "..wwwrrwww..", ".CcccwrcccC.", ".CcccwrccCC.", ".CccccccccC.", ".CcccccccCC.", ".PppP..PppP.", ".PppP..PppP.", ".PppP..PppP.", ".bbbb..bbbb.", ".kkkk..kkkk."], { k: '#1d1d24', K: '#4a4a58', s: '#e0a070', S: '#b87a4f', e: '#241626', m: '#3d2414', w: '#f3ead0', r: '#c0392b', c: '#2c3e5a', C: '#1f2d44', p: '#4a4f68', P: '#353a52', b: '#4a2f22' }));
+const santosSprite = () => santosF || (santosF = spr(['..kkkk..', '..kkkk..', '..kkkk..', 'kkkkkkkk', '..sese..', '..mmmm..', '..ssss..', '.wwrrww.', '.wwwwww.', '.cccccc.', '.cc..cc.', '.bb..bb.', '.kk..kk.'], { k: '#1d1d24', s: '#e0a070', e: '#241626', m: '#3d2414', w: '#f3ead0', r: '#c0392b', c: '#2c3e5a', b: '#4a2f22' }));
 function santosPos(v) {
   if (v._santos !== undefined && free(v._santos)) return v._santos;
   for (let r = 4; r < 12; r++) for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, r], [r, -r], [-r, -r]]) {
