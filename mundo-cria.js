@@ -165,7 +165,8 @@ function criaSoltar(id, c) {
   const erro = criaGuardar(id, c); if (erro) return erro;
   const x = criaPorId(id); x.solto = 1; x.mal = criaCorrompe(h) ? 1 : 0;
   if (x.mal) { const w = criaNasce(x, h.u.x | 0, (h.u.y | 0) + 2) || criaNasce(x, h.u.x | 0, h.u.y | 0) || criaNoBioma(x); return w ? `${c.nome} nasceu corrompido e serve ao Rei do Mal` : `${c.nome} está no mundo, corrompido`; }
-  const u = mode === 'aventura' ? criaNoBioma(x) : criaNasce(x, cam.x / T | 0, cam.y / T | 0) || criaNoBioma(x);
+  // na Aventura, solta junto do herói (se o chão não der, procura no bioma dele)
+  const u = mode === 'aventura' ? (h && (criaNasce(x, h.u.x | 0, (h.u.y | 0) + 2) || criaNasce(x, h.u.x | 0, h.u.y | 0))) || criaNoBioma(x) : criaNasce(x, cam.x / T | 0, cam.y / T | 0) || criaNoBioma(x);
   return u ? `${c.nome} agora vive no mundo (${c.ser.bioma})` : `${c.nome} está no mundo, mas não achei lugar no bioma "${c.ser.bioma}" agora`;
 }
 function criaPovoar() {
