@@ -72,10 +72,11 @@ function replanta() {
     return false;
   });
 }
-function tomba(i) { // chame antes de tirar a árvore: ela volta depois
+function tomba(i, ox) { // chame antes de tirar a árvore: ela volta depois; cai para longe de ox
   (G.replanta || (G.replanta = [])).push([i, obj[i], G.t + REBROTA]);
-  decNovo({ x: X(i) + .5, y: Y(i) + .8, k: 0, m: -1, t: G.t, tr: 1 });
-  const x = X(i) + .5, y = Y(i) + 1; big({ k: 'arv', x, y, d: rnd() < .5 ? -1 : 1, t: 26, m: 26 }); puff(x, y - 1, '#57a845', 6, 1.5); puff(x, y - .5, '#8a5a30', 4, 1.5);
+  const x = X(i) + .5, y = Y(i) + 1; const d = ox === undefined || Math.abs(x - ox) < .6 ? (rnd() < .5 ? -1 : 1) : x > ox ? 1 : -1;
+  decNovo({ x: X(i) + .5, y: Y(i) + .8, k: 0, m: d < 0 ? -3 : -1, t: G.t, tr: 1 }); // o tronco fica para o lado da queda
+  big({ k: 'arv', x, y, i, o: obj[i], d, t: 96, m: 96 }); puff(x, y - .5, '#8a5a30', 4, 1.5);
 }
 function destrocos(x, y) { puff(x, y, '#c9a066', 6, 2.5); puff(x, y, '#8a5a30', 5, 2); puff(x, y, '#9aa3b5', 4, 2); }
 function respingo(x, y, n = 30) { puff(x, y, '#d3f3f6', n, 3.5); puff(x, y, '#58b7d3', n, 2.5); big({ k: 'agua', x, y, t: 30, m: 30 }); }
@@ -86,7 +87,7 @@ function arrasa(x, y, r, casa, arvore) {
     if (i >= W * SH) return;
     if (ter[i] <= TER.SHOAL) { if (rnd() < .03) respingo(X(i) + .5, Y(i) + .5, 8); return; }
     if (obj[i] === OB.HOUSE && rnd() < casa) { obj[i] = OB.RUIN; muda = true; destrocos(X(i) + .5, Y(i) + .3); }
-    else if ((isTree(obj[i]) || obj[i] === OB.DARKTREE) && rnd() < arvore) { tomba(i); obj[i] = 0; muda = true; }
+    else if ((isTree(obj[i]) || obj[i] === OB.DARKTREE) && rnd() < arvore) { tomba(i, x); obj[i] = 0; muda = true; }
     else if (obj[i] < OB.HOUSE && obj[i] && rnd() < arvore) { obj[i] = 0; muda = true; }
   });
   if (muda) redraw(x | 0, y | 0, r + 2);
@@ -101,7 +102,7 @@ function explode(x, y, r) {
       if (i >= W * SH) return; const o = obj[i];
       if (ter[i] <= TER.SHOAL) { agua++; return; }
       if (fixture(o) || o === OB.PORTAL || o === OB.DECO || ehVulcao(i)) return;
-      if (isTree(o) || o === OB.DARKTREE) { tomba(i); obj[i] = 0; }
+      if (isTree(o) || o === OB.DARKTREE) { tomba(i, x); obj[i] = 0; }
       else if (o === OB.HOUSE) { obj[i] = OB.RUIN; destrocos(X(i) + .5, Y(i) + .3); }
       else if (d <= r) obj[i] = 0;
       if (d <= r && ter[i] !== TER.PEAK && obj[i] !== OB.RUIN) { if (ter[i] !== TER.CRATERA) (G.cic || (G.cic = {}))[i] = [ter[i], G.t, 0]; ter[i] = TER.CRATERA; fire[i] = 0; }
