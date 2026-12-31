@@ -9,7 +9,7 @@ const enviar = (ws, o) => { try { ws.send(JSON.stringify(o)); } catch (e) { /* j
 export class Mundo {
   constructor(ctx) { this.ctx = ctx; this.gente = new Map(); this.m = null; this.avisa = () => {}; this.codigo = ''; }
 
-  async preparar(q) {
+  async preparar(q, enviado) {
     const gente = this.gente, self = this;
     const sala = {
       emit: (t, d) => { const s = JSON.stringify({ m: { t, d } }); for (const [id, c] of gente) if (!d.to || d.to === id) try { c.ws.send(s); } catch (e) { /* já fechou */ } return Promise.resolve(); },
@@ -18,9 +18,9 @@ export class Mundo {
       peers: () => [{ peer: 'servidor', sameTab: true, presence: {} }, ...[...gente].map(([peer, c]) => ({ peer, sameTab: false, presence: c.presence }))]
     };
     const salvo = await this.ctx.storage.get('mundo');
-    if (!salvo && q.get('novo') !== '1') return;
+    if (!salvo && (q.get('novo') !== '1' || (q.get('envia') === '1' && !enviado))) return;
     const m = criarMundo({ join: async () => sala });
-    if (salvo) { if (!m.restore(JSON.parse(await ungz(salvo)))) throw Error('save'); }
+    if (salvo || enviado) { if (!m.restore(JSON.parse(await ungz(salvo || Uint8Array.from(atob(enviado), c => c.charCodeAt(0)))))) throw Error('save'); } // enviado: o jogo de quem abriu a sala
     else m.criar({ forma: q.get('forma'), semente: q.get('semente'), modo: q.get('modo'), dif: q.get('dif'), eventos: q.get('eventos') !== '0', poder: q.get('poder') !== '0', god: q.get('god') === '1' });
     this.m = m;
     if (!salvo) await this.salvar();
@@ -55,15 +55,21 @@ export class Mundo {
     const resposta = new Response(null, { status: 101, webSocket: cliente });
     const erro = tipo => { enviar(ws, { erro: tipo }); ws.close(1000, tipo); return resposta; };
     if (!id) return erro('sem-id');
-    if (!this.m) { this.pronto = this.pronto || this.preparar(q).finally(() => { this.pronto = null; }); try { await this.pronto; } catch (e) { console.error('criar', e); return erro('network'); } }
-    if (!this.m) return erro('peer-unavailable');
+    const espera = !this.m && q.get('envia') === '1' && !(await this.ctx.storage.get('mundo')); // o mundo chega na primeira mensagem
+    if (!this.m && !espera) { this.pronto = this.pronto || this.preparar(q).finally(() => { this.pronto = null; }); try { await this.pronto; } catch (e) { console.error('criar', e); return erro('network'); } }
+    if (!this.m && !espera) return erro('peer-unavailable');
     if (this.gente.size >= JOGADORES || this.gente.has(id)) return erro('cheia');
     const c = { ws, presence: {} }; this.gente.set(id, c);
     enviar(ws, { ok: 1 });
     const sinal = setInterval(() => enviar(ws, { m: { hb: 1 } }), 2000);
-    ws.addEventListener('message', ev => {
-      if (typeof ev.data !== 'string' || ev.data.length > 200000) return;
+    ws.addEventListener('message', async ev => {
+      if (typeof ev.data !== 'string' || ev.data.length > (this.m ? 200000 : 4000000)) return;
       let o; try { o = JSON.parse(ev.data); } catch (e) { return; }
+      if (o && typeof o.mundo === 'string' && espera && !this.m && !this.pronto) {
+        this.pronto = this.preparar(q, o.mundo).finally(() => { this.pronto = null; });
+        try { await this.pronto; await this.ligar(); this.avisa(); } catch (e) { console.error('receber', e); enviar(ws, { erro: 'network' }); ws.close(1000, 'network'); }
+        return;
+      }
       const p = o && o.m && o.m.p; if (p && typeof p === 'object') { c.presence = p; try { this.avisa(); } catch (e) { console.error('jogador', e); } }
     });
     let saiu = false;
@@ -71,10 +77,10 @@ export class Mundo {
       if (saiu) return; saiu = true; clearInterval(sinal);
       if (this.gente.get(id) === c) { this.gente.delete(id); this.avisa(); }
       try { ws.close(1000); } catch (e) { /* já fechou */ }
-      if (!this.gente.size) this.desligar();
+      if (!this.gente.size && this.m) this.desligar();
     };
     ws.addEventListener('close', sair); ws.addEventListener('error', sair);
-    await this.ligar();
+    if (this.m) await this.ligar();
     return resposta;
   }
 }

@@ -544,11 +544,23 @@ const online = Object.assign(document.createElement('button'), { id: 'online', t
 $('cfgpanel').append(online);
 function onlineBar() {
   const mp = !!(window.claude && window.claude.use) || !!(typeof webRoom !== 'undefined' && webRoom);
-  const serv = typeof cfUrl === 'string' && !!cfUrl; online.hidden = serv ? !net.guest : !mp || !comecou || net.guest; online.textContent = net.host || serv ? `Sala ${net.code.toUpperCase()}` : 'Jogar online';
+  const serv = typeof cfUrl === 'string' && !!cfUrl; online.hidden = serv ? !net.guest && !comecou : !mp || !comecou || net.guest; online.textContent = net.host || (serv && net.guest) ? `Sala ${net.code.toUpperCase()}` : 'Jogar online';
+}
+// no servidor: o mundo que estou jogando sobe para lá, e o meu personagem volta para mim como convidado
+async function subirMundo() {
+  save(); const d = dump(), p = PL.get('eu'), god = !p && !!G.dark;
+  if (p) { // o meu personagem vira uma ficha guardada no código deste aparelho
+    d.G.fichas[meuCodigo()] = fichaDe(p); d.pl = d.pl.filter(q => q.id !== 'eu'); d.units = d.units.filter(u => u.id !== p.uid); d.G.corpos = (d.G.corpos || []).filter(c => c.pid !== 'eu');
+    for (const k of ['main', 'side', 'trono']) { d.G[k] = { ...d.G[k] }; delete d.G[k].eu; }
+  }
+  d.G.modo = 'coop'; d.G.round = null;
+  window.salaNova = { novo: 1, envia: 1 }; window.salaMundo = b64(await gz(JSON.stringify(d))); net.criei = true;
+  await openRoom(Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz'[Math.random() * 23 | 0]).join(''), false, { name: (p && p.name) || $('nick').value.trim() || pick(NAMES[0]), race: p ? p.race : 0, style: p ? p.style : 'heroi', cls: p ? p.cls : cls, special: spSkill, god });
 }
 online.onclick = async () => {
   if (net.host || net.guest) return toast(`Código da sala: ${net.code.toUpperCase()}. No outro aparelho: Multiplayer, Entrar em uma`, true);
   online.disabled = true; online.textContent = 'Abrindo…';
+  if (typeof cfUrl === 'string' && cfUrl) { try { await subirMundo(); } catch { toast('Não deu para abrir a sala. Confira a internet e tente de novo'); } online.disabled = false; return onlineBar(); }
   try {
     await openRoom(Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz'[Math.random() * 23 | 0]).join(''), true, {});
     G.modo = 'coop'; G.round = null; if (!speed) setSpeed(1); save(); toast(`Sala ${net.code.toUpperCase()} aberta. Passe o código ao seu amigo`, true);
