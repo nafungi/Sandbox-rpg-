@@ -108,6 +108,7 @@ function hostile(u, w) {
   const du = u.ally && byId.get(u.ally) || u, dw = w.ally && byId.get(w.ally) || w; if (du === dw || du.party && du.party === dw.party) return false;
   const eu = u.mal && u.k < 4, ew = w.mal && w.k < 4; // orcs do mal são aliados dos monstros
   if (eu || ew) { if (eu && ew) return false; const o = eu ? w : u; return !(o.mal || isMon(o.k) && !o.ally); }
+  if (u.pl && isMon(w.k) && vilNear(w.x, w.y, VILA_R)) return false; // monstros dentro da muralha da vila não são alvo do jogador
   if (u.pl) { const p = PL.get(u.pl); if (p && p.target === w.id) return true; } // alvo marcado pelo jogador
   if (u.ally) { if (w.id === u.ally || w.ally === u.ally) return false; const o = byId.get(u.ally); return isMon(w.k) && !w.ally || !!o && w.k < 4 && hostile(o, w); }
   // criaturas do mar pegam quem entra na água (e heróis na praia); moradores de bioma só defendem o território
@@ -269,7 +270,7 @@ function kill(a, b) {
   if (a.pl) payGroup(a, isMon(b.k) ? Math.ceil(kind(b.k).xp / 2) * (b.boss ? 2 : 1) : b.k < 4 ? 6 : 2);
   if (isMon(b.k) && (a.pl || a.av || a.hero)) purificar(a);
   if (a.k < 4) {
-    gain(a, isMon(b.k) ? kind(b.k).xp * forcaMon(b) : b.k < 4 ? 14 + b.lvl * 3 : isPred(b.k) ? 10 : 3);
+    gain(a, isMon(b.k) ? kind(b.k).xp * forcaMon(b) * (b.boss ? 1 : .5) : b.k < 4 ? 14 + b.lvl * 3 : isPred(b.k) ? 10 : 3);
     if (b.k < 4 || isMon(b.k)) quest(a, 'luta'); if (isMon(b.k)) quest(a, 'monstro');
     if (isPrey(b.k) || isPred(b.k)) { a.carry = 2; a.cn = kind(b.k).meat; a.act = ''; a.path = null; quest(a, 'comida', a.cn); }
     if (b.k === 15) { say(`${a.n} matou o dragão!`, '#ffe98a'); const v = vils.get(a.v); if (v) v.gold += 60; }
