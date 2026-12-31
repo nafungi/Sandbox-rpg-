@@ -190,8 +190,8 @@ function monster(u, i) {
     if (longe < 4 && stepTo(u, x, y, sp) !== null) return;
     go(u, find(i, u.k, j => dist(X(j), Y(j), x, y) < 1.5, 6000), 'marchar', 1) || stepTo(u, x, y, sp); return;
   }
-  if (u.evil) { // o rei do jogador só anda quando mandado; o da IA, só depois que o guarda cai
-    u.path = null; u.act = ''; if (G.dark || G.reiVencido || guardaVivo() || !u.home) return;
+  if (u.evil) { // o rei do jogador só anda quando mandado; o da IA, só com 80% de domínio ou depois que o guarda cai
+    u.path = null; u.act = ''; if (G.dark || G.reiVencido || !reiAnda() || !u.home) return;
     const f = near(u, 20, w => w.k < 4 && !w.mal), x = f ? f.x : u.home[0], y = f ? f.y : u.home[1];
     if (dist(u.x, u.y, x, y) > 3) go(u, find(i, u.k, j => ter[j] === TER.DARK && dist(X(j), Y(j), x, y) < 3, 4000), 'andar', 1); return;
   }

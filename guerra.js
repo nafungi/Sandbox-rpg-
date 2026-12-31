@@ -228,7 +228,7 @@ function clerigoTick() {
     const aliados = units.filter(w => w.k < 4 && !w.mal && !w.sombrio && w.hp > 0 && dist(w.x, w.y, c.x, c.y) <= CLERIGO_ALCANCE);
     for (const w of aliados) if (w.hp < maxHp(w)) { w.hp = Math.min(maxHp(w), w.hp + maxHp(w) * .12); puff(w.x, w.y - .5, '#8fe06a', 4, .6); }
     if (!(c.escT > G.t) && aliados.some(w => w.foe)) { c.escT = G.t + ESCUDO_ESPERA; for (const w of aliados) { w.shield = G.t + ESCUDO_DURA; puff(w.x, w.y - .5, '#ffe98a', 5, .7); } }
-    let n = 0; disc(c.x | 0, c.y | 0, CLERIGO_ALCANCE, j => { if (n < 4 && tainted(j)) { n++; ter[j] = TER.GRASS; obj[j] = 0; od[j] = rnd() * 250; redraw(X(j), Y(j), 1); } });
+    let n = 0; disc(c.x | 0, c.y | 0, CLERIGO_ALCANCE, j => { if (n < 1 && tainted(j)) { n++; ter[j] = TER.GRASS; obj[j] = 0; od[j] = rnd() * 250; redraw(X(j), Y(j), 1); } });
     if (n) terrDirty = true;
   }
 }

@@ -36,7 +36,9 @@ function find(start, k, test, max = 900) {
 // chefes ganham nível matando NPCs (u.nv): +8% de vida e de dano por nível, até o 20
 const forcaNv = u => u.nv > 1 ? 1 + .08 * (u.nv - 1) : 1;
 const ehChefe = u => !!(u.boss || u.wb || u.mini || u.myth);
-const maxHp = u => u.nv > 1 ? forcaNv(u) * vidaBase(u) : vidaBase(u);
+// monstros comuns do Rei do Mal: +10% de vida e de ataque
+const malForte = u => u.mal && u.k > 3 && !u.wb && !u.escolta && !u.totem && !u.abis && !u.almas ? 1.1 : 1;
+const maxHp = u => (u.nv > 1 ? forcaNv(u) * vidaBase(u) : vidaBase(u)) * malForte(u);
 const vidaBase = u => u.totem ? TOTEM_VIDA : u.escolta ? GUARDA_VIDA * forcaRei(u) * vidaJog() : u.abis ? 14000 : u.almas ? ALMAS_VIDA : u.wb ? (u.hpm || WBOSS[u.k].hp) * (u.evil ? vidaJog() : 1) : u.k < 4 ? 8 + stat(u, 0) * 1.6 + (u.eterno ? 600 : 0) + (u.hero || u.av ? 25 : 0) + (u.champ ? u.lvl * 12 : 0) : kind(u.k).hp * (u.pow || 1) * forcaRei(u);
 // monstros e predadores são mais fortes nas regiões perigosas
 const zonePow = i => i >= W * UY ? 1.4 : ter[i] === TER.DARK ? 1.5 : ter[i] === TER.GRAVE ? 1.35 : ter[i] === TER.SWAMP ? 1.25 : ter[i] === TER.SNOW || ter[i] === TER.HILL || ter[i] === TER.PEAK ? 1.2 : 1;
@@ -48,7 +50,7 @@ const arcane = u => u.job === 'mago';
 const rangeOf = u => u.evil ? 4 : u.feit ? 6 : u.wp && WEAPONS[u.wp].range ? WEAPONS[u.wp].range : u.cls && CLASSES[u.cls].range ? CLASSES[u.cls].range : arcane(u) ? 5 : u.k === 1 && u.st ? 3.4 : kind(u.k).range || 1.15;
 const atkOf = u => atkBase(u) * (u.feAte > G.t ? u.feAtk : 1) * (u.maldAtk ? 1.2 : 1) * (u.pl ? forjaArma(u) : u.afin ? 1 + .08 * afinNv(u) : 1);
 function atkBase(u) {
-  if (u.k > 3) return forcaNv(u) * forcaRei(u) * (u.evil || u.escolta ? forcaDom() : 1) * (u.bencao > G.t ? 1.5 : 1) * (bravo(u) ? 1.5 : 1) * (u.abis ? 32 : u.wb ? WBOSS[u.k].atk : kind(u.k).atk * (1 + ((u.pow || 1) - 1) * .5)) * (scales(u) ? 1 + (threat(u) - 1) * (u.wb ? .25 : .6) : 1);
+  if (u.k > 3) return malForte(u) * forcaNv(u) * forcaRei(u) * (u.evil || u.escolta ? forcaDom() : 1) * (u.bencao > G.t ? 1.5 : 1) * (bravo(u) ? 1.5 : 1) * (u.abis ? 32 : u.wb ? WBOSS[u.k].atk : kind(u.k).atk * (1 + ((u.pow || 1) - 1) * .5)) * (scales(u) ? 1 + (threat(u) - 1) * (u.wb ? .25 : .6) : 1);
   const v = vils.get(u.v), w = WEAPONS[u.wp || 0]; let a = (arcane(u) || w.magic || u.cls && CLASSES[u.cls].magic ? stat(u, 3) * .5 : stat(u, 1) * .42) + w.atk;
   if (u.trait === 'corajoso' || u.trait === 'agressivo') a *= 1.15; if (u.rage > G.t) a *= 2;
   return a * (1 + (v ? v.arms * .08 : 0) + realmOf(u.k).lvl * .08) * (u.pl ? 1.35 : 1);
