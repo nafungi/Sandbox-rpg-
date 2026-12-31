@@ -202,7 +202,7 @@ function renascerReis() {
     w.rei = renasce(v, w, 0).id; delete w.volta; say(`${v.n} renasceu e voltou a reinar em ${w.n}`, '#ffd23f');
   }
 }
-const abrigado = i => { for (const id of protegidas.keys()) { const v = vils.get(id); if (v && dist(X(i), Y(i), v.x, v.y) < 9) return true; } return false; };
+const abrigado = i => { for (const id of protegidas.keys()) { const v = vils.get(id); if (v && dist(X(i), Y(i), v.x, v.y) < 9) return true; } return !!muroEm(X(i), Y(i), 0); }; // dentro de muralha de pé a corrupção não entra
 // ---- marcha contra o Rei do Mal: de tempos em tempos um povo, com rei e rainha, vai até a fronteira dele e retoma terra ----
 const MARCHA_ANOS = 40, MARCHA_DURA = 1200, MARCHA_TROPA = 6;
 function fronteira(x, y) { let best = -1, bd = 1e9; for (let i = 0; i < W * SH; i++) if (ter[i] === TER.DARK && od[i] === TAINT && !(G.evil && dist(X(i), Y(i), G.evil.x, G.evil.y) < 16)) { const d = (X(i) - x) ** 2 + (Y(i) - y) ** 2; if (d < bd) { bd = d; best = i; } } return best; }

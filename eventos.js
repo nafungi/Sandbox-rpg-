@@ -269,11 +269,11 @@ function mythDown(b) {
   b.myth = 0;
 }
 // reinos contra o Rei do Mal: a primeira vila tomada declara guerra e manda 2 soldados; a 40% todos se unem (1 soldado por reino a cada 200 ticks); a 60% as vilas perto do domínio ganham 2 soldados cada a cada 1200 ticks
-function soldados(v, n) {
+function soldados(v, n, extra) {
   const r = v.r < 4 ? v.r : 0;
   for (let k = 0; k < n; k++) {
     const i = find(at(v.x, v.y), r, j => walk(j, r) && !obj[j] && !fire[j], 200); if (!i) return;
-    const j = i[i.length - 1], u = spawn(r, X(j), Y(j), { av: 1, soldado: 1, v: v.id, age: 20, trait: 'corajoso', gold: 30, loot: [], avl: 1 });
+    const j = i[i.length - 1], u = spawn(r, X(j), Y(j), { av: 1, soldado: 1, v: v.id, age: 20, trait: 'corajoso', gold: 30, loot: [], avl: 1, ...extra });
     setClass(u, pick(Object.keys(CLASSES))); u.job = u.cls === 'mago' ? 'mago' : ''; u.wp = CLASSES[u.cls].wp; u.ar = 0; u.hp = maxHp(u);
   }
 }
@@ -291,7 +291,20 @@ function reforco(v, E) {
     setClass(u, pick(Object.keys(CLASSES))); u.job = u.cls === "mago" ? "mago" : ""; u.wp = CLASSES[u.cls].wp; u.ar = 0; u.hp = maxHp(u);
   }
 }
+// vila ameaçada: tropas do mal a menos de 25 casas ou terra corrompida a menos de 20
+const ameacada = v => units.some(u => u.mal && !u.totem && u.hp > 0 && u.y < SH && dist(u.x, u.y, v.x, v.y) < 25) || [12, 20].some(r => [0, 1, 2, 3, 4, 5, 6, 7].some(a => { const x = Math.round(v.x + Math.cos(a * Math.PI / 4) * r), y = Math.round(v.y + Math.sin(a * Math.PI / 4) * r); return inside(x, y) && y < SH && tainted(at(x, y)); }));
+function defendeVilas() {
+  let total = units.filter(u => u.guarnicao && u.hp > 0).length;
+  for (const v of vils.values()) {
+    if (v.serv || v.y >= SH || !ameacada(v)) continue;
+    if (!(v.forte > G.t)) { if (!muroDe(v)) { delete v.mhp; event(`${v.n} fortifica as defesas contra o Rei do Mal`, '#8fd14f'); } }
+    v.forte = G.t + 2400;
+    const falta = (cidade(v) ? 6 : 4) - units.filter(u => u.guarnicao && u.v === v.id && u.hp > 0).length;
+    if (falta > 0 && total < 80) { const n = Math.min(2, falta); soldados(v, n, { guarnicao: 1 }); total += n; }
+  }
+}
 function reinosTick(E) {
+  defendeVilas();
   for (const v of vils.values()) if (!v.reiAtacou && inside(v.x + 1, v.y) && ter[at(v.x + 1, v.y)] === TER.DARK) {
     v.reiAtacou = 1; const r = v.r < 4 ? v.r : 0; G.reiGuerra = G.reiGuerra || {};
     if (!G.reiGuerra[r]) { G.reiGuerra[r] = 1; event(`${RACES[r].n} declaram guerra ao Rei do Mal`, '#c04dff'); }
@@ -391,7 +404,7 @@ function reiIA(E) {
 }
 
 // ---- multiplayer: um jogador é o Rei do Mal (no lugar do Deus) ----
-const EVIL_COST = { andar: 0, marchar: 0, horda: 10, aranha: 10, feiticeiro: 40, voador: 70, totem: 100, invadir: 80, ogro: 35, demonio: 120, dragao: 160, bolt: 15, burn: 60, plague: 50, meteor: 150 };
+const EVIL_COST = { andar: 0, marchar: 0, horda: 10, aranha: 10, feiticeiro: 40, voador: 70, totem: 100, invadir: 80, ogro: 35, demonio: 120, dragao: 160, catapulta: 250, bolt: 15, burn: 60, plague: 50, meteor: 150 };
 const newDark = () => ({ pts: 40, taken: {}, tree: {} });
 // árvore do Rei do Mal: pontos de árvore vêm do domínio, das vilas devastadas e dos campeões derrotados
 // [id, grupo, nome, o que cada nível dá, níveis]
@@ -434,6 +447,7 @@ function evilBlock(id, x, y) {
   if (id === 'andar' && guardaVivo()) return 'O rei só anda depois que o guarda dele cair';
   if (id === 'invadir') { if (G.inv) return 'Já há uma invasão em curso'; const v = vilNear(x, y, 10); if (!v || v.serv) return 'Toque numa vila ou cidade'; }
   if (id === 'totem' && totens() >= TOTEM_MAX) return `Já há ${TOTEM_MAX} totens de pé`;
+  if (id === 'catapulta') { if (G.evil.cat) return 'Já há uma catapulta de pé'; if (ter[at(x, y)] < 3 || y >= SH) return 'Toque em terra firme'; }
   if (G.dark.pts < evilCost(id)) return `Faltam ${Math.ceil(evilCost(id) - G.dark.pts)} pontos`;
   if (id in SUMMONS && (ter[at(x, y)] !== TER.DARK || y >= SH)) return 'Só dá para criar monstros na sua terra sombria';
   if (SUMMONS[id] && callCount() + SUMMONS[id] > callMax()) return `Tropa cheia: ${callCount()} de ${callMax()}, e isso ocupa ${SUMMONS[id]}. Conquiste mais terra`;
@@ -457,6 +471,7 @@ function evilCast(id, x, y, area) {
   else if (id === 'marchar') { const R = { x, y, t: G.t + 3600 }, dentro = u => !area || (area.length === 1 ? u.id === area[0] : dist(u.x, u.y, area[0] + .5, area[1] + .5) <= area[2]); if (!area || area.length > 1) G.evil.rally = R; for (const u of units) if (dentro(u) && u.k > 3 && !u.mal && !u.wb && !u.ally && !u.den && !u.lair && u.y < SH && (kind(u.k).g === 'monstro' || kind(u.k).g === 'pred') && (ter[at(u.x, u.y)] === TER.DARK || dist(u.x, u.y, G.evil.x, G.evil.y) < 16)) u.mal = 1; for (const u of units) if (u.mal && !u.wb && !u.escolta && !u.totem && dentro(u)) { u.rally = R; u.path = null; u.act = ''; u.w = 0; u.cw = 0; u.foe = 0; } }
   else if (id === 'horda') { for (let n = Math.min(5 * domLevel(), callMax() - callCount()); n > 0; n--) { const a = x + (rnd() * 5 - 2 | 0), b = y + (rnd() * 5 - 2 | 0), ok = inside(a, b) && walk(at(a, b), K.SKEL); const u = spawn(K.SKEL, ok ? a : x, ok ? b : y, { mal: 1, call: 1 }); u.pow = .6; u.hp = maxHp(u); } }
   else if (id === 'totem') totem(x, y);
+  else if (id === 'catapulta') G.evil.cat = cataRei(x + .5, y + .5);
   else if (id === 'invadir') { if (!invade(vilNear(x, y, 10), 6 + Math.min(10, domLevel() * 2), 'rei')) return false; }
   else if (id === 'feiticeiro') servo('feit', x, y, { call: 6 });
   else if (id === 'voador') servo('voa', x, y, { call: 10 });
