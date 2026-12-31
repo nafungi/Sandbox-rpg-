@@ -1,4 +1,4 @@
-// O mundo roda aqui (um Durable Object por sala). Ninguém é anfitrião: todos são convidados.
+// O mundo roda aqui (um Durable Object por sala, da classe Sala). Ninguém é anfitrião: todos são convidados.
 // Entrada: wss://<worker>/mundo/<código>?id=<quem>[&novo=1&forma=..&semente=..&modo=..&dif=..&eventos=1&poder=1&god=0]
 import { criarMundo } from './mundo.gen.mjs';
 const PASSO = 50, JOGADORES = 8, SALVAR = 60000;
@@ -46,7 +46,7 @@ export class Mundo {
 
   async salvar() { try { await this.ctx.storage.put('mundo', await gz(JSON.stringify(this.m.dump()))); } catch (e) { console.error('salvar', e); } }
 
-  listar(n) { const L = this.ctx.exports.Lista; L.get(L.idFromName('lista')).avisar(this.codigo, n, this.m.modo()).catch(() => {}); }
+  listar(n) { const L = this.ctx.exports.Sala; L.get(L.idFromName('#lista')).fetch('https://lista/salas', { method: 'POST', body: JSON.stringify({ code: this.codigo, n, modo: this.m.modo() }) }).catch(() => {}); }
 
   async fetch(req) {
     const url = new URL(req.url), q = url.searchParams, id = (q.get('id') || '').slice(0, 80);
