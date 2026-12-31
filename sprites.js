@@ -324,7 +324,8 @@ const PIX = {
   signal: ['........gg', '........gg', '......yygg', '......yygg', '....yyyygg', '....yyyygg', '..rryyyygg', '..rryyyygg', 'rrrryyyygg', 'rrrryyyygg'],
   lupa: ['..wwww....', '.wbbbbw...', 'wbwbbbbw..', 'wbbbbbbw..', 'wbbbbbbw..', '.wbbbbw...', '..wwwwnn..', '......nnn.', '.......nnn', '........nn'],
   crown: ['..........', 'y...yy...y', 'yy..yy..yy', 'yyy.yy.yyy', 'yyyyyyyyyy', 'yyryyyyryy', 'yyyyybyyyy', 'yyyyyyyyyy', 'nnnnnnnnnn', '..........'],
-  swords: ['ww......ww', 'www....www', '.www..www.', '..wwwwww..', '...wwww...', '...wwww...', '.ywwwwwwy.', '.yyw..wyy.', 'nnyy..yynn', 'nn......nn']
+  swords: ['ww......ww', 'www....www', '.www..www.', '..wwwwww..', '...wwww...', '...wwww...', '.ywwwwwwy.', '.yyw..wyy.', 'nnyy..yynn', 'nn......nn'],
+  cartas: ['kkkkk.....', 'kbbbk.....', 'kbbbkkkkk.', 'kbbbkwwwk.', 'kbbbkwrwk.', 'kbbbkwwwk.', 'kkkkkwwwk.', '....kkkkk.', '..........', '..........']
 };
 const PIX_COR = { g: '#c9c2da', G: '#8f86a8', r: '#e8404f', R: '#a82a3a', w: '#fff5e4', k: '#6b5a70', b: '#4fb0ff', y: '#ffd23f', n: '#8a5a3a', v: '#8fe36a' };
 const pixIcon = n => { const c = spr(PIX[n], n === 'signal' ? { ...PIX_COR, g: '#8fe36a' } : PIX_COR); c.className = 'pix'; c.setAttribute('aria-hidden', 'true'); return c; };
