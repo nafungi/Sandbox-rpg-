@@ -50,9 +50,9 @@ const CTL = [['zoom', 'Zoom (+ −)', '#zoom', 1], ['hudcam', 'Câmera livre', '
 function aplicaControles() {
   const c = OPT.ctl; let css = '';
   for (const [id, , sel, cont] of CTL) {
-    if (c.h[id]) { css += `${sel}{display:none!important}`; continue; }
-    if (c.z[id] && c.z[id] !== 100) { const k = c.z[id] / 100; css += `${sel}{zoom:${cont ? k : `calc(var(--bz,1)*${k})`}}`; }
-    if (c.o[id] !== undefined && c.o[id] !== 100) css += `${sel}{opacity:${c.o[id] / 100}}`;
+    if (c.h[id]) { css += `html body ${sel}{display:none!important}`; continue; }
+    if (c.z[id] && c.z[id] !== 100) { const k = c.z[id] / 100; css += `html body ${sel}{zoom:${cont ? k : `calc(var(--bz,1)*${k})`}}`; }
+    if (c.o[id] !== undefined && c.o[id] !== 100) css += `html body ${sel}{opacity:${c.o[id] / 100}!important}`;
   }
   let st = document.getElementById('ctl-css'); if (!st) { st = document.createElement('style'); st.id = 'ctl-css'; document.head.append(st); }
   st.textContent = css; document.documentElement.classList.toggle('ctl-lado', !!c.lado);
