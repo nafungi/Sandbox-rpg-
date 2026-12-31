@@ -405,18 +405,18 @@ function placeDetail(box) {
   } else anc.after(d);
 }
 function bag(p, u) {
-  if ($('shop').hidden || !u) return; const have = p.bag || [], near = !!shopNear(u), key = JSON.stringify([pane === 'aventuras' && [p.ad && { ...p.ad, px: 0, py: 0, pe: 0, mt: Object.keys(p.ad.mt || {}).map(k => afinMont(p, k)) }, ferreiroPerto(u) ? 1 : 0, noX(p, u)], pane, near, have, u.id, u.wp, u.ar, Math.floor(p.gold), p.up, (shopNear(u) || {}).r, !!otherNear(u), p.ask && p.ask.kind, u.hp < maxHp(u) * .95, u.pts, u.st, u.lvl, u.trait, chosen, isKing(u), u.skills, u.known, u.cls, mageNear(u), alqOpen, [...compraMais(u)], p.mago, p.magoQ, p.prof, p.forja, p.encanto, p.pets, p.pet, p.ordem]);
+  if ($('shop').hidden || !u) return; const have = p.bag || [], near = !!shopNear(u), key = JSON.stringify([pane === 'aventuras' && [p.ad && { ...p.ad, px: 0, py: 0, pe: 0, mt: Object.keys(p.ad.mt || {}).map(k => afinMont(p, k)) }, ferreiroPerto(u) ? 1 : 0, noX(p, u)], pane, near, have, u.id, u.wp, u.ar, Math.floor(p.gold), p.up, (shopNear(u) || {}).r, !!otherNear(u), p.ask && p.ask.kind, u.hp < maxHp(u) * .95, u.pts, u.st, u.lvl, u.trait, chosen, isKing(u), u.skills, u.known, u.cls, mageNear(u), alqOpen, [...compraMais(u)], p.mago, p.magoQ, p.prof, p.forja, p.encanto, p.pets, p.pet, p.ordem, (p.best || []).length]);
   $('cme').hidden = pane !== 'bag';
   if (key !== bagKey) {
-    bagKey = key; for (const k of ['bag', 'shop', 'tree', 'alq', 'of', 'av']) $('tab-' + k).setAttribute('aria-pressed', pane === { bag: 'bag', shop: 'shop', tree: 'tree', alq: 'alquimia', of: 'oficios', av: 'aventuras' }[k]); $('money').textContent = `Seu ouro: ${Math.floor(p.gold)}`;
-    $('wares').replaceChildren(...(pane === 'bag' ? inventory(p, u, have, near) : pane === 'tree' ? skillTree(u) : pane === 'alquimia' ? alchemy(p) : pane === 'oficios' ? oficiosPane(p, u) : pane === 'aventuras' ? aventurasPane(p, u) : store(p, u, near)));
+    bagKey = key; for (const k of ['bag', 'shop', 'tree', 'alq', 'of', 'av', 'best']) $('tab-' + k).setAttribute('aria-pressed', pane === { bag: 'bag', shop: 'shop', tree: 'tree', alq: 'alquimia', of: 'oficios', av: 'aventuras', best: 'bestiario' }[k]); $('money').textContent = `Seu ouro: ${Math.floor(p.gold)}`;
+    $('wares').replaceChildren(...(pane === 'bag' ? inventory(p, u, have, near) : pane === 'tree' ? skillTree(u) : pane === 'alquimia' ? alchemy(p) : pane === 'oficios' ? oficiosPane(p, u) : pane === 'aventuras' ? aventurasPane(p, u) : pane === 'bestiario' ? bestPane(p) : store(p, u, near)));
     placeDetail($('wares'));
   }
   if (pane === 'bag') liveRows(p, u);
 }
 function openPane(name) { $('diplo').hidden = true; if (pane !== name) chosen = null; pane = name; bagKey = ''; shop(true); }
 $('tab-bag').onclick = () => openPane('bag'); $('tab-shop').onclick = () => openPane('shop'); $('tab-tree').onclick = () => openPane('tree');
-$('tab-alq').onclick = () => openPane('alquimia'); $('tab-of').onclick = () => openPane('oficios'); $('tab-av').onclick = () => openPane('aventuras');
+$('tab-alq').onclick = () => openPane('alquimia'); $('tab-of').onclick = () => openPane('oficios'); $('tab-av').onclick = () => openPane('aventuras'); $('tab-best').onclick = () => openPane('bestiario');
 $('shopx').onclick = () => shop(false);
 // botão de poção (ao lado do Social): toque bebe a principal; segurar abre as outras
 let mainPot = 0; try { mainPot = +localStorage.getItem('sandbox-pocao') || 0; } catch { }
