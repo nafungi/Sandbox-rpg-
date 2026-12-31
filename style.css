@@ -403,6 +403,7 @@ body[data-mode=deus] #reihud{display:block;width:fit-content;max-width:100%;marg
 #cfgpanel>*{display:flex;width:100%;margin:0;min-height:44px;justify-content:flex-start;text-align:left}
 #cfgpanel #ptoggle{display:block;order:0}
 #cfgpanel #room,#cfgpanel #netbtn,#cfgpanel #online{order:1}
+#cfgpanel{max-height:calc(100% - 16px);overflow-y:auto;touch-action:none;cursor:move}
 #cfgpanel #cfgopt,#cfgpanel #cfgctl,#cfgpanel #cfgvid,#cfgpanel #cfgrank{order:2}
 html.ctl-lado [data-mode=aventura] #acts{left:8px;right:auto}html.ctl-lado [data-mode=aventura] #social{left:8px;right:auto;align-items:flex-start}html.ctl-lado [data-mode=aventura] #powers{left:auto;right:8px}
 .ctl-row{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:4px 10px;align-items:center;margin:8px 0;padding-top:6px;border-top:1px solid var(--deep)}.ctl-row input[type=range]{width:100%}

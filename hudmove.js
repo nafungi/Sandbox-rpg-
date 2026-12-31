@@ -1,3 +1,20 @@
+// Painel de Configuração móvel: toque numa área sem botão e arraste para qualquer lugar
+(() => {
+  const p = document.getElementById('cfgpanel'); let d = null;
+  p.addEventListener('pointerdown', ev => {
+    if (ev.target.closest('button, input, select, textarea, label, a')) return;
+    const r = p.getBoundingClientRect(); d = { x: ev.clientX - r.left, y: ev.clientY - r.top }; try { p.setPointerCapture(ev.pointerId); } catch { }
+  });
+  p.addEventListener('pointermove', ev => {
+    if (!d) return;
+    const w = p.offsetWidth, h = p.offsetHeight;
+    p.style.left = Math.max(0, Math.min(innerWidth - w, ev.clientX - d.x)) + 'px';
+    p.style.top = Math.max(0, Math.min(innerHeight - h, ev.clientY - d.y)) + 'px';
+    p.style.right = 'auto';
+  });
+  const up = () => { d = null; };
+  p.addEventListener('pointerup', up); p.addEventListener('pointercancel', up);
+})();
 // Controles da tela (Aventura): Configuração > Controles da tela. Arraste os botões; com dois dedos muda o tamanho do selecionado; opacidade, mostrar e lado ficam nesta mesma tela.
 (() => {
   const SEL = '#acts .act, #qpot, #cls > div, #skills button, #hudcfg, #hudcam, #mecard';
