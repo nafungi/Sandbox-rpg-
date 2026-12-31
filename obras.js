@@ -1,5 +1,5 @@
 // Vila do jogador: fundar (com nome) e construir aos poucos. Números aqui.
-const VILA_PRECO = 100, VILA_LONGE = 16, OBRA_R = 14, OBRA_MAX = 3;
+const VILA_PRECO = 1000, VILA_LONGE = 16, OBRA_R = 14, OBRA_MAX = 3;
 // mad/ped = material do estoque da vila; trab = trabalho até ficar pronta (herói +25, morador +10)
 const OBRAS = {
   casa: { n: 'Casa', mad: 5, ped: 0, trab: 100 },
