@@ -50,6 +50,7 @@ function buried(u) {
   // o corpo fica no lugar até o jogador escolher viver de novo, ou alguém o reviver
   p.dead = 1; G.corpos = (G.corpos || []).filter(c => c.pid !== p.id); G.corpos.push({ pid: p.id, x: u.x, y: u.y, k: u.k, mix: u.mix, n: u.n, u });
   tell(p, `${u.n} ${u.old ? 'morreu de velhice' : 'caiu'}. Você quer viver?`);
+  if (typeof prendeAlma === 'function') prendeAlma(p, u);
 }
 // vila do herói dominada, ou o povo dele extinto: ele pode nascer em outro povo
 const semPovo = r => ![...vils.values()].some(v => v.r === r) && !units.some(u => u.k === r && !u.pl && u.hp > 0);
@@ -99,7 +100,7 @@ function reviver(by, r, max) {
   for (const c of [...(G.corpos || [])]) {
     const p = PL.get(c.pid), u = c.u; if (n >= max || !p || p.uid || dist(by.x, by.y, c.x, c.y) > r && !(p.sp && dist(by.x, by.y, p.sp.x, p.sp.y) <= r) || hostile(by, u)) continue;
     Object.assign(u, { x: c.x, y: c.y, pl: p.id, foe: 0, flee: 0, path: null, act: '', w: 0, sick: 0, hun: 0, shield: G.t + 60 }); if (u.old) { u.old = 0; u.age = Math.min(u.age, 30); } u.hp = maxHp(u) * .4;
-    units.push(u); byId.set(u.id, u); p.uid = u.id; p.dead = 0; p.sp = null; p.out = 0; p.legacy = 0; n++; G.corpos = G.corpos.filter(w => w !== c);
+    units.push(u); byId.set(u.id, u); p.uid = u.id; p.dead = 0; p.sp = null; p.out = 0; p.legacy = 0; n++; if (typeof soltaAlma === 'function') soltaAlma(a => a.uid === u.id); G.corpos = G.corpos.filter(w => w !== c);
     puff(u.x, u.y - .5, '#fff5c0', 20, 1.2); tell(p, `${by.n || 'Alguém'} trouxe você de volta`);
   }
   return n;

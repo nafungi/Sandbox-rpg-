@@ -416,6 +416,7 @@ function drawUnit(u) {
   if (u.resto) return drawResto(u.resto);
   if (u.corpo) return drawCorpo(u.corpo);
   if (u.fixo) return drawFixo(u);
+  if (u.alma) return drawAlma(u);
   if (u.coveiro || G.coveiros && G.coveiros[u.k] === u.id) return drawCoveiro(u);
   if (u.abis) return drawColosso(u);
   if (ehAlmas(u)) return drawAlmas(u);
