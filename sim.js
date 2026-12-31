@@ -349,8 +349,9 @@ function think(u) {
   const r = rnd();
   if (u.trait === 'preguicoso' && r < .3) return wander(u, 3);
   if (arcane(u) && r < .5) { const s = near(u, 8, w => w.k < 4 && (w.sick || w.hp < maxHp(w) * .6) && !hostile(u, w)); if (s) { s.sick = 0; s.hp = maxHp(s); puff(s.x, s.y - .5, '#b7f0ff', 6, .8); gain(u, 3); u.act = 'curar'; u.w = 20; u.path = null; return; } }
+  if (v.minha && r < .6 && v.food >= v.pop && ajudaObra(u, v, i)) return;
   if (v.food < v.pop * 1.6 + 6 || r < .3) if (food(u, v, i)) return;
-  if (v.cap < v.pop + 3 && v.wood >= 5) {
+  if (!v.minha && v.cap < v.pop + 3 && v.wood >= 5) {
     const site = find(at(v.x, v.y), v.r, j => buildable(j) && (own[j] === v.id || !own[j]) && roomy(j), 700);
     if (site) { const t = site[site.length - 1]; if (go(u, find(i, u.k, j => j === t, 3000), 'construir', 45)) { v.wood -= 5; return; } }
   }
@@ -391,9 +392,10 @@ function arrive(u) {
   if (a === 'cortar' || a === 'colher' || a === 'minerar' || a === 'plantar') gain(u, 1.2);
   if (u.pl && typeof coletaPocao === 'function') { coletaPocao(u, a); ofColeta(u, a); }
   if (a === 'catar') pegaTronco(u, i);
-  if (a === 'cortar' && (isTree(obj[i]) || obj[i] === OB.DARKTREE)) { obj[i] = 0; if (u.k === 1 && rnd() < .7) { const j = i + pick([1, -1, W, -W]); if (j > 0 && j < N && ter[j] >= 5 && ter[j] <= 7 && !obj[j]) { obj[j] = ter[j] === 7 ? OB.PINE : OB.OAK; od[j] = rnd() * 250; } } const got = 3 + smart; u.cn = (u.pl && u.carry === 1 ? u.cn : 0) + got; u.carry = 1; quest(u, 'madeira', got); puff(u.x, u.y, '#8fd14f', 4); }
+  if (a === 'erguer') avancaObra(u, i);
+  if (a === 'cortar' && (isTree(obj[i]) || obj[i] === OB.DARKTREE)) { obj[i] = 0; if (u.k === 1 && rnd() < .7) { const j = i + pick([1, -1, W, -W]); if (j > 0 && j < N && ter[j] >= 5 && ter[j] <= 7 && !obj[j]) { obj[j] = ter[j] === 7 ? OB.PINE : OB.OAK; od[j] = rnd() * 250; } } const got = 3 + smart; u.cn = (u.pl && u.carry === 1 ? u.cn : 0) + got; u.carry = 1; quest(u, 'madeira', got); puff(u.x, u.y, '#8fd14f', 4); paraMinhaVila(u, 'wood', got); }
   else if (a === 'colher') { if (obj[i] === OB.BUSH && od[i]) { od[i]--; u.carry = 2; u.cn = 3 + smart; quest(u, 'comida', u.cn); if (u.pl) u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .08); } else if (obj[i] === OB.FARM && od[i] >= 200) { od[i] = 0; u.carry = 2; u.cn = 5 + smart; quest(u, 'comida', u.cn); } }
-  else if (a === 'minerar') { u.carry = 3; u.cn = (u.k === 2 ? 4 : 2) + smart; quest(u, 'pedra', u.cn); if (obj[i] === OB.ROCK && rnd() < .3) obj[i] = 0; puff(u.x, u.y, '#c9cedb', 4); }
+  else if (a === 'minerar') { u.carry = 3; u.cn = (u.k === 2 ? 4 : 2) + smart; quest(u, 'pedra', u.cn); if (obj[i] === OB.ROCK && rnd() < .3) obj[i] = 0; puff(u.x, u.y, '#c9cedb', 4); paraMinhaVila(u, 'stone', u.cn); }
   else if (a === 'cultivar' && obj[i] === OB.FARM) { od[i] = Math.min(255, od[i] + 40); puff(u.x, u.y, '#8fd14f', 2); }
   else if (a === 'plantar' && buildable(i)) { obj[i] = OB.FARM; od[i] = 0; }
   else if (a === 'construir' && v) { if (buildable(i) && roomy(i)) { obj[i] = OB.HOUSE; od[i] = u.k; v.houses++; v.cap += 4; if (u.pl) (G.myHouses || (G.myHouses = {}))[i] = u.pl; claim(v, i, 5); gain(u, 6); quest(u, 'casa'); puff(u.x, u.y, '#fff5d6', 8); } else v.wood += 5; }

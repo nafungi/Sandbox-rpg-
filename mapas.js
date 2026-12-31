@@ -193,7 +193,7 @@ function limpaMontes(v) {
 function cidadeTick() {
   const reino = {}; for (const v of vils.values()) reino[v.r] = (reino[v.r] || 0) + (v.pop || 0);
   for (const v of vils.values()) {
-    if (!cidade(v)) { limpaBiomas(v); limpaMontes(v); continue; }
+    if (!cidade(v) || v.minha) { limpaBiomas(v); limpaMontes(v); continue; }
     const alvo = Math.max(8, Math.min(16, Math.round(6 + Math.sqrt(reino[v.r] || 0) * .6)));
     if (!v.raio || alvo > v.raio || alvo < v.raio - 2) v.raio = alvo;
     limpaBiomas(v); limpaMontes(v); enfeitaCidade(v, reino[v.r] || 0);
