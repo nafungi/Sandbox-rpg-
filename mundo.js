@@ -83,7 +83,7 @@ const longe = (x, y) => herois().every(([, u]) => dist(u.x, u.y, x, y) > 30);
 function restos(x, y, n) { for (let t = 0, f = 0; t < 30 && f < n; t++) { const a = x + (rnd() * 7 - 3 | 0), b = y + (rnd() * 7 - 3 | 0); if (inside(a, b) && free(at(a, b)) && !own[at(a, b)]) { obj[at(a, b)] = OB.BONES; redraw(a, b, 1); f++; } } }
 // ataque longe do jogador: resolvido por conta, sem criar monstros; muralha e guardas reduzem a perda
 function ataqueLonge(v) {
-  const guardas = units.filter(w => w.v === v.id && w.job === 'soldado').length, def = (v.muro || 0) * .2 + Math.min(.5, guardas * .08), dano = Math.max(0, 1 - def - rnd() * .3);
+  const guardas = units.filter(w => w.v === v.id && (w.job === 'soldado' || w.soldado)).length, def = Math.max(v.muro || 0, v.forte > G.t ? 1 : 0) * .2 + Math.min(.5, guardas * .08), dano = Math.max(0, 1 - def - rnd() * .3);
   if (dano < .2) { event(`${v.n} rechaça um ataque`, '#8fd14f'); return marca(v.x, v.y, `${v.n} resistiu a um ataque`); }
   v.food = Math.max(0, v.food * (1 - dano * .5)); v.wood = Math.max(0, v.wood * (1 - dano * .4)); if (v.hum !== undefined) v.hum = limita(v.hum - dano * 15, 0, 100);
   const c = units.filter(w => w.v === v.id && !w.pl && !w.party && !w.fol && !w.av && w.job !== 'soldado' && !monarcas.has(w.id)); if (dano > .6 && c.length > 6) pick(c).hp = 0;
