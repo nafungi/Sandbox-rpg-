@@ -238,3 +238,28 @@ function lavaTick() {
     else if (fire[i] && !kind(u.k).burn || (ter[i + 1] === LAVA || ter[i - 1] === LAVA || ter[i + W] === LAVA || ter[i - W] === LAVA) && rnd() < .5) aplica(u, 'queim', 3, maxHp(u) * .015);
   }
 }
+
+// ---- pá e picareta (loja): com Agir, cavam o terreno. A pá tira um pedaço pequeno (o chão afunda); cavando na cova, ela vai até a água. A picareta abre a montanha ao lado ----
+function cavaFerramenta(p, u, i) {
+  const w = WEAPONS[u.wp || 0]; if (!w || !w.tool || u.cd) return false;
+  if (w.tool === 'pa') {
+    const h = at(u.x, u.y); if (h >= W * SH || ehVulcao(h) || ter[h] === TER.PEAK || obj[h] && (fixture(obj[h]) || isTree(obj[h]) || obj[h] === OB.DARKTREE)) return false;
+    if (ter[h] === TER.CRATERA) setTer(h, TER.SHOAL); // cavando de novo na cova: a água entra
+    else if (ter[h] >= TER.SAND && ter[h] <= TER.SNOW) { setTer(h, TER.CRATERA); if (obj[h]) obj[h] = 0; }
+    else return false;
+    redraw(X(h), Y(h), 2); if (typeof miniDirty !== "undefined") miniDirty = true; puff(X(h) + .5, Y(h) + .5, '#8a6a4a', 6, 1);
+  } else {
+    const j = around(u, i, t => ter[t] === TER.PEAK || ter[t] === TER.HILL); if (j < 0) return false;
+    setTer(j, ter[j] === TER.PEAK ? TER.HILL : TER.GRASS); redraw(X(j), Y(j), 2); if (typeof miniDirty !== "undefined") miniDirty = true; puff(X(j) + .5, Y(j) + .5, '#c9d0e0', 6, 1);
+  }
+  u.cd = 6; return true;
+}
+
+// ---- tocha na segunda mão: à noite ou na floresta, os monstros menores não chegam perto de quem a segura. Não vale para a corrupção do rei nem para chefes ----
+const MENORES_TOCHA = [K.WOLF, K.BEAR, K.SKEL, K.SLIME, K.GHOST, K.SPIDER, K.BLACKWOLF, K.BAT, K.GOBLIN, K.SAPO, K.CAVFANTASMA, K.LOBOG, K.ESCORPIAO, K.JAVALI, K.HARPIA];
+function torchShy(u, w) {
+  if (!w.sh || !WEAPONS[w.sh] || !WEAPONS[w.sh].off || !MENORES_TOCHA.includes(u.k)) return false;
+  if (u.boss || u.wb || u.myth || u.lend || u.evil || u.mal || u.war || u.champ || tainted(at(u.x, u.y))) return false;
+  const h = at(w.x, w.y), floresta = ter[h] === TER.WOODS || ter[h] === TER.DARK || isTree(obj[h]) || obj[h] === OB.DARKTREE;
+  return floresta || nightness() > .5;
+}
