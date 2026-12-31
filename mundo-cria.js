@@ -338,9 +338,33 @@ function criaUsarCasa(v, id, c) { // liga/desliga um modelo de casa numa vila su
 const PREDIO_CUSTO = { 8: [10, 5], 16: [30, 20], 32: [80, 60] }, PREDIOS_MAX = 40;
 const predioLargo = t => t / 8;
 const predioTiles = (x, y, t) => { const w = predioLargo(t), l = []; for (let a = 0; a < w; a++) l.push([x - (w >> 1) + a, y]); return l; };
+// área que o desenho de uma construção criada cobre (w casas de largura e de altura), com 1 de folga
+const predioArea = (x, y, t) => { const w = predioLargo(t), x0 = x - (w >> 1); return { x0: x0 - 1, x1: x0 + w, y0: y - w, y1: y + 1 }; };
 function predioOcupa(j) {
   if (!G.predios || j >= W * SH) return false;
-  return G.predios.some(b => { const x = criaPorId(b.id); return x && predioTiles(X(b.i), Y(b.i), x.c.tam).some(([a, c]) => Math.abs(X(j) - a) <= 1 && Math.abs(Y(j) - c) <= 1); });
+  return G.predios.some(b => { const x = criaPorId(b.id); if (!x) return false; const r = predioArea(X(b.i), Y(b.i), x.c.tam); return X(j) >= r.x0 && X(j) <= r.x1 && Y(j) >= r.y0 && Y(j) <= r.y1; });
+}
+
+// ---- casas e estruturas: nada uma em cima da outra, nem em cima de árvore ----
+const decoCasa = j => obj[j] === OB.DECO && (od[j] >= DC.CASA0 && od[j] < DC.CASTELO0 + 4 || od[j] === DC.LOJA || od[j] === DC.FONTE);
+const temEstrutura = j => obj[j] === OB.HOUSE || obj[j] === OB.CAMP || isBuilding(obj[j]) || decoCasa(j);
+function areaTomada(r) { // para uma construção nova: há algo pronto ou em obra nessa área?
+  for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) {
+    if (!inside(x, y)) continue; const j = at(x, y);
+    if (temEstrutura(j) || predioOcupa(j) || torreOcupa(j) || igrejaOcupa(j)) return true;
+  }
+  if ([...vils.values()].some(v => (v.obras || []).some(o => X(o.i) >= r.x0 - 1 && X(o.i) <= r.x1 + 1 && Y(o.i) >= r.y0 && Y(o.i) <= r.y1 + 1))) return true;
+  for (let y = r.y0; y <= r.y1 + 7; y++) for (let x = r.x0 - 4; x <= r.x1 + 4; x++) { // castelos são bem maiores que a casa onde ficam
+    if (inside(x, y) && obj[at(x, y)] === OB.DECO && od[at(x, y)] >= DC.CASTELO0 && od[at(x, y)] < DC.CASTELO0 + 4) return true;
+  }
+  return false;
+}
+function tiraMato(x0, y0, x1, y1) { // tira árvore e moita que ficariam por cima do desenho
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inside(x, y)) { const j = at(x, y); if (isTree(obj[j]) || obj[j] === OB.BUSH) { obj[j] = 0; redraw(x, y, 1); } }
+}
+function limpaEstruturas() { // vale também para o que já está no mapa e para mata que cresceu depois
+  for (let j = 0; j < W * SH; j++) if (temEstrutura(j)) tiraMato(X(j) - 1, Y(j) - 1, X(j) + 1, Y(j) + 1);
+  for (const b of G.predios || []) { const x = criaPorId(b.id); if (x) { const r = predioArea(X(b.i), Y(b.i), x.c.tam); tiraMato(r.x0, r.y0, r.x1, r.y1); } }
 }
 function criaConstruir(id, c, quem) {
   if (G.semCria) return SEM_CRIA;
@@ -361,13 +385,15 @@ function criaConstruir(id, c, quem) {
     const j = at(a, b), o = obj[j];
     if (ter[j] < 3 || ter[j] > 7 && ter[j] < 12) return 'Precisa de terra firme aqui';
     if (own[j] && (!v || own[j] !== v.id) && av) return 'Aqui é território de outra vila';
-    if (o && !isTree(o) && o !== OB.BUSH && o !== OB.FLOWER || predioOcupa(j) || torreOcupa(j)) return 'O lugar não está livre';
+    if (o && !isTree(o) && o !== OB.BUSH && o !== OB.FLOWER) return 'O lugar não está livre';
   }
+  const area = predioArea(x0, y0, c.tam); if (areaTomada(area)) return 'Muito perto de outra construção';
   const [mad, ped] = PREDIO_CUSTO[c.tam];
   if (!livre && (v.wood < mad || v.stone < ped)) return `${v.n} precisa de ${mad} de madeira e ${ped} de pedra`;
   const erro = criaGuardar(id, c); if (erro) return erro;
   if (!livre) { v.wood -= mad; v.stone -= ped; }
   for (const [a, b] of predioTiles(x0, y0, c.tam)) if (obj[at(a, b)]) { obj[at(a, b)] = 0; redraw(a, b, 1); }
+  tiraMato(area.x0, area.y0, area.x1, area.y1);
   if (av && criaCorrompe(h)) { totem(x0, y0).n = `Totem: ${c.nome}`; return `${c.nome} virou um totem do Rei do Mal`; }
   (G.predios || (G.predios = [])).push({ i: at(x0, y0), id, dono: h ? h.p.id : '' });
   return `${c.nome} construída`;
@@ -391,6 +417,7 @@ function drawPredios(y, x0, x1, y1) {
 function criaTick() {
   if (G.t % 10 === 0) { criaSync(); criaRede(); if (!net.guest) for (const p of PL.values()) { const u = byId.get(p.uid); if (u && (p.enf || p.skinmont || p.skinpet)) criaAplica(p, u); } }
   if (!net.guest && G.t % 40 === 0) criaMaldicao();
+  if (!net.guest && G.t % 100 === 0) limpaEstruturas();
   if (!net.guest && G.t % 300 === 0) criaPovoar();
   if (!net.guest && G.t % 40 === 0) for (const b of G.predios || []) { // construção com cura
     const x = criaPorId(b.id); if (!x || x.c.construcao.efeito !== 'cura') continue;
