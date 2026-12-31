@@ -493,3 +493,6 @@ html body[data-mode=aventura] #dock button{touch-action:none}
 
 #shop header{flex-wrap:wrap;justify-content:flex-end}#shop header .seg{display:grid;grid-template-columns:repeat(4,1fr);flex:1 0 100%;order:1}#shop header .seg button{min-width:0;padding:6px 1px;font-size:15px}
 #wares .item.besta canvas{width:44px;height:44px;object-fit:contain;image-rendering:pixelated;flex:none}#wares .besta>span{width:44px;text-align:center;font-size:30px;flex:none;color:var(--soft)}
+
+/* Ajudante: lista de assuntos rolável, com esmaecimento embaixo para mostrar que há mais */
+#npc .lista { max-height: 150px; overflow-y: auto; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); padding-bottom: 14px; }

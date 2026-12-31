@@ -91,13 +91,13 @@ function retratoNpc(id) {
   g.fillStyle = '#4d3159'; g.fillRect(0, 0, 11, 11); g.drawImage(f, 11 - f.width >> 1, Math.max(0, 11 - f.height)); RETRATOS[k] = c.toDataURL(); return k;
 }
 // eles ficam na superfície, ao lado da capital do seu povo
-const fixosNoMapa = () => NPCS.flatMap(n => { const i = npcSpot(n.id); return i < 0 ? [] : [{ fixo: n.id, x: X(i) + .5, y: Y(i) + .8 }]; });
+const fixosNoMapa = () => [...NPCS.flatMap(n => { const i = npcSpot(n.id); return i < 0 ? [] : [{ fixo: n.id, x: X(i) + .5, y: Y(i) + .8 }]; }), ...ajudantesNoMapa()];
 function nomeFixo(n, x, y) { cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText(n, x + 1, y + 1); cx.fillStyle = '#ffe98a'; cx.fillText(n, x, y); }
 function drawFixo(u) {
-  const f = u.fixo === 'luiz' ? fixoSprites().luiz : npcSprite(u.fixo), x = Math.round(u.x * T), y = Math.round(u.y * T);
+  const f = u.fixo === 'luiz' ? fixoSprites().luiz : u.fixo === 'ajudante' ? ajudSprite() : npcSprite(u.fixo), x = Math.round(u.x * T), y = Math.round(u.y * T);
   cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 3, y, 7, 2); cx.drawImage(f, x - (f.width >> 1), y - f.height + 2);
   nomeFixo(FIXOS[u.fixo].n, x, y - f.height);
-  if (mode === 'aventura' && meUnit() && chamaAtencao(u.fixo)) { // exclamação: há missão para aceitar ou receber
+  if (mode === 'aventura' && meUnit() && u.fixo !== 'ajudante' && chamaAtencao(u.fixo)) { // exclamação: há missão para aceitar ou receber
     cx.globalAlpha = .85; cx.font = 'bold 10px sans-serif'; const q = y - f.height - 6 + ((frame >> 4) & 1); cx.fillStyle = OUT; cx.fillText('!', x + 1, q + 1); cx.fillStyle = '#ffd23f'; cx.fillText('!', x, q); cx.globalAlpha = 1;
   }
 }
@@ -133,12 +133,13 @@ caixa.id = 'npc'; caixa.hidden = true; foto.alt = ''; const texto = el('div', ''
 const chamar = el('button', 'box'); chamar.id = 'talk'; chamar.type = 'button'; chamar.hidden = true; $('app').append(chamar);
 let alvo = '', malVisto = false;
 chamar.onclick = () => abrirFixo(alvo);
-function abrirFixo(id) { conversa = id; chave = ''; fixoTick(); }
+function abrirFixo(id) { conversa = id; chave = ''; if (id === 'ajudante') ajudAba = -1; fixoTick(); }
 const npcPerto = (x, y, u) => !u ? '' : (NPCS.find(n => { const i = npcSpot(n.id); return i >= 0 && Math.abs(x - X(i) - .5) < 1 && y > Y(i) - 1.2 && y < Y(i) + 1.2 && npcDist(n.id, u) < GENERAL_R; }) || {}).id || '';
 // quais fixos o herói alcança, do mais perto ao mais longe
 function alcance(u) {
   const l = [], C = G.central, add = (id, x, y, r) => { const d = Math.hypot(x - u.x, y - u.y); if (d < r) l.push([d, id]); };
   for (const n of NPCS) { const i = npcSpot(n.id); if (i >= 0) add(n.id, X(i) + .5, Y(i) + .8, GENERAL_R); }
+  for (const a of ajudantesNoMapa()) add('ajudante', a.x, a.y, GENERAL_R);
   for (const [id, q] of [['pedro', C && byId.get(C.king)], ['gabriele', C && byId.get(C.queen)]]) if (q && q.hp > 0 && !(q.hidden > G.t)) add(id, q.x, q.y, GENERAL_R);
   const r = l.sort((a, b) => a[0] - b[0]).map(a => a[1]); menorVila = vilaDoRei(u); const k = menorU(); if (k && !(k.hidden > G.t) && Math.hypot(k.x - u.x, k.y - u.y) < GENERAL_R) { RETRATOS.menor = retratoDe(k); r.push('menor'); }
   if (typeof padrePerto === 'function' && padrePerto(u)) r.push('padre');
@@ -154,6 +155,7 @@ function fixoTick() {
   alvo = perto[0] || ''; chamar.hidden = !alvo || !!conversa; if (alvo) chamar.textContent = `Falar com ${FIXOS[alvo].n}`; caixa.hidden = !conversa; if (!conversa) return;
   const P = FIXOS[conversa], [fala, acoes] = P.fala(), k = [conversa, P.retrato(), fala].join();
   const p = $('powers'); if (p.offsetHeight) caixa.style.bottom = `${$('hud').clientHeight - p.offsetTop + 8}px`;
+  botoes.classList.toggle('lista', conversa === 'ajudante' && ajudAba === -2);
   if (k === chave) return; chave = k; foto.src = RETRATOS[P.retrato()]; quem.textContent = P.n; dito.textContent = fala;
   botoes.replaceChildren(...[...acoes, ['Fechar', () => { conversa = ''; }]].map(([t, fn]) => { const b = el('button', '', t); b.type = 'button'; b.onclick = () => { fn(); fixoTick(); }; return b; }));
 }
@@ -170,3 +172,46 @@ function drawReal(u) {
   const papel = papelReal(u), f = F[papel][u.dir + (u.moving ? (G.t + u.id >> 1) % 2 : 0)], x = Math.round(u.x * T), y = Math.round(u.y * T);
   cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 4, y, 9, 2); cx.drawImage(f, x - (f.width >> 1), y - f.height + 1); nomeFixo(FIXOS[papel].n, x, y - f.height - (papel === 'pedro' ? 0 : 6));
 }
+
+// ---- Ajudante: fica em toda capital e cidade dos povos, com uma interrogação sobre a cabeça; explica o jogo por assuntos ----
+let ajudF = null, ajudAba = -1; // -1: saudação; -2: lista de assuntos; i >= 0: texto do assunto i
+const ajudSprite = () => ajudF || (ajudF = spr(['...yy...', '..y..y..', '.....y..', '....y...', '...y....', '........', '...y....', '..hhhh..', '..hssh..', '..sese..', '.wGGGGw.', '.wGGGGw.', '..bbbb..', '..k..k..'], { y: '#ffd23f', h: '#5a3a22', s: '#eab07a', e: '#241626', G: '#2e8b57', w: '#f3ead0', b: '#2b4f7e', k: '#2a1c18' }));
+// posição do Ajudante: um lugar livre ao lado do centro de cada cidade
+function ajudPos(v) {
+  if (v._ajud !== undefined && free(v._ajud)) return v._ajud;
+  for (let r = 3; r < 10; r++) for (const [a, b] of [[0, r], [r, 0], [-r, 0], [0, -r], [r, r], [-r, r], [r, -r], [-r, -r]]) {
+    const x = (v.x | 0) + a, y = (v.y | 0) + b;
+    if (inside(x, y) && free(at(x, y)) && !NPCS.some(w => v['_npc' + w.id] === at(x, y))) return v._ajud = at(x, y);
+  }
+  return -1;
+}
+const ajudantesNoMapa = () => typeof vils === 'undefined' ? [] : [...vils.values()].filter(v => cidade(v)).flatMap(v => { const i = ajudPos(v); return i < 0 ? [] : [{ fixo: 'ajudante', x: X(i) + .5, y: Y(i) + .8 }]; });
+const AJUD = [
+  ['Começo', 'O jogo é um mundo em pixel art, com reinos, vilas e monstros. Você escolhe um herói e pode fazer aventuras, criar o mundo ou jogar online com amigos.'],
+  ['Movimento e ações', 'Toque no chão para andar. Toque em um ser para marcar alvo. Agir usa o que estiver à frente: pescar perto da água, coletar, atacar. Q usa a habilidade especial. No PC, use W A S D ou as setas.'],
+  ['Vilas e reinos', 'Cada povo tem vilas e uma cidade central, com muralha e templo. As vilas crescem com a população. Você pode fundar a sua por 1000 de ouro, construir casas, contratar moradores com funções e defender contra ataques.'],
+  ['Diário e missões', 'O Diário mostra o próximo objetivo e dá ouro, XP, poções e títulos. As missões do General Luiz e os eventos do mapa também aparecem ali.'],
+  ['Facções e comércio', 'Sua reputação com cada povo vai de Respeitado a Herói, que libera a loja exclusiva. Se estiver Procurado, os soldados atacam. O mercador viajante vende itens raros por alguns minutos.'],
+  ['Extras', 'Pesca em rios e lagos, dados na taverna (apostas de 10 ou 50 de ouro), tarô na torre do mago (10 de ouro), Bestiário no Inventário, Ranking em Configuração (só no multiplayer) e opções de som e vídeo.'],
+  ['Feitiços', 'Compre pergaminhos com os magos. Cada feitiço pede pergaminhos e ouro: os mais fortes pedem de 1 a 5 pergaminhos e de 200 a 3000 de ouro. Chefes e masmorras também deixam pergaminhos.'],
+  ['Montarias', 'Há cavalo, lobo, urso, grifo e dragão, cada um com velocidade e resistência próprias. O cavalo custa 500 de ouro. Escolha a montaria no painel de montarias e toque em Montar. Para desmontar, pare em terra firme.'],
+  ['Ofícios', 'No Inventário, escolha até 3 ofícios: lenhador, minerador, caçador, cozinheiro, alquimista ou ferreiro. Cada um sobe com o uso. Os moradores também têm ofícios.'],
+  ['Objetivo principal', 'O General Luiz dá as missões principais: são 30 ao todo. A última é derrotar o Rei do Mal. O Diário mostra o próximo passo.'],
+  ['Armas lendárias', 'Saem de chefes, masmorras e eventos. São os anéis Vilya, Narya e Nenya. A Espada de Malakar cai com 10% de chance ao derrotar o Rei do Mal. Lendários não são vendidos.'],
+  ['Subir de nível', 'Ganhe XP ao derrotar monstros, cumprir missões e completar passos do Diário. Cada nível aumenta a vida e o dano.'],
+  ['Poções', 'Há 6 tipos de poção, feitos pelo alquimista. Os ingredientes são ervas e cogumelos encontrados no mapa.'],
+  ['Teclado (PC)', 'Movimento: W A S D ou setas. Agir: Espaço ou J. E fala com quem está perto. I ou K abre a ficha. P usa a poção rápida. T marca o inimigo mais próximo. 1, 2 e 3 trocam a classe. Z, X, V e B usam as habilidades da barra. G abre Social, L a loja, 7 a Diplomacia. C constrói. + e - dão zoom. Esc cancela a fala.'],
+  ['Salvar e carregar', 'Há 3 espaços para salvar o jogo. Ao morrer, você escolhe viver ou continuar como espírito. Uma magia de reviver levanta você.'],
+  ['Casas e vilas dos NPCs', 'Cada reino tem uma cidade com muralha e castelo. Quando a população cresce, a cidade cresce. Guerras e ataques afetam casas, moradores e as vilas ao redor.'],
+  ['Multiplayer', 'Crie uma sala ou entre na sala de um amigo. Dentro da sala, use o chat. O ranking dos jogadores fica em Configuração.'],
+  ['Rei do Mal e perigos', 'Malakar, o Senhor do Mal, aparece sozinho quando você chega perto dele e pode tomar vilas. Vilas tomadas podem ser retomadas. Ele deixa cair a Espada de Malakar.'],
+  ['Clima, dia e noite', 'De noite, todos ficam de prontidão e os monstros saem. Na chuva, os moradores correm para casa. Por isso ninguém passa pelo cemitério à noite.'],
+  ['Ferramentas do mundo', 'O Criador ajuda a montar e mudar o mundo. Crie um mundo novo pelo menu inicial.'],
+  ['Configurações', 'Em Configuração, você ajusta sons por grupo e volume, liga o modo leve e ajusta os botões. O Ranking também fica aqui, no multiplayer.']
+];
+function ajudFala() {
+  if (ajudAba === -2) return ['Assuntos do jogo. Role a lista para baixo: há mais assuntos abaixo.', [...AJUD.map(([t], i) => [t, () => { ajudAba = i; }]), ['Voltar', () => { ajudAba = -1; }]]];
+  if (ajudAba >= 0) return [AJUD[ajudAba][1], [['Voltar aos assuntos', () => { ajudAba = -2; }]]];
+  return ['Olá, viajante! Sou o Ajudante. Posso explicar o jogo por assuntos.', [['Saber mais sobre o jogo', () => { ajudAba = -2; }]]];
+}
+FIXOS.ajudante = { n: 'Ajudante', retrato: () => { const k = 'ajudante'; if (!RETRATOS[k]) { const f = ajudSprite(), c = document.createElement('canvas'); c.width = c.height = 11; const g = c.getContext('2d'); g.fillStyle = '#4d3159'; g.fillRect(0, 0, 11, 11); g.drawImage(f, 11 - f.width >> 1, Math.max(0, 11 - f.height)); RETRATOS[k] = c.toDataURL(); } return k; }, fala: ajudFala };
