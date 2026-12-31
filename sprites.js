@@ -78,13 +78,18 @@ const CASA_PAL = [{ r: '#d9503f', R: '#f27a5e', w: '#fbe9c6', k: '#6b4a2b', y: '
   { t: '#3cc2a0', T: '#1f8f83', w: '#f3f6df', W: '#bccba4', y: '#ffe27a', d: '#5a3222' },
   { s: '#a8aec0', S: '#848aa0', g: '#7d4a8c', G: '#a56bb5', k: '#4a4f63', y: '#ffb02e', d: '#4a2f22' },
   { n: '#b5764a', N: '#8c5236', b: '#fff5d6', k: '#54301f', m: '#d6203a', d: '#2f1a1c' }];
+// anões: toda casa já sai com o visual da vila mais alta (três casas juntas) e guardas na porta
+let guardaAnao_ = null;
+const guardaAnao = () => guardaAnao_ || (guardaAnao_ = spr(['.kkkk.', 'kKKKKk', '.wwww.', '.sSSs.', 'sSsSSs', '.s..s.', '.s..s.'], { k: '#c9a24a', K: '#ffd23f', w: '#f1d2a0', s: '#8a8598', S: '#b8b2c6' }));
 function building(race, lvl) {
+  if (race === 2) lvl = 3;
   const casa = spr(CASAS[race], CASA_PAL[race]); if (lvl < 2) return casa;
   const anexo = S.house[race], partes = lvl === 2 ? [anexo, casa] : lvl === 3 ? [anexo, casa, anexo] : [casa, casa, casa];
   const passo = p => p.width - 4, c = document.createElement('canvas');
   c.width = partes.reduce((a, p) => a + passo(p), 4); c.height = casa.height + 3; const g = c.getContext('2d');
   let x = 0; const pos = partes.map((p, i) => { const q = [p, x, c.height - p.height - (lvl === 4 && i === 1 ? 0 : p === casa ? 2 : 0)]; x += passo(p); return q; });
   for (const q of [...pos].sort((a, b) => a[2] + a[0].height - b[2] - b[0].height)) g.drawImage(...q);
+  if (race === 2) for (const dx of [c.width / 2 - 13, c.width / 2 + 6]) g.drawImage(guardaAnao(), Math.round(dx), c.height - guardaAnao().height);
   return c;
 }
 const S = {};
