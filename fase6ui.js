@@ -39,15 +39,17 @@ function montSprites() {
     q({ h: '#6b4429', m: '#6b4429', e: '#241626', n: '#d99a68', s: '#4a7ac0', k: '#3d2414' }, ['.........h.h.', '.........hhhh', '.........hehh', '..hhhhhhhhhnn', '.hhhsssshhhh.', 'hhhhsssshhhh.', '.hhhhhhhhhh..', '.hh.hh..hh.h.', '.kk.kk..kk.k.']),
     q({ h: '#d9a441', w: '#fff5e4', m: '#a8713f', e: '#241626', n: '#ffd23f', s: '#7b33b5', k: '#8a5a30' }, ['..ww......ww.', '..wwww...wwww', '...wwww..wwew', 'm...wwwwhwwnn', 'mmhhhwwhhhh..', '.mhhsssshhh..', '..hhhhhhhhh..', '..h.h...h.h..', '..k.k...k.k..']),
     q({ h: '#c23a3a', w: '#7a1f2e', m: '#8f2a2a', e: '#ffd23f', n: '#f2b8a0', s: '#3b2d54', k: '#3d1420' }, ['ww........h.h', 'wwww.....hhhh', '.wwwww...hheh', 'm..wwwww.hhnn', 'mmhhhwwhhhh..', '.mmhsssshhh..', '..hhnnnnhhh..', '..h.h...h.h..', '..k.k...k.k..']),
-    q({ h: '#bfe8ff', m: '#8fd0ff', e: '#241626', n: '#ffffff', s: '#8dff9a', k: '#5a7ab0', a: '#fff5a8' }, ['........a.a..', '.........aaa.', '.........hheh', 'm.......mhhnn', 'mmhhhhhhmhh..', '.mhhsssshhh..', '..hhhhhhhhh..', '..h.h...h.h..', '..k.k...k.k..'])
+    q({ h: '#bfe8ff', m: '#8fd0ff', e: '#241626', n: '#ffffff', s: '#8dff9a', k: '#5a7ab0', a: '#fff5a8' }, ['........a.a..', '.........aaa.', '.........hheh', 'm.......mhhnn', 'mmhhhhhhmhh..', '.mhhsssshhh..', '..hhhhhhhhh..', '..h.h...h.h..', '..k.k...k.k..']),
+    q(BALAO_PAL, balaoLinhas())
   ];
 }
 function drawMontado(u) {
-  const esq = u.dir === 2, s = (montArt || (montArt = montSprites()))[u.mt - 1][esq ? 1 : 0], voa = u.mt === 4 || u.mt === 5;
+  const esq = u.dir === 2, s = (montArt || (montArt = montSprites()))[u.mt - 1][esq ? 1 : 0], voa = u.mt === 4 || u.mt === 5 || u.mt === 7;
   const x = Math.round(u.x * T), y = Math.round(u.y * T), passo_ = u.moving ? frame >> 3 & 1 : 0, alto = voa ? 4 + (frame >> 4 & 1) : 0;
   cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 6, y + 1, 13, 2);
   const mt = u.mt; u.mt = 0;
-  if (voa && !(G.vest && G.vest[u.id] && G.vest[u.id].mont)) criaDesenha(mt === 4 ? 'grifo' : 'dragao', x, y - 9 - alto, ((frame + u.id * 5) / 5 | 0) % CRIA_Q, esq, .85);
+  if (mt === 7) cx.drawImage(s, x - (s.width >> 1), y - 9 - alto - s.height + 4); // balão: o herói fica na cesta
+  if (voa && mt !== 7 && !(G.vest && G.vest[u.id] && G.vest[u.id].mont)) criaDesenha(mt === 4 ? 'grifo' : 'dragao', x, y - 9 - alto, ((frame + u.id * 5) / 5 | 0) % CRIA_Q, esq, .85);
   cx.save(); cx.translate(0, (voa ? -9 : -5) - alto - passo_); drawUnit(u); cx.restore(); u.mt = mt;
   const pele = G.vest && G.vest[u.id] && G.vest[u.id].mont;
   if (pele) criaDesenhaDados(pele, x, y - alto - passo_ + 1, esq);
@@ -55,6 +57,7 @@ function drawMontado(u) {
 }
 // marcas por cima dos bonecos: relíquias brilham, terra sombria corrompe os monstros
 function fase6Marcas(u, x, y, h) {
+  if (!u.pl && u.job && u.k < 4 && u.id % 40 === 7 && !u.mt) { const s = (montArt || (montArt = montSprites()))[6][0], bob = Math.round(Math.sin(frame / 25 + u.id) * 1.5); cx.drawImage(s, Math.round(x - (s.width >> 1)), Math.round(y - h - s.height + 4 + bob)); } // morador raro que anda de balão
   if (u.rel) u.rel.forEach((id, n) => { const q = (frame / 50 + n / 2) % 1; cx.globalAlpha = 1 - q; cx.fillStyle = RELIQUIAS[id][1]; cx.fillRect(Math.round(x + Math.sin(frame / 20 + n * 3) * 6), Math.round(y - q * h - 2), 1, 1); cx.globalAlpha = 1; });
   if (u.k > 3 && isMon(u.k) && ter[at(u.x, u.y)] === TER.DARK && u.y < SH) { cx.fillStyle = '#c04dff'; const q = (frame / 30 + u.id * .37) % 1; cx.globalAlpha = 1 - q; cx.fillRect(x - 4 + (u.id % 8), Math.round(y - q * h), 2, 2); cx.globalAlpha = 1; cx.fillStyle = '#ff4a5e'; cx.fillRect(x - 2, y - h + 4, 1, 1); cx.fillRect(x + 1, y - h + 4, 1, 1); }
 }
@@ -76,3 +79,35 @@ function setaTesouro() {
     return [t, [...acoes, [aberto ? 'Descer pela passagem secreta' : 'Entregar a chave roxa', () => { gorilaAte = performance.now() + 3000; conversa = ''; cmd('av', 'portal'); }]]];
   };
 }
+
+// ---- balão: sprite feito de forma procedural (envelope listrado, cordas e cesta) ----
+const BALAO_PAL = { R: '#d9423e', W: '#f5efe0', K: '#3b2a20', B: '#8a5a30', Y: '#ffd23f' };
+function balaoLinhas() {
+  const L = [];
+  for (let y = 0; y < 12; y++) {
+    let r = '';
+    for (let x = 0; x < 12; x++) {
+      const dx = (x - 5.5) / 5.5, dy = (y - 5.2) / 5.8;
+      r += dx * dx + dy * dy > 1 ? '.' : y === 0 ? 'Y' : Math.floor(x / 3) % 2 ? 'R' : 'W';
+    }
+    L.push(r);
+  }
+  for (let y = 12; y < 14; y++) L.push('...K....K...'.replace(/./g, (c, x) => x === 3 || x === 8 ? 'K' : '.'));
+  for (let y = 14; y < 16; y++) L.push('..BBBBBBBB..');
+  return L;
+}
+// Santos Dumont: fica numa cidade (como o Ajudante), vende balões de 3000 de ouro
+let santosF = null;
+const santosSprite = () => santosF || (santosF = spr(['..kkkk..', '..kkkk..', '..kkkk..', 'kkkkkkkk', '..sese..', '..mmmm..', '..ssss..', '.wwrrww.', '.wwwwww.', '.cccccc.', '.cc..cc.', '.bb..bb.', '.kk..kk.'], { k: '#1d1d24', s: '#e0a070', e: '#241626', m: '#3d2414', w: '#f3ead0', r: '#c0392b', c: '#2c3e5a', b: '#4a2f22' }));
+function santosPos(v) {
+  if (v._santos !== undefined && free(v._santos)) return v._santos;
+  for (let r = 4; r < 12; r++) for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, r], [r, -r], [-r, -r]]) {
+    const x = (v.x | 0) + a, y = (v.y | 0) + b;
+    if (inside(x, y) && free(at(x, y)) && at(x, y) !== v._ajud) return v._santos = at(x, y);
+  }
+  return -1;
+}
+const santosNoMapa = () => typeof vils === 'undefined' ? [] : [...vils.values()].filter(v => cidade(v)).flatMap(v => { const i = santosPos(v); return i < 0 ? [] : [{ fixo: 'santos', x: X(i) + .5, y: Y(i) + .8 }]; });
+function santosPerto(u) { return santosNoMapa().some(a => Math.hypot(a.x - u.x, a.y - u.y) < GENERAL_R); }
+FIXOS.santos = { n: 'Santos Dumont', retrato: () => { const k = 'santos'; if (!RETRATOS[k]) { const f = santosSprite(), c = document.createElement('canvas'); c.width = c.height = 11; const g = c.getContext('2d'); g.fillStyle = '#4d3159'; g.fillRect(0, 0, 11, 11); g.drawImage(f, 11 - f.width >> 1, Math.max(0, 11 - f.height)); RETRATOS[k] = c.toDataURL(); } return k; },
+  fala: () => ['Bom dia! Eu voo de balão desde jovem. Ele anda devagar, mas passa por cima de água e de montanhas. Custa 3000 de ouro.', [['Comprar balão (3000 de ouro)', () => cmd('av', 'comprar:balao')]]] };
