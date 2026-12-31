@@ -143,7 +143,7 @@ const EVIL_MINIONS = 20, TAINT = 254, CASTLE = 6;
 // multiplayer: vida do rei e da guarda, e exército por vila, sobem com o número de jogadores (solo = 1x)
 // vida do Rei do Mal e da guarda só sobe com mais jogadores quando o rei é a IA
 const vidaJog = () => G.dark ? 1 : jogFator();
-const jogFator = () => { const n = net.room ? [...PL.values()].filter(p => p.peer).length + (net.godPeer ? 1 : 0) : 1; return n >= 3 ? 2 : n === 2 ? 1.5 : 1; };
+const jogFator = () => { const n = net.room ? [...PL.values()].filter(p => p.peer).length + (net.godPeer ? 1 : 0) : 1; return 1 + .5 * Math.max(0, n - 1); }; // +50% por jogador além do primeiro
 const villain = () => units.find(u => u.evil && u.hp > 0);
 // a região da Floresta da Bruxa (mata em volta da passagem na superfície) nunca é corrompida
 // círculo irregular de uns 6 de raio (a borda ondula entre 4,5 e 7,5)
