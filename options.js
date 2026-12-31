@@ -52,7 +52,7 @@ function aplicaControles() {
   for (const [id, , sel, cont] of CTL) {
     if (c.h[id]) { css += `${sel}{display:none!important}`; continue; }
     if (c.z[id] && c.z[id] !== 100) { const k = c.z[id] / 100; css += `${sel}{zoom:${cont ? k : `calc(var(--bz,1)*${k})`}}`; }
-    if (c.o[id] && c.o[id] !== 100) css += `${sel}{opacity:${c.o[id] / 100}}`;
+    if (c.o[id] !== undefined && c.o[id] !== 100) css += `${sel}{opacity:${c.o[id] / 100}}`;
   }
   let st = document.getElementById('ctl-css'); if (!st) { st = document.createElement('style'); st.id = 'ctl-css'; document.head.append(st); }
   st.textContent = css; document.documentElement.classList.toggle('ctl-lado', !!c.lado);
@@ -63,14 +63,14 @@ function bindControles() {
   const salva = () => { aplicaControles(); try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } };
   $$('c-lista').replaceChildren(...CTL.map(([id, nome]) => {
     const d = document.createElement('div'); d.className = 'ctl-row';
-    d.innerHTML = `<label class="chk"><input type="checkbox" data-h="${id}"> ${nome}</label><label>Tamanho <input type="range" min="50" max="150" step="10" data-z="${id}"></label><label>Opacidade <input type="range" min="20" max="100" step="10" data-o="${id}"></label>`;
+    d.innerHTML = `<label class="chk"><input type="checkbox" data-h="${id}"> ${nome}</label><label>Tamanho <input type="range" min="50" max="150" step="10" data-z="${id}"></label><label>Opacidade <input type="range" min="0" max="100" step="10" data-o="${id}"></label>`;
     return d;
   }));
   const sync = () => {
     const c = OPT.ctl;
     for (const i of document.querySelectorAll('#c-lista [data-h]')) i.checked = !c.h[i.dataset.h];
     for (const i of document.querySelectorAll('#c-lista [data-z]')) i.value = c.z[i.dataset.z] || 100;
-    for (const i of document.querySelectorAll('#c-lista [data-o]')) i.value = c.o[i.dataset.o] || 100;
+    for (const i of document.querySelectorAll('#c-lista [data-o]')) i.value = c.o[i.dataset.o] ?? 100;
     $$('c-lado').checked = !!c.lado; $$('o-botoes').value = OPT.botoes;
   };
   $$('c-lista').addEventListener('input', e => {
