@@ -370,7 +370,7 @@ function criancasECaes(x0, y0, x1, y1) {
   if (escuro() > .5) return;
   for (const v of vils.values()) {
     if (v.x < x0 || v.x > x1 || v.y < y0 || v.y > y1) continue;
-    if (lutaPerto(v)) continue; // com luta por perto as crianças se escondem
+    if (lutaPerto(v) || mortoPerto(v.x + .5, v.y + 1, 5)) continue; // com luta ou morto por perto as crianças somem
     const r = v.r < 4 ? v.r : 0, frames = S.unit[r], cx0 = v.x * T + 10, cy0 = v.y * T + 16, jogo = (frame / 600 + v.id | 0) % 3, s = v.id % 7;
     const kid = (px, py, dx, hop) => { const f = frames[(dx < 0 ? 2 : 0) + ((frame >> 4) & 1)], w = Math.round(f.width * .7), h = Math.round(f.height * .7); cx.drawImage(f, (px | 0) - (w >> 1), (py | 0) - h - hop, w, h); };
     const ball = (px, py) => { cx.fillStyle = '#ffd23f'; cx.fillRect(px | 0, py | 0, 2, 2); };
