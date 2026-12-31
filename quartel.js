@@ -1,7 +1,7 @@
 // Vila Central: muralha afastada, quartel de treino (reutilizável em outras vilas) e mercado em frente ao castelo. Carrega depois de mapas.js.
 const RAIO_CENTRAL = 21;
 const ehCentral = v => !!v && !!G.central && G.central.v === v.id;
-Object.assign(DC, { ALOJ: 50, BONECO: 51, ARMAS: 52, ESTANDARTE: 53, BANCA: 54 }); // bancas: 54 a 56
+Object.assign(DC, { ALOJ: 50, BONECO: 51, ARMAS: 52, ESTANDARTE: 53, BANCA: 54, FONTEV: 57 }); // bancas: 54 a 56
 // quartel 9x7: posições a partir do canto de cima à esquerda
 const QUARTEL = { w: 9, h: 7, general: [7, 1], bonecos: [[2, 3], [5, 3], [7, 3], [2, 5], [5, 5], [7, 5]], pecas: [[3, 0, DC.ALOJ], [0, 1, DC.ARMAS], [6, 0, DC.ESTANDARTE], [8, 0, DC.ARMAS]] };
 // mercado, taverna e loja: posições a partir do centro da vila (o castelo fica ao norte)
@@ -28,7 +28,8 @@ function planoCentral(v) {
   }
   erguerQuartel(v, vaga(MERCADO.quartel, v));
   for (const [n, p] of MERCADO.bancas.entries()) poeDeco(vaga(p, v), DC.BANCA + n % 3, v);
-  poeDeco(vaga(MERCADO.fonte, v), DC.FONTE, v);
+  const f = vaga(MERCADO.fonte, v); if (obj[f] === OB.DECO && od[f] === DC.FONTE) od[f] = DC.FONTEV; else poeDeco(f, DC.FONTEV, v);
+  for (let dy = 0; dy <= 12; dy++) for (let dx = -11; dx <= 11; dx++) if (naPraca(v, vx + dx, vy + dy)) { const j = at(vx + dx, vy + dy); if (isTree(obj[j]) || obj[j] === OB.BUSH || obj[j] === OB.ROCK) obj[j] = 0; } // nada brota na terra batida
   for (const p of [MERCADO.loja, MERCADO.taverna]) { const j = vaga(p, v); for (const k of [j - 1, j, j + 1]) if (obj[k] && sobrepor(k)) obj[k] = 0; }
 }
 // ---- treino e compras ----
@@ -41,21 +42,50 @@ function treina(u, v, i) {
   if (rnd() < .3) puff(x - lado + .5, y + .2, '#e8c860', 3, .6);
   return true;
 }
+// rodas de conversa: a feira primeiro, depois as ruas; quanto mais gente, mais rodas
+const RODAS = [[-4, 6], [4, 6], [0, 9], [-9, 7], [9, 7], [0, -12], [-12, 0], [12, 1]];
 function compras(u, v, i) {
-  const c = clock(); if (c < .08 || c > .56 || (u.id + (G.t / 700 | 0)) % 3) return false;
-  const l = [...MERCADO.bancas, MERCADO.loja, MERCADO.taverna], [a, b] = l[(u.id * 5 + (G.t / 700 | 0)) % l.length];
-  const j = at((v.x | 0) + a + (u.id % 3) - 1, (v.y | 0) + b + 1);
-  if (rnd() < .2) emote(u, pick(['fala', 'balao', 'feliz', 'pao']));
-  return goNear(u, i, j, 1, u.id % 2 ? 'comprar' : 'conversar', 40);
+  const c = clock(), turno = G.t / 1600 | 0; if (c < .05 || c > .6 || (u.id + turno) % 3 === 0) return false;
+  const sorte = u.id * 7 + turno * 3, quantas = Math.max(2, Math.min(RODAS.length, Math.round((v.pop || 0) / 8)));
+  if (sorte % 3 === 0) { // comprar numa banca, na loja ou na taverna
+    const l = [...MERCADO.bancas, MERCADO.loja, MERCADO.taverna], [a, b] = l[sorte % l.length], j = at((v.x | 0) + a + (u.id % 3) - 1, (v.y | 0) + b + 1);
+    if (rnd() < .2) emote(u, pick(['balao', 'feliz', 'pao']));
+    return goNear(u, i, j, 1, 'comprar', 90);
+  }
+  const [a, b] = RODAS[sorte % quantas], ang = (u.id % 6) * 1.047, x = (v.x | 0) + a + .5 + Math.cos(ang) * 1.3, y = (v.y | 0) + b + .7 + Math.sin(ang);
+  if (Math.hypot(x - u.x, y - u.y) > 1) { const j = at(x | 0, y | 0); return go(u, find(i, u.k, t => t === j, 3000), 'ir conversar', 1); }
+  stepTo(u, x, y, .2); u.act = 'conversar'; u.path = null; u.w = 60; u.dir = Math.cos(ang) > 0 ? 2 : 0;
+  if (rnd() < .2) emote(u, pick(['fala', 'fala', 'feliz', 'nota']));
+  return true;
 }
 // ---- desenho ----
+// praça redonda: terra batida com borda irregular, pedrinhas, florzinhas, trilho de pedra no meio e roda de pedra no chafariz
+const PRACA = { dy: 6, rx: 11, ry: 5.6 };
+const naPraca = (v, x, y, f = 1) => ((x - (v.x | 0)) / (PRACA.rx * f)) ** 2 + ((y - (v.y | 0) - PRACA.dy) / (PRACA.ry * f)) ** 2 <= 1;
+const naFeira = (x, y) => { const v = G.central && vils.get(G.central.v); return !!v && naPraca(v, x, y); };
+let pracaArt = null;
+function chaoPraca() {
+  if (pracaArt) return pracaArt;
+  const w = (PRACA.rx * 2 + 2) * T, h = (PRACA.ry * 2 + 2) * T | 0, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  const b = (cor, x, y, a, l) => { g.fillStyle = cor; g.fillRect(x, y, a, l); }, mx = w / 2, my = h / 2;
+  const d = (x, y) => { const a = x - mx, q = y - my, t = Math.atan2(q, a); return Math.hypot(a / (PRACA.rx * T), q / (PRACA.ry * T)) * (1 + .05 * Math.sin(t * 7) + .03 * Math.sin(t * 17)); };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const r = d(x, y), n = h2(x, y, 71), m = h2(x >> 2, y >> 2, 72);
+    if (r < .86 || r < .95 && n < (.95 - r) * 11) b(n < .08 ? '#a87c4c' : n > .94 ? '#d9b47c' : m < .3 ? '#b98f5a' : '#c49a63', x, y, 1, 1);
+    else if (r < 1.04 && n < (1.04 - r) * 4) b(n < .1 ? '#8f8a4a' : '#a58c55', x, y, 1, 1); }
+  const pedra = (x, y, a, l) => { b('#6f6878', x, y + 1, a, l); b('#aaa3b4', x, y, a, l); b('#d2ccda', x, y, a - 1, 1); };
+  for (let n = 0; n < 130; n++) { const x = h2(n, 1, 73) * w | 0, y = h2(n, 2, 73) * h | 0; if (d(x, y) < .92) pedra(x, y, h2(n, 3, 73) < .25 ? 3 : 2, 1); }
+  for (let n = 0; n < 150; n++) { const t = h2(n, 4, 74) * 6.283, r = .84 + h2(n, 5, 74) * .22, x = mx + Math.cos(t) * r * PRACA.rx * T | 0, y = my + Math.sin(t) * r * PRACA.ry * T | 0;
+    if (Math.abs(x - mx) < 8) continue; b('#4f8f3a', x, y, 1, 3); b('#6fb04a', x - 1, y + 1, 1, 2); b('#6fb04a', x + 1, y + 1, 1, 2);
+    if (n % 2) { const cor = ['#fff1f6', '#ff8ac8', '#ffd23f', '#c79bff'][n % 4 + (n % 8 > 3 ? 0 : 0)] || '#ff8ac8'; b(cor, x - 1, y - 1, 3, 1); b(cor, x, y - 2, 1, 3); b('#ffb02e', x, y - 1, 1, 1); } }
+  // trilho de pedra do castelo ao portão e roda de pedra em volta do chafariz
+  for (let y = 2; y < h - 6; y += 4) for (let k = 0; k < 2; k++) { const x = mx - 7 + k * 7 + (h2(k, y, 75) * 2 | 0) + ((y >> 2) % 2); if (d(x + 3, y) < 1.02) pedra(x, y, 5, 3); }
+  const fy = my + (MERCADO.fonte[1] - PRACA.dy) * T + 1;
+  for (const [raio, qt] of [[19, 26], [14, 19], [9, 12]]) for (let n = 0; n < qt; n++) { const t = n / qt * 6.283 + raio; pedra(Math.round(mx + Math.cos(t) * raio - 2), Math.round(fy + Math.sin(t) * raio * .7 - 1), 4, 3); }
+  return pracaArt = c;
+}
 function drawChaoCidade() {
   for (const v of vils.values()) {
-    if (ehCentral(v) && cidade(v)) { // calçamento do mercado
-      const x0 = ((v.x | 0) - 8) * T, y0 = ((v.y | 0) + 2) * T + 2, w = 17 * T, h = 8 * T;
-      cx.fillStyle = '#8d8494'; cx.fillRect(x0, y0, w, h); cx.fillStyle = '#b9b0bd';
-      for (let b = 0; b * 4 < h; b++) for (let a = b % 2 * 3; a < w - 5; a += 6) cx.fillRect(x0 + a + 1, y0 + b * 4 + 1, 4, 2);
-    }
+    if (ehCentral(v) && cidade(v)) { const c = chaoPraca(); cx.drawImage(c, (v.x | 0) * T + 4 - (c.width >> 1), ((v.y | 0) + PRACA.dy) * T + 4 - (c.height >> 1)); }
     const q = v.quartel; if (!q) continue;
     const x0 = X(q) * T - 3, y0 = Y(q) * T - 2, w = QUARTEL.w * T + 6, h = QUARTEL.h * T + 4;
     cx.fillStyle = '#c9a56a'; cx.fillRect(x0, y0, w, h); cx.fillStyle = '#b8905a';
@@ -86,5 +116,9 @@ decoSprites = function () {
     for (let x = 0; x < 16; x += 2) { r(x % 4 ? l : t, x + 1, 2, 2, 5); r(x % 4 ? l : t, x + 1, 7, 1, 1); }
     for (const [x, c] of [[3, ['#ff5a5a', '#ffd23f', '#8fd14f'][n]], [7, ['#e8b060', '#c79bff', '#ff8a2b'][n]], [11, ['#8fd14f', '#5ec8f2', '#ff5a5a'][n]]]) { r(c, x, 9, 3, 2); r(c, x + 1, 8, 1, 1); }
   }); });
+  a[DC.FONTEV] = igTela(24, 22, (r, trap, bola) => { // chafariz redondo de pedra
+    bola('#8d86a0', 12, 16, 10, 4); bola('#d2ccda', 12, 15, 10, 4); bola('#5ec8f2', 12, 15, 8, 2); r('#bfeeff', 7, 15, 3, 1); r('#bfeeff', 15, 16, 3, 1);
+    r('#b9b2c4', 10, 7, 4, 9); r('#8d86a0', 13, 7, 1, 9); bola('#d2ccda', 12, 7, 5, 2); bola('#5ec8f2', 12, 6, 3, 1); r('#bfeeff', 11, 1, 2, 5); for (const x of [6, 17]) { r('#bfeeff', x, 8, 1, 2); r('#5ec8f2', x, 11, 1, 3); }
+  });
   return a;
 };

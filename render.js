@@ -233,7 +233,7 @@ function draw() {
   if (!under && typeof drawChaoCidade === 'function') drawChaoCidade();
   for (let y = y0; y <= y1; y++) {
     if (under === 2) { if (rows[y]) { rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) drawUnit(u); } continue; }
-    for (let x = x0; x <= x1; x++) { const o = obj[y * W + x]; if (o === OB.FARM) drawLavoura(y * W + x, x, y); else if (o === OB.ROAD) drawRoad(x, y); else if (!o) natChao(y * W + x, x, y); if (props.has(y * W + x) && (!o || o === OB.FARM)) { const p = S.rocaProp[props.get(y * W + x)]; cx.drawImage(p, x * T, y * T + 8 - p.height); } }
+    for (let x = x0; x <= x1; x++) { const o = obj[y * W + x]; if (o === OB.FARM) drawLavoura(y * W + x, x, y); else if (o === OB.ROAD) { if (under || typeof naFeira !== 'function' || !naFeira(x, y)) drawRoad(x, y); } else if (!o) natChao(y * W + x, x, y); if (props.has(y * W + x) && (!o || o === OB.FARM)) { const p = S.rocaProp[props.get(y * W + x)]; cx.drawImage(p, x * T, y * T + 8 - p.height); } }
     for (let x = x0; x <= x1; x++) {
       const i = y * W + x, o = obj[i]; if (o === OB.ROAD) continue;
       if (o === OB.DECO) { drawDeco(i, x, y); continue; } if (o === OB.PORTAL) { drawPorta(i, x, y); continue; } if (o === OB.CAMP && castelos_.some(v => own[i] === v.id && Math.abs(x - v.x) < 2 && Math.abs(y - v.y) < 2)) continue; if (o === OB.CHEST) cx.drawImage(S.chest, x * T, y * T); else if (o === OB.TORCH) cx.drawImage(S.torch[(frame + x >> 3) % 2], x * T, y * T - 3); else if (o === OB.STAIRS) cx.drawImage(S.stairs, x * T - 4, y * T - 7); else if (o === OB.EXIT) cx.drawImage(S.exit, x * T - 2, y * T - 6); else if (o === OB.WEB || o === OB.BONES) cx.drawImage(o === OB.WEB ? S.web : S.bones, x * T, y * T); else if (o && o !== OB.FARM) {
