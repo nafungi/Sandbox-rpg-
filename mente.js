@@ -109,6 +109,8 @@ function coragem(u) {
   return c;
 }
 const ameaca = (u, w) => (isMon(w.k) || isPred(w.k) || w.mal || w.inv || w.raid && atWar(u.k, w.k)) && !w.den && hostile(u, w);
+// crianças ficam longe dos mortos (corpos e ossadas no chão)
+const mortoPerto = (x, y, r) => (G.restos || []).find(q => !q.tr && dist(q.x, q.y, x, y) < r) || units.find(w => w.corpo && dist(w.x, w.y, x, y) < r);
 // ---- fogo na vila: buscar água no rio (ou no poço) e apagar ----
 const agua = j => [1, -1, W, -W].some(d => ter[j + d] === TER.SEA || ter[j + d] === TER.SHOAL);
 function fogoPerto(u, v) {
@@ -202,7 +204,11 @@ function reage(u, i, sp) {
         u.abrigo = G.t + 200; u.flee = 0;
       } else { u.abrigo = 0; u.path = null; u.flee = 30; u.fx = u.x + (u.x - m.x || .5) * 5; u.fy = u.y + (u.y - m.y || .5) * 5; emote(u, 'medo', .3); }
       u.balde = 0;
-    } else if (!(u.flee > 0)) sossego(u, v, i);
+    } else if (!(u.flee > 0)) {
+      const d = crianca && !(u.hidden > G.t) && mortoPerto(u.x, u.y, 5);
+      if (d) { u.abrigo = u.balde = 0; u.path = null; u.act = 'fugir'; u.flee = 30; u.fx = u.x + (u.x - d.x || .5) * 5; u.fy = u.y + (u.y - d.y || .5) * 5; emote(u, 'medo', .3); }
+      else sossego(u, v, i);
+    }
   }
   if (u.festa > G.t && !(u.flee > 0) && !u.foe) { const v = vils.get(u.v); if (!(G.inv && G.inv.v === v.id) && danca(u, v, i, sp)) return true; u.festa = 0; u.act = ''; }
   if (u.balde && !(u.flee > 0)) { u.abrigo = 0; if (balde(u, vils.get(u.v), i, sp)) return true; }
