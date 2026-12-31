@@ -35,6 +35,7 @@ function roads(v) {
 }
 // roda o tempo todo para cada vila
 function develop(v, now = false) {
+  if (v.minha && !now) vilaTick(v);
   if ((G.t + v.id * 7) % 40 === 0) {
     const h = findAll(v, OB.HOSPITAL); if (h >= 0) for (const u of units) if (u.k < 4 && !u.raid && dist(u.x, u.y, X(h) + .5, Y(h) + .5) < 6 && !atWar(u.k, v.r) && (u.sick || u.hp < maxHp(u))) { u.sick = 0; u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .06); if (u.pl) puff(u.x, u.y - .6, '#8fe36a', 3, .8); }
     const w = findAll(v, OB.WELL); if (w >= 0) for (let b = -5; b <= 5; b++) for (let a = -5; a <= 5; a++) { const x = X(w) + a, y = Y(w) + b; if (inside(x, y) && fire[at(x, y)] > 6) fire[at(x, y)] = 6; }

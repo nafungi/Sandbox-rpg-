@@ -27,7 +27,7 @@ function matchmaking() {
     if (u.k > 3 || u.mate || u.pl || u.age < ADULT || rnd() > (u.trait === 'romantico' ? .6 : .32)) continue;
     const odds = (inFree(u) ? .07 : .012) * (u.trait === 'romantico' ? 2.5 : 1);
     const w = near(u, 6, w => w.k < 4 && !w.mate && !w.pl && w.age >= ADULT && w.par !== u.id && u.par !== w.id && (w.k === u.k || !atWar(u.k, w.k) && rnd() < odds)); if (w) marry(u, w);
-    if (u.age < ADULT + 2 && !u.job && u.st[3] >= 13 && rnd() < .14) u.job = 'mago';
+    if (u.age < ADULT + 2 && !u.job && !vils.get(u.v)?.minha && u.st[3] >= 13 && rnd() < .14) u.job = 'mago';
   }
 }
 function village(v) {

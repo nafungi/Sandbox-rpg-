@@ -9,6 +9,7 @@ const JOBS = ['', 'campones', 'lenhador', 'mineiro', 'soldado', 'artesao', 'mago
 const JOB_NAME = { campones: 'Camponês', lenhador: 'Lenhador', mineiro: 'Mineiro', soldado: 'Guerreiro', artesao: 'Construtor', mago: 'Mago', cacador: 'Caçador' };
 const peaceful = u => u.job === 'campones' || u.job === 'lenhador' || u.job === 'artesao';
 function professions(v) {
+  if (v.minha) return; // na vila do jogador é ele quem pede as funções (obras.js)
   const adults = units.filter(u => u.v === v.id && u.k < 4 && u.age >= ADULT && !u.pl && !u.hero && !u.av); if (!adults.length) return;
   const share = { campones: .3, lenhador: .12, mineiro: v.r === 2 ? .2 : .08, soldado: v.r === 3 ? .22 : .13, artesao: .08, cacador: .06 };
   for (const [job, part] of Object.entries(share)) {
@@ -83,6 +84,8 @@ function routine(u, v, i) {
   if (c > .54 && u.id % 2) { const t = tavernSpot(v); if (t >= 0) { if (rnd() < .12) emote(u, 'cerveja'); return goNear(u, i, t, 2, 'conversar', 40); } }
   if (c > .54) { if (rnd() < .12) emote(u, pick(['fala', 'nota', 'feliz', 'cerveja'])); return goNear(u, i, at(v.x, v.y), 3, 'conversar', 40); }
   if (u.job === 'campones') return farm(u, v, i);
+  if (u.job === 'cacador' && v.minha) { const s = near(u, 14, w => isPrey(w.k) && !kind(w.k).water); if (s) { u.foe = s.id; u.act = 'caçar'; u.w = 0; u.path = null; u.hunt = 90; return true; } return false; }
+  if (u.job === 'mineiro' && v.mina) return goNear(u, i, v.mina, 1, 'minerar', 40);
   if (u.job === 'lenhador') return catarTronco(u, i) || go(u, find(i, u.k, j => isTree(obj[j]) && !fire[j] && (!own[j] || own[j] === v.id), 1100), 'cortar', 28);
   if (u.job === 'mineiro') return go(u, find(i, u.k, mineable, 1200), 'minerar', 34);
   if ((u.job === 'artesao' || u.job === 'mago') && rnd() < .4) { const j = findAll(v, u.job === 'mago' ? OB.HOSPITAL : OB.SMITHY, u.job === 'mago' ? 1 : 0); if (j >= 0) return goNear(u, i, j, 2, 'trabalhar', 50); }

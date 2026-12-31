@@ -8,8 +8,33 @@ const OBRAS = {
   ferraria: { n: 'Ferraria', mad: 12, ped: 10, trab: 150, o: () => OB.SMITHY },
   hospital: { n: 'Hospital', mad: 15, ped: 12, trab: 200, o: () => OB.HOSPITAL },
   torre: { n: 'Torre do mago', mad: 10, ped: 20, trab: 200, o: () => OB.HOSPITAL, torre: 1 },
-  muralha: { n: 'Muralha', mad: 10, ped: 20, trab: 400 } // material vezes o nível
+  muralha: { n: 'Muralha', mad: 10, ped: 20, trab: 400 }, // material vezes o nível
+  mina: { n: 'Mina', mad: 30, ped: 10, trab: 200, campo: 'mina' } // sem tipo de tile sobrando: fica em v.mina
 };
+// funções que o dono pede aos moradores: nome, ofício (life.js JOBS), preço em ouro
+const FUNCOES = [['Fazendeiro', 'campones', 0], ['Lenhador', 'lenhador', 0], ['Caçador', 'cacador', 0], ['Minerador', 'mineiro', 0], ['Guerreiro', 'soldado', 60], ['Mago', 'mago', 150]];
+const moradores = v => units.filter(u => u.v === v.id && u.k < 4 && u.age >= ADULT && !u.pl && !u.hero && !u.av && !u.ex && u.hp > 0);
+// quantos em cada função e quantos livres (o convidado não sabe quem mora onde)
+function contaFuncoes(v) { const m = moradores(v); v.func = FUNCOES.map(f => m.filter(u => u.job === f[1]).length); v.func.push(m.filter(u => !FUNCOES.some(f => f[1] === u.job)).length); }
+function pedeFuncao(p, x) {
+  const v = minhaVila(p.id, p.key), f = FUNCOES[x >> 1], tira = x & 1; if (!v || !f) return;
+  const m = moradores(v), w = tira ? m.find(u => u.job === f[1]) : m.find(u => !FUNCOES.some(g => g[1] === u.job));
+  if (!w) return tell(p, tira ? 'Ninguém nessa função' : 'Não há morador livre');
+  if (!tira && p.gold < f[2]) return tell(p, `Faltam ${Math.ceil(f[2] - p.gold)} de ouro`);
+  if (!tira) p.gold -= f[2]; w.job = tira ? '' : f[1]; w.act = ''; w.path = null; w.carry = 0; w.foe = 0; contaFuncoes(v);
+  tell(p, tira ? `${w.n} está livre` : `${w.n} agora é ${f[0].toLowerCase()}`);
+}
+// viajantes chegam quando há casa e comida
+function chegaMorador(v) {
+  if (G.t < (v.chega || (v.chega = G.t + DAY / 2))) return; v.chega = G.t + DAY / 2;
+  if (v.pop >= v.cap + 2 || v.food < v.pop || (v.hum ?? 60) < 40) return;
+  const i = find(at(v.x, v.y), v.r % 4, j => dist(X(j), Y(j), v.x, v.y) >= 6, 600), j = i ? i[i.length - 1] : at(v.x, v.y);
+  const w = spawn(v.r % 4, X(j), Y(j), { v: v.id }); v.pop++; contaFuncoes(v); const p = PL.get(v.dono); if (p) tell(p, `${w.n} veio morar em ${v.n}`);
+}
+function vilaTick(v) {
+  if ((G.t + v.id * 7) % 40) return;
+  contaFuncoes(v); chegaMorador(v);
+}
 const minhaVila = (pid, key) => { for (const v of vils.values()) if (v.minha && (v.dono === pid || key && v.minha === key)) return v; return null; };
 const obraCusto = (v, k) => { const t = OBRAS[k], n = k === 'muralha' ? (v.muro || 0) + 1 : 1; return [t.mad * n, t.ped * n]; };
 function fundarErro(u, ouro) {
@@ -27,14 +52,14 @@ function fundarVila(p, u, nome) {
   nome = String(nome || '').replace(/[<>]/g, '').trim().slice(0, 24); if (nome) v.n = nome;
   Object.assign(v, { minha: p.key || p.id, dono: p.id, hum: 60, obras: [], wood: 20, stone: 10, food: 30 });
   for (let n = 0; n < 3; n++) spawn(u.k, u.x | 0, u.y | 0, { v: v.id });
-  v.pop = 4; index(); say(`${p.name || u.n} fundou ${v.n}`, POVO(v.r).col); tell(p, `${v.n} foi fundada. Toque em Construir para erguer as obras`);
+  v.pop = 4; contaFuncoes(v); index(); say(`${p.name || u.n} fundou ${v.n}`, POVO(v.r).col); tell(p, `${v.n} foi fundada. Toque em Construir para erguer as obras`);
 }
 function obraErro(v, u, k) {
   const t = OBRAS[k], [mad, ped] = obraCusto(v, k), i = at(u.x, u.y);
   if (v.obras.length >= OBRA_MAX) return `Termine uma das ${OBRA_MAX} obras antes`;
   if (k === 'muralha' && (v.muro || 0) >= 3) return 'Muralha no máximo';
   if (k !== 'casa' && v.obras.some(o => o.k === k)) return 'Já está em obra';
-  if (t.o && findAll(v, t.o(), t.torre) >= 0) return 'A vila já tem';
+  if (t.o && findAll(v, t.o(), t.torre) >= 0 || t.campo && v[t.campo]) return 'A vila já tem';
   if (v.wood < mad || v.stone < ped) return 'Falta material';
   if (u.y >= SH || dist(u.x, u.y, v.x, v.y) > OBRA_R) return 'Fique perto da sua vila';
   if (!buildable(i) || own[i] && own[i] !== v.id || k !== 'muralha' && !roomy(i) || v.obras.some(o => Math.abs(X(o.i) - X(i)) < 3 && Math.abs(Y(o.i) - Y(i)) < 2)) return 'Ache um espaço livre';
@@ -68,6 +93,7 @@ function avancaObra(u, i) {
 function concluiObra(v, o) {
   const t = OBRAS[o.k], i = o.i, p = PL.get(v.dono);
   if (o.k === 'muralha') { v.muro = (v.muro || 0) + 1; delete v.mhp; }
+  else if (t.campo) v[t.campo] = i;
   else if (o.k === 'casa') { obj[i] = OB.HOUSE; od[i] = v.r % 4; v.houses++; v.cap += 4; if (p) (G.myHouses || (G.myHouses = {}))[i] = p.id; claim(v, i, 5); if (p) { const u = byId.get(p.uid); if (u) quest(u, 'casa'); } }
   else { obj[i] = t.o(); od[i] = v.r % 4 + (t.torre ? 4 : 0); claim(v, i, 3); own[i] = v.id; if (o.k === 'roca') fields(v, i, 10); }
   terrDirty = true; if (p) tell(p, `${t.n} pronta em ${v.n}`);
@@ -84,10 +110,18 @@ function vilaCmd(p, u, c, x) {
   if (c === 'fundar') return fundarVila(p, u, x);
   if (c === 'obra') return novaObra(p, u, Object.keys(OBRAS)[x]);
   if (c === 'desobra') return cancelaObra(p, x);
+  if (c === 'funcao') return pedeFuncao(p, x);
 }
 
 // ---- tela ----
 function drawObras(y, x0, x1) {
+  for (const v of vils.values()) if (v.mina && Y(v.mina) === y && X(v.mina) >= x0 && X(v.mina) <= x1) { // entrada da mina
+    const px = X(v.mina) * T - 3, py = y * T + 8;
+    cx.fillStyle = '#6d6a78'; cx.fillRect(px, py - 9, 14, 9); cx.fillRect(px + 2, py - 12, 10, 3);
+    cx.fillStyle = '#1b1024'; cx.fillRect(px + 4, py - 8, 6, 8);
+    cx.fillStyle = '#8a5a34'; cx.fillRect(px + 3, py - 9, 1, 9); cx.fillRect(px + 10, py - 9, 1, 9); cx.fillRect(px + 3, py - 9, 8, 1);
+    cx.fillStyle = '#ffd23f'; cx.fillRect(px + 1, py - 3, 2, 2);
+  }
   for (const v of vils.values()) for (const o of v.obras || []) {
     const x = X(o.i); if (Y(o.i) !== y || x < x0 || x > x1) continue;
     const px = x * T - 3, py = y * T + 8, f = Math.min(1, o.w / OBRAS[o.k].trab), h = 3 + Math.round(f * 7);
@@ -127,6 +161,9 @@ if (typeof document !== 'undefined') addEventListener('DOMContentLoaded', () => 
       for (const o of v.obras) itens.push(linha(OBRAS[o.k].n, `em obra, ${Math.min(99, o.w / OBRAS[o.k].trab * 100 | 0)}%`, bt('Cancelar', () => cmd('desobra', o.i))));
       Object.keys(OBRAS).forEach((k, n) => { const [mad, ped] = obraCusto(v, k), erro = obraErro(v, u, k); itens.push(linha(OBRAS[k].n + (k === 'muralha' ? ` nível ${Math.min(3, (v.muro || 0) + 1)}` : ''), `${mad} madeira, ${ped} pedra${erro ? '. ' + erro : ''}`, bt('Erguer', () => cmd('obra', n), erro))); });
       itens.push(bt('Melhorar casa ao lado (6 madeira, 4 pedra)', () => cmd('construir')));
+      const c = v.func || [0, 0, 0, 0, 0, 0, 0];
+      itens.push(el('p', '', `Moradores livres: ${c[6]}. Casas vagas e comida atraem mais gente.`));
+      FUNCOES.forEach(([n, , preco], k) => itens.push(linha(`${n}: ${c[k]}`, preco ? `${preco} de ouro` : 'sem custo', el('div', '', bt('−', () => cmd('funcao', k * 2 + 1), !c[k]), ' ', bt('+', () => cmd('funcao', k * 2), !c[6] || (eu.gold || 0) < preco)))));
     }
     const k = itens.map(e => e.textContent + [...e.querySelectorAll('button')].map(b => b.disabled)).join() + itens.map(e => e.disabled).join();
     if (k === chave) return; chave = k;
