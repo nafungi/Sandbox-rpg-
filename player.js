@@ -196,11 +196,11 @@ function playerLive(u, i, sp) {
   if (u.puri) { // andar ou apanhar interrompe
     if (Math.hypot(u.x - u.puri.x, u.y - u.puri.y) > .3 || u.apanhou > G.t) { u.puri = null; tell(p, 'Descorrupção interrompida'); }
     else if (G.t >= u.puri.t) { u.puri = null; purificarArea(u); }
-    else { if (G.t % 10 === 0) puff(u.x, u.y - .4, '#ffe98a', 3, .8); regen(u); return; }
+    else { if (G.t % 10 === 0) puff(u.x, u.y - .4, '#ffe98a', 3, .8); regen(u); curaBarraca(u); return; }
   }
   petTick(p, u);
   if (p.auto) autoTick(p, u, i);
-  chase(p, u, i, s); regen(u);
+  chase(p, u, i, s); regen(u); curaBarraca(u);
   if (p.hold && !u.cd && !u.w) use1(p, u, v, i);
 }
 // corpo a corpo acerta o alvo e todos os inimigos colados
