@@ -27,6 +27,8 @@
 .cria-cartao{display:flex;gap:8px;align-items:center;margin:6px 0;padding:6px;border:1px solid var(--lift);border-radius:8px}
 .cria-cartao b{display:block}.cria-cartao .lin{margin:3px 0 0}
 #criaaviso{min-height:1.2em;color:#ffd23f}
+#criadlg .cria-mais{display:block;width:100%;margin:8px 0;padding:10px;font-size:22px;font-weight:bold}
+#tab-criar-ui{background:#ffd23f;color:#231530}
 #tool-a-criacao:disabled{filter:grayscale(1);opacity:.45}
 ` }));
 
@@ -74,7 +76,7 @@
 
   // o que se faz com cada criação no mundo
   function usar(x) {
-    const c = x.c, faz = (t, f) => btn(t, async () => avisar(await f()));
+    const c = x.c, faz = (t, f) => btn(t, async () => { marcarUso(x.id); avisar(await f()); });
     if (net.guest) return [faz('Enviar ao anfitrião', () => criaEnviar(x.id, c))];
     if (c.tipo === 'ser') return [faz('Soltar no mundo', () => criaSoltar(x.id, c))];
     if (c.tipo === 'item') { const k = criaCusto(c); return c.item.classe === 'arma' || c.item.classe === 'armadura' ? [faz(mode === 'aventura' ? `Forjar (${k.ouro} ouro, ${k.ferro} ferro)` : 'Forjar', () => criaForjar(x.id, c))] : []; }
@@ -84,9 +86,13 @@
   }
 
   // ---- biblioteca ----
+  // a última criação usada ou invocada aparece primeiro
+  const USOS = 'sandbox-usos';
+  const usos = () => { try { return JSON.parse(localStorage.getItem(USOS)) || {}; } catch { return {}; } };
+  const marcarUso = id => { const u = usos(); u[id] = Date.now(); try { localStorage.setItem(USOS, JSON.stringify(u)); } catch { } };
   function lista(msg = '') {
     parar(); tela = 'lista'; ed = null;
-    const todos = ler(), meus = todos.filter(x => x.c.tipo === aba), anim = [];
+    const todos = ler(), u = usos(), meus = todos.filter(x => x.c.tipo === aba).sort((a, b) => (u[b.id] || 0) - (u[a.id] || 0)), anim = [];
     const cartoes = meus.map(x => {
       const cv = miniatura(x.c); anim.push([cv, x.c]);
       let certeza = false;
@@ -98,10 +104,11 @@
     dlg.replaceChildren(
       el('div', { className: 'lin' }, el('h2', { textContent: 'Minhas criações' }), btn('Fechar', () => dlg.close(), { style: 'margin-left:auto' })),
       el('div', { className: 'lin' }, ...Cria.TIPOS.map(t => btn(NOMES[t], () => { aba = t; lista(); }, { ariaPressed: String(t === aba) }))),
-      el('div', { className: 'lin' }, btn('+ Nova', abrirNova), btn('Adicionar código', colar)),
+      el('div', { className: 'lin' }, btn('Adicionar código', colar)),
       el('p', { id: 'criaaviso', textContent: msg || trava(aba, aba === 'ser' ? 'animal' : aba) }),
       mode === 'aventura' && typeof torreRumo === 'function' && el('p', { textContent: torreRumo(typeof meUnit === 'function' && meUnit()) }),
-      ...(cartoes.length ? cartoes : [el('p', { textContent: 'Nada aqui ainda. Toque em "+ Nova" para desenhar.' })]),
+      ...(cartoes.length ? cartoes : [el('p', { textContent: 'Nada aqui ainda. Toque em "+" para desenhar.' })]),
+      btn('+', abrirNova, { className: 'cria-mais', ariaLabel: 'Criar nova', title: 'Criar nova' }),
       aba === 'construcao' && el('div', { className: 'lin' }, btn('Demolir a construção aqui perto', () => avisar(criaDemolir()))),
       !!net.room && !net.guest && el('label', { className: 'campo' }, 'Convidados podem criar', el('input', { type: 'checkbox', checked: !!G.convCria, onchange: e => G.convCria = e.target.checked })),
       el('p', { textContent: 'As criações ficam salvas neste aparelho. O mundo guarda uma cópia das que você usa.' }));
@@ -373,6 +380,16 @@ Minha ideia é: `;
     b.className = base.className; base.after(b);
     setInterval(() => { const p = !net.guest && PL.get('eu'); b.disabled = !(net.guest || (mode === 'aventura' ? p && (p.criaTudo || p.torre && p.torre.tut === 2) : ['god', 'enfeite', 'item', 'construcao', 'pet', 'montaria', 'animal', 'monstro', 'chefe'].some(k => perfilLe().has(k)))); }, 500);
   }
+
+  // Criador: botão Criar na barra de abas (a barra é refeita a cada troca de aba)
+  setInterval(() => {
+    const tabs = document.getElementById('tabs'); if (!tabs) return;
+    let b = document.getElementById('tab-criar-ui');
+    const quer = mode === 'criar' && !G.semCria;
+    if (!quer) { if (b) b.remove(); return; }
+    if (!b) { b = el('button', { type: 'button', id: 'tab-criar-ui', textContent: '+ Criar', title: 'Desenhar ou abrir suas criações', onclick: () => window.abrirCriacoes() }); }
+    if (b.parentNode !== tabs) tabs.append(b);
+  }, 500);
 
   // mundo sem Poder de Criador: esconde os botões e a aba
   let semAntes = 0;
