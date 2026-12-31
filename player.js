@@ -287,6 +287,7 @@ function command(p, u, v, i, c, x) {
   if (c === 'vestir') return wearSkill(p, u, x);
   if (c === 'skill') return useSkill(p, u, x);
   if (c === 'alvo') return setTarget(p, u, x);
+  if (c === 'mirar') return setTarget(p, u, x, 1);
   if (c === 'auto') { p.auto = x & 7; if (!p.auto) p.target = 0; return; }
   if (c === 'falar') return talk(p, u, byId.get(x));
   if (c === 'trono' || c === 'guerra' || c === 'paz' || c === 'romper' || c === 'pacto') return royal(p, u, c, x);

@@ -105,15 +105,16 @@ const CLASS_COST = [20, 35, 55], SKILL_COST = [0, 15, 25, 35, 50];
 function regen(u) { u.mp = Math.min(maxMp(u), mpOf(u) + (usesMana(u) ? .3 : .45)); if (u.pregen > G.t && u.hp > 0) u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .0015); }
 function enough(p, u, cost) { if (mpOf(u) >= cost) return true; tell(p, usesMana(u) ? 'Sem mana suficiente' : 'Sem energia suficiente'); return false; }
 // ---- alvo marcado com um toque ----
-function setTarget(p, u, id) {
+function setTarget(p, u, id, aim) {
   const w = id && byId.get(id), o = w && (w.ally && byId.get(w.ally) || w); if (!w || w.hp <= 0 || w === u || o === u || u.party && o.party === u.party || o.pl && !hostile(u, o)) { p.target = 0; return; }
-  p.target = id; tell(p, `Alvo: ${w.n || kind(w.k).sg}`);
+  p.target = id; p.aim = aim ? 1 : 0; tell(p, `Alvo: ${w.n || kind(w.k).sg}`);
 }
 // anda até o alvo e ataca quando o jogador não está conduzindo o personagem
 function chase(p, u, i, s) {
   const t = p.target && byId.get(p.target); if (!t || t.hp <= 0 || dist(u.x, u.y, t.x, t.y) > 22 || (t.y >= UY) !== (u.y >= UY)) { p.target = 0; return; }
   if (u.moving || u.w > 0) return; const d = Math.hypot(t.x - u.x, t.y - u.y), R = Math.max(1.2, rangeOf(u));
   u.dir = t.x < u.x ? 2 : 0;
+  if (d > R && p.aim) return; // botão esquerdo: mira e ataca só quando está no alcance
   if (d <= R) { if (!u.cd && t.hidden !== G.t) golpear(u, t); return; }
   const ok = (x, y) => inside(x, y) && walk(at(x, y), u.k); let x = u.x + (t.x - u.x) / d * s, y = u.y + (t.y - u.y) / d * s;
   if (!ok(x, y)) { const path = find(i, u.k, j => Math.hypot(X(j) + .5 - t.x, Y(j) + .5 - t.y) <= R, 900); const j = path && (path[1] ?? path[0]); if (j === undefined || j === null) return; const dx = X(j) + .5 - u.x, dy = Y(j) + .5 - u.y, q = Math.hypot(dx, dy) || 1; x = u.x + dx / q * s; y = u.y + dy / q * s; }
