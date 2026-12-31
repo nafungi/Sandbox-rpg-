@@ -136,8 +136,8 @@ function outraSede(r) {
   return null;
 }
 const cidade = v => !!v && G.realms.some(q => q.sede === v.id);
-const muroDe = v => Math.max(v.muro || 0, cidade(v) ? 1 : 0);
-const muroMax = v => 150 * muroDe(v);
+const muroDe = v => Math.max(v.muro || 0, cidade(v) ? 1 : 0, v.forte > G.t ? 1 : 0); // forte: levantada quando o Rei do Mal chega perto
+const muroMax = v => 150 * muroDe(v) * (cidade(v) ? 3 : 1); // pedra das capitais aguenta 3x a madeira das outras vilas
 const muroVida = v => v.mhp === undefined ? muroMax(v) : Math.min(v.mhp, muroMax(v));
 // muralha redonda de pé barra monstros e tropas do mal (o Rei do Mal e a guarda dele passam)
 const centroMuro = v => [(v.x | 0) + .5, (v.y | 0) + .5];
@@ -170,6 +170,84 @@ function expulsaMuro(u) {
   const [a, b] = centroMuro(v), g = Math.atan2(u.y - b, u.x - a);
   for (let n = 0; n < 16; n++) { const t = g + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * .4, q = (muroR(v) + 1.5) / formaMuro(v.r, Math.cos(t), Math.sin(t)), x = a + Math.cos(t) * q, y = b + Math.sin(t) * q; if (inside(x, y) && y < SH && walk(at(x, y), u.k)) { u.x = x; u.y = y; u.path = null; u.foe = 0; return; } }
 }
+const OFENSIVA = 40, ofensivaRei = () => !G.dark && !!G.evil && (G.evil.pc || 0) >= OFENSIVA;
+// exércitos que lutam contra o Rei do Mal: +10% de força a cada 1% de domínio dele
+const exercitoBem = u => u.k < 4 && !u.mal && !u.pl && !!(u.soldado || u.job === 'soldado' || u.marcha);
+const forcaContraRei = () => 1 + .1 * (G.evil && G.evil.pc || 0);
+// ---- catapultas: baratas para as vilas (madeira e pedra), caras para o Rei do Mal ----
+const CATA_CUSTO = [10, 5], CATA_ALCANCE = 18, CATA_ESPERA = 6000, CATA_VIDA = 200, CATA_DURA = 2400;
+const cataPos = v => [(v.x | 0) + 3.5, (v.y | 0) + 2.5];
+const pedrada = (x, y, x2, y2) => { big({ k: 'z', x, y: y - .5, x2, y2: y2 - .4, t: 12, m: 12, c: 2 }); puff(x2, y2 - .4, '#8f95a8', 10, 1.2); };
+const cataRei = (x, y) => ({ x, y, hp: CATA_VIDA, fim: G.t + CATA_DURA });
+function catapultaRei() {
+  const E = G.evil; if (!E) return;
+  const C = E.cat;
+  if (C) { // derruba muralhas; heróis e soldados em cima dela a destroem
+    C.hp -= units.filter(u => u.k < 4 && !u.mal && u.hp > 0 && dist(u.x, u.y, C.x, C.y) < 2).length * 10;
+    if (C.hp <= 0 || G.t > C.fim) { if (C.hp <= 0) event('A catapulta do Rei do Mal foi destruída', '#8fd14f'); delete E.cat; return; }
+    if (G.t % 100) return;
+    let v = null, bd = CATA_ALCANCE; for (const w of vils.values()) if (muroDe(w) && muroVida(w) > 0) { const d = dist(w.x, w.y, C.x, C.y); if (d < bd) bd = d, v = w; }
+    if (!v) return;
+    pedrada(C.x, C.y, v.x + .5, v.y + .5); v.mhp = muroVida(v) - 25;
+    if (v.mhp <= 0) { v.mhp = 0; v.caiu = G.t + 2400; event(`A muralha de ${v.n} caiu!`, '#ff6f91'); }
+    return;
+  }
+  if (!ofensivaRei() || G.t < (E.cataT || 0)) return;
+  let v = null, bd = 1e9; for (const w of vils.values()) if (!w.serv && muroDe(w) && muroVida(w) > 0) { const d = dist(w.x, w.y, E.x, E.y); if (d < bd) bd = d, v = w; }
+  E.cataT = G.t + 400; if (!v) return;
+  for (let n = 0; n < 60; n++) {
+    const a = Math.atan2(E.y - v.y, E.x - v.x) + (rnd() - .5) * 2, x = v.x + Math.cos(a) * 13 | 0, y = v.y + Math.sin(a) * 13 | 0;
+    if (!inside(x, y) || y >= SH || !walk(at(x, y), K.OGRE) || muroEm(x, y, 1)) continue;
+    E.cat = cataRei(x + .5, y + .5); E.cataT = G.t + CATA_ESPERA; return event(`O Rei do Mal ergueu uma catapulta contra ${v.n}`, '#ff6f91');
+  }
+}
+// vilas ameaçadas: catapultas com 60% de domínio do rei, balões com bombas com 70%
+const CATA_DOMINIO = 60, BALAO_DOMINIO = 70, BALAO_PASSO = .07, BOMBA_CADA = 100;
+const dominioRei = () => G.evil && G.evil.pc || 0;
+const alvoDoMal = u => u.mal && !u.wb && !u.totem && u.hp > 0 && u.y < SH;
+function balaoTick() { // v.bx/v.by em 1/16 de casa (vão inteiros pela rede); 0 = sem balão
+  const ativo = dominioRei() >= BALAO_DOMINIO;
+  for (const v of vils.values()) {
+    if (!ativo || v.serv || !(v.forte > G.t)) { if (v.bx) v.bx = v.by = 0; continue; }
+    if (!v.bx) { v.bx = (v.x | 0) * 16 + 8; v.by = (v.y | 0) * 16 + 8; }
+    let f = v.balF && byId.get(v.balF);
+    if (G.t % 20 === 0 && (!f || !alvoDoMal(f))) { f = units.find(u => alvoDoMal(u) && dist(u.x, u.y, v.x, v.y) < 30); v.balF = f ? f.id : 0; }
+    const vivo = f && alvoDoMal(f), tx = vivo ? f.x : v.x + .5, ty = vivo ? f.y : v.y + .5, x = v.bx / 16, y = v.by / 16, d = dist(x, y, tx, ty), p = Math.min(1, BALAO_PASSO / (d || 1));
+    if (d > .1) { v.bx = Math.round((x + (tx - x) * p) * 16); v.by = Math.round((y + (ty - y) * p) * 16); }
+    if (!vivo || d > 1.5 || (G.t + v.id) % BOMBA_CADA) continue;
+    big({ k: 'z', x, y: y - 3, x2: f.x, y2: f.y, t: 12, m: 12, c: 2 }); puff(f.x, f.y - .3, '#ff8a2b', 14, 1.4);
+    for (const u of units) if (alvoDoMal(u) && dist(u.x, u.y, f.x, f.y) < 1.8) hurt(u, 40 * forcaContraRei());
+  }
+}
+// clérigo da guarnição: cura, ergue escudos nos aliados em combate e limpa a corrupção em volta
+const CLERIGO_ALCANCE = 6, ESCUDO_DURA = 100, ESCUDO_ESPERA = 600;
+function clerigoTick() {
+  if (G.t % 40) return;
+  for (const c of units) {
+    if (!c.clerigo || c.hp <= 0) continue;
+    const aliados = units.filter(w => w.k < 4 && !w.mal && !w.sombrio && w.hp > 0 && dist(w.x, w.y, c.x, c.y) <= CLERIGO_ALCANCE);
+    for (const w of aliados) if (w.hp < maxHp(w)) { w.hp = Math.min(maxHp(w), w.hp + maxHp(w) * .12); puff(w.x, w.y - .5, '#8fe06a', 4, .6); }
+    if (!(c.escT > G.t) && aliados.some(w => w.foe)) { c.escT = G.t + ESCUDO_ESPERA; for (const w of aliados) { w.shield = G.t + ESCUDO_DURA; puff(w.x, w.y - .5, '#ffe98a', 5, .7); } }
+    let n = 0; disc(c.x | 0, c.y | 0, CLERIGO_ALCANCE, j => { if (n < 4 && tainted(j)) { n++; ter[j] = TER.GRASS; obj[j] = 0; od[j] = rnd() * 250; redraw(X(j), Y(j), 1); } });
+    if (n) terrDirty = true;
+  }
+}
+function catapultaTick() {
+  clerigoTick();
+  balaoTick();
+  if (G.t % 20) return; catapultaRei();
+  for (const v of vils.values()) {
+    if (!(v.forte > G.t) || v.serv || dominioRei() < CATA_DOMINIO) continue;
+    const [x, y] = cataPos(v), assalto = units.filter(u => u.mal && u.hp > 0 && dist(u.x, u.y, x, y) < 1.6).length;
+    if (!(v.cat > 0)) { if (!assalto && v.wood >= CATA_CUSTO[0] && v.stone >= CATA_CUSTO[1]) { v.wood -= CATA_CUSTO[0]; v.stone -= CATA_CUSTO[1]; v.cat = 100; } continue; }
+    if (assalto) { v.cat = Math.max(0, v.cat - assalto * 10); continue; }
+    if (G.t % 100) continue;
+    const C = G.evil && G.evil.cat; if (C && dist(x, y, C.x, C.y) < CATA_ALCANCE) { pedrada(x, y, C.x, C.y); C.hp -= 40; continue; }
+    const f = units.find(u => u.mal && !u.wb && !u.totem && u.hp > 0 && u.y < SH && dist(u.x, u.y, x, y) < CATA_ALCANCE);
+    if (!f) continue;
+    pedrada(x, y, f.x, f.y); for (const u of units) if (u.mal && !u.wb && !u.totem && u.hp > 0 && dist(u.x, u.y, f.x, f.y) < 1.5) hurt(u, 30 * forcaContraRei());
+  }
+}
 // ---- invasões: primeiro a muralha, depois os moradores, por último os animais ----
 function invade(v, n, by) {
   if (!v || G.inv || !G.evil && by !== 'guerra') return false;
@@ -198,8 +276,10 @@ function invasor(u, i) {
   return false;
 }
 function invasaoTick() {
+  catapultaTick();
   const E = G.evil;
-  if (E && !G.dark && G.events && G.t % 3000 === 1500 && year() > 12 && (E.pc || 0) >= 8 && nightness() > 0) {
+  const feroz = ofensivaRei(); // com 40% do domínio: invasões mais frequentes, de dia ou de noite
+  if (E && !G.dark && G.events && G.t % (feroz ? 1200 : 3000) === (feroz ? 600 : 1500) && year() > 12 && (E.pc || 0) >= 8 && (feroz || nightness() > 0)) {
     const l = [...vils.values()].filter(v => v.r < 4 && !v.serv).sort((a, b) => dist(a.x, a.y, E.x, E.y) - dist(b.x, b.y, E.x, E.y)), v = l[rnd() * Math.min(3, l.length) | 0];
     if (v) { if (longe(v.x, v.y)) { v.mhp = Math.max(0, muroVida(v) - 80); ataqueLonge(v); } else invade(v, 6 + Math.min(8, E.pc / 8 | 0), 'ia'); }
   }

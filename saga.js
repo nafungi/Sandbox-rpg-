@@ -82,6 +82,7 @@ function raider(u, i) {
   let t = null, bd = 35; for (const h of heroes()) { const d = dist(u.x, u.y, h.u.x, h.u.y); if (d < bd) { bd = d; t = h.u; } }
   if (!t) { let vd = 1e9; for (const v of vils.values()) { if (v.r === 3) continue; const d = dist(u.x, u.y, v.x, v.y); if (d < vd) { vd = d; t = v; } } }
   if (t && dist(u.x, u.y, t.x, t.y) > 3 && go(u, find(i, u.k, j => dist(X(j), Y(j), t.x, t.y) < 3, 9000), 'marchar', 4)) return;
+  if (t && u.mal && u.k > 3 && dist(u.x, u.y, t.x, t.y) > 3 && ofensivaRei() && stepTo(u, t.x, t.y, speedOf(u)) !== null) return;
   return wander(u, 6);
 }
 function sagaTick() {

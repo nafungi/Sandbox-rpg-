@@ -323,6 +323,7 @@ function popula(n) {
 const VOLTA_MENOR = YEAR * 50, VOLTA_MAIOR = YEAR * 100;
 function chefesDoMapa(n) {
   const morto = G.mapas.morto || (G.mapas.morto = {});
+  if (n === 0) almasNoMapa();
   for (const [mapa, id, k, x, y, nome, vida, o, marca] of [
     [0, 'rei', 'SOBERANO', 65, 22, 'Diego, o Rei Afogado', 1.6, { ilha: 1 }, 'ilha'], [1, 'cogu', 'COGUMELO', 55, 24, 'Cogumelo Colossal', 1.2, { mini: 1 }, 'mini'],
     [1, 'bruxa', 'BRUXA', 40, 13, 'Morwenna, a bruxa', 1.5, { bruxa: 1 }, 'bruxa'], [3, 'dragao', 'DRAGON', 64, 36, 'Dragão Ancião', 2.4, { anciao: 1 }, 'anciao'], [2, 'colosso', 'DEMON', 43, 6, 'Balbog, o Colosso das Cinzas', 1, { abis: 1 }, 'abis']])
@@ -393,11 +394,38 @@ function mapasTick() {
   if (G.t % 200 === 0) minisTick();
   if (G.t % (YEAR * 8) === 0) for (const [, , x, y] of G.mapas.trilhas) minerio(x, y);
 }
+// ---- almas presas: quem morre na Ilha das Sombras fica lá, servindo a Diego ----
+const ALMA_MAX = 8;
+function prendeAlma(p, u) {
+  const M = G.mapas; if (!M || !M.sai[0] || u.y < MY || regAt(u.x, u.y) !== 0) return;
+  let x = u.x - regX(0) | 0, y = u.y - regY(0) | 0;
+  if (dist(u.x, u.y, M.sai[0][0], M.sai[0][1]) < 10) x = 56, y = 22; // longe da entrada, perto do trono
+  const l = M.almas || (M.almas = []);
+  l.push({ aid: `${u.id}-${G.t}`, uid: u.id, n: u.n, k: u.k, mix: u.mix, st: [...u.st], lvl: u.lvl, cls: u.cls, main: u.main, rank: u.rank && [...u.rank], cp: u.cp, wp: u.wp | 0, sh: u.sh | 0, ar: u.ar | 0, nk: u.nk | 0, rg: u.rg | 0, sk: u.skills && u.skills.length ? pick(u.skills) : 0, x, y });
+  if (l.length > ALMA_MAX) l.shift();
+  event(`A alma de ${u.n} foi aprisionada por Diego`, '#5dff9a');
+}
+function soltaAlma(quais) {
+  const M = G.mapas; if (!M || !M.almas) return;
+  M.almas = M.almas.filter(a => !quais(a));
+  units = units.filter(u => !u.alma || u.hp <= 0 || M.almas.some(a => a.aid === u.alma));
+}
+function almasNoMapa() {
+  const l = G.mapas.almas || [], vistas = new Set(); // uma só por alma, e nenhuma sem registro
+  units = units.filter(u => !u.alma || !vistas.has(u.alma) && l.some(a => a.aid === u.alma) && vistas.add(u.alma));
+  for (const a of G.mapas.almas || []) {
+    if (units.some(u => u.alma === a.aid)) continue;
+    const u = nasce(0, a.k, a.x, a.y, { n: `Alma de ${a.n}`, alma: a.aid, mix: a.mix, st: [...a.st], lvl: a.lvl, age: 22, cls: a.cls, main: a.main, rank: a.rank && [...a.rank], cp: a.cp, ccd: [0, 0, 0], classed: 1, wp: a.wp, sh: a.sh, ar: a.ar, nk: a.nk, rg: a.rg, job: a.cls === 'mago' ? 'mago' : '', sk: a.sk || undefined, trait: 'corajoso' });
+    u.geared = u.job; u.hp = maxHp(u);
+  }
+}
+// as almas só brigam com jogadores, aventureiros e as invocações deles
+const almaHostil = (u, w) => { const q = u.alma ? w : u; return !q.alma && !!(q.pl || q.av || q.ally && (byId.get(q.ally) || {}).pl); };
 function mapasMorte(a, b) {
   const M = G.mapas; if (!M) return;
   const morto = M.morto || (M.morto = {}), p = a.pl && PL.get(a.pl);
   if (b.bruxa) { morto.bruxa = G.t + VOLTA_MAIOR; event(`${b.n} foi derrotada`, '#8dff9a'); if (p) { quest(a, 'bruxa'); premio(p, a, 500, 'A bruxa caiu'); if (rnd() < .5) ganhaPet(p, 'fadinha'); else tell(p, 'Nenhum pet desta vez. A bruxa volta um dia'); } }
-  if (b.ilha) { morto.rei = G.t + VOLTA_MAIOR; event('Diego voltou às profundezas', '#8dd0c0'); if (p) { premio(p, a, 800, 'Diego caiu'); if (gainGear(p, a, 'j', AMULETO_BRUMAS)) tell(p, 'Você achou o Amuleto das Brumas'); addItem(p, 'm', PEROLA); if (gainGear(p, a, 'w', ESPADA_REI)) tell(p, 'Você achou a Espada do Rei Afogado'); else tell(p, 'A Espada do Rei Afogado ficou para trás: sua mochila está cheia'); } }
+  if (b.ilha) { morto.rei = G.t + VOLTA_MAIOR; event('Diego voltou às profundezas', '#8dd0c0'); if (M.almas && M.almas.length) { soltaAlma(() => true); event('As almas presas se libertam', '#b7ffd0'); } if (p) { premio(p, a, 800, 'Diego caiu'); if (gainGear(p, a, 'j', AMULETO_BRUMAS)) tell(p, 'Você achou o Amuleto das Brumas'); addItem(p, 'm', PEROLA); if (gainGear(p, a, 'w', ESPADA_REI)) tell(p, 'Você achou a Espada do Rei Afogado'); else tell(p, 'A Espada do Rei Afogado ficou para trás: sua mochila está cheia'); } }
   if (b.anciao) { morto.dragao = G.t + VOLTA_MAIOR; event(`${b.n} foi derrotado`, '#ffd23f'); if (p) { premio(p, a, 800, 'O dragão caiu'); if (rnd() < .4) ganhaPet(p, 'dragao'); else tell(p, 'O filhote do ninho fugiu. Tente de novo quando o dragão voltar'); } }
   if (b.abis) colossoCaiu(a, b);
   if (b.mini === 1) morto.cogu = G.t + VOLTA_MENOR;

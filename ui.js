@@ -25,7 +25,7 @@ const TABS = {
     { id: 'plague', n: 'Praga', i: S.icon.plague, gap: 4, tip: 'Doença que passa de pessoa para pessoa. Magos curam.' }, { id: 'portal', n: 'Portal', i: pic1(S.portal[0]), one: 1, gap: 8, tip: 'Traz demônios por alguns anos.' }, { id: 'chefe', n: 'Chefe', i: U(23), one: 1, gap: 10, tip: 'Desperta um chefe poderoso. Derrotem juntos.' }, { id: 'cata', n: 'Catástrofe', i: S.icon.volcano, one: 1, gap: 10, tip: 'Uma catástrofe ao acaso cai aqui.' }, { id: 'mal', n: 'Reino do Mal', i: U(16), one: 1, gap: 20, tip: 'Desperta Malakar, que corrompe o mapa até cair.' }, { id: 'erase', n: 'Apagar', i: S.icon.erase, gap: 1, tip: 'Remove tudo o que estiver sobre o chão.' }
   ].map(t => ({ ...t, gap: t.gap || 1, f: (x, y) => { divine(t.id, x, y, brush); if (t.id === 'erase') miniDirty = true; } }))]
 };
-TABS.mal = ['Rei do Mal', [['andar', 'Andar', K.GHOST, 'Depois que seu guarda cair, você, o rei, anda até o ponto tocado. Fora da terra sombria perde vida'], ['marchar', 'Marchar', 'peace', 'Sua horda marcha até o ponto tocado'], ['horda', 'Esqueletos', K.SKEL, 'Esqueletos fracos, 5 por nível de domínio (cada um ocupa 1 da tropa)'], ['aranha', 'Aranha', K.SPIDER, 'Uma aranha (ocupa 5 da tropa)'], ['totem', 'Totem', () => totemSprite(), 'Fica parado gerando monstros que não ocupam a tropa (até 3 totens; podem ser destruídos)'], ['invadir', 'Invadir', K.SKEL, 'Invade a vila ou cidade tocada: os monstros derrubam a muralha, depois atacam os moradores. Use Marchar para comandar à mão'], ['feiticeiro', 'Feiticeiro', () => servoSprites().feit, 'Ataca de longe com magia sombria e levanta esqueletos (ocupa 6 da tropa)'], ['voador', 'Voador', () => servoSprites().voa[0], 'Demônio que voa sobre água e montanhas (ocupa 10 da tropa)'], ['ogro', 'Ogro', K.OGRE, 'Forte e resistente'], ['demonio', 'Demônio', K.DEMON, 'Rápido e feroz'], ['dragao', 'Dragão', K.DRAGON, 'O mais forte'],
+TABS.mal = ['Rei do Mal', [['andar', 'Andar', K.GHOST, 'Depois que seu guarda cair, você, o rei, anda até o ponto tocado. Fora da terra sombria perde vida'], ['marchar', 'Marchar', 'peace', 'Sua horda marcha até o ponto tocado'], ['horda', 'Esqueletos', K.SKEL, 'Esqueletos fracos, 5 por nível de domínio (cada um ocupa 1 da tropa)'], ['aranha', 'Aranha', K.SPIDER, 'Uma aranha (ocupa 5 da tropa)'], ['totem', 'Totem', () => totemSprite(), 'Fica parado gerando monstros que não ocupam a tropa (até 3 totens; podem ser destruídos)'], ['catapulta', 'Catapulta', K.OGRE, 'Cara: arremessa pedras na muralha mais próxima; defensores encostados a destroem'], ['invadir', 'Invadir', K.SKEL, 'Invade a vila ou cidade tocada: os monstros derrubam a muralha, depois atacam os moradores. Use Marchar para comandar à mão'], ['feiticeiro', 'Feiticeiro', () => servoSprites().feit, 'Ataca de longe com magia sombria e levanta esqueletos (ocupa 6 da tropa)'], ['voador', 'Voador', () => servoSprites().voa[0], 'Demônio que voa sobre água e montanhas (ocupa 10 da tropa)'], ['ogro', 'Ogro', K.OGRE, 'Forte e resistente'], ['demonio', 'Demônio', K.DEMON, 'Rápido e feroz'], ['dragao', 'Dragão', K.DRAGON, 'O mais forte'],
   ['bolt', 'Raio', 'bolt', 'Magia sombria'], ['burn', 'Fogo', 'burn', 'Incendeia'], ['plague', 'Praga', 'plague', 'Espalha doença'], ['meteor', 'Meteoro', 'meteor', 'Grande explosão']]
   .map(([id, n, ic, tip]) => ({ id, n: `${n} ${EVIL_COST[id] || ''}`.trim(), i: typeof ic === 'function' ? pic1(ic()) : typeof ic === 'number' ? pic1(S.unit[ic][0]) : S.icon[ic], one: 1, gap: 4, tip: `${tip}. Custa ${EVIL_COST[id]} pontos.`, f: () => {} }))];
 const LOOK = { id: 'look', n: 'Observar', i: S.icon.look, tip: 'Arraste para mover o mapa. Toque em alguém para conhecer.' };
@@ -49,6 +49,8 @@ RACES.forEach((_, k) => $('rp' + k).append(pic(U(k))));
 const pairs = o => Object.keys(o).map(k => k.split('-').map(r => RACES[r] ? RACES[r].n : '').join(' e ')).join('; ');
 let lastLog = '', evN = null, msgN = null;
 function toast(text, hot) { const d = document.createElement('div'); d.textContent = text; if (hot) d.className = 'hot'; $('toast').prepend(d); while ($('toast').children.length > (innerWidth < 600 || innerHeight < 600 ? 2 : 3)) $('toast').lastChild.remove(); setTimeout(() => d.remove(), 5200); }
+// painel aberto: os avisos entram dentro dele, para não cobrir o texto de nenhuma aba
+new MutationObserver(() => $('shop').hidden ? $('app').append($('toast')) : $('money').before($('toast'))).observe($('shop'), { attributeFilter: ['hidden'] });
 // catástrofes e eventos: letra pequena no canto
 function avisoSutil(text) { let box = $('evmsg'); if (!box) { box = document.createElement('div'); box.id = 'evmsg'; box.setAttribute('role', 'status'); $('app').append(box); } const d = document.createElement('div'); d.textContent = text; box.prepend(d); while (box.children.length > 2) box.lastChild.remove(); setTimeout(() => d.remove(), 6000); }
 // a ficha do vilão: vida, força e o quanto já dominou
@@ -333,7 +335,7 @@ function liveRows(p, u) {
   row_(box, { 'Saúde': `${Math.max(1, Math.round(u.hp))} de ${Math.round(maxHp(u))}`, ...sheet(p, u), 'Vila': v ? v.n : 'nenhuma', 'Casamento': mate ? `${mate.n || 'sim'} (${RACES[mate.k].sg})` : 'solteiro', ...((u.skills && u.skills.length) || u.sk ? { 'Poderes': (u.skills || [u.sk]).filter(Boolean).map(s => SKILLS[s][0]).join(', ') } : {}), 'Vitórias': u.kills || 0, ...(u.buff ? { [u.buff.good ? 'Bênção' : 'Maldição']: u.buff.n } : {}), ...Object.fromEntries((u.story || []).slice(-4).map(([y, t]) => [`Ano ${y + ORIGEM} d.C.`, t])) });
 }
 // poções: o mago vende; a alquimia fabrica em qualquer lugar
-MAT_ICON[ERVA] = ['drop', '#5fae45']; MAT_ICON[COGU] = ['bag', '#d9694f']; MAT_ICON[PERG] = ['pelt', '#f4e3b0'];
+MAT_ICON[ERVA] = ['drop', '#5fae45']; MAT_ICON[COGU] = ['bag', '#d9694f']; MAT_ICON[PERG] = ['pelt', '#f4e3b0']; MAT_ICON[PEROLA] = ['gem', '#7a5ad0']; MAT_ICON[ARTEFATO] = ['rock', '#d9a441']; MAT_ICON[CHAVE] = ['bag', '#a04dff'];
 let alqOpen = false;
 function potionBox(k, lines, label, fn, off, id) { const d = itemDetail({ t: 'p', i: k }, lines, [[label, fn, off, id]]); d.prepend(iconEl(iconOf('potion', POCOES[k].col), 32)); d.id = 'box-' + id; d.className = 'ivbox'; return d; }
 const mageShop = p => [...tarotPane(p, meUnit()), ...mageLessons(p, meUnit()), head('Poções do mago'), ...POCOES.map((P, k) => potionBox(k, [`${P.price} de ouro`], 'Comprar', () => { cmd('pmago', k); bagKey = ''; }, p.gold < P.price, 'pm' + k))];
@@ -422,7 +424,8 @@ function bag(p, u) {
   $('cme').hidden = pane !== 'bag';
   if (key !== bagKey) {
     bagKey = key; for (const k of ['bag', 'shop', 'tree', 'alq', 'of', 'av', 'best']) $('tab-' + k).setAttribute('aria-pressed', pane === { bag: 'bag', shop: 'shop', tree: 'tree', alq: 'alquimia', of: 'oficios', av: 'aventuras', best: 'bestiario' }[k]); $('money').textContent = `Seu ouro: ${Math.floor(p.gold)}`;
-    $('wares').replaceChildren(...(pane === 'bag' ? inventory(p, u, have, near) : pane === 'tree' ? skillTree(u) : pane === 'alquimia' ? alchemy(p) : pane === 'oficios' ? oficiosPane(p, u) : pane === 'aventuras' ? aventurasPane(p, u) : pane === 'bestiario' ? bestPane(p) : store(p, u, near)));
+    // se uma aba der erro, não deixa o conteúdo da aba anterior na tela
+    try { $('wares').replaceChildren(...(pane === 'bag' ? inventory(p, u, have, near) : pane === 'tree' ? skillTree(u) : pane === 'alquimia' ? alchemy(p) : pane === 'oficios' ? oficiosPane(p, u) : pane === 'aventuras' ? aventurasPane(p, u) : pane === 'bestiario' ? bestPane(p) : store(p, u, near))); } catch (e) { console.error(e); $('wares').replaceChildren(note('Não foi possível abrir esta aba.')); }
     placeDetail($('wares'));
   }
   if (pane === 'bag') liveRows(p, u);
@@ -699,12 +702,14 @@ $('atualizar').onclick = async () => {
   try { const r = await Promise.all(files.map(f => fetch(f, { cache: 'reload' }))); if (r.some(x => !x.ok)) throw Error(); await Promise.all(r.map(x => x.blob())); location.reload(); }
   catch { $('atualizar').disabled = false; $('atualizar').style.opacity = ''; $('pinfo').textContent = 'Sem internet. Tente de novo.'; }
 };
+// o texto do menu vem de VERSAO: basta subir VERSAO e version.json
+if ($('versao')) $('versao').textContent = 'Versão ' + VERSAO;
 // o app salvo na tela de início fica na memória: ao abrir ou voltar, confere a versão do site e se atualiza
 async function confereVersao() {
   const v = $('versao'); if (!v || document.hidden || net.room || $('atualizar').hidden || !location.protocol.startsWith('http')) return;
   try {
-    const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text(), nova = (t.match(/id="versao"[^>]*>([^<]*)</) || [])[1];
-    if (!nova || nova === v.textContent || sessionStorage.getItem('sandbox-versao') === nova) return;
+    const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text(), nova = (t.match(/const VERSAO = '([^']*)'/) || [])[1];
+    if (!nova || nova === VERSAO || sessionStorage.getItem('sandbox-versao') === nova) return;
     sessionStorage.setItem('sandbox-versao', nova); $('atualizar').onclick();
   } catch { }
 }

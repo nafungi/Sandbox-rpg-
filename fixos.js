@@ -91,13 +91,13 @@ function retratoNpc(id) {
   g.fillStyle = '#4d3159'; g.fillRect(0, 0, 11, 11); g.drawImage(f, 11 - f.width >> 1, Math.max(0, 11 - f.height)); RETRATOS[k] = c.toDataURL(); return k;
 }
 // eles ficam na superfície, ao lado da capital do seu povo
-const fixosNoMapa = () => [...NPCS.flatMap(n => { const i = npcSpot(n.id); return i < 0 ? [] : [{ fixo: n.id, x: X(i) + .5, y: Y(i) + .8 }]; }), ...ajudantesNoMapa()];
+const fixosNoMapa = () => [...NPCS.flatMap(n => { const i = npcSpot(n.id); return i < 0 ? [] : [{ fixo: n.id, x: X(i) + .5, y: Y(i) + .8 }]; }), ...ajudantesNoMapa(), ...santosNoMapa(), ...ericNoMapa()];
 function nomeFixo(n, x, y) { cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText(n, x + 1, y + 1); cx.fillStyle = '#ffe98a'; cx.fillText(n, x, y); }
 function drawFixo(u) {
-  const f = u.fixo === 'luiz' ? fixoSprites().luiz : u.fixo === 'ajudante' ? ajudSprite() : npcSprite(u.fixo), x = Math.round(u.x * T), y = Math.round(u.y * T);
+  const f = u.fixo === 'luiz' ? fixoSprites().luiz : u.fixo === 'ajudante' ? ajudSprite() : u.fixo === 'santos' ? santosSprite() : u.fixo === 'eric' ? ericSprite() : npcSprite(u.fixo), x = Math.round(u.x * T), y = Math.round(u.y * T);
   cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 3, y, 7, 2); cx.drawImage(f, x - (f.width >> 1), y - f.height + 2);
   nomeFixo(FIXOS[u.fixo].n, x, y - f.height);
-  if (mode === 'aventura' && meUnit() && u.fixo !== 'ajudante' && chamaAtencao(u.fixo)) { // exclamação: há missão para aceitar ou receber
+  if (mode === 'aventura' && meUnit() && u.fixo !== 'ajudante' && u.fixo !== 'eric' && u.fixo !== 'santos' && chamaAtencao(u.fixo)) { // exclamação: há missão para aceitar ou receber
     cx.globalAlpha = .85; cx.font = 'bold 10px sans-serif'; const q = y - f.height - 6 + ((frame >> 4) & 1); cx.fillStyle = OUT; cx.fillText('!', x + 1, q + 1); cx.fillStyle = '#ffd23f'; cx.fillText('!', x, q); cx.globalAlpha = 1;
   }
 }
@@ -140,6 +140,8 @@ function alcance(u) {
   const l = [], C = G.central, add = (id, x, y, r) => { const d = Math.hypot(x - u.x, y - u.y); if (d < r) l.push([d, id]); };
   for (const n of NPCS) { const i = npcSpot(n.id); if (i >= 0) add(n.id, X(i) + .5, Y(i) + .8, GENERAL_R); }
   for (const a of ajudantesNoMapa()) add('ajudante', a.x, a.y, GENERAL_R);
+  for (const a of santosNoMapa()) add('santos', a.x, a.y, GENERAL_R);
+  if (pertoDaPorta(u)) l.push([0, 'eric']);
   for (const [id, q] of [['pedro', C && byId.get(C.king)], ['gabriele', C && byId.get(C.queen)]]) if (q && q.hp > 0 && !(q.hidden > G.t)) add(id, q.x, q.y, GENERAL_R);
   const r = l.sort((a, b) => a[0] - b[0]).map(a => a[1]); menorVila = vilaDoRei(u); const k = menorU(); if (k && !(k.hidden > G.t) && Math.hypot(k.x - u.x, k.y - u.y) < GENERAL_R) { RETRATOS.menor = retratoDe(k); r.push('menor'); }
   if (typeof padrePerto === 'function' && padrePerto(u)) r.push('padre');
@@ -152,6 +154,7 @@ function fixoTick() {
   const v = u && villain(), viu = !!v && Math.hypot(v.x - u.x, v.y - u.y) < 9; // o Rei do Mal aparece sozinho quando você chega perto
   if (viu && !malVisto && (!conversa || conversa !== 'tab' && !perto.includes(conversa))) { conversa = 'mal'; malVisto = true; } if (!viu) malVisto = false;
   if (conversa === 'mal' ? !viu : conversa === 'tab' ? !(u && (roomOf(u) || {}).k === 'taverna') : conversa && !perto.includes(conversa)) conversa = '';
+  const ericJa = perto.includes('eric'); if (ericJa && !ericVisto && !conversa) conversa = 'eric'; ericVisto = ericJa; // Eric avisa sozinho quem chega à porta
   alvo = perto[0] || ''; chamar.hidden = !alvo || !!conversa; if (alvo) chamar.textContent = `Falar com ${FIXOS[alvo].n}`; caixa.hidden = !conversa; if (!conversa) return;
   const P = FIXOS[conversa], [fala, acoes] = P.fala(), k = [conversa, P.retrato(), fala].join();
   const p = $('powers'); if (p.offsetHeight) caixa.style.bottom = `${$('hud').clientHeight - p.offsetTop + 8}px`;
@@ -194,7 +197,7 @@ const AJUD = [
   ['Facções e comércio', 'Sua reputação com cada povo vai de Respeitado a Herói, que libera a loja exclusiva. Se estiver Procurado, os soldados atacam. O mercador viajante vende itens raros por alguns minutos.'],
   ['Extras', 'Pesca em rios e lagos, dados na taverna (apostas de 10 ou 50 de ouro), tarô na torre do mago (10 de ouro), Bestiário no Inventário, Ranking em Configuração (só no multiplayer) e opções de som e vídeo.'],
   ['Feitiços', 'Compre pergaminhos com os magos. Cada feitiço pede pergaminhos e ouro: os mais fortes pedem de 1 a 5 pergaminhos e de 200 a 3000 de ouro. Chefes e masmorras também deixam pergaminhos.'],
-  ['Montarias', 'Há cavalo, lobo, urso, grifo e dragão, cada um com velocidade e resistência próprias. O cavalo custa 500 de ouro. Escolha a montaria no painel de montarias e toque em Montar. Para desmontar, pare em terra firme.'],
+  ['Montarias', 'Há cavalo, lobo, urso, grifo, dragão e balão, cada um com velocidade e resistência próprias. O cavalo custa 500 de ouro. O balão é comprado com Santos Dumont, numa cidade, por 3000 de ouro. Escolha a montaria no painel de montarias e toque em Montar. Para desmontar, pare em terra firme.'],
   ['Ofícios', 'No Inventário, escolha até 3 ofícios: lenhador, minerador, caçador, cozinheiro, alquimista ou ferreiro. Cada um sobe com o uso. Os moradores também têm ofícios.'],
   ['Objetivo principal', 'O General Luiz dá as missões principais: são 30 ao todo. A última é derrotar o Rei do Mal. O Diário mostra o próximo passo.'],
   ['Armas lendárias', 'Saem de chefes, masmorras e eventos. São os anéis Vilya, Narya e Nenya. A Espada de Malakar cai com 10% de chance ao derrotar o Rei do Mal. Lendários não são vendidos.'],
@@ -207,6 +210,7 @@ const AJUD = [
   ['Rei do Mal e perigos', 'Malakar, o Senhor do Mal, aparece sozinho quando você chega perto dele e pode tomar vilas. Vilas tomadas podem ser retomadas. Ele deixa cair a Espada de Malakar.'],
   ['Clima, dia e noite', 'De noite, todos ficam de prontidão e os monstros saem. Na chuva, os moradores correm para casa. Por isso ninguém passa pelo cemitério à noite.'],
   ['Ferramentas do mundo', 'O Criador ajuda a montar e mudar o mundo. Crie um mundo novo pelo menu inicial.'],
+  ['Criação', 'Criação é o seu jeito de desenhar seres, itens, enfeites, construções, pets e montarias, pixel a pixel. Para liberar, procure a Torre da Estrela, longe das vilas. Lá, o velho da biblioteca passa um tutorial: faça 5 enfeites de roupa e mostre a ele. Depois, traga uma vitória de cada: um animal, um monstro e um chefe. Para criar armas, você também precisa do nível 20 e do ofício de ferreiro. Quando liberar, o botão Criação aparece ao lado de Construir. Para desenhar, toque em "+ Nova", escolha o tipo, desenhe na grade e dê um nome. Os seres podem ter até 8 quadros de movimento. O que você cria fica neste aparelho. Use "Soltar no mundo", "Vestir" ou "Construir aqui". Construções pedem a sua vila fundada. Você também pode pedir ajuda a uma IA: toque em "Copiar pedido para a IA", cole no chat dela com a sua ideia e cole a resposta em "Adicionar código". O jogo lê só os dados do desenho; nada colado é executado.'],
   ['Configurações', 'Em Configuração, você ajusta sons por grupo e volume, liga o modo leve e ajusta os botões. O Ranking também fica aqui, no multiplayer.']
 ];
 function ajudFala() {
@@ -215,3 +219,40 @@ function ajudFala() {
   return ['Olá, viajante! Sou o Ajudante. Posso explicar o jogo por assuntos.', [['Saber mais sobre o jogo', () => { ajudAba = -2; }]]];
 }
 FIXOS.ajudante = { n: 'Ajudante', retrato: () => { const k = 'ajudante'; if (!RETRATOS[k]) { const f = ajudSprite(), c = document.createElement('canvas'); c.width = c.height = 11; const g = c.getContext('2d'); g.fillStyle = '#4d3159'; g.fillRect(0, 0, 11, 11); g.drawImage(f, 11 - f.width >> 1, Math.max(0, 11 - f.height)); RETRATOS[k] = c.toDataURL(); } return k; }, fala: ajudFala };
+
+// ---- Eric, o coveiro que guarda a entrada da Ilha das Sombras ----
+let ericF = null, ericVisto = false, ericPos = null;
+const ericSprite = () => ericF || (ericF = spr(['..hhhh...gg', '.hhhhhh..gg', '.hsssshh..m', '.hsesehh..m', '.hhsssh...m', '.cCCCCcc..m', 'ccCCGCCccsm', 'sccCGCcc.sm', '.ccCCCCc..m', '..cCCCCc..m', '..cc..cc..m', '..kk..kk..m'], { h: '#d8e6dc', s: '#a9bfae', e: '#5dff9a', c: '#232a33', C: '#39454f', G: '#5dff9a', k: '#15181d', m: '#6b4a32', g: '#8a98a6' }));
+// um lugar livre a alguns passos da porta, fora do raio que faz entrar
+const ericCabe = i => ter[i] >= 3 && ter[i] !== TER.PEAK && !obj[i] && walk(i, 0);
+function ericLugar() {
+  const i = G.mapas && G.mapas.porta && G.mapas.porta[0]; if (i === undefined) return -1;
+  if (ericPos && ericPos.porta === i && ericCabe(ericPos.i)) return ericPos.i;
+  let best = -1, bd = 1e9;
+  for (let b = -9; b <= 9; b++) for (let a = -9; a <= 9; a++) {
+    const d = Math.hypot(a, b), x = X(i) + a, y = Y(i) + b;
+    if (d >= 3.5 && d < bd && inside(x, y) && y < SH && ericCabe(at(x, y))) { bd = d; best = at(x, y); }
+  }
+  if (best >= 0) ericPos = { porta: i, i: best };
+  return best;
+}
+const ericNoMapa = () => { const i = ericLugar(); return i < 0 ? [] : [{ fixo: 'eric', x: X(i) + .5, y: Y(i) + .8 }]; };
+const pertoDaPorta = u => { const i = ericLugar(); return i >= 0 && u.y < SH && Math.hypot(X(G.mapas.porta[0]) + .5 - u.x, Y(G.mapas.porta[0]) + .5 - u.y) < 7; };
+FIXOS.eric = { n: 'Eric', retrato: () => { const k = 'eric'; if (!RETRATOS[k]) { const f = ericSprite(), c = document.createElement('canvas'); c.width = c.height = 12; const g = c.getContext('2d'); g.fillStyle = '#1d3a2c'; g.fillRect(0, 0, 12, 12); g.drawImage(f, 0, 0); RETRATOS[k] = c.toDataURL(); } return k; },
+  fala: () => { const n = (G.mapas && G.mapas.almas || []).length; return [`Pare aí, viajante. Só entre na Ilha das Sombras se tiver certeza de que consegue matar o que está lá dentro. Se não conseguir, ele vai aprisionar a sua alma, e ela vai servir a Diego.${n ? ` Já há ${n} ${n > 1 ? 'almas presas' : 'alma presa'} lá dentro.` : ''}`, []]; } };
+
+// alma presa: o mesmo corpo, roupa e arma do herói, em tons de verde, com aura
+const almaTinta = new Map();
+function verde(f) {
+  let c = almaTinta.get(f); if (c) return c; c = document.createElement('canvas'); c.width = f.width; c.height = f.height; const g = c.getContext('2d');
+  g.drawImage(f, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(50,240,130,.55)'; g.fillRect(0, 0, c.width, c.height); almaTinta.set(f, c); return c;
+}
+function drawAlma(u) {
+  const x = Math.round(u.x * T), y = Math.round(u.y * T), wk = u.moving && !u.hitPose, f = (u.ar ? S.gear[u.k][u.ar] : u.mix >= 0 && S.mix[u.k][u.mix] || S.unit[u.k])[u.dir + (wk ? (G.t + u.id >> 1) % 2 : 0)], q = Math.sin((frame + u.id * 9) / 9);
+  for (const [r, a] of [[11, .12], [8, .18], [5, .24]]) { cx.globalAlpha = a + .05 * q; cx.fillStyle = '#4dff8f'; cx.beginPath(); cx.ellipse(x, y - 5, r + q, r + 2 + q, 0, 0, 7); cx.fill(); }
+  cx.globalAlpha = .85; lookBack(cx, u, x, y, u.dir === 2); cx.drawImage(verde(f), x - (f.width >> 1), y - f.height + 2); lookFront(cx, u, x, y, u.dir === 2);
+  for (let n = 0; n < 3; n++) { const p = ((frame + u.id * 13 + n * 20) % 60) / 60; cx.globalAlpha = 1 - p; cx.fillStyle = '#b7ffd0'; cx.fillRect(x - 5 + n * 5, y - Math.round(p * 16), 1, 1); }
+  cx.globalAlpha = 1;
+  const r = Math.max(0, Math.min(1, u.hp / maxHp(u))); if (r < 1) { cx.fillStyle = OUT; cx.fillRect(x - 7, y - f.height - 3, 14, 3); cx.fillStyle = '#4dff8f'; cx.fillRect(x - 6, y - f.height - 2, Math.round(12 * r), 1); }
+  cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText(u.n || 'Alma presa', x + 1, y - f.height - 4); cx.fillStyle = '#8dffb0'; cx.fillText(u.n || 'Alma presa', x, y - f.height - 5);
+}

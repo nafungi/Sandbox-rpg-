@@ -87,6 +87,7 @@ function arrasa(x, y, r, casa, arvore) {
     if (i >= W * SH) return;
     if (ter[i] <= TER.SHOAL) { if (rnd() < .03) respingo(X(i) + .5, Y(i) + .5, 8); return; }
     if (obj[i] === OB.HOUSE && rnd() < casa) { obj[i] = OB.RUIN; muda = true; destrocos(X(i) + .5, Y(i) + .3); }
+    else if (isBuilding(obj[i]) && obj[i] !== OB.WELL && rnd() < casa * .6) { obj[i] = OB.RUIN; muda = true; destrocos(X(i) + .5, Y(i) + .3); } // ferreiro, celeiro, hospital também caem
     else if ((isTree(obj[i]) || obj[i] === OB.DARKTREE) && rnd() < arvore) { tomba(i, x); obj[i] = 0; muda = true; }
     else if (obj[i] < OB.HOUSE && obj[i] && rnd() < arvore) { obj[i] = 0; muda = true; }
   });
@@ -239,13 +240,12 @@ function lavaTick() {
   }
 }
 
-// ---- pá e picareta (loja): com Agir, cavam o terreno. A pá tira um pedaço pequeno (o chão afunda); cavando na cova, ela vai até a água. A picareta abre a montanha ao lado ----
+// ---- pá e picareta (loja): com Agir, cavam o terreno. A pá só deixa um buraco no chão (como a cratera de um meteoro); se houver água perto, ela escorre para dentro pela física normal. A picareta abre a montanha ao lado ----
 function cavaFerramenta(p, u, i) {
   const w = WEAPONS[u.wp || 0]; if (!w || !w.tool || u.cd) return false;
   if (w.tool === 'pa') {
     const h = at(u.x, u.y); if (h >= W * SH || ehVulcao(h) || ter[h] === TER.PEAK || obj[h] && (fixture(obj[h]) || isTree(obj[h]) || obj[h] === OB.DARKTREE)) return false;
-    if (ter[h] === TER.CRATERA) setTer(h, TER.SHOAL); // cavando de novo na cova: a água entra
-    else if (ter[h] >= TER.SAND && ter[h] <= TER.SNOW) { setTer(h, TER.CRATERA); if (obj[h]) obj[h] = 0; }
+    if (ter[h] >= TER.SAND && ter[h] <= TER.SNOW) { setTer(h, TER.CRATERA); if (obj[h]) obj[h] = 0; } // só deixa o buraco; a água vizinha escorre por conta da física
     else return false;
     redraw(X(h), Y(h), 2); if (typeof miniDirty !== "undefined") miniDirty = true; puff(X(h) + .5, Y(h) + .5, '#8a6a4a', 6, 1);
   } else {

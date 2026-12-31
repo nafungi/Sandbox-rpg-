@@ -26,6 +26,7 @@ const BUILDING = { [OB.HOSPITAL]: 'hospital', [OB.SMITHY]: 'ferraria', [OB.BARN]
 // o prédio em que dá para entrar a partir de onde o herói está. homes: casas liberadas para ele
 function placeNear(u, homes) {
   if (!u || u.y >= SH) return null;
+  const torre = typeof torreAqui === 'function' && torreAqui(u); if (torre) return torre;
   for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const x = (u.x | 0) + a, y = (u.y | 0) + b; if (!inside(x, y)) continue; const i = at(x, y), k = obj[i] === OB.HOUSE && homes.includes(i) ? 'casa' : ehTorre(i) ? 'torre' : BUILDING[obj[i]]; if (k) return { k, i, v: vils.get(own[i]) }; }
   for (const v of vils.values()) for (const [k, i] of [['taverna', tavernSpot(v)], ['loja', shopSpot(v)]]) if (i >= 0 && Math.hypot(X(i) + .5 - u.x, Y(i) + .5 - u.y) < 2.2) return { k, i, v };
   return null;
@@ -92,7 +93,7 @@ function roomState(p) {
 // ações: 1 beber, 2 curar, 3 conversar, 4 deitar/levantar, 5 interação do casal, 6 lanche, 7 entrar, 8 sair
 function roomAct(p, u, x) {
   const a = x / 1000000 | 0, r = roomOf(u);
-  if (a === 7) { const here = !r && placeNear(u, roomState(p).homes); if (!here || here.i !== x % 1000000) return tell(p, 'Chegue mais perto do prédio'); return enterHouse(p, u, here); }
+  if (a === 7) { const here = !r && placeNear(u, roomState(p).homes); if (!here || here.i !== x % 1000000) return tell(p, 'Chegue mais perto do prédio'); if (here.k === 'estrela' && u.lvl < TORRE_NIVEL) return tell(p, `A porta só abre no nível ${TORRE_NIVEL}`); return enterHouse(p, u, here); }
   if (!r) return; if (a === 8) return exitHouse(p, u);
   if (a === 10) { if (r.k !== 'hospital' || !spotNear(u, r).includes(2)) return tell(p, 'Chegue mais perto do balcão'); p.rp = { t: 'hosp', i: r.i }; return tell(p, 'Você passa a renascer neste hospital'); }
   if (!spotNear(u, r).includes(a)) return tell(p, 'Chegue mais perto');
