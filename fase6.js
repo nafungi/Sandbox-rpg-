@@ -302,7 +302,7 @@ function fase6Tick() {
   for (const u of units) {
     if (!u.pl || u.hp <= 0) continue; const p = PL.get(u.pl); if (!p) continue;
     const a = adDe(p), r = a.eq || []; u.rel = r.length ? r : undefined;
-    u.mt = a.ride && !roomOf(u) ? montaria(a.ride) + 1 : 0;
+    u.mt = a.ride && !roomOf(u) ? montaria(a.ride) + 1 : 0; u.balV = adDe(p).balV | 0;
     pisa(p, u);
     if (temRel(u, 'sombras') && !(u.hit && G.t - u.hit < 60) && !(u.apanhou > G.t)) u.hidden = G.t + 2;
     if (temRel(u, 'guardiao') && u.hp < maxHp(u) * .3 && !(G.t < (u.guardT || 0))) { u.guardT = G.t + 1200; u.shield = G.t + 80; vfx('ring', u.x, u.y, '#ffe98a', { r: 2, t: 30 }); tell(p, 'O Amuleto do Guardião protege você'); }
@@ -319,14 +319,14 @@ function fase6Tick() {
   }
 }
 function avCmd(p, u, x) {
-  const [c, id] = String(x).split(':'), a = adDe(p);
+  const [c, id, vv] = String(x).split(':'), a = adDe(p);
   if (c === 'montar') return montar(p, u, id);
   if (c === 'comprar') {
     const m = MONTARIAS[montaria(id)]; if (!m || !m[4] || temMont(p, id)) return;
     if (id === 'grifo' && !(p.alto >= 6)) return tell(p, 'Antes, cumpra a missão do Reino Alto');
     if (id === 'balao' && !santosPerto(u)) return tell(p, 'Procure Santos Dumont, numa cidade');
     if (id !== 'grifo' && id !== 'balao' && !oficialPerto(u, 'cacador')) return tell(p, 'Compre montarias com um caçador');
-    if (p.gold < m[4]) return tell(p, `Faltam ${Math.ceil(m[4] - p.gold)} de ouro`); p.gold -= m[4]; ganhaMont(p, id); return;
+    if (p.gold < m[4]) return tell(p, `Faltam ${Math.ceil(m[4] - p.gold)} de ouro`); p.gold -= m[4]; if (id === 'balao') a.balV = Math.max(0, Math.min(3, vv | 0)); ganhaMont(p, id); return;
   }
   if (c === 'rel') { if (!listaDe(p, 'rel').includes(id)) return; const e = listaDe(p, 'eq'), k = e.indexOf(id); if (k >= 0) e.splice(k, 1); else { if (e.length >= REL_MAX) e.shift(); e.push(id); } return; }
   if (c === 'forjar') {

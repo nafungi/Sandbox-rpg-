@@ -11,6 +11,7 @@ function aventurasPane(p, u) {
   rows.push(head('Montarias'));
   for (const [id, nome, , res, preco, desc] of MONTARIAS) {
     const tem = temMont(p, id), pode = preco && (id !== 'grifo' || p.alto >= 6);
+    if (id === 'balao' && !tem) { BALAO_NOMES.forEach((cor, k) => rows.push(bot(`Balão ${cor}: ${preco} ouro. ${desc}`, `comprar:balao:${k}`, !pode))); continue; }
     rows.push(comIcone(tem ? bot(`${a.ride === id ? 'Desmontar' : 'Montar'} ${nome} (afinidade ${afinMont(p, id)}, resistência ${Math.round(res * 100)}%). ${desc}`, 'montar:' + id, false, a.ride === id)
       : bot(`${nome}${pode ? `: ${preco} ouro` : ''}. ${desc}`, 'comprar:' + id, !pode), id));
   }
@@ -48,7 +49,7 @@ function drawMontado(u) {
   const x = Math.round(u.x * T), y = Math.round(u.y * T), passo_ = u.moving ? frame >> 3 & 1 : 0, alto = voa ? 4 + (frame >> 4 & 1) : 0;
   cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 6, y + 1, 13, 2);
   const mt = u.mt; u.mt = 0;
-  if (mt === 7) cx.drawImage(s, x - (s.width >> 1), y - 9 - alto - s.height + 4); // balão: o herói fica na cesta
+  if (mt === 7) { const b = balaoSprite(u.balV | 0)[esq ? 1 : 0]; cx.drawImage(b, x - (b.width >> 1), y - 9 - alto - b.height + 4); } // balão: o herói fica na cesta
   if (voa && mt !== 7 && !(G.vest && G.vest[u.id] && G.vest[u.id].mont)) criaDesenha(mt === 4 ? 'grifo' : 'dragao', x, y - 9 - alto, ((frame + u.id * 5) / 5 | 0) % CRIA_Q, esq, .85);
   cx.save(); cx.translate(0, (voa ? -9 : -5) - alto - passo_); drawUnit(u); cx.restore(); u.mt = mt;
   const pele = G.vest && G.vest[u.id] && G.vest[u.id].mont;
@@ -89,6 +90,9 @@ const BALAO_PALS = [
   { ...BALAO_BASE, W: '#7b33b5', g: '#5a2288', h: '#c294e6' }
 ];
 const BALAO_PAL = BALAO_PALS[0];
+const BALAO_NOMES = ['listrado vermelho e branco', 'azul', 'verde', 'roxo'];
+let balSpr = null;
+function balaoSprite(v) { balSpr ||= [0, 1, 2, 3].map(k => { const a = spr(balaoLinhas(k), BALAO_PALS[k]); return [a, flip(a)]; }); return balSpr[v] || balSpr[0]; }
 function balaoLinhas(v = 0) {
   const solido = v > 0, L = [];
   for (let y = 0; y < 21; y++) {
@@ -126,4 +130,4 @@ function santosPos(v) {
 const santosNoMapa = () => typeof vils === 'undefined' ? [] : [...vils.values()].filter(v => cidade(v)).flatMap(v => { const i = santosPos(v); return i < 0 ? [] : [{ fixo: 'santos', x: X(i) + .5, y: Y(i) + .8 }]; });
 function santosPerto(u) { return santosNoMapa().some(a => Math.hypot(a.x - u.x, a.y - u.y) < GENERAL_R); }
 FIXOS.santos = { n: 'Santos Dumont', retrato: () => { const k = 'santos'; if (!RETRATOS[k]) { const f = santosSprite(), c = document.createElement('canvas'); c.width = c.height = 11; const g = c.getContext('2d'); g.fillStyle = '#4d3159'; g.fillRect(0, 0, 11, 11); g.drawImage(f, 11 - f.width >> 1, Math.max(0, 11 - f.height)); RETRATOS[k] = c.toDataURL(); } return k; },
-  fala: () => ['Bom dia! Eu voo de balão desde jovem. Ele anda devagar, mas passa por cima de água e de montanhas. Custa 3000 de ouro.', [['Comprar balão (3000 de ouro)', () => cmd('av', 'comprar:balao')]]] };
+  fala: () => ['Bom dia! Eu voo de balão desde jovem. Ele anda devagar, mas passa por cima de água e de montanhas. Custa 3000 de ouro. Escolha a cor:', BALAO_NOMES.map((cor, k) => [`Balão ${cor}`, () => cmd('av', 'comprar:balao:' + k)])] };
