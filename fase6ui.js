@@ -49,9 +49,11 @@ function drawMontado(u) {
   const x = Math.round(u.x * T), y = Math.round(u.y * T), passo_ = u.moving ? frame >> 3 & 1 : 0, alto = voa ? 4 + (frame >> 4 & 1) : 0;
   cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 6, y + 1, 13, 2);
   const mt = u.mt; u.mt = 0;
-  let balB = null, balY = 0; if (mt === 7) { balB = balaoSprite(u.balV | 0)[esq ? 1 : 0]; balY = y - 28 - alto - balB.height; cx.drawImage(balB, x - (balB.width >> 1), balY); } // balão flutua acima da cabeça, sem cortar o herói
+  // balão: envelope acima da cabeça, cordas e cesta na altura da cintura; o herói fica dentro da cesta (a cesta é desenhada por cima das pernas)
+  let balB = null, balY = 0, balH = 0; if (mt === 7) { balB = balaoSprite(u.balV | 0)[esq ? 1 : 0]; balH = Math.round(balB.height * 22 / 25); balY = y - 28 - alto - balH; cx.drawImage(balB, 0, 0, balB.width, balH, x - (balB.width >> 1), balY, balB.width, balH); cx.fillStyle = '#5e3c20'; cx.fillRect(x - 6, balY + balH, 1, y - 10 - alto - balY - balH); cx.fillRect(x + 5, balY + balH, 1, y - 10 - alto - balY - balH); }
   if (voa && mt !== 7 && !(G.vest && G.vest[u.id] && G.vest[u.id].mont)) criaDesenha(mt === 4 ? 'grifo' : 'dragao', x, y - 9 - alto, ((frame + u.id * 5) / 5 | 0) % CRIA_Q, esq, .85);
   cx.save(); cx.translate(0, (mt === 7 ? -2 : voa ? -9 : -5) - alto - passo_); drawUnit(u); cx.restore(); u.mt = mt;
+  if (balB) { const bt = y - 10 - alto; cx.fillStyle = '#5e3c20'; cx.fillRect(x - 8, bt, 16, 2); cx.fillStyle = '#c9a06a'; cx.fillRect(x - 7, bt + 2, 14, 6); cx.fillStyle = '#5e3c20'; cx.fillRect(x - 7, bt + 7, 14, 1); }
   const pele = G.vest && G.vest[u.id] && G.vest[u.id].mont;
   if (pele) criaDesenhaDados(pele, x, y - alto - passo_ + 1, esq);
   else if (!voa) cx.drawImage(s, x - (s.width >> 1), y - s.height + 3 - alto - passo_);
