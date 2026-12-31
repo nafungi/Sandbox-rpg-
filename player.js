@@ -1,7 +1,7 @@
 // Personagem encarnado: movimento, ações, missões, morte e renascimento.
 const PL = new Map();
 function tell(p, text) { if (!p) return; p.n = (p.n || 0) + 1; p.msg = text; }
-function quest(u, k, n = 1) { if (u.pl) misAdd(k, n); const p = u.pl && PL.get(u.pl); if (p) mainAdd(p, k, n), provaAdd(p, k, n), mundoFeito(p, u, k, n); if (p && typeof diarioAdd === 'function') diarioAdd(p, u, k, n); if (!p || !p.quest || p.quest.k !== k) return; p.quest.c += n; if (p.quest.c >= p.quest.m) { p.done = (p.done || 0) + 1; const prize = p.quest.pay || 25; p.gold += prize; newQuest(p); tell(p, `Missão cumprida! +${prize} de ouro. Nova: ${p.quest.t}`); gain(u, 16 + u.lvl * 14); } }
+function quest(u, k, n = 1) { if (u.pl) misAdd(k, n); const p = u.pl && PL.get(u.pl); if (p) mainAdd(p, k, n), provaAdd(p, k, n), mundoFeito(p, u, k, n); if (p && typeof diarioAdd === 'function') diarioAdd(p, u, k, n); if (!p || !p.quest || p.quest.k !== k) return; p.quest.c += n; if (p.quest.c >= p.quest.m) { p.done = (p.done || 0) + 1; const prize = p.quest.pay || 25; p.gold += prize; reputa(p.id, p.quest.own >= 0 ? p.quest.own : p.race, 6); newQuest(p); tell(p, `Missão cumprida! +${prize} de ouro. Nova: ${p.quest.t}`); gain(u, 16 + u.lvl * 14); } }
 function addPlayer(id, name, race, peer = '', style = 'linhagem', cls = 'guerreiro', special = null) { const p = { style, cls: CLASSES[cls] ? cls : 'guerreiro', party: '', inv: null, gold: 20, cd2: 0, special: null, hero: null, id, name: String(name || 'Jogador').slice(0, 16), race, uid: 0, x: 0, y: 0, hold: 0, q: [], score: 0, lives: 0, legacy: 0, wait: 0, cd: 0, last: 0, home: 0, peer }; p.special = SKILLS[special] ? special : null; newQuest(p); PL.set(id, p); embody(p); return p; }
 // ficha do convidado: fica salva no mundo do anfitrião e volta quando o mesmo aparelho entra de novo
 function fichaDe(p) {
@@ -318,6 +318,8 @@ function command(p, u, v, i, c, x) {
   if (c === 'oferta') return offer(p, u, x);
   if (c === 'trocar') return deal(p, u, x);
   if (c === 'heroica') return heroic(p, u);
+  if (c === 'peixe') return pescar(p, u, x);
+  if (c === 'dados') return jogarDados(p, u, x);
   if (c === 'agir') { if (!u.cd) use1(p, u, v, i); return; }
   if (c === 'ponto') { if (u.pts > 0 && x >= 0 && x < 6) { u.pts--; u.st[x]++; if (!x) u.hp += 1.6; } return; }
   if (c === 'especial') { if (p.cd > 0) return; p.cd = 240; return special(p, u); }
