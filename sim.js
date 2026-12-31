@@ -46,7 +46,7 @@ const speedOf = u => (u.k < 4 ? .065 + Math.min(stat(u, 4), 26) * .006 : kind(u.
 const realmOf = r => G.realms[r] || { lvl: 0 };
 const arcane = u => u.job === 'mago';
 const rangeOf = u => u.evil ? 4 : u.feit ? 6 : u.wp && WEAPONS[u.wp].range ? WEAPONS[u.wp].range : u.cls && CLASSES[u.cls].range ? CLASSES[u.cls].range : arcane(u) ? 5 : u.k === 1 && u.st ? 3.4 : kind(u.k).range || 1.15;
-const atkOf = u => atkBase(u) * (u.feAte > G.t ? u.feAtk : 1) * (u.pl ? forjaArma(u) : u.afin ? 1 + .08 * afinNv(u) : 1);
+const atkOf = u => atkBase(u) * (u.feAte > G.t ? u.feAtk : 1) * (u.maldAtk ? 1.2 : 1) * (u.pl ? forjaArma(u) : u.afin ? 1 + .08 * afinNv(u) : 1);
 function atkBase(u) {
   if (u.k > 3) return forcaNv(u) * forcaRei(u) * (u.evil || u.escolta ? forcaDom() : 1) * (u.bencao > G.t ? 1.5 : 1) * (bravo(u) ? 1.5 : 1) * (u.abis ? 32 : u.wb ? WBOSS[u.k].atk : kind(u.k).atk * (1 + ((u.pow || 1) - 1) * .5)) * (scales(u) ? 1 + (threat(u) - 1) * (u.wb ? .25 : .6) : 1);
   const v = vils.get(u.v), w = WEAPONS[u.wp || 0]; let a = (arcane(u) || w.magic || u.cls && CLASSES[u.cls].magic ? stat(u, 3) * .5 : stat(u, 1) * .42) + w.atk;
@@ -216,7 +216,7 @@ function golpeia(a, b, mul) {
   if (b.k < 4 && rnd() < Math.min(.4, stat(b, 4) * .012)) { puff(b.x, b.y - .6, '#ffffff', 1); return; } // esquiva
   const def = b.k < 4 ? 10 / (10 + stat(b, 2) * .5 + ARMORS[b.ar || 0].def + (b.pl ? 4 : 0)) : 1; a.hidden = 0; const dano = atkOf(a) * (.6 + rnd() * .8) * def * mul * fase6Golpe(a, b); hurt(b, dano); fase6Feriu(a, b, dano); if (a.wp && WEAPONS[a.wp].myth) mythStrike(a, b);
   agredido(a, b); const br = kind(a.k).burn; if (br && rnd() < br) ignite(at(b.x, b.y), 22);
-  golpeEf(a, b); encantoGolpe(a, b);
+  golpeEf(a, b); if (typeof criaGolpe === 'function') criaGolpe(a, b); encantoGolpe(a, b);
   if (b.pl) (b.por || (b.por = {}))[a.id] = G.t + 200;
   if (b.k < 4 && !b.pl && !b.foe && b.age >= ADULT) { b.foe = a.id; b.hunt = 40; } if (isPrey(b.k)) b.path = null, b.act = '';
   if (b.hp <= 0) kill(a, b);
@@ -378,7 +378,8 @@ function roomy(j) {
   if (typeof torreOcupa === 'function' && torreOcupa(j)) return false;
   if (typeof predioOcupa === 'function' && predioOcupa(j)) return false;
   if (X(j) < 1 || Y(j) < 2 || X(j) > W - 2 || Y(j) > SH - 2) return false;
-  for (let b = -1; b <= 1; b++) for (let a = -2; a <= 2; a++) { const o = obj[j + b * W + a]; if (o === OB.HOUSE || o === OB.CAMP || isBuilding(o)) return false; }
+  for (let b = -1; b <= 1; b++) for (let a = -2; a <= 2; a++) { const o = obj[j + b * W + a]; if (o === OB.HOUSE || o === OB.CAMP || isBuilding(o) || typeof decoCasa === 'function' && decoCasa(j + b * W + a)) return false; }
+  for (const v of vils.values()) for (const o of v.obras || []) if (Math.abs(X(o.i) - X(j)) < 3 && Math.abs(Y(o.i) - Y(j)) < 2) return false; // obra em andamento
   return true;
 }
 function food(u, v, i) {
@@ -392,7 +393,7 @@ function food(u, v, i) {
 function settle(u, i) {
   const v = vilNear(u.x, u.y, 14, u.k);
   if (v && v.pop < 40 && find(i, u.k, j => j === at(v.x, v.y), 1500)) { u.v = v.id; v.pop++; return wander(u, 3); }
-  if (u.age >= ADULT && buildable(i) && !own[i] && !vilNear(u.x, u.y, 13) && !G.realms.some(q => { const s = vils.get(q.sede); return s && dist(u.x, u.y, s.x, s.y) < 22; }) && !lairNear(u.x, u.y, 16) && RACES[u.k].home.includes(ter[i])) { found(u); return wander(u, 2); }
+  if (u.age >= ADULT && buildable(i) && !own[i] && !(typeof predioOcupa === 'function' && predioOcupa(i)) && !vilNear(u.x, u.y, 13) && !(typeof pertoPortal === 'function' && pertoPortal(i)) && !G.realms.some(q => { const s = vils.get(q.sede); return s && dist(u.x, u.y, s.x, s.y) < 22; }) && !lairNear(u.x, u.y, 16) && RACES[u.k].home.includes(ter[i])) { found(u); return wander(u, 2); }
   const p = find(i, u.k, j => buildable(j) && !own[j] && RACES[u.k].home.includes(ter[j]) && !vilNear(X(j), Y(j), 13) && !vilNear(X(j), Y(j), 14), 6000);
   go(u, p, 'procurar terra', 5) || wander(u, 8);
 }
@@ -520,7 +521,7 @@ function nature() {
     if (o === OB.FARM) { const v = vils.get(own[i]); if (!v) { if (rnd() < .1) obj[i] = 0; } else od[i] = Math.min(255, od[i] + 45 * [1, 1.2, .9, .4][season()] * POVO(v.r).farm * (1 + (v.r === FREE ? 0 : realmOf(v.r).lvl * .1))); }
     else if (o === OB.BUSH) { if (od[i] < 3 && rnd() < .5) od[i]++; }
     else if (o === OB.RUIN) { if (rnd() < .04) obj[i] = 0; }
-    else if (!o && !own[i] && rnd() < .035) { const x = X(i), y = Y(i); let c = 0; for (let d = 0; d < 8; d++) if (inside(x + DX[d], y + DY[d]) && isTree(obj[at(x + DX[d], y + DY[d])])) c++; if (c > 0 && c < 5 && t >= 5 && t <= 7) { obj[i] = t === 7 ? OB.PINE : OB.OAK; od[i] = rnd() * 250; } else if (rnd() < .05 && t >= 4 && t <= 6) { obj[i] = OB.BUSH; od[i] = 1; } }
+    else if (!o && !own[i] && rnd() < .035 && !(typeof torreLimpa === 'function' && torreLimpa(i)) && !(typeof reservaMato !== 'undefined' && reservaMato[i])) { const x = X(i), y = Y(i); let c = 0; for (let d = 0; d < 8; d++) if (inside(x + DX[d], y + DY[d]) && isTree(obj[at(x + DX[d], y + DY[d])])) c++; if (c > 0 && c < 5 && t >= 5 && t <= 7) { obj[i] = t === 7 ? OB.PINE : OB.OAK; od[i] = rnd() * 250; } else if (rnd() < .05 && t >= 4 && t <= 6) { obj[i] = OB.BUSH; od[i] = 1; } }
   }
 }
 const burns = o => o >= OB.HOSPITAL && o <= OB.SMITHY || isTree(o) || o === OB.BUSH || o === OB.FARM || o === OB.HOUSE || o === OB.FLOWER || o === OB.DARKTREE || o === OB.WEB || o === OB.REED;

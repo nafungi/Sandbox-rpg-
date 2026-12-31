@@ -259,7 +259,7 @@ function populate() {
   RACES.forEach((R, r) => { for (let g = 0; g < 2; g++) { const i = goodSpot(R, true); if (i >= 0) band(r, i); } }); freeCity();
   G.home = { 0: 1, 1: 1, 2: 1, 3: 1, wild: 1 }; for (let k = 4; k < 11; k++) for (let g = 0; g < (k === 4 ? 5 : 2); g++) herd(k, isPred(k) ? 2 : 4);
 }
-const society = () => ({ marcos: [], restos: [], colhidas: {}, apod: 0, coveiroId: 0, coveiros: [], coveiroT: [], mer: null, camps: [], rel: { '0-3': -24, '1-3': -24, '2-3': -24 }, ally: {}, realms: [0, 1, 2, 3].map(() => ({ lvl: 0, king: 0, cap: 0 })), popN: [18, 18, 18, 18], gone: {}, home: {}, trades: 0, mixed: 0, dens: [], lairs: [], cool: {}, mis: null, evil: null, purge: null, modo: 'coop', round: null, saga: null, central: null, sedeSep: 0, dark: null, champs: null, events: true, nextEv: 9, ev: null, diff: 1, nextMyth: 0, myHouses: {}, rooms: {}, folds: {}, corpos: [], main: {}, side: {}, trono: {}, fichas: {}, tomadas: [] });
+const society = () => ({ torre: null, torreTentou: 0, cria: [], predios: [], vest: {}, semCria: 0, foraOk: 0, marcos: [], restos: [], colhidas: {}, apod: 0, coveiroId: 0, coveiros: [], coveiroT: [], mer: null, camps: [], rel: { '0-3': -24, '1-3': -24, '2-3': -24 }, ally: {}, realms: [0, 1, 2, 3].map(() => ({ lvl: 0, king: 0, cap: 0 })), popN: [18, 18, 18, 18], gone: {}, home: {}, trades: 0, mixed: 0, dens: [], lairs: [], cool: {}, mis: null, evil: null, purge: null, modo: 'coop', round: null, saga: null, central: null, sedeSep: 0, dark: null, champs: null, events: true, nextEv: 9, ev: null, diff: 1, nextMyth: 0, myHouses: {}, rooms: {}, folds: {}, corpos: [], main: {}, side: {}, trono: {}, fichas: {}, tomadas: [] });
 function newWorld(seed, shape, peopled = true, events = true) {
   generate(seed, shape); Object.assign(G, society(), { events }); units = []; vils = new Map(); fx = []; bigFx = []; haz = []; PL.clear(); burning.clear(); terrDirty = true;
   if (shape === 'saga') { G.saga = { ch: 0 }; paintSaga(); peopled = true; }
@@ -268,7 +268,7 @@ function newWorld(seed, shape, peopled = true, events = true) {
   G.nextEvil = 1e9; if (peopled) { G.events = false; if (G.saga) sagaPopulate(); else populate(); for (let n = 0; n < 720; n++) tick(); if (G.saga) sagaRepoe(); G.events = events; fx = []; bigFx = []; }
   makeDens(); fillLairs(); makeMaps(); index(); G.repaint = null;
   if (peopled) developAll();
-  fillOres(); index(); centralTick(true); G.nextEvil = 0; if (G.saga) awaken(...SAGA.castle); else awaken();
+  fillOres(); index(); centralTick(true); if (typeof foraDasVilas === 'function') foraDasVilas(); G.nextEvil = 0; if (G.saga) awaken(...SAGA.castle); else awaken();
 }
 // ---- salvar ----
 const pack = a => { let s = '', c = 1; for (let i = 1; i <= a.length; i++) if (a[i] === a[i - 1] && i < a.length) c++; else { s += a[i - 1].toString(36) + (c > 1 ? ':' + c.toString(36) : '') + ','; c = 1; } return s; };

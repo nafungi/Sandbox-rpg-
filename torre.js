@@ -1,5 +1,6 @@
 // Torre da Estrela: construção única com a biblioteca do velho, que passa as missões que liberam as criações.
 // A torre fica em G.torre; o andamento fica em p.torre = { tut: 0|1|2, mortos: [] }; enfeites vestidos em p.enf.
+const SEM_CRIA = 'O Poder de Criador está desligado neste mundo';
 const TORRE_NIVEL = 20, TORRE_ENFEITES = 5;
 const torreDe = p => p.torre || (p.torre = { tut: 0, mortos: [] });
 
@@ -11,7 +12,7 @@ ROOM_NAME.estrela = 'Torre da Estrela';
 function torreLivre(x, y) {
   for (let b = -2; b <= 1; b++) for (let a = -2; a <= 2; a++) {
     const j = at(x + a, y + b), o = obj[j];
-    if (ter[j] < 3 || ter[j] > 7 || own[j] || o && !isTree(o) && o !== OB.BUSH && o !== OB.FLOWER && o !== OB.ROCK) return false;
+    if (typeof dentroDeVila === 'function' && dentroDeVila(j, 1) || ter[j] < 3 || ter[j] > 7 || own[j] || o && !isTree(o) && o !== OB.BUSH && o !== OB.FLOWER && o !== OB.ROCK) return false;
   }
   return true;
 }
@@ -27,6 +28,15 @@ function torrePor() {
   return null;
 }
 const torreOcupa = j => !!(G.torre && j < W * SH && Math.abs(X(j) - G.torre.x) <= 2 && Y(j) - G.torre.y <= 1 && G.torre.y - Y(j) <= 3);
+// clareira: a arte da torre sobe 8 casas e é larga; nada de árvore, moita ou pedra em volta
+const torreLimpa = j => !!(G.torre && j < W * SH && Math.abs(X(j) - G.torre.x) <= 4 && Y(j) >= G.torre.y - 9 && Y(j) <= G.torre.y + 3);
+function torreClareira() {
+  const t = G.torre;
+  for (let y = t.y - 9; y <= t.y + 3; y++) for (let x = t.x - 4; x <= t.x + 4; x++) {
+    if (!inside(x, y)) continue; const j = at(x, y), o = obj[j];
+    if (o && (isTree(o) || o === OB.BUSH || o === OB.ROCK || o === OB.DARKTREE || o === OB.REED || o === OB.FLOWER)) { obj[j] = 0; redraw(x, y, 1); }
+  }
+}
 function torreAqui(u) { // para o botão "Entrar"
   const t = G.torre; if (!t || u.y >= SH || Math.hypot(t.x + .5 - u.x, t.y + .5 - u.y) > 2.4) return null;
   return { k: 'estrela', i: at(t.x, t.y) };
@@ -40,8 +50,11 @@ function torreRumo(u) {
   return `A torre fica a ${d} passos, para ${rumo}.`;
 }
 function torreTick() {
-  if (!G.torre) { if (G.t % 50 === 0 || !G.torreTentou) { G.torreTentou = 1; const t = torrePor(); if (t) G.torre = t; } return; }
+  criadorTick(); // o que o Criador libera vale mesmo em mundo sem Poder de Criador
+  if (G.semCria) return;
+  if (!G.torre) { if (!G.central) return; if (G.t % 50 === 0 || !G.torreTentou) { G.torreTentou = 1; const t = torrePor(); if (t) G.torre = t; } return; }
   if (G.t % 20) return;
+  torreClareira(); // vale também para torres de jogos já salvos
   for (const p of PL.values()) {
     const u = p.uid && byId.get(p.uid); if (!u) continue;
     if (u.lvl >= TORRE_NIVEL && !torreDe(p).avisou) { p.torre.avisou = 1; tell(p, 'A porta da Torre da Estrela agora se abre para você'); }
@@ -65,7 +78,8 @@ function torreMissoes(p) {
 // ---- o que já está liberado para criar (no modo Criador e com o código CRIADOR, tudo) ----
 const minhaVilaMaior = p => [...vils.values()].filter(v => v.minha && v.dono === p.id).sort((a, b) => (b.nivel || 0) - (a.nivel || 0))[0];
 function torreLiberado(tipo, sub) {
-  if (mode !== 'aventura' || net.guest) return '';
+  if (net.guest) return '';
+  if (mode !== 'aventura') return perfilTem(tipo === 'ser' ? (sub === 'chefe' ? 'chefe' : sub === 'predador' || sub === 'monstro' ? 'monstro' : 'animal') : tipo === 'visual' ? sub : tipo) ? '' : SEM_PERFIL;
   const p = PL.get('eu'), u = p && byId.get(p.uid); if (!p || !u) return 'Entre no jogo com um personagem';
   if (p.criaTudo) return '';
   const t = torreDe(p), m = torreMissoes(p);
@@ -122,7 +136,7 @@ function drawEnfeites(enf, vira, x, y, h) {
   const ox = x - 8, oy = y - h - 4;
   for (const e of Object.values(enf)) for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const c = e.r[j][i]; if (c !== '.') { cx.fillStyle = e.c[c]; cx.fillRect(ox + (vira ? 15 - i : i), oy + j, 1, 1); } }
 }
-function torreVestir(id, c) { // veste ou tira (um por lugar)
+function torreVestir(id, c) { if (G.semCria) return SEM_CRIA; // veste ou tira (um por lugar)
   if (net.guest) return 'Só o anfitrião por enquanto';
   const p = PL.get('eu'), u = p && byId.get(p.uid); if (!u) return 'Entre no jogo com um personagem';
   const erro = torreLiberado('enfeite'); if (erro) return erro;
@@ -135,8 +149,9 @@ function torreVestir(id, c) { // veste ou tira (um por lugar)
 
 // código de teste: libera toda a criação no nível máximo
 CODIGOS.CRIADOR = (p, u) => {
+  if (G.semCria) return SEM_CRIA;
   p.criaTudo = 1; if (u.lvl < TORRE_NIVEL) { u.sharing = 1; for (let n = 0; n < 400 && u.lvl < TORRE_NIVEL; n++) gain(u, xpNeed(u.lvl) / 2); u.sharing = 0; u.hp = maxHp(u); }
   const t = torreDe(p); t.tut = 2; t.avisou = 1; if (!(p.ofs || (p.ofs = [])).includes('ferreiro')) p.ofs.push('ferreiro'); p.gold += 5000;
   return 'Criação toda liberada: abra o botão Criação';
 };
-CODIGOS.TORRE = (p, u) => { if (!G.torre) return 'A torre ainda não apareceu'; teleport(u, G.torre.x, G.torre.y + 1); return 'Você está diante da Torre da Estrela'; };
+CODIGOS.TORRE = (p, u) => { if (G.semCria) return SEM_CRIA; if (!G.torre) return 'A torre ainda não apareceu'; teleport(u, G.torre.x, G.torre.y + 1); return 'Você está diante da Torre da Estrela'; };

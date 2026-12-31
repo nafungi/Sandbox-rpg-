@@ -76,7 +76,7 @@ const CATS = [
 ];
 function catastrophe(x, y) {
   if (x === undefined) { const i = nearVil(8); if (i < 0) return; x = X(i); y = Y(i); }
-  const [n, f] = pick(CATS); event(`CATÁSTROFE: ${n}!`, '#ff4a5e'); G.shake = 16; f(x, y);
+  const [n, f] = pick(CATS); G.cataT = G.t; event(`CATÁSTROFE: ${n}!`, '#ff4a5e'); G.shake = 16; f(x, y);
 }
 function evYear() {
   if (!G.events || !vils.size) return; const y = year();
@@ -158,7 +158,7 @@ const naBruxa = i => {
 function enfeitaBruxa() {
   const M = G.mapas, j = M && M.porta[1]; if (j === undefined) return;
   const repor = M.cogus === 2; M.cogus = 3; limpaBruxa(); const cx_ = X(j), cy_ = Y(j); // a 1.181 tirou cogumelos demais
-  const solto_ = i => !fixture(obj[i]) && obj[i] !== OB.HOUSE && obj[i] !== OB.PORTAL && obj[i] !== OB.CAMP && obj[i] !== OB.STAIRS && ter[i] >= 3 && ter[i] !== TER.PEAK && ter[i] !== TER.HILL;
+  const solto_ = i => !(typeof dentroDeVila === 'function' && dentroDeVila(i, 0)) && !fixture(obj[i]) && obj[i] !== OB.HOUSE && obj[i] !== OB.PORTAL && obj[i] !== OB.CAMP && obj[i] !== OB.STAIRS && ter[i] >= 3 && ter[i] !== TER.PEAK && ter[i] !== TER.HILL;
   const planta = i => { ter[i] = TER.WOODS; obj[i] = h2(X(i), Y(i), 61) < .6 ? OB.OAK : OB.PINE; od[i] = h2(X(i), Y(i), 62) * 250; };
   const cogu_ = i => obj[i] === OB.DECO && (od[i] === DC.COGU || od[i] === DC.COGU2);
   if (repor) disc(cx_, cy_, 10, i => { const r = h2(X(i), Y(i), 63); if (isTree(obj[i]) && !own[i] && dist(X(i), Y(i), cx_, cy_) >= 2.5 && r < .14) { obj[i] = OB.DECO; od[i] = r < .07 ? DC.COGU : DC.COGU2; } });

@@ -318,6 +318,7 @@ function command(p, u, v, i, c, x) {
   if (c === 'sala') return roomAct(p, u, x);
   if (c === 'geral') return mainCmd(p, u, x);
   if (c === 'fe') return bencaoFe(p, u);
+  if (c === 'purifica') return feVila(u) && criaPurifica(p, u);
   if (c === 'lado') return sideCmd(p, u, x);
   if (c === 'coroa') return coroaCmd(p, u, x);
   if (c === 'oferta') return offer(p, u, x);
@@ -334,6 +335,7 @@ function command(p, u, v, i, c, x) {
     if (h >= 0) { if (v.wood < 6 || v.stone < 4) return tell(p, 'Melhorar a casa pede 6 de madeira e 4 de pedra na vila'); v.wood -= 6; v.stone -= 4; u.act = 'melhorar'; u.w = 30; u.tile = h; return; }
     if (v.minha) return tell(p, 'Na sua vila, use o menu Construir');
     if (own[i] !== v.id && own[i] || dist(u.x, u.y, v.x, v.y) > 14) return tell(p, 'Construa perto da sua vila'); if (!buildable(i)) return tell(p, 'Não dá para construir aqui');
+    if (typeof predioOcupa === 'function' && predioOcupa(i)) return tell(p, 'Já tem uma construção aqui');
     if (roomy(i)) { if (v.wood < 5) return tell(p, 'A vila precisa de 5 de madeira'); v.wood -= 5; u.act = 'construir'; } else if (ter[i] !== 3) u.act = 'plantar'; else return tell(p, 'Muito perto de outra casa');
     u.w = 30; u.tile = i; return;
   }

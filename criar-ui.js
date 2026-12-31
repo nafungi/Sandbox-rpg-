@@ -69,7 +69,8 @@
   // o que se faz com cada criação no mundo
   function usar(x) {
     const c = x.c, faz = (t, f) => btn(t, async () => avisar(await f()));
-    if (c.tipo === 'ser') return [faz(net.guest ? 'Enviar ao anfitrião' : 'Soltar no mundo', () => criaSoltar(x.id, c))];
+    if (net.guest) return [faz('Enviar ao anfitrião', () => criaEnviar(x.id, c))];
+    if (c.tipo === 'ser') return [faz('Soltar no mundo', () => criaSoltar(x.id, c))];
     if (c.tipo === 'item') { const k = criaCusto(c); return c.item.classe === 'arma' || c.item.classe === 'armadura' ? [faz(mode === 'aventura' ? `Forjar (${k.ouro} ouro, ${k.ferro} ferro)` : 'Forjar', () => criaForjar(x.id, c))] : []; }
     if (c.tipo === 'construcao') return [faz('Construir aqui', () => criaConstruir(x.id, c)), c.construcao.funcao === 'casa' && faz('Usar nas casas da vila', () => { const h = criaHeroi(); return criaUsarCasa(h && minhaVilaMaior(h.p), x.id, c); })].filter(Boolean);
     if (c.tipo === 'enfeite') return [faz('Vestir / tirar', () => torreVestir(x.id, c))];
@@ -299,8 +300,10 @@ Minha ideia é: `;
       if (t.tut) {
         const linha = (nome, x, libera) => el('details', {}, el('summary', { textContent: `${x.feito === x.total ? '✓' : '○'} ${nome}: ${x.feito}/${x.total} (${libera})` }), el('p', { textContent: x.falta.length ? 'Falta derrotar: ' + x.falta.join(', ') : 'Completo.' }));
         corpo.push(el('h3', { textContent: 'Missões' }), linha('Animais', m.animais, 'criar animais'), linha('Monstros', m.monstros, 'criar monstros'), linha('Chefes', m.chefes, 'criar chefes'),
-          el('p', { textContent: `${trava('item') ? '○' : '✓'} Armas: nível ${TORRE_NIVEL} e ofício de ferreiro` }));
+          el('p', { textContent: `${trava('item') ? '○' : '✓'} Armas: nível ${TORRE_NIVEL} e ofício de ferreiro` }),
+          el('h3', { textContent: 'Efeitos' }), ...Object.entries(CRIA_FEITO).map(([ef, f]) => el('p', { textContent: `${p.criaTudo || temFeito(p, f) ? '✓' : '○'} ${ROTULO[ef] || ef}: ${FEITOS[f][1]}` })));
       }
+      corpo.push(fala('Só para avisar: cuidado ao criar próximo ao domínio do Rei do Mal.'));
     }
     dlg.replaceChildren(el('div', { className: 'lin' }, el('h2', { textContent: 'O velho da biblioteca' }), btn('Sair', () => dlg.close(), { style: 'margin-left:auto' })), ...corpo, el('p', { id: 'criaaviso' }));
     if (!dlg.open) dlg.showModal();
@@ -309,24 +312,32 @@ Minha ideia é: `;
 
   // aba "Meus" na paleta do Criador: tocar no mapa solta o ser desenhado
   function abaMeus() {
-    const seres = ler().filter(x => x.c.tipo === 'ser');
+    const seres = G.semCria ? [] : ler().filter(x => x.c.tipo === 'ser');
     for (const t of (TABS.meus ? TABS.meus[1] : [])) delete TOOL_NAMES[t.id];
     if (!seres.length) { delete TABS.meus; if (tab === 'meus') tab = 'povos'; }
-    else TABS.meus = ['Meus', seres.map(x => ({ id: 'm-' + x.id, n: x.c.nome, i: criaQuadros(x.c)[0][0], one: 1, gap: 3, r: 1, tip: 'Toque na terra para soltar.', f: (px, py) => { const erro = criaGuardar(x.id, x.c); if (erro) return toast(erro); if (!criaNasce(criaPorId(x.id), px, py)) toast('Aqui ele não consegue ficar'); } }))];
+    else TABS.meus = ['Meus', seres.map(x => ({ id: 'm-' + x.id, n: x.c.nome, i: criaQuadros(x.c)[0][0], one: 1, gap: 3, r: 1, tip: 'Toque na terra para soltar.', f: (px, py) => { const erro = criaTravaCriador(x.c, 'ser', x.c.ser.comportamento) || criaGuardar(x.id, x.c); if (erro) return toast(erro); if (!criaNasce(criaPorId(x.id), px, py)) toast('Aqui ele não consegue ficar'); } }))];
     for (const t of (TABS.meus ? TABS.meus[1] : [])) TOOL_NAMES[t.id] = t.n;
     if (mode !== 'deus') setTab(tab);
   }
   dlg.addEventListener('close', abaMeus);
   setTimeout(abaMeus, 500);
-  window.abrirCriacoes = t => { if (t) aba = t; abrir(); };
+  window.abrirCriacoes = t => { if (G.semCria) return toast(SEM_CRIA); if (t) aba = t; abrir(); };
 
   // botão Criação ao lado de Construir: cinza até concluir o tutorial da torre
   const base = document.getElementById('tool-a-construir');
   if (base) {
     const b = el('button', { type: 'button', id: 'tool-a-criacao', title: 'Criação', onclick: () => abrir() }, iconOf('star', '#e08bff'), el('span', { textContent: 'Criação' }));
     b.className = base.className; base.after(b);
-    setInterval(() => { const p = !net.guest && PL.get('eu'); b.disabled = !(net.guest || p && (p.criaTudo || p.torre && p.torre.tut === 2)); }, 500);
+    setInterval(() => { const p = !net.guest && PL.get('eu'); b.disabled = !(net.guest || (mode === 'aventura' ? p && (p.criaTudo || p.torre && p.torre.tut === 2) : ['god', 'enfeite', 'item', 'construcao', 'pet', 'montaria', 'animal', 'monstro', 'chefe'].some(k => perfilLe().has(k)))); }, 500);
   }
+
+  // mundo sem Poder de Criador: esconde os botões e a aba
+  let semAntes = 0;
+  setInterval(() => {
+    const sem = G.semCria ? 1 : 0; if (sem === semAntes) return; semAntes = sem;
+    for (const id of ['tool-a-criacao', 'cfgcria']) { const b = document.getElementById(id); if (b) b.style.display = sem ? 'none' : ''; }
+    abaMeus();
+  }, 500);
 
   // botões de entrada: menu inicial e painel da engrenagem
   const inicio = document.getElementById('stage'), cfg = document.getElementById('cfgmenu');

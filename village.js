@@ -55,7 +55,7 @@ function abreRoca(v) {
   for (let t = 0; t < 40; t++) {
     const a = rnd() * 6.283, d = Math.max(13, longe) + rnd() * 5, x = v.x + Math.cos(a) * d | 0, y = v.y + Math.sin(a) * d | 0;
     if (!inside(x, y) || y >= SH) continue; const j = at(x, y);
-    if (!clearable(j) || own[j] && own[j] !== v.id || vilNear(x, y, 12) && vilNear(x, y, 12) !== v || !find(at(v.x, v.y), v.r % 4, k => k === j, 4000)) continue;
+    if (!clearable(j) || !roomy(j) || own[j] && own[j] !== v.id || vilNear(x, y, 12) && vilNear(x, y, 12) !== v || !find(at(v.x, v.y), v.r % 4, k => k === j, 4000)) continue;
     obj[j] = OB.BARN; od[j] = v.r % 4; own[j] = v.id; v.roca = j; fields(v, j, 18); terrDirty = true; return true;
   }
   return false;
