@@ -137,12 +137,34 @@ function balde(u, v, i, sp) {
 }
 // ---- cemitério: à noite os moradores passam longe ----
 const temeCova = u => nightness() > 0 && u.job !== 'soldado' && civil(u);
-// sem ataque: cemitério à noite, fogo na vila e chuva
+// ---- festa noturna: noite sim, noite não, em cada vila com bardo ----
+const horaFesta = v => { const c = clock(); return c > .58 && c < .76 && ((G.t / DAY | 0) + v.id) % 2 === 0; };
+const bardoDe = (u, v) => u.bardo ? u : near(u, 30, w => w.bardo && w.v === v.id);
+function festaDaVez(u, v, chuva) {
+  if (!horaFesta(v) || chuva || G.inv && G.inv.v === v.id || u.age < ADULT || u.job === 'soldado' || real(u) || !(u.bardo || u.id % 3 === 0)) return false;
+  return !!bardoDe(u, v);
+}
+// dança em roda: o bardo toca na praça e os outros giram em volta dele
+function danca(u, v, i, sp) {
+  const b = bardoDe(u, v); if (!b) { u.festa = 0; return false; }
+  u.hun = 0; let x, y, r = 1;
+  if (u === b) { const p = praca(v); x = X(p) + .5; y = Y(p) + .5; if (v.festaDia !== (G.t / DAY | 0)) { v.festaDia = G.t / DAY | 0; say(`Festa em ${v.n}: o bardo chamou todos para dançar`, POVO(v.r).col); } if (rnd() < .02) emote(u, 'nota'); }
+  else { r = 1.6 + u.id % 3 * .7; const a = G.t / 90 + u.id * 2.4; x = b.x + Math.cos(a) * r; y = b.y + Math.sin(a) * r * .7; if (rnd() < .004) emote(u, pick(['nota', 'feliz', 'cerveja'])); }
+  if (dist(u.x, u.y, x, y) > 3) { // longe: vai pela rua até a festa
+    if (!(u.act === 'ir à festa' && u.path && u.pi < u.path.length) && !go(u, find(i, u.k, j => dist(X(j) + .5, Y(j) + .5, x, y) <= 2, 4000), 'ir à festa')) { u.festa = 0; return false; }
+    const t = u.path[u.pi]; u.moving = true; const q = stepTo(u, X(t) + .5, Y(t) + .5, sp); if (q) u.pi++; return true;
+  }
+  u.path = null; u.act = 'dançar'; u.moving = dist(u.x, u.y, x, y) > .15; if (u.moving) stepTo(u, x, y, sp * .7); else u.dir = (G.t >> 4) + u.id & 1 ? 2 : 0;
+  return true;
+}
+// sem ataque: cemitério à noite, fogo na vila, festa e chuva
 function sossego(u, v, i) {
   if (temeCova(u) && ter[i] === TER.GRAVE) { u.abrigo = u.balde = 0; u.path = null; u.flee = 30; u.fx = v.x + .5; u.fy = v.y + .5; emote(u, 'medo', .4); return; }
   if (u.balde) return;
   const chuva = chovendo();
   if (!chuva && u.age >= ADULT && burning.size && fogoPerto(u, v) >= 0) { u.abrigo = 0; if (buscaAgua(u, i)) { emote(u, 'aviso', .3); return; } }
+  // noite de festa: alguns se reúnem em volta do bardo e dançam antes de dormir
+  if (festaDaVez(u, v, chuva)) { u.festa = G.t + 10; u.abrigo = 0; return; }
   // na chuva vão para casa; guerreiros e quem tem ofício de atendimento continuam fora
   // à noite cada um entra em casa (some) até amanhecer; só os guerreiros ficam fora
   const c = (clock() + (u.id % 17) / 1000) % 1, noite = c > .6 || c < .02;
@@ -168,7 +190,7 @@ function reage(u, i, sp) {
   if ((G.t + u.id) % 8 === 0 && !(u.act === 'caçar')) {
     const v = vils.get(u.v), crianca = u.age < ADULT, m = near(u, crianca || G.inv && G.inv.v === u.v ? 10 : 6, w => (ameaca(u, w) || crianca && w !== u && w.hit && G.t - w.hit < 100) && (!cid || dist(w.x, w.y, cid.x, cid.y) <= RC));
     if (m) {
-      v.alarme = G.t + 300; if (u.bardo) u.perigoT = G.t + 200;
+      v.alarme = G.t + 300; u.festa = 0; if (u.bardo) u.perigoT = G.t + 200;
       const c = u.bardo ? 0 : coragem(u) + (near(u, 6, w => w.job === 'soldado' && w.v === u.v) ? .15 : 0) - (chefao(m) && u.job !== 'soldado' ? .3 : 0);
       if (u.act === 'dormir' || u.act === 'comer' || u.act === 'conversar' || u.act === 'passear') { u.act = ''; u.path = null; }
       if (c >= .7) { u.abrigo = 0; if (!u.foe) { u.foe = m.id; u.hunt = 60; u.path = null; emote(u, 'bravo', .3); } return false; }
@@ -182,6 +204,7 @@ function reage(u, i, sp) {
       u.balde = 0;
     } else if (!(u.flee > 0)) sossego(u, v, i);
   }
+  if (u.festa > G.t && !(u.flee > 0) && !u.foe) { const v = vils.get(u.v); if (!(G.inv && G.inv.v === v.id) && danca(u, v, i, sp)) return true; u.festa = 0; u.act = ''; }
   if (u.balde && !(u.flee > 0)) { u.abrigo = 0; if (balde(u, vils.get(u.v), i, sp)) return true; }
   if (u.abrigo) {
     const h = u.home;
