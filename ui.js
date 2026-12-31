@@ -33,7 +33,7 @@ for (const k in TABS) TABS[k][1].forEach(t => t.r = 1);
 const TOOL_NAMES = Object.fromEntries(Object.values(TABS).flatMap(t => t[1].map(t => [t.id, t.n])));
 let tool = LOOK, brush = 2, tab = 'povos', speed = 1;
 const pic = c => { const e = document.createElement('canvas'); e.width = c.width; e.height = c.height; e.getContext('2d').drawImage(c, 0, 0); const z = Math.max(1, Math.floor(32 / Math.max(c.width, c.height))); e.style.width = c.width * z + 'px'; e.style.height = c.height * z + 'px'; return e; };
-function toolBtn(t) { const b = document.createElement('button'); b.className = 'tool'; b.id = 'tool-' + t.id; b.setAttribute('aria-pressed', t === tool); b.append(pic(t.i), Object.assign(document.createElement('span'), { textContent: t.n })); b.onclick = () => setTool(mode === 'deus' && tool === t ? LOOK : t); return b; }
+function toolBtn(t) { const b = document.createElement('button'); b.className = 'tool'; b.id = 'tool-' + t.id; b.setAttribute('aria-pressed', t === tool); b.append(pic(t.i), Object.assign(document.createElement('span'), { textContent: t.n })); if (criadorTrava(t)) b.classList.add('trancado'); b.onclick = () => criadorTrava(t) ? toast(criadorTrava(t)) : setTool(mode === 'deus' && tool === t ? LOOK : t); return b; }
 function setTool(t) { tool = t; document.querySelectorAll('.tool').forEach(b => b.setAttribute('aria-pressed', b.id === 'tool-' + t.id)); $('tip').textContent = t.tip; $('brush').hidden = !t.r || !!t.one; cv.style.cursor = t === LOOK ? 'grab' : 'crosshair'; document.body.classList.remove('hab'); if ($('habbtn')) $('habbtn').replaceChildren(pixIcon('swords'), ' ' + (t === LOOK ? 'Habilidades' : t.n)); }
 document.addEventListener('click', () => setTimeout(marchaBar)); // mostra/esconde a barra da marcha ao trocar de poder
 function setTab(k) { tab = k; const keys = mode === 'deus' ? ['mal'] : Object.keys(TABS).filter(j => j !== 'mal'), list = TABS[k][1].filter(t => mode !== 'deus' || t.id in COOL); $('tabs').replaceChildren(...keys.map(j => { const b = document.createElement('button'); b.id = 'tab-' + j; b.textContent = TABS[j][0]; b.setAttribute('aria-pressed', j === k); b.onclick = () => { setTab(j); setTool(mode === 'deus' ? LOOK : TABS[j][1][0]); }; return b; })); $('tools').replaceChildren(...(mode === 'deus' ? [] : [toolBtn(LOOK)]), ...list.map(toolBtn)); cooldowns(); }
@@ -570,6 +570,7 @@ addEventListener('pointerup', e => {
 function use(e) { const [a, b] = toWorld(...pos(e)), x = Math.floor(a), y = Math.floor(b); if (!inside(x, y)) return;
   if (mode === 'aventura' && livre) return; // câmera livre: o toque teleporta (pointerup), não anda
   if (mode === 'deus') { if (!last) { if (tool.id === 'marchar') marchaToque(x, y); else godUse(tool.id, x, y); last = [x, y]; } return; }
+  if (criadorTrava(tool)) { if (!last) toast(criadorTrava(tool)); last = [x, y]; return; }
   holdAt = [x, y];
   if (!last) { tool.f(x, y); last = [x, y]; return; }
   const d = Math.max(Math.abs(x - last[0]), Math.abs(y - last[1])); if (d < tool.gap) return; const n = Math.floor(d / tool.gap), l = last; for (let k = 1; k <= n; k++) tool.f(Math.round(l[0] + (x - l[0]) * k / n), Math.round(l[1] + (y - l[1]) * k / n)); last = [x, y]; }

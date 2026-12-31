@@ -46,7 +46,7 @@ const speedOf = u => (u.k < 4 ? .065 + Math.min(stat(u, 4), 26) * .006 : kind(u.
 const realmOf = r => G.realms[r] || { lvl: 0 };
 const arcane = u => u.job === 'mago';
 const rangeOf = u => u.evil ? 4 : u.feit ? 6 : u.wp && WEAPONS[u.wp].range ? WEAPONS[u.wp].range : u.cls && CLASSES[u.cls].range ? CLASSES[u.cls].range : arcane(u) ? 5 : u.k === 1 && u.st ? 3.4 : kind(u.k).range || 1.15;
-const atkOf = u => atkBase(u) * (u.feAte > G.t ? u.feAtk : 1) * (u.pl ? forjaArma(u) : u.afin ? 1 + .08 * afinNv(u) : 1);
+const atkOf = u => atkBase(u) * (u.feAte > G.t ? u.feAtk : 1) * (u.maldAtk ? 1.2 : 1) * (u.pl ? forjaArma(u) : u.afin ? 1 + .08 * afinNv(u) : 1);
 function atkBase(u) {
   if (u.k > 3) return forcaNv(u) * forcaRei(u) * (u.bencao > G.t ? 1.5 : 1) * (bravo(u) ? 1.5 : 1) * (u.abis ? 32 : u.wb ? WBOSS[u.k].atk : kind(u.k).atk * (1 + ((u.pow || 1) - 1) * .5)) * (scales(u) ? 1 + (threat(u) - 1) * (u.wb ? .25 : .6) : 1);
   const v = vils.get(u.v), w = WEAPONS[u.wp || 0]; let a = (arcane(u) || w.magic || u.cls && CLASSES[u.cls].magic ? stat(u, 3) * .5 : stat(u, 1) * .42) + w.atk;

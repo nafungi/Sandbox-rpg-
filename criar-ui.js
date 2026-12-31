@@ -303,6 +303,7 @@ Minha ideia é: `;
           el('p', { textContent: `${trava('item') ? '○' : '✓'} Armas: nível ${TORRE_NIVEL} e ofício de ferreiro` }),
           el('h3', { textContent: 'Efeitos' }), ...Object.entries(CRIA_FEITO).map(([ef, f]) => el('p', { textContent: `${p.criaTudo || temFeito(p, f) ? '✓' : '○'} ${ROTULO[ef] || ef}: ${FEITOS[f][1]}` })));
       }
+      corpo.push(fala('Só para avisar: cuidado ao criar próximo ao domínio do Rei do Mal.'));
     }
     dlg.replaceChildren(el('div', { className: 'lin' }, el('h2', { textContent: 'O velho da biblioteca' }), btn('Sair', () => dlg.close(), { style: 'margin-left:auto' })), ...corpo, el('p', { id: 'criaaviso' }));
     if (!dlg.open) dlg.showModal();
@@ -314,7 +315,7 @@ Minha ideia é: `;
     const seres = G.semCria ? [] : ler().filter(x => x.c.tipo === 'ser');
     for (const t of (TABS.meus ? TABS.meus[1] : [])) delete TOOL_NAMES[t.id];
     if (!seres.length) { delete TABS.meus; if (tab === 'meus') tab = 'povos'; }
-    else TABS.meus = ['Meus', seres.map(x => ({ id: 'm-' + x.id, n: x.c.nome, i: criaQuadros(x.c)[0][0], one: 1, gap: 3, r: 1, tip: 'Toque na terra para soltar.', f: (px, py) => { const erro = criaGuardar(x.id, x.c); if (erro) return toast(erro); if (!criaNasce(criaPorId(x.id), px, py)) toast('Aqui ele não consegue ficar'); } }))];
+    else TABS.meus = ['Meus', seres.map(x => ({ id: 'm-' + x.id, n: x.c.nome, i: criaQuadros(x.c)[0][0], one: 1, gap: 3, r: 1, tip: 'Toque na terra para soltar.', f: (px, py) => { const erro = criaTravaCriador(x.c, 'ser', x.c.ser.comportamento) || criaGuardar(x.id, x.c); if (erro) return toast(erro); if (!criaNasce(criaPorId(x.id), px, py)) toast('Aqui ele não consegue ficar'); } }))];
     for (const t of (TABS.meus ? TABS.meus[1] : [])) TOOL_NAMES[t.id] = t.n;
     if (mode !== 'deus') setTab(tab);
   }
@@ -327,7 +328,7 @@ Minha ideia é: `;
   if (base) {
     const b = el('button', { type: 'button', id: 'tool-a-criacao', title: 'Criação', onclick: () => abrir() }, iconOf('star', '#e08bff'), el('span', { textContent: 'Criação' }));
     b.className = base.className; base.after(b);
-    setInterval(() => { const p = !net.guest && PL.get('eu'); b.disabled = !(net.guest || p && (p.criaTudo || p.torre && p.torre.tut === 2)); }, 500);
+    setInterval(() => { const p = !net.guest && PL.get('eu'); b.disabled = !(net.guest || (mode === 'aventura' ? p && (p.criaTudo || p.torre && p.torre.tut === 2) : ['god', 'enfeite', 'item', 'construcao', 'pet', 'montaria', 'animal', 'monstro', 'chefe'].some(k => perfilLe().has(k)))); }, 500);
   }
 
   // mundo sem Poder de Criador: esconde os botões e a aba

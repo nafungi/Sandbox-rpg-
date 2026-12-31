@@ -91,7 +91,7 @@ function bindOptions() {
     'o-som': ['som', 'checked'], 'o-musica': ['musica', 'checked'], 'o-emoji': ['emoji', 'checked'], 'o-part': ['particulas', 'checked'], 'o-noite': ['noite', 'checked'], 'o-leve': ['leve', 'checked'],
     'o-aatk': ['autoAtk', 'checked'], 'o-arev': ['autoRev', 'checked'], 'o-aden': ['autoDen', 'checked'], 'o-vol': ['vol', 'value'], 'o-musvol': ['musVol', 'value'], 'o-efx': ['efx', 'value'], 'o-botoes': ['botoes', 'value']
   };
-  const show = () => { for (const [id, [k, p]] of Object.entries(set)) $$(id)[p] = OPT[k]; $$('o-testes').hidden = !!net.guest || !(mode === 'criar' || PL.get('eu')?.testador); for (const k of Object.keys(FORCA)) $$('o-t-' + k).checked = !!FORCA[k]; for (const g of GRUPOS) $$('o-g-' + g).checked = ouve(g); };
+  const show = () => { for (const [id, [k, p]] of Object.entries(set)) $$(id)[p] = OPT[k]; $$('o-testes').hidden = !!net.guest || !(mode === 'criar' && typeof perfilTem === 'function' && perfilTem('god') || PL.get('eu')?.testador); for (const k of Object.keys(FORCA)) $$('o-t-' + k).checked = !!FORCA[k]; for (const g of GRUPOS) $$('o-g-' + g).checked = ouve(g); };
   for (const g of GRUPOS) $$('o-g-' + g).addEventListener('input', e => { OPT.grupos = { ...(OPT.grupos || {}), [g]: e.target.checked }; try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } });
   for (const k of Object.keys(FORCA)) $$('o-t-' + k).addEventListener('input', e => { FORCA[k] = e.target.checked ? 1 : 0; });
   for (const [id, [k, p]] of Object.entries(set)) $$(id).addEventListener('input', e => {
@@ -103,7 +103,9 @@ function bindOptions() {
   $$('o-x').onclick = () => $$('opts').close();
   // o código fica guardado até haver um herói no jogo
   let guardado = [];
-  const enviar = () => { const t = $$('o-cod').value.trim(); if (t) guardado.push(t); $$('o-cod').value = ''; };
+  const enviar = () => { const t = $$('o-cod').value.trim(); $$('o-cod').value = ''; if (!t) return;
+    if (t.toUpperCase() === 'GOD' && mode === 'criar') { perfilGuarda(['god']); setTab(tab); show(); return toast('Criador todo liberado'); }
+    guardado.push(t); };
   $$('o-env').onclick = enviar; $$('o-cod').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); enviar(); } };
   setInterval(() => { if (guardado.length && mode === 'aventura' && !net.guest && meUnit()) { for (const t of guardado) cmd('codigo', t); guardado = []; } }, 500);
   $$('o-reset').onclick = () => { Object.assign(OPT, { grupos: {}, efx: 100, autoAtk: false, autoRev: false, autoDen: false, som: true, vol: 60, musica: true, musVol: 40, emoji: true, particulas: true, noite: true, leve: false }); aplicaLeve(); escalaBotoes(); show(); applySound(); refreshVisual(); try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } };

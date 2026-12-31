@@ -50,6 +50,7 @@ function torreRumo(u) {
   return `A torre fica a ${d} passos, para ${rumo}.`;
 }
 function torreTick() {
+  criadorTick(); // o que o Criador libera vale mesmo em mundo sem Poder de Criador
   if (G.semCria) return;
   if (!G.torre) { if (G.t % 50 === 0 || !G.torreTentou) { G.torreTentou = 1; const t = torrePor(); if (t) G.torre = t; } return; }
   if (G.t % 20) return;
@@ -77,7 +78,8 @@ function torreMissoes(p) {
 // ---- o que já está liberado para criar (no modo Criador e com o código CRIADOR, tudo) ----
 const minhaVilaMaior = p => [...vils.values()].filter(v => v.minha && v.dono === p.id).sort((a, b) => (b.nivel || 0) - (a.nivel || 0))[0];
 function torreLiberado(tipo, sub) {
-  if (mode !== 'aventura' || net.guest) return '';
+  if (net.guest) return '';
+  if (mode !== 'aventura') return perfilTem(tipo === 'ser' ? (sub === 'chefe' ? 'chefe' : sub === 'predador' || sub === 'monstro' ? 'monstro' : 'animal') : tipo === 'visual' ? sub : tipo) ? '' : SEM_PERFIL;
   const p = PL.get('eu'), u = p && byId.get(p.uid); if (!p || !u) return 'Entre no jogo com um personagem';
   if (p.criaTudo) return '';
   const t = torreDe(p), m = torreMissoes(p);

@@ -76,7 +76,7 @@ const CATS = [
 ];
 function catastrophe(x, y) {
   if (x === undefined) { const i = nearVil(8); if (i < 0) return; x = X(i); y = Y(i); }
-  const [n, f] = pick(CATS); event(`CATÁSTROFE: ${n}!`, '#ff4a5e'); G.shake = 16; f(x, y);
+  const [n, f] = pick(CATS); G.cataT = G.t; event(`CATÁSTROFE: ${n}!`, '#ff4a5e'); G.shake = 16; f(x, y);
 }
 function evYear() {
   if (!G.events || !vils.size) return; const y = year();

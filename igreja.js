@@ -227,15 +227,15 @@ const padreFala = () => { if (!feCasa) { const [p, e] = PALAVRAS[igPalavra % PAL
 const feVila = u => u && u.y < SH ? [...vils.values()].find(v => igCasa(v) && Math.hypot(X(v.ig) + IG_PADRE + .5 - u.x, Y(v.ig) + .8 - u.y) < 3.5) : null;
 const padrePerto = u => { const v = feVila(u); if (v) { feCasa = igFe(v); feNome = igNome(v); } return !!v; };
 function padreRetrato() { const q = document.createElement('canvas'); q.width = q.height = 11; const g = q.getContext('2d'); g.fillStyle = '#4d3159'; g.fillRect(0, 0, 11, 11); g.drawImage(igSprites().gente[feCasa], 1, 2); return q.toDataURL(); }
-const padreAcoes = () => [[feCasa ? 'Outra fala' : 'Outra passagem', () => { igPalavra++; }], feCasa ? [FES[feCasa].bencao, () => cmd('fe')] : ['Tocar o sino', () => playSnd(EFFECT, 'bell', 3)]];
+const padreAcoes = () => [[feCasa ? 'Outra fala' : 'Outra passagem', () => { igPalavra++; }], feCasa ? [FES[feCasa].bencao, () => cmd('fe')] : ['Tocar o sino', () => { playSnd(EFFECT, 'bell', 3); const p = PL.get('eu'); if (p) marcaVisto(p, 'pw:bless'); cmd('purifica'); }]];
 // bênção pequena dos templos (roda no anfitrião), uma a cada 2 minutos
 function bencaoFe(p, u) {
-  const v = feVila(u); const fe = v ? igFe(v) : -1; if (fe < 1) return tell(p, 'Chegue perto do sacerdote');
+  const v = feVila(u); const fe = v ? igFe(v) : -1; if (v) criaPurifica(p, u); if (fe < 1) return tell(p, 'Chegue perto do sacerdote');
   if (u.feT > G.t) return tell(p, `Os espíritos descansam: espere ${Math.ceil((u.feT - G.t) / 20)} s`);
   u.feT = G.t + 2400;
   if (fe === 1) { u.hp = maxHp(u); u.ef = {}; u.sick = 0; }
   else { u.feAtk = fe === 2 ? 1.15 : 1.25; u.feAte = G.t + (fe === 2 ? 1200 : 500); }
-  puff(u.x, u.y - .6, ['', '#7ed68f', '#ffd84a', '#d93a2c'][fe], 16, 1); tell(p, FES[fe].bencao);
+  puff(u.x, u.y - .6, ['', '#7ed68f', '#ffd84a', '#d93a2c'][fe], 16, 1); marcaVisto(p, 'pw:bless'); tell(p, FES[fe].bencao);
 }
 
 if (typeof EFFECT !== 'undefined') Object.assign(EFFECT, {
