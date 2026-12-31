@@ -16,7 +16,7 @@ function siteFor(v) {
 function fields(v, i, n) {
   for (let r = 1; r <= 3 && n > 0; r++) for (let b = -r; b <= r && n > 0; b++) for (let a = -r; a <= r && n > 0; a++) {
     const x = X(i) + a, y = Y(i) + b; if (Math.max(Math.abs(a), Math.abs(b)) !== r || !inside(x, y)) continue; const j = at(x, y);
-    if (!clearable(j) || own[j] && own[j] !== v.id) continue; own[j] = v.id; obj[j] = OB.FARM; od[j] = 80 + rnd() * 170; n--; }
+    if (!clearable(j) || own[j] && own[j] !== v.id || typeof reservado === 'function' && reservado(j)) continue; own[j] = v.id; obj[j] = OB.FARM; od[j] = 80 + rnd() * 170; n--; }
 }
 function build(v, o, torre = 0) {
   const i = siteFor(v); if (i < 0) return false; obj[i] = o; od[i] = v.r % 4 + (torre ? 4 : 0); claim(v, i, 3); own[i] = v.id;

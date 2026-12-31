@@ -149,21 +149,21 @@ function enfeitaCidade(v, pop) {
   const solto_ = j => !obj[j] || isTree(obj[j]) || obj[j] === OB.FLOWER || obj[j] === OB.BUSH || obj[j] === OB.ROCK;
   const casa = j => obj[j] === OB.HOUSE || obj[j] === OB.DECO && od[j] >= DC.CASA0 && od[j] < DC.CASA0 + 4;
   const longeLoja = j => [loja, tav].every(s => s < 0 || Math.abs(X(j) - X(s)) > 2 || Math.abs(Y(j) - Y(s)) > 1);
-  let casas = 0; const lotes = [];
+  let casas = 0; const lotes = [], c = ehCentral(v), passo = c ? [5, 4] : [4, 3]; // na Vila Central as casas ficam mais espalhadas
   for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
     const h = formaMuro(v.r, dx, dy); if (Math.round(h) > R || !inside(vx + dx, vy + dy) || vy + dy >= SH) continue; const j = at(vx + dx, vy + dy);
     if (casa(j)) casas++;
     const borda = Math.round(h) === R;
     if (borda || noCastelo(dx, dy) && (dx || dy)) { if (isTree(obj[j]) || obj[j] === OB.FLOWER || obj[j] === OB.BUSH || obj[j] === OB.DECO) obj[j] = 0; continue; }
     if ((Math.abs(dx) <= 1 || Math.abs(dy) <= 1) && (dx || dy)) { if ((!dx || !dy) && livre(j) && solto_(j)) { obj[j] = OB.ROAD; od[j] = 0; } continue; }
-    if (h <= R - 2 && (dx + 64) % 4 === 3 && (dy + 63) % 3 === 0) lotes.push(j);
+    if (h <= R - 2 && (dx + 64) % passo[0] === passo[0] - 1 && (dy + 64) % passo[1] === (c ? 0 : 1) && !(c && noPlano(v, vx + dx, vy + dy))) lotes.push(j);
   }
   lotes.sort((a, b) => dist(X(a), Y(a), vx, vy) - dist(X(b), Y(b), vx, vy));
   for (const j of lotes) { if (casas >= quer) break; if (livre(j) && solto_(j) && roomy(j) && longeLoja(j)) { obj[j] = OB.DECO; od[j] = DC.CASA0 + (v.r < 4 ? v.r : 0); own[j] = v.id; casas++; } }
   for (let dy = 1 - R; dy < R; dy++) for (let dx = 1 - R; dx < R; dx++) {
     if (formaMuro(v.r, dx, dy) > R - 1 || !inside(vx + dx, vy + dy) || vy + dy >= SH || noCastelo(dx, dy) || Math.abs(dx) <= 1 || Math.abs(dy) <= 1) continue;
     const j = at(vx + dx, vy + dy), r = h2(vx + dx, vy + dy, 41);
-    if (obj[j] || !livre(j) || !longeLoja(j) || casa(j - 1) || casa(j + 1)) continue;
+    if (obj[j] || !livre(j) || !longeLoja(j) || c && noPlano(v, vx + dx, vy + dy) || casa(j - 1) || casa(j + 1)) continue;
     if (r < .17) obj[j] = h2(vx + dx, vy + dy, 42) < .65 ? OB.OAK : OB.PINE; else if (r < .27) obj[j] = OB.FLOWER; else if (r < .31) { obj[j] = OB.BUSH; od[j] = 0; } else continue;
     od[j] = h2(vx + dx, vy + dy, 43) * 250;
   }
@@ -195,8 +195,8 @@ function cidadeTick() {
   for (const v of vils.values()) {
     if (!cidade(v) || v.minha) { limpaBiomas(v); limpaMontes(v); continue; }
     const alvo = Math.max(8, Math.min(16, Math.round(6 + Math.sqrt(reino[v.r] || 0) * .6)));
-    if (!v.raio || alvo > v.raio || alvo < v.raio - 2) v.raio = alvo;
-    limpaBiomas(v); limpaMontes(v); enfeitaCidade(v, reino[v.r] || 0);
+    if (ehCentral(v)) v.raio = RAIO_CENTRAL; else if (!v.raio || alvo > v.raio || alvo < v.raio - 2) v.raio = alvo;
+    limpaBiomas(v); limpaMontes(v); if (ehCentral(v)) planoCentral(v); enfeitaCidade(v, reino[v.r] || 0);
   }
 }
 // jogos salvos antes: tira os portais de cidade e refaz a floresta da bruxa

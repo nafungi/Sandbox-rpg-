@@ -59,6 +59,7 @@ const sideOf = p => (G.side || (G.side = {}))[p.id] || (G.side[p.id] = {});
 // cada um fica ao lado da capital do seu povo: o general ao sul, os outros dois a oeste e a leste
 function npcSpot(id) {
   if (NPC[id].rei) return G.mapas && typeof regX === 'function' ? at(regX(2) + 40, regY(2) + 19) : -1;
+  if (id === 'luiz' && G.central) { const q = (vils.get(G.central.v) || {}).quartel; if (q) return at(X(q) + QUARTEL.general[0], Y(q) + QUARTEL.general[1]); }
   const n = NPC[id], C = G.central, papel = n.q ? NPCS.filter(w => w.r === n.r && w.q).indexOf(n) + 1 : 0;
   let v = !n.r && C ? vils.get(C.v) : vils.get(G.realms[n.r] && G.realms[n.r].cap);
   if (!v || v.r !== n.r && !(C && v.id === C.v && !n.r)) v = [...vils.values()].find(q => q.r === n.r && !(C && q.id === C.v)); if (!v) return -1;
