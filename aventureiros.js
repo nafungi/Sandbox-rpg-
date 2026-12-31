@@ -81,6 +81,12 @@ function avDen(u, i) {
   return true;
 }
 function avThink(u, i) {
+  if (u.equipe) { // equipe de socorro: marcha até a vila atacada e fica lutando por perto
+    const a = vils.get(u.equipe); if (!a) { u.equipe = 0; u.guarnicao = 1; return; }
+    if (dist(u.x, u.y, a.x, a.y) <= 6) { u.act = 'guardar'; return wander(u, 3); }
+    if (!(G.t < u.semRota) && go(u, find(i, u.k, j => dist(X(j), Y(j), a.x, a.y) < 4, 9000), 'marchar', 2)) return;
+    u.semRota = G.t < u.semRota ? u.semRota : G.t + 100; u.act = 'marchar'; stepTo(u, a.x + .5, a.y + .5, speedOf(u)); return;
+  }
   if (u.guarnicao) { // guarnição: fica na vila; o combate é tratado antes
     const v = vils.get(u.v); if (!v) { delete u.guarnicao; return; }
     if (dist(u.x, u.y, v.x, v.y) > 6 && (go(u, find(i, u.k, j => dist(X(j), Y(j), v.x, v.y) < 4, 6000), 'guardar', 2) || stepTo(u, v.x + .5, v.y + .5, speedOf(u)) !== null)) return;

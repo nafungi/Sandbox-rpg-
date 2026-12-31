@@ -219,7 +219,21 @@ function balaoTick() { // v.bx/v.by em 1/16 de casa (vão inteiros pela rede); 0
     for (const u of units) if (alvoDoMal(u) && dist(u.x, u.y, f.x, f.y) < 1.8) hurt(u, 40 * forcaContraRei());
   }
 }
+// clérigo da guarnição: cura, ergue escudos nos aliados em combate e limpa a corrupção em volta
+const CLERIGO_ALCANCE = 6, ESCUDO_DURA = 100, ESCUDO_ESPERA = 600;
+function clerigoTick() {
+  if (G.t % 40) return;
+  for (const c of units) {
+    if (!c.clerigo || c.hp <= 0) continue;
+    const aliados = units.filter(w => w.k < 4 && !w.mal && !w.sombrio && w.hp > 0 && dist(w.x, w.y, c.x, c.y) <= CLERIGO_ALCANCE);
+    for (const w of aliados) if (w.hp < maxHp(w)) { w.hp = Math.min(maxHp(w), w.hp + maxHp(w) * .12); puff(w.x, w.y - .5, '#8fe06a', 4, .6); }
+    if (!(c.escT > G.t) && aliados.some(w => w.foe)) { c.escT = G.t + ESCUDO_ESPERA; for (const w of aliados) { w.shield = G.t + ESCUDO_DURA; puff(w.x, w.y - .5, '#ffe98a', 5, .7); } }
+    let n = 0; disc(c.x | 0, c.y | 0, CLERIGO_ALCANCE, j => { if (n < 4 && tainted(j)) { n++; ter[j] = TER.GRASS; obj[j] = 0; od[j] = rnd() * 250; redraw(X(j), Y(j), 1); } });
+    if (n) terrDirty = true;
+  }
+}
 function catapultaTick() {
+  clerigoTick();
   balaoTick();
   if (G.t % 20) return; catapultaRei();
   for (const v of vils.values()) {
