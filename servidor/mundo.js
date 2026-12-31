@@ -10,7 +10,7 @@ const enviar = (ws, o) => { try { ws.send(JSON.stringify(o)); } catch (e) { /* j
 export class Mundo {
   constructor(ctx) { this.ctx = ctx; this.gente = new Map(); this.m = null; this.avisa = () => {}; this.codigo = ''; }
 
-  async preparar(q, enviado, dbg = () => {}) {
+  async preparar(q, enviado) {
     const gente = this.gente, self = this;
     const sala = {
       emit: (t, d) => { const s = JSON.stringify({ m: { t, d } }); for (const [id, c] of gente) if (!d.to || d.to === id) try { c.ws.send(s); } catch (e) { /* já fechou */ } return Promise.resolve(); },
@@ -20,15 +20,11 @@ export class Mundo {
     };
     const salvo = await this.ctx.storage.get('mundo');
     if (!salvo && (q.get('novo') !== '1' || (q.get('envia') === '1' && !enviado))) return;
-    dbg('criando');
     const m = criarMundo({ join: async () => sala });
-    dbg('criado');
     if (salvo || enviado) { if (!m.restore(JSON.parse(await ungz(salvo || bytes(enviado))))) throw Error('save'); } // enviado: o jogo de quem abriu a sala
     else m.criar({ forma: q.get('forma'), semente: q.get('semente'), modo: q.get('modo'), dif: q.get('dif'), eventos: q.get('eventos') !== '0', poder: q.get('poder') !== '0', god: q.get('god') === '1' });
-    dbg('restaurado');
     this.m = m;
     if (!salvo && !enviado) await this.salvar(); // o mundo enviado é salvo depois (a cada minuto e quando todos saem)
-    dbg('salvo');
   }
 
   async ligar() {
@@ -36,7 +32,7 @@ export class Mundo {
     let antes = Date.now(), acc = 0, salvou = Date.now(), listou = 0;
     this.relogio = setInterval(() => {
       const agora = Date.now(); acc = Math.min(200, acc + agora - antes); antes = agora;
-      try { while (acc >= PASSO) { acc -= PASSO; this.m.tick(); } } catch (e) { console.error('tick', e); for (const c of this.gente.values()) enviar(c.ws, { dbg: 'tick ' + String(e && e.stack || e).slice(0, 300) }); }
+      try { while (acc >= PASSO) { acc -= PASSO; this.m.tick(); } } catch (e) { console.error('tick', e); }
       if (agora - salvou > SALVAR) { salvou = agora; this.salvar(); }
       if (agora - listou > 10000) { listou = agora; this.listar(this.gente.size); }
     }, PASSO);
@@ -47,9 +43,10 @@ export class Mundo {
     clearInterval(this.relogio); this.relogio = null;
     this.m.leaveRoom(); this.listar(0);
     await this.salvar();
+    if (!this.gente.size && !this.relogio) this.m = null; // sala vazia: libera a memória (volta do salvo)
   }
 
-  async salvar() { try { await this.ctx.storage.put('mundo', await gz(JSON.stringify(this.m.dump()))); } catch (e) { console.error('salvar', e); for (const c of this.gente.values()) enviar(c.ws, { dbg: 'salvar ' + String(e).slice(0, 200) }); } }
+  async salvar() { try { await this.ctx.storage.put('mundo', await gz(JSON.stringify(this.m.dump()))); } catch (e) { console.error('salvar', e); } }
 
   listar(n) { const L = this.ctx.exports.Sala; L.get(L.idFromName('#lista')).fetch('https://lista/salas', { method: 'POST', body: JSON.stringify({ code: this.codigo, n, modo: this.m.modo() }) }).catch(() => {}); }
 
@@ -71,10 +68,8 @@ export class Mundo {
       if (typeof ev.data !== 'string' || ev.data.length > (this.m ? 200000 : 4000000)) return;
       let o; try { o = JSON.parse(ev.data); } catch (e) { return; }
       if (o && typeof o.mundo === 'string' && espera && !this.m && !this.pronto) {
-        enviar(ws, { dbg: 'recebido ' + o.mundo.length });
-        const dbg2 = t => enviar(ws, { dbg: t });
-        this.pronto = this.preparar(q, o.mundo, t => enviar(ws, { dbg: t })).finally(() => { this.pronto = null; });
-        try { await this.pronto; dbg2('pronto'); await this.ligar(); dbg2('ligado'); this.avisa(); dbg2('avisado'); } catch (e) { console.error('receber', e); enviar(ws, { dbg: String(e && e.stack || e).slice(0, 400) }); enviar(ws, { erro: 'network' }); ws.close(1000, 'network'); }
+        this.pronto = this.preparar(q, o.mundo).finally(() => { this.pronto = null; });
+        try { await this.pronto; await this.ligar(); this.avisa(); } catch (e) { console.error('receber', e); enviar(ws, { erro: 'network' }); ws.close(1000, 'network'); }
         return;
       }
       const p = o && o.m && o.m.p; if (p && typeof p === 'object') { c.presence = p; try { this.avisa(); } catch (e) { console.error('jogador', e); } }

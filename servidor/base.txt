@@ -4,11 +4,15 @@ export function criarMundo(sala) {
   const nada = (() => { const p = new Proxy(function () {}.bind(null), { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : k === 'then' ? undefined : k === 'length' ? 0 : p, apply: () => p, construct: () => p, set: () => true }); return p; })();
   const guarda = () => { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, key: i => [...m.keys()][i] ?? null, get length() { return m.size; } }; };
   const webRoom = sala;
+  // os relógios das telas (ligados ao carregar) não rodam aqui e prenderiam o mundo na memória
+  let carregando = true; const setInterval = (f, ms) => carregando ? 0 : globalThis.setInterval(f, ms);
   const window = new Proxy({}, { get: (t, k) => k in t ? t[k] : k === 'claude' || k === 'SALA_CF' ? undefined : nada, set: (t, k, v) => { t[k] = v; return true; } });
   const document = nada, localStorage = guarda(), sessionStorage = guarda(), location = { hash: '', search: '', hostname: '', pathname: '/', protocol: 'https:', origin: '' }, navigator = { userAgent: 'servidor', vibrate: () => {} };
   const Image = nada, Audio = nada, AudioContext = nada, webkitAudioContext = nada, OffscreenCanvas = nada, Path2D = nada, Worker = nada, MutationObserver = nada, matchMedia = () => ({ matches: false, addEventListener() {} }), requestAnimationFrame = () => 0, addEventListener = () => {}, removeEventListener = () => {}, devicePixelRatio = 1, screen = nada, history = nada, alert = () => {}, el = () => nada, $ = () => nada;
   const EXTRA_STUBS = 0, mode = 'servidor', ROOM_NAME = {}, CTX_ICON = {};
 /*MUNDO*/
+;
+  carregando = false;
 ;
   function chatShow() {}
   function chatPost(n, t) { const texto = String(t).trim().slice(0, 120); if (texto) send({ k: 'C', n, t: texto }); }
