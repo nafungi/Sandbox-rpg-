@@ -123,9 +123,26 @@ const TST_FISICA = {
   $('tst-ir').onclick = () => { if (!pronto()) return; const l = lugares[$('tst-lugar').value]; if (l) feito(l[1](), l[0]); };
 })();
 
+// cada chefe com o próprio desenho no botão
+function iconeChefe(n) {
+  const bicho = (k, tinta) => criaIcone(S.unit[K[k]][0], tinta), w = Object.keys(WBOSS).find(k => WBOSS[k].n === n), m = MINIS.find(x => x[2] === n);
+  if (w !== undefined) return criaIcone(S.unit[+w][0], WBOSS[w].col);
+  if (m) return bicho(m[1]);
+  if (n === 'Rei do Mal') return criaIcone((kingFrames || (kingFrames = kingSprites()))[0]);
+  if (n.startsWith('Balbog')) return criaIcone(balrogQuadro(0));
+  if (n === 'Dragão Ancião') return criaIcone(criaQuadro('anciao', 0));
+  if (n === 'Fênix Ancestral') return criaIcone(criaQuadro('fenix', 0));
+  if (n === 'Grifo Dourado') return criaIcone(criaQuadro('grifoOuro', 0));
+  if (n.startsWith('Diego')) return bicho('SOBERANO');
+  if (n.startsWith('Morwenna')) return bicho('BRUXA');
+  if (n === 'Behemoth') return bicho('OGRE', '#3d6a4a');
+  if (n === 'Lobo Celestial') return bicho('BLACKWOLF', '#8fd8ff');
+  return bicho('SPIDER', '#c04dff');
+}
+
 // paleta do Criador: todos os seres do jogo (bichos novos em BEASTS entram sozinhos) e os chefes
 (() => {
-  const no = new Set([...TABS.bichos[1], ...TABS.seres[1]].map(t => t.id)), arte = k => S.unit[k][0];
+  const no = new Set([...TABS.bichos[1], ...TABS.seres[1]].map(t => t.id)), arte = k => k === K.DRAGON ? criaIcone(criaQuadro('dragao', 0)) : k === K.GRIFO ? criaIcone(criaQuadro('grifo', 0)) : S.unit[k][0];
   const item = (id, n, i, f, tip, gap = 3) => ({ id, n, i, f, tip, one: 1, gap, r: 1 }), poe = (k, o) => (x, y) => { const e = tstNasce(k, x, y, { ...o }); if (e) toast(e); };
   const novos = [
     item('x-soldado', 'Soldado', arte(0), (x, y) => poe(pick([0, 1, 2, 3]), { job: 'soldado' })(x, y), 'Soldado de um povo ao acaso.'),
@@ -134,7 +151,7 @@ const TST_FISICA = {
     ...TST_BICHOS.filter(([, , o]) => o && o.mal).map(([n, k, o]) => item('x-' + n, n, arte(k), poe(k, o), 'Criatura do Rei do Mal.'))
   ];
   TABS.seres[1].push(...novos);
-  TABS.chefes = ['Chefes', TST_CHEFES.map(([n, f], i) => item('c-' + i, n, arte(K.GOLEM), (x, y) => { const e = f(x, y); if (e) toast(e); }, 'Toque para chamar ' + n + '.', 10))];
+  TABS.chefes = ['Chefes', TST_CHEFES.map(([n, f], i) => item('c-' + i, n, iconeChefe(n), (x, y) => { const e = f(x, y); if (e) toast(e); }, 'Toque para chamar ' + n + '.', 10))];
   for (const t of [...novos, ...TABS.chefes[1]]) TOOL_NAMES[t.id] = t.n;
   if (mode !== 'deus') setTab(tab);
 })();

@@ -111,9 +111,7 @@
   }
   function dragon(t) {
     const x = Math.round(L.dx + Math.sin(t * .7) * 5), flap = Math.sin(t * 5), y = Math.round(L.dy + Math.sin(t * .7) * 3 - flap * 3);
-    wing(x - 2, y - 25, flap, 20, '#5c1a3e', '#8f1b33');
-    put(g, S.unit[K.DRAGON][2 + (t * 4 | 0) % 2], x, y, 3);
-    wing(x + 1, y - 17, flap, 24, '#8f1b33', '#e8404f');
+    put(g, criaQuadro('dragao', (t * 9 | 0) % CRIA_Q, true), x, y + 20, 2);
     const c = t % 6;
     if (c < 1.6) for (let i = 0; i < 26; i++) { const q = (i / 26 + t * 1.8) % 1, d = q * Math.min(1, c * 2) * 36; rect(g, q < .3 ? '#fff2a8' : q < .65 ? '#ffb02e' : '#e8402a', x - 16 - d + Math.sin(i * 7) * q * 6, y - 13 + d * .55 + Math.cos(i * 5) * q * 5, 2 + q * 3, 2 + q * 3); }
   }
