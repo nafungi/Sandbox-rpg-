@@ -32,9 +32,73 @@ function chegaMorador(v) {
   const i = find(at(v.x, v.y), v.r % 4, j => dist(X(j), Y(j), v.x, v.y) >= 6, 600), j = i ? i[i.length - 1] : at(v.x, v.y);
   const w = spawn(v.r % 4, X(j), Y(j), { v: v.id }); v.pop++; contaFuncoes(v); const p = PL.get(v.dono); if (p) tell(p, `${w.n} veio morar em ${v.n}`);
 }
+// ---- etapa 5: renda por dia de jogo e ataques a cada 3 dias ----
+const bonusAmigos = v => [0, 1, 2, 3].filter(r => r !== v.r && repDe(v.dono, r).c >= 30).length;
+const temInimigo = v => [0, 1, 2, 3].some(r => r !== v.r && repDe(v.dono, r).c <= -30);
+const rendaDia = v => { const c = v.func || [0, 0, 0, 0, 0, 0]; return Math.round((10 * (c[0] + c[1] + c[2]) + 25 * c[3] - 10 * c[4] - 25 * c[5]) * [.7, 1, 1.3][v.taxa ?? 1] + 20 * bonusAmigos(v)); };
+function rendaTick(v) {
+  if (G.t < (v.dia || (v.dia = G.t + DAY))) return; v.dia = G.t + DAY;
+  const n = rendaDia(v), p = PL.get(v.dono); v.cofre = Math.max(0, Math.min(5000, (v.cofre || 0) + n)); if (p && n) tell(p, `${v.n}: ${n > 0 ? '+' : ''}${n} de ouro no cofre`);
+}
+function ataqueTick(v) {
+  const p = PL.get(v.dono), A = v.ataque;
+  if (A) {
+    if (G.inv && G.inv.v === v.id) return; delete v.ataque;
+    if (G.t >= A.fim && !(muroDe(v) && muroVida(v) > 0) || moradoresVila(v).length < A.pop * .7) { // com a muralha de pé, o cerco que acaba conta como defesa
+      const perda = Math.floor((v.cofre || 0) * .3); v.cofre = (v.cofre || 0) - perda; let n = 0;
+      for (let k = 0; k < 200 && n < 2; k++) { const x = (v.x | 0) + (rnd() * 17 | 0) - 8, y = (v.y | 0) + (rnd() * 17 | 0) - 8; if (inside(x, y) && obj[at(x, y)] === OB.HOUSE && own[at(x, y)] === v.id) { fire[at(x, y)] = 60; burning.add(at(x, y)); n++; } }
+      if (p) tell(p, `${v.n} perdeu a defesa: ${perda} de ouro saqueado`);
+    } else { v.defesas = (v.defesas || 0) + 1; if (p) tell(p, `${v.n} se defendeu`); }
+    return;
+  }
+  if (!p || G.t < (v.prox || (v.prox = G.t + DAY * 3))) return;
+  const n = Math.min(14, 3 + Math.floor((v.cofre || 0) / 200) + Math.floor(v.pop / 8) + (temInimigo(v) ? 3 : 0));
+  if (!invade(v, n, 'guerra')) return; // outra invasão em andamento: tenta depois
+  v.prox = G.t + DAY * 3; v.ataque = { fim: G.inv.t, pop: moradoresVila(v).length }; tell(p, `Ataque a ${v.n}! Defenda a sua vila`);
+}
+// ---- etapa 6: os guerreiros saqueiam outros povos e voltam com o que conseguirem ----
+const tropaSaque = v => moradoresVila(v).filter(u => u.job === 'soldado' || u.job === 'mago').sort((a, b) => (b.job === 'soldado') - (a.job === 'soldado')).slice(0, 10);
+const chanceSaque = (tropa, alvo) => { const a = tropa.reduce((s, u) => s + (u.job === 'mago' ? 3 : 2), 0), d = forcaVila(alvo) * .6; return Math.max(.1, Math.min(.9, a / (a + d || 1))); };
+const alvosSaque = v => [...vils.values()].filter(w => !w.minha && w.r !== v.r && w.r < 4).sort((a, b) => dist(v.x, v.y, a.x, a.y) - dist(v.x, v.y, b.x, b.y)).slice(0, 4);
+function saquear(p, id) {
+  const v = minhaVila(p.id, p.key), w = vils.get(id); if (!v || !w || w.minha || w.r === v.r || w.r > 3) return;
+  if (v.saque) return tell(p, 'A tropa ainda não voltou');
+  const tropa = tropaSaque(v); if (tropa.length < 3) return tell(p, 'Precisa de 3 guerreiros ou magos');
+  if (tropa.length >= moradoresVila(v).length) return tell(p, 'Alguém precisa ficar na vila');
+  const fora = new Set(tropa.map(u => u.id)), chance = chanceSaque(tropa, w); units = units.filter(u => !fora.has(u.id)); index();
+  for (const u of tropa) Object.assign(u, { path: null, act: '', foe: 0, w: 0 });
+  v.saque = { t: G.t + 2400, alvo: id, chance, tropa }; v.saqueT = v.saque.t; v.saqueN = tropa.length; v.pop -= tropa.length;
+  setWar(v.r, w.r, true); reputa(p.id, w.r, -15); contaFuncoes(v); say(`A tropa de ${v.n} marcha contra ${w.n}`, POVO(v.r).col);
+}
+function saqueTick(v) {
+  const S_ = v.saque; if (!S_ || G.t < S_.t) return; delete v.saque; v.saqueT = v.saqueN = 0;
+  const w = vils.get(S_.alvo), venceu = !!w && rnd() < S_.chance, perda = !w ? 0 : venceu ? .1 + rnd() * .2 : .4 + rnd() * .2;
+  const vivos = S_.tropa.slice(Math.round(S_.tropa.length * perda));
+  for (const u of vivos) { u.x = v.x + .5; u.y = v.y + .5; units.push(u); } v.pop += vivos.length; index(); contaFuncoes(v);
+  let txt = `A tropa voltou a ${v.n}: perdeu o combate e ${S_.tropa.length - vivos.length} não voltaram`;
+  if (venceu) {
+    for (const k of ['wood', 'stone', 'food']) { const n = Math.floor(Math.max(0, w[k]) * .3); w[k] -= n; v[k] += n; }
+    const ouro = Math.min(300, Math.floor(Math.max(0, w.gold) * .3) + w.pop * 6); w.gold = Math.max(0, w.gold - ouro); v.cofre = Math.min(5000, (v.cofre || 0) + ouro);
+    v.prox = Math.min(v.prox || 1e12, G.t + DAY); // o saque traz revide
+    txt = `A tropa voltou a ${v.n} com ${ouro} de ouro e mantimentos de ${w.n}`;
+  }
+  const p = PL.get(v.dono); if (p) tell(p, txt); say(txt, POVO(v.r).col);
+}
+function recolheCofre(p, u) {
+  const v = minhaVila(p.id, p.key); if (!v) return; if (dist(u.x, u.y, v.x, v.y) > OBRA_R + 4) return tell(p, 'Fique perto da sua vila');
+  const n = Math.floor(v.cofre || 0); if (!n) return tell(p, 'O cofre está vazio'); v.cofre -= n; p.gold += n; tell(p, `Você recolheu ${n} de ouro`);
+}
+// ---- etapa 7: níveis da vila ----
+const NIVEIS = [['Acampamento', 0, 0], ['Povoado', 6, 0], ['Vila', 12, 1], ['Cidade', 20, 3]]; // nome, moradores, ataques defendidos
+const NIVEL_OBRA = { ferraria: 1, hospital: 1, torre: 2 };
+function nivelTick(v) {
+  const n = NIVEIS.reduce((m, [, pop, def], k) => v.pop >= pop && (v.defesas || 0) >= def ? k : m, 0);
+  if (n <= (v.nivel || 0)) return; v.nivel = n; const p = PL.get(v.dono); if (p) tell(p, `${v.n} agora é ${NIVEIS[n][0].toLowerCase()}`); say(`${v.n} cresceu: ${NIVEIS[n][0]}`, POVO(v.r).col);
+}
 function vilaTick(v) {
   if ((G.t + v.id * 7) % 40) return;
-  contaFuncoes(v); chegaMorador(v);
+  contaFuncoes(v); chegaMorador(v); saqueTick(v); rendaTick(v); ataqueTick(v); nivelTick(v);
+  v.alvos = alvosSaque(v).map(w => [w.id, w.n, Math.round(chanceSaque(tropaSaque(v), w) * 100)]); v.renda = rendaDia(v);
 }
 const minhaVila = (pid, key) => { for (const v of vils.values()) if (v.minha && (v.dono === pid || key && v.minha === key)) return v; return null; };
 const obraCusto = (v, k) => { const t = OBRAS[k], n = k === 'muralha' ? (v.muro || 0) + 1 : 1; return [t.mad * n, t.ped * n]; };
@@ -61,6 +125,7 @@ function obraErro(v, u, k) {
   if (k === 'muralha' && (v.muro || 0) >= 3) return 'Muralha no máximo';
   if (k !== 'casa' && v.obras.some(o => o.k === k)) return 'Já está em obra';
   if (t.o && findAll(v, t.o(), t.torre) >= 0 || t.campo && v[t.campo]) return 'A vila já tem';
+  const precisa = k === 'muralha' ? v.muro || 0 : NIVEL_OBRA[k] || 0; if ((v.nivel || 0) < precisa) return `Libera quando for ${NIVEIS[precisa][0].toLowerCase()}`;
   if (k === 'celeiro' && findAll(v, OB.BARN) < 0) return 'Faça uma roça antes';
   if (v.wood < mad || v.stone < ped) return 'Falta material';
   if (u.y >= SH || dist(u.x, u.y, v.x, v.y) > OBRA_R) return 'Fique perto da sua vila';
@@ -114,6 +179,8 @@ function vilaCmd(p, u, c, x) {
   if (c === 'obra') return novaObra(p, u, Object.keys(OBRAS)[x]);
   if (c === 'desobra') return cancelaObra(p, x);
   if (c === 'funcao') return pedeFuncao(p, x);
+  if (c === 'saque') return saquear(p, x);
+  if (c === 'cofre') return recolheCofre(p, u);
 }
 
 // ---- tela ----
@@ -133,6 +200,10 @@ function drawRocaExtra(x, y, v) {
   cx.fillStyle = '#b9b6c6'; cx.fillRect(px + 13, py - 18, 7, 18); cx.fillStyle = '#7d7a8c'; cx.fillRect(px + 14, py - 20, 5, 2); cx.fillRect(px + 13, py - 12, 7, 1); cx.fillRect(px + 13, py - 6, 7, 1); // silo
 }
 function drawObras(y, x0, x1) {
+  for (const v of vils.values()) if (v.minha && (v.y | 0) === y && v.x >= x0 && v.x <= x1) { // bandeira do povo
+    const px = (v.x | 0) * T + 9, py = y * T + 8, o = (frame >> 4) % 2;
+    cx.fillStyle = '#6b4226'; cx.fillRect(px, py - 22, 1, 22); cx.fillStyle = RACES[v.r % 4].col; cx.fillRect(px + 1, py - 22 + o, 9, 6); cx.fillStyle = '#1b1024'; cx.fillRect(px + 4, py - 20 + o, 3, 2);
+  }
   for (let x = x0; x <= x1; x++) if (obj[y * W + x] === OB.BARN) drawRocaExtra(x, y, vils.get(own[y * W + x]));
   for (const v of vils.values()) if (v.mina && Y(v.mina) === y && X(v.mina) >= x0 && X(v.mina) <= x1) { // entrada da mina
     const px = X(v.mina) * T - 3, py = y * T + 8;
@@ -176,6 +247,9 @@ if (typeof document !== 'undefined') addEventListener('DOMContentLoaded', () => 
       if (vils.get(u.v)) itens.push(bt(`Construir ou melhorar casa em ${vils.get(u.v).n}`, () => cmd('construir')));
     } else {
       v.obras = v.obras || [];
+      const prox = NIVEIS[(v.nivel || 0) + 1], falta = Math.max(0, Math.ceil(((v.prox || 0) - G.t) / 20 / 60));
+      itens.push(el('p', '', `${NIVEIS[v.nivel || 0][0]}${prox ? `. Para ${prox[0].toLowerCase()}: ${prox[1]} moradores${prox[2] ? ` e ${prox[2]} ataques defendidos` : ''}` : ''}. Ataque em cerca de ${falta} min.`));
+      itens.push(linha(`Cofre: ${Math.floor(v.cofre || 0)} de ouro`, `${v.renda || 0} por dia de jogo (4 min)`, bt('Recolher', () => cmd('cofre'), !(v.cofre >= 1))));
       itens.push(el('p', '', `${v.n}: ${Math.floor(v.wood)} de madeira, ${Math.floor(v.stone)} de pedra. A obra é marcada onde você está.`));
       for (const o of v.obras) itens.push(linha(OBRAS[o.k].n, `em obra, ${Math.min(99, o.w / OBRAS[o.k].trab * 100 | 0)}%`, bt('Cancelar', () => cmd('desobra', o.i))));
       Object.keys(OBRAS).forEach((k, n) => { const [mad, ped] = obraCusto(v, k), erro = obraErro(v, u, k); itens.push(linha(OBRAS[k].n + (k === 'muralha' ? ` nível ${Math.min(3, (v.muro || 0) + 1)}` : ''), `${mad} madeira, ${ped} pedra${erro ? '. ' + erro : ''}`, bt('Erguer', () => cmd('obra', n), erro))); });
@@ -183,6 +257,9 @@ if (typeof document !== 'undefined') addEventListener('DOMContentLoaded', () => 
       const c = v.func || [0, 0, 0, 0, 0, 0, 0];
       itens.push(el('p', '', `Moradores livres: ${c[6]}. Casas vagas e comida atraem mais gente.`));
       FUNCOES.forEach(([n, , preco], k) => itens.push(linha(`${n}: ${c[k]}`, preco ? `${preco} de ouro` : 'sem custo', el('div', '', bt('−', () => cmd('funcao', k * 2 + 1), !c[k]), ' ', bt('+', () => cmd('funcao', k * 2), !c[6] || (eu.gold || 0) < preco)))));
+      const tropa = Math.min(10, c[4] + c[5]), volta = Math.max(0, Math.ceil(((v.saqueT || 0) - G.t) / 20));
+      itens.push(el('p', '', v.saqueT ? `Saque em andamento: ${v.saqueN} voltam em ${volta} s.` : `Saque: ${tropa} guerreiros e magos (mínimo 3). Atacar traz guerra e revide.`));
+      for (const [id, nome_, ch] of v.alvos || []) itens.push(linha(nome_, `${ch}% de chance`, bt('Saquear', () => cmd('saque', id), !!v.saqueT || tropa < 3)));
     }
     const k = itens.map(e => e.textContent + [...e.querySelectorAll('button')].map(b => b.disabled)).join() + itens.map(e => e.disabled).join();
     if (k === chave) return; chave = k;

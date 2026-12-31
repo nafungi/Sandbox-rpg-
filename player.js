@@ -275,7 +275,7 @@ function command(p, u, v, i, c, x) {
   if (c === 'tele') return teleTap(p, u, x);
   if (c === 'npc') return npcCmd(p, u, x);
   if (c === 'cidade') return cidadeCmd(p, u, x);
-  if (c === 'fundar' || c === 'obra' || c === 'desobra' || c === 'funcao') return vilaCmd(p, u, c, x);
+  if (c === 'fundar' || c === 'obra' || c === 'desobra' || c === 'funcao' || c === 'saque' || c === 'cofre') return vilaCmd(p, u, c, x);
   if (c === 'tropa') return tropaCmd(p, u, x);
   if (c === 'casa') return casaCmd(p, u, x);
   if (c === 'ir') return goTo(p, u, x);
