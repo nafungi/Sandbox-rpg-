@@ -49,9 +49,11 @@ function escalaBotoes() { document.documentElement.style.setProperty('--bz', OPT
 const CTL = [['zoom', 'Zoom (+ −)', '#zoom', 1], ['hudcam', 'Câmera livre', '#hudcam'], ['hudcfg', 'Configuração', '#hudcfg'], ['mecard', 'Ficha do personagem', '#mecard'], ['purse', 'Moedas', '#purse', 1], ['qpot', 'Poção', '#qpot'], ['powers', 'Habilidades e classe', '#powers', 1], ['a-agir', 'Agir', '#tool-a-agir'], ['a-especial', 'Especial', '#tool-a-especial'], ['a-heroica', 'Heroica', '#tool-a-heroica'], ['a-loja', 'Inventário / Loja', '#tool-a-loja'], ['a-construir', 'Construir', '#tool-a-construir'], ['a-social', 'Social', '#tool-a-social']];
 function aplicaControles() {
   const c = OPT.ctl; let css = '';
-  for (const [id, , sel, cont] of CTL) {
+  // botões da lista CTL usam o seletor dela; os demais (Diário, Árvore, Girar, habilidades...) usam o data-ed marcado por hudmove.js
+  for (const id of new Set([...Object.keys(c.h), ...Object.keys(c.z), ...Object.keys(c.o)])) {
+    const e = CTL.find(x => x[0] === id), sel = e ? e[2] : `[data-ed="${id}"]`, cont = e && e[3];
     if (c.h[id]) { css += `html body ${sel}{display:none!important}`; continue; }
-    if (c.z[id] && c.z[id] !== 100) { const k = c.z[id] / 100; css += `html body ${sel}{zoom:${cont ? k : `calc(var(--bz,1)*${k})`}}`; }
+    if (c.z[id] && c.z[id] !== 100) { const k = c.z[id] / 100; css += `html body ${sel}{zoom:${cont ? k : `calc(var(--bz,1)*${k})`}!important}`; }
     if (c.o[id] !== undefined && c.o[id] !== 100) css += `html body ${sel}{opacity:${c.o[id] / 100}!important}`;
   }
   let st = document.getElementById('ctl-css'); if (!st) { st = document.createElement('style'); st.id = 'ctl-css'; document.head.append(st); }
