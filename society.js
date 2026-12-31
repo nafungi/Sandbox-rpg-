@@ -198,6 +198,7 @@ function monster(u, i) {
   if (u.mal) { // marcham até a fronteira e conquistam a terra aos poucos
     const R = u.rally; // ordem do rei vale mais que a hora do dia
     if (R && G.t < R.t) { if (dist(u.x, u.y, R.x, R.y) > 4 && (go(u, find(i, u.k, j => dist(X(j), Y(j), R.x, R.y) < 3, N), 'marchar', 2) || stepTo(u, R.x, R.y, speedOf(u)) !== null)) return; return wander(u, 2); }
+    if (u.id % 2 === 0 && !u.totem && !u.doRei && !u.ttl && ofensivaRei()) return raider(u, i);
     if (!G.evil || darkness() < 1) return wander(u, 4); // de dia o mal não avança
     const free = j => j < W * SH && ter[j] !== TER.DARK && ter[j] >= 3 && ter[j] !== TER.PEAK && !fixture(obj[j]) && !ehVulcao(j) && !abrigado(j);
     if (free(i)) { if (u.cw) { u.cw = 0; conquer(u.x | 0, u.y | 0); return; } u.cw = 1; u.act = 'conquistar'; u.w = diff()[2] / 2; u.path = null; return; }
