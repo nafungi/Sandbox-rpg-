@@ -141,7 +141,7 @@ function setSeta(r) {
   renderMissoes(true);
 }
 function renderMissoes(force) {
-  const rows = missList(), sig = JSON.stringify([rows.map(r => [r.key, r.n, r.gold, r.xp, !!r.pos, r.evento]), seta && seta.key]);
+  const rows = missList(), dom = (G.evil && G.evil.pc) || 0, sig = JSON.stringify([dom, rows.map(r => [r.key, r.n, r.gold, r.xp, !!r.pos, r.evento]), seta && seta.key]);
   if (!force && sig === missKey) return; missKey = sig;
   const box = $('mislist'), nodes = [], el = (tag, txt, cls) => Object.assign(document.createElement(tag), { textContent: txt, className: cls || '' });
   const sec = (titulo, lista, vazio) => { nodes.push(el('h3', titulo)); if (!lista.length) nodes.push(el('p', vazio)); for (const r of lista) { const li = el('div', '', 'misrow'), b = document.createElement('button'); b.type = 'button'; li.append(el('b', r.n), el('small', `Ganha +${r.gold} de ouro${r.pocoes ? `, ${r.pocoes} ${r.pocoes > 1 ? 'poções' : 'poção'}` : ''} e ${r.xp} de XP${r.key === 'boss' ? ' (dividido entre os heróis)' : ''}`));
@@ -149,6 +149,7 @@ function renderMissoes(force) {
     else if (r.evento) { b.textContent = 'Participar'; b.onclick = () => setSeta(r); }
     else { const on = !!seta && seta.key === r.key; b.textContent = on ? 'Esconder seta' : 'Mostrar seta'; b.setAttribute('aria-pressed', on); b.onclick = () => setSeta(r); }
     li.append(b); nodes.push(li); } }
+  nodes.push(el('p', G.reiVencido ? 'Rei do Mal derrotado: a corrupção não avança mais' : `Rei do Mal: já consumiu ${dom}% do mapa`));
   const d = rows.find(r => r.alvo);
   if (d) { if (seta && seta.key.startsWith('diario') && seta.key !== d.key) seta = null; if (d.a.titulo) nodes.push(el('p', `Título: ${d.a.titulo}`)); sec('Próximo objetivo', [d]); nodes.push(el('p', `Grande prêmio: ${d.a.lenda || '1000 de ouro'} (falta${d.a.faltam > 1 ? `m ${d.a.faltam} objetivos` : " 1 objetivo"})`)); }
   sec('Suas missões', rows.filter(r => !r.evento && !r.alvo), 'Nenhuma missão aceita. Fale com um general ou morador para aceitar uma.');
