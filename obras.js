@@ -228,6 +228,12 @@ function tendaTri(x, y, topo, hw, principal, lado) {
   cx.fillStyle = lado; cx.beginPath(); cx.moveTo(x, topo); cx.lineTo(x, y); cx.lineTo(x + hw, y); cx.fill();
   cx.fillStyle = '#2a1a12'; cx.beginPath(); cx.moveTo(x, y - 6); cx.lineTo(x - 3, y); cx.lineTo(x + 3, y); cx.fill();
 }
+// perto da barraca do próprio jogador, a vida volta devagar (sem cura total de uma vez)
+function curaBarraca(u) {
+  if (u.hp <= 0 || u.hp >= maxHp(u)) return;
+  const p = PL.get(u.pl), dono = p && (p.key || p.id), c = (G.camps || []).find(w => w.dono === dono);
+  if (c && dist(u.x, u.y, c.x, c.y) <= 2.5) u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .0006);
+}
 function drawBarraca(c, x, y) {
   const k = c.k | 0, fr = frame, cor = RACES[k] ? RACES[k].col : '#3d7fd6';
   cx.save();
