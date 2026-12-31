@@ -9,7 +9,8 @@ const OBRAS = {
   hospital: { n: 'Hospital', mad: 15, ped: 12, trab: 200, o: () => OB.HOSPITAL },
   torre: { n: 'Torre do mago', mad: 10, ped: 20, trab: 200, o: () => OB.HOSPITAL, torre: 1 },
   muralha: { n: 'Muralha', mad: 10, ped: 20, trab: 400 }, // material vezes o nível
-  mina: { n: 'Mina', mad: 30, ped: 10, trab: 200, campo: 'mina' } // sem tipo de tile sobrando: fica em v.mina
+  mina: { n: 'Mina', mad: 30, ped: 10, trab: 200, campo: 'mina' }, // sem tipo de tile sobrando: fica em v.mina
+  celeiro: { n: 'Celeiro (evolui a roça)', mad: 25, ped: 10, trab: 200, campo: 'celeiro' }
 };
 // funções que o dono pede aos moradores: nome, ofício (life.js JOBS), preço em ouro
 const FUNCOES = [['Fazendeiro', 'campones', 0], ['Lenhador', 'lenhador', 0], ['Caçador', 'cacador', 0], ['Minerador', 'mineiro', 0], ['Guerreiro', 'soldado', 60], ['Mago', 'mago', 150]];
@@ -60,9 +61,10 @@ function obraErro(v, u, k) {
   if (k === 'muralha' && (v.muro || 0) >= 3) return 'Muralha no máximo';
   if (k !== 'casa' && v.obras.some(o => o.k === k)) return 'Já está em obra';
   if (t.o && findAll(v, t.o(), t.torre) >= 0 || t.campo && v[t.campo]) return 'A vila já tem';
+  if (k === 'celeiro' && findAll(v, OB.BARN) < 0) return 'Faça uma roça antes';
   if (v.wood < mad || v.stone < ped) return 'Falta material';
   if (u.y >= SH || dist(u.x, u.y, v.x, v.y) > OBRA_R) return 'Fique perto da sua vila';
-  if (!buildable(i) || own[i] && own[i] !== v.id || k !== 'muralha' && !roomy(i) || v.obras.some(o => Math.abs(X(o.i) - X(i)) < 3 && Math.abs(Y(o.i) - Y(i)) < 2)) return 'Ache um espaço livre';
+  if (!buildable(i) || own[i] && own[i] !== v.id || k !== 'muralha' && k !== 'celeiro' && !roomy(i) || v.obras.some(o => Math.abs(X(o.i) - X(i)) < 3 && Math.abs(Y(o.i) - Y(i)) < 2)) return 'Ache um espaço livre';
   return '';
 }
 function novaObra(p, u, k) {
@@ -93,6 +95,7 @@ function avancaObra(u, i) {
 function concluiObra(v, o) {
   const t = OBRAS[o.k], i = o.i, p = PL.get(v.dono);
   if (o.k === 'muralha') { v.muro = (v.muro || 0) + 1; delete v.mhp; }
+  else if (o.k === 'celeiro') { const b = findAll(v, OB.BARN); if (b >= 0) { v.celeiro = 1; fields(v, b, 10); } }
   else if (t.campo) v[t.campo] = i;
   else if (o.k === 'casa') { obj[i] = OB.HOUSE; od[i] = v.r % 4; v.houses++; v.cap += 4; if (p) (G.myHouses || (G.myHouses = {}))[i] = p.id; claim(v, i, 5); if (p) { const u = byId.get(p.uid); if (u) quest(u, 'casa'); } }
   else { obj[i] = t.o(); od[i] = v.r % 4 + (t.torre ? 4 : 0); claim(v, i, 3); own[i] = v.id; if (o.k === 'roca') fields(v, i, 10); }
@@ -114,7 +117,23 @@ function vilaCmd(p, u, c, x) {
 }
 
 // ---- tela ----
+// roça: cerca e espantalho; com o celeiro evoluído, um galpão grande com silo
+function drawRocaExtra(x, y, v) {
+  const px = x * T, py = y * T + 8;
+  cx.fillStyle = '#8a5a34'; for (let k = -2; k <= 3; k++) cx.fillRect(px + k * 8, py + 6, 1, 4); cx.fillRect(px - 16, py + 7, 41, 1); // cerca
+  const ex = px - 14, b = (frame >> 5) % 2; // espantalho
+  cx.fillStyle = '#6b4226'; cx.fillRect(ex + 3, py - 8, 1, 8); cx.fillRect(ex, py - 7 + b, 7, 1);
+  cx.fillStyle = '#c0453b'; cx.fillRect(ex + 2, py - 7, 3, 4); cx.fillStyle = '#e9d18b'; cx.fillRect(ex + 2, py - 10, 3, 3);
+  cx.fillStyle = '#c9a15a'; cx.fillRect(ex + 1, py - 11, 5, 1); cx.fillRect(ex + 2, py - 13, 3, 2);
+  cx.fillStyle = '#1b1024'; cx.fillRect(ex + 2, py - 9, 1, 1); cx.fillRect(ex + 4, py - 9, 1, 1);
+  if (!v || !v.celeiro) return;
+  cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(px - 8, py - 2, 30, 4);
+  cx.fillStyle = '#a5372f'; cx.fillRect(px - 7, py - 13, 18, 13); cx.fillStyle = '#6b2a2a'; for (let k = 0; k < 5; k++) cx.fillRect(px - 9 + k * 2, py - 14 - k * 2, 22 - k * 4, 2); // parede e telhado
+  cx.fillStyle = '#f2e3c2'; cx.fillRect(px - 2, py - 8, 8, 8); cx.fillStyle = '#6b4226'; cx.fillRect(px - 1, py - 7, 6, 7); cx.fillStyle = '#f2e3c2'; cx.fillRect(px + 1, py - 7, 1, 7); cx.fillRect(px - 1, py - 4, 6, 1);
+  cx.fillStyle = '#b9b6c6'; cx.fillRect(px + 13, py - 18, 7, 18); cx.fillStyle = '#7d7a8c'; cx.fillRect(px + 14, py - 20, 5, 2); cx.fillRect(px + 13, py - 12, 7, 1); cx.fillRect(px + 13, py - 6, 7, 1); // silo
+}
 function drawObras(y, x0, x1) {
+  for (let x = x0; x <= x1; x++) if (obj[y * W + x] === OB.BARN) drawRocaExtra(x, y, vils.get(own[y * W + x]));
   for (const v of vils.values()) if (v.mina && Y(v.mina) === y && X(v.mina) >= x0 && X(v.mina) <= x1) { // entrada da mina
     const px = X(v.mina) * T - 3, py = y * T + 8;
     cx.fillStyle = '#6d6a78'; cx.fillRect(px, py - 9, 14, 9); cx.fillRect(px + 2, py - 12, 10, 3);
