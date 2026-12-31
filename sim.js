@@ -92,6 +92,7 @@ const inFree = u => { const v = vils.get(u.v); return !!v && v.r === FREE; };
 const side = x => { const p = x.party && PL.get(x.party); return p ? p.race : x.k; };
 function hostile(u, w) {
   if (w.hp <= 0 || u === w || w.hidden > G.t) return false;
+  if (u.alma || w.alma) return almaHostil(u, w);
   if (w.bardo && (isMon(u.k) || isPred(u.k) || u.mal)) return false; // monstros não caçam bardos
   if (w.sh && torchShy(u, w)) return false; // tocha na segunda mão: monstros menores não chegam perto (noite ou floresta)
   if (u.coveiro) return u.brigando > G.t && !!u.raiva && u.raiva[0] === w.id; // só revida
@@ -262,6 +263,7 @@ function kill(a, b) {
   if (a.pl) b.porPL = 1; else if (b.evil) return; // só um jogador derruba o Rei do Mal
   if (a.k < 4 && !a.pl && b.k > 3 && !isMon(b.k)) b.sumido = 1; // bicho caçado por morador é levado inteiro
   if (b.myth) mythDown(b);
+  if (b.alma) { if (a.pl) gain(a, xpNeed(a.lvl) * .1); return; } // derrotar uma alma a liberta, sem crime nem saque
   if (a.pl && typeof bestVer === 'function') { const p = PL.get(a.pl); if (p) bestVer(p, b); }
   chefeNivel(a, b); afinAbate(a); mundoMorte(a, b); guerraMorte(a, b); mapasMorte(a, b); fase6Morte(a, b);
   if (a.k < 4 && isMon(b.k)) { if (!a.pl) misAdd('monstro'); if (b.horda) misAdd('horda'); }
@@ -321,6 +323,7 @@ function chefeFase(u) {
 function think(u) {
   const i = at(u.x, u.y);
   if (u.coveiro) return covThink(u, i);
+  if (u.alma) return regThink(u);
   if (u.geared !== u.job && u.age >= ADULT && u.k < 4) equipNpc(u);
   if (u.party && !u.pl && companion(u, i)) return;
   if (u.champ && champThink(u, i)) return;
@@ -469,10 +472,10 @@ function live(u) {
   }
   if (u.hun > 160) u.hp -= .03; else if (!u.sick && G.t % 20 === 0 && u.hp < maxHp(u)) u.hp = Math.min(maxHp(u), u.hp + .3);
   if (u.coveiro) covReage(u);
-  if (u.k < 4 && reage(u, i, sp)) return;
+  if (u.k < 4 && !u.alma && reage(u, i, sp)) return;
   // briga
   if ((G.t + u.id) % 6 === 0 && !u.bardo && !isPrey(u.k) && (u.age >= ADULT || u.k > 3)) {
-    const f = escolheAlvo(u, u.raid || u.fol ? 6 : u.k === K.SPIDER && !u.foe ? 3.5 : u.k > 3 ? 7 : arcane(u) ? 6 : 4);
+    const f = escolheAlvo(u, u.alma ? 7 : u.raid || u.fol ? 6 : u.k === K.SPIDER && !u.foe ? 3.5 : u.k > 3 ? 7 : arcane(u) ? 6 : 4);
     if (f) { if (u.k === K.SPIDER && !u.foe) u.haste = G.t + 30; u.foe = f.id; u.hunt = 40; chama(u, f); } else if (u.act !== 'caçar' && !(u.chamadoT > G.t)) u.foe = 0;
     if (arcane(u)) curaAliado(u);
     if (f) recua(u, f);
@@ -544,7 +547,7 @@ function tick() {
   G.t++; index(); perigosTick(); tronos(); if (G.t % 30 === 0) census();
   for (const u of units) if (u.hp > 0) live(u);
   for (const u of units) if (u.hp <= 0 && !u.porPL && !u.pl && u.evil) u.hp = 1;
-  for (const u of units) if (u.hp <= 0) { puff(u.x, u.y - .3, '#fff5e4', 6, .8); luto(u); buried(u); espectro(u); deixaResto(u); }
+  for (const u of units) if (u.hp <= 0) { puff(u.x, u.y - .3, u.alma ? '#5dff9a' : '#fff5e4', 6, .8); if (u.alma) { soltaAlma(a => a.aid === u.alma); continue; } luto(u); buried(u); espectro(u); deixaResto(u); }
   units = units.filter(u => u.hp > 0);
   for (const v of vils.values()) v.pop = v.a = 0;
   for (const u of units) { const v = vils.get(u.v); if (v) { v.pop++; if (u.age >= ADULT) v.a++; } }
