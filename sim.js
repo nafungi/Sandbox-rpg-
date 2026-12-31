@@ -37,7 +37,7 @@ function find(start, k, test, max = 900) {
 const forcaNv = u => u.nv > 1 ? 1 + .08 * (u.nv - 1) : 1;
 const ehChefe = u => !!(u.boss || u.wb || u.mini || u.myth);
 const maxHp = u => u.nv > 1 ? forcaNv(u) * vidaBase(u) : vidaBase(u);
-const vidaBase = u => u.totem ? TOTEM_VIDA : u.escolta ? GUARDA_VIDA * forcaRei(u) * jogFator() : u.abis ? 14000 : u.almas ? ALMAS_VIDA : u.wb ? (u.hpm || WBOSS[u.k].hp) * (u.evil ? jogFator() : 1) : u.k < 4 ? 8 + stat(u, 0) * 1.6 + (u.eterno ? 600 : 0) + (u.hero || u.av ? 25 : 0) + (u.champ ? u.lvl * 12 : 0) : kind(u.k).hp * (u.pow || 1) * forcaRei(u);
+const vidaBase = u => u.totem ? TOTEM_VIDA : u.escolta ? GUARDA_VIDA * forcaRei(u) * vidaJog() : u.abis ? 14000 : u.almas ? ALMAS_VIDA : u.wb ? (u.hpm || WBOSS[u.k].hp) * (u.evil ? vidaJog() : 1) : u.k < 4 ? 8 + stat(u, 0) * 1.6 + (u.eterno ? 600 : 0) + (u.hero || u.av ? 25 : 0) + (u.champ ? u.lvl * 12 : 0) : kind(u.k).hp * (u.pow || 1) * forcaRei(u);
 // monstros e predadores são mais fortes nas regiões perigosas
 const zonePow = i => i >= W * UY ? 1.4 : ter[i] === TER.DARK ? 1.5 : ter[i] === TER.GRAVE ? 1.35 : ter[i] === TER.SWAMP ? 1.25 : ter[i] === TER.SNOW || ter[i] === TER.HILL || ter[i] === TER.PEAK ? 1.2 : 1;
 const GUARDA_VIDA = 3000, TOTEM_VIDA = 3000;
