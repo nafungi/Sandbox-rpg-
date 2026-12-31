@@ -573,8 +573,12 @@ function drawFx(f, s) {
 function stepFx() { for (const f of [...fx]) { if (f.k === 'v') { f.t--; stepSpell(f); continue; } if (f.k === 'm') { if (net.guest && --f.t === 0) { fx.push({ k: 'r', x: f.x, y: f.y, t: 18, m: 18 }); G.shake = 14; } continue; } f.t--; if (f.k === 'p') { f.x += f.vx; f.y += f.vy; f.vy += f.g ?? .004; } } fx = fx.filter(f => f.t > 0); }
 // marca vermelha no alvo escolhido
 function drawTarget() {
-  const p = mode === 'aventura' && (net.guest ? net.p : PL.get('eu')), t = p && p.target && byId.get(p.target); if (!t || t.hp <= 0) return; const x = Math.round(t.x * T), y = Math.round(t.y * T) - 4, r = 7 + (frame >> 4 & 1); cx.fillStyle = '#ff2f4a';
-  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { cx.fillRect(x + a * r - (a > 0 ? 3 : 0), y + b * r, 4, 1); cx.fillRect(x + a * r, y + b * r - (b > 0 ? 3 : 0), 1, 4); }
+  // alvo: seta pequena na borda da tela, na direção do inimigo (não cobre o personagem)
+  const p = mode === 'aventura' && (net.guest ? net.p : PL.get('eu')), t = p && p.target && byId.get(p.target); if (!t || t.hp <= 0) return;
+  const v = view(), W = cv.width / dpr, H = cv.height / dpr, m = 28, dx = t.x * T * v.s / dpr + v.ox / dpr - W / 2, dy = t.y * T * v.s / dpr + v.oy / dpr - H / 2; if (!dx && !dy) return;
+  const k = Math.min((W / 2 - m) / Math.abs(dx || 1e-6), (H / 2 - m) / Math.abs(dy || 1e-6));
+  cx.save(); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.translate(W / 2 + dx * k, H / 2 + dy * k); cx.rotate(Math.atan2(dy, dx)); cx.globalAlpha = .75;
+  cx.beginPath(); cx.moveTo(7, 0); cx.lineTo(-4, -5); cx.lineTo(-1, 0); cx.lineTo(-4, 5); cx.closePath(); cx.fillStyle = '#ff2f4a'; cx.fill(); cx.restore();
 }
 // seta do botão Missões: aponta o local (ou o chefe); na borda da tela quando o local está fora dela
 function drawSeta() {
