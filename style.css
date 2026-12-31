@@ -497,3 +497,5 @@ html body[data-mode=aventura] #dock button{touch-action:none}
 /* Ajudante: lista de assuntos rolável, com esmaecimento embaixo para mostrar que há mais */
 #npc .lista { max-height: 150px; overflow-y: auto; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); padding-bottom: 14px; }
 #shop #toast{position:static!important;transform:none!important;width:auto!important;justify-items:center!important;margin-top:8px}#shop #toast:empty{display:none}
+
+#movebar{flex-wrap:wrap;justify-content:center;max-width:calc(100% - 16px);max-height:calc(100% - 16px);overflow-y:auto;white-space:normal;touch-action:pan-y;gap:6px 10px}#movebar label{display:flex;align-items:center;gap:4px}#movebar input[type=range]{width:110px}

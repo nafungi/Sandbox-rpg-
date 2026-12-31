@@ -60,36 +60,15 @@ function aplicaControles() {
 function bindControles() {
   const $$ = id => document.getElementById(id);
   OPT.ctl = Object.assign({ h: {}, z: {}, o: {}, lado: false }, OPT.ctl);
-  const salva = () => { aplicaControles(); try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } };
-  $$('c-lista').replaceChildren(...CTL.map(([id, nome]) => {
-    const d = document.createElement('div'); d.className = 'ctl-row';
-    d.innerHTML = `<label class="chk"><input type="checkbox" data-h="${id}"> ${nome}</label><label>Tamanho <input type="range" min="50" max="150" step="10" data-z="${id}"></label><label>Opacidade <input type="range" min="0" max="100" step="10" data-o="${id}"></label>`;
-    return d;
-  }));
-  const sync = () => {
-    const c = OPT.ctl;
-    for (const i of document.querySelectorAll('#c-lista [data-h]')) i.checked = !c.h[i.dataset.h];
-    for (const i of document.querySelectorAll('#c-lista [data-z]')) i.value = c.z[i.dataset.z] || 100;
-    for (const i of document.querySelectorAll('#c-lista [data-o]')) i.value = c.o[i.dataset.o] ?? 100;
-    $$('c-lado').checked = !!c.lado; $$('o-botoes').value = OPT.botoes;
-  };
-  $$('c-lista').addEventListener('input', e => {
-    const t = e.target, c = OPT.ctl;
-    if (t.dataset.h) c.h[t.dataset.h] = !t.checked; else if (t.dataset.z) c.z[t.dataset.z] = +t.value; else if (t.dataset.o) c.o[t.dataset.o] = +t.value;
-    salva();
-  });
-  $$('c-lado').onchange = e => { OPT.ctl.lado = e.target.checked; salva(); };
-  $$('cfgctl').onclick = () => { sync(); $$('ctl').showModal(); };
-  $$('c-x').onclick = $$('c-close').onclick = () => $$('ctl').close();
   $$('cfgvid').onclick = () => $$('vid').showModal();
   $$('v-x').onclick = $$('v-close').onclick = () => $$('vid').close();
-  $$('c-reset').onclick = () => { OPT.ctl = { h: {}, z: {}, o: {}, lado: false }; OPT.botoes = 100; escalaBotoes(); sync(); salva(); };
+  $$('cfgctl').onclick = () => { $$('cfgpanel').hidden = true; $$('gopt').setAttribute('aria-expanded', false); window.abrirControles(); };
   aplicaControles();
 }
 function bindOptions() {
   const $$ = id => document.getElementById(id), set = {
     'o-som': ['som', 'checked'], 'o-musica': ['musica', 'checked'], 'o-emoji': ['emoji', 'checked'], 'o-part': ['particulas', 'checked'], 'o-noite': ['noite', 'checked'], 'o-leve': ['leve', 'checked'],
-    'o-aatk': ['autoAtk', 'checked'], 'o-arev': ['autoRev', 'checked'], 'o-aden': ['autoDen', 'checked'], 'o-vol': ['vol', 'value'], 'o-musvol': ['musVol', 'value'], 'o-efx': ['efx', 'value'], 'o-botoes': ['botoes', 'value']
+    'o-aatk': ['autoAtk', 'checked'], 'o-arev': ['autoRev', 'checked'], 'o-aden': ['autoDen', 'checked'], 'o-vol': ['vol', 'value'], 'o-musvol': ['musVol', 'value'], 'o-efx': ['efx', 'value']
   };
   const show = () => { for (const [id, [k, p]] of Object.entries(set)) $$(id)[p] = OPT[k]; $$('o-testes').hidden = !!net.guest || !(mode === 'criar' && typeof perfilTem === 'function' && perfilTem('god') || PL.get('eu')?.testador); for (const k of Object.keys(FORCA)) $$('o-t-' + k).checked = !!FORCA[k]; for (const g of GRUPOS) $$('o-g-' + g).checked = ouve(g); };
   for (const g of GRUPOS) $$('o-g-' + g).addEventListener('input', e => { OPT.grupos = { ...(OPT.grupos || {}), [g]: e.target.checked }; try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } });
