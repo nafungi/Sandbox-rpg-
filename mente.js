@@ -165,7 +165,7 @@ function reage(u, i, sp) {
     }
   }
   if ((G.t + u.id) % 8 === 0 && !(u.act === 'caçar')) {
-    const v = vils.get(u.v), m = near(u, G.inv && G.inv.v === u.v ? 10 : 6, w => ameaca(u, w) && (!cid || dist(w.x, w.y, cid.x, cid.y) <= RC));
+    const v = vils.get(u.v), crianca = u.age < ADULT, m = near(u, crianca || G.inv && G.inv.v === u.v ? 10 : 6, w => (ameaca(u, w) || crianca && w !== u && w.hit && G.t - w.hit < 100) && (!cid || dist(w.x, w.y, cid.x, cid.y) <= RC));
     if (m) {
       v.alarme = G.t + 300;
       const c = coragem(u) + (near(u, 6, w => w.job === 'soldado' && w.v === u.v) ? .15 : 0) - (chefao(m) && u.job !== 'soldado' ? .3 : 0);
@@ -174,7 +174,7 @@ function reage(u, i, sp) {
       u.foe = 0;
       const h = homeOf(u, v), hx = X(h) + .5, hy = Y(h) + .5;
       // casa serve de abrigo se não está em chamas e a ameaça não está no caminho
-      if (c >= .3 && !fire[h] && dist(u.x, u.y, hx, hy) < 16 && dist(hx, hy, m.x, m.y) > dist(u.x, u.y, hx, hy) * .6) {
+      if (!fire[h] && (crianca ? dist(u.x, u.y, hx, hy) < 30 : c >= .3 && dist(u.x, u.y, hx, hy) < 16 && dist(hx, hy, m.x, m.y) > dist(u.x, u.y, hx, hy) * .6)) {
         if (!(u.abrigo > G.t)) { u.path = dist(u.x, u.y, hx, hy) > 1.5 ? find(i, u.k, j => dist(X(j), Y(j), X(h), Y(h)) <= 1, 2500) : null; u.pi = 1; u.act = 'abrigar'; }
         u.abrigo = G.t + 200; u.flee = 0;
       } else { u.abrigo = 0; u.path = null; u.flee = 30; u.fx = u.x + (u.x - m.x || .5) * 5; u.fy = u.y + (u.y - m.y || .5) * 5; emote(u, 'medo', .3); }

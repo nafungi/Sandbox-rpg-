@@ -37,46 +37,20 @@ function colossoTick(u) {
 }
 
 // ---- desenhos ----
-let colossoArt = null;
-function artesColosso() {
-  if (colossoArt) return colossoArt;
-  const faz = (w, h, pinta) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); pinta((col, x, y, l, a) => { g.fillStyle = col; g.fillRect(x, y, l, a); }); return c; };
-  const bloco = (b, col, x, y, l, a) => { b(OUT, x - 1, y - 1, l + 2, a + 2); b(col, x, y, l, a); b('#5a4a58', x, y, l, 1); b('#1c121c', x, y + a - 1, l, 1); };
-  const lava = (b, pts) => { for (const [x, y] of pts) { b('#ff6a1f', x, y, 1, 2); b('#ffd23f', x, y, 1, 1); } };
-  const PEDRA = '#3a2c38', PLACA = '#4a3844';
-  const corpo = faz(34, 40, b => {
-    bloco(b, PEDRA, 8, 30, 7, 9); bloco(b, PEDRA, 19, 30, 7, 9); bloco(b, PLACA, 6, 37, 10, 3); bloco(b, PLACA, 18, 37, 10, 3); // pernas como pilares
-    bloco(b, PLACA, 9, 26, 16, 5); bloco(b, PEDRA, 7, 13, 20, 14); // cintura e tronco
-    bloco(b, PLACA, 2, 11, 9, 8); bloco(b, PLACA, 23, 11, 9, 8); bloco(b, PEDRA, 1, 20, 7, 11); bloco(b, PEDRA, 26, 20, 7, 11); // ombros e braços
-    for (const x of [3, 27]) { bloco(b, PEDRA, x, 5, 4, 6); b('#ff6a1f', x, 5, 4, 2); b('#ffd23f', x + 1, 5, 2, 1); } // chaminés nos ombros
-    b(OUT, 11, 16, 12, 9); b('#ff6a1f', 12, 17, 10, 7); b('#ffd23f', 14, 18, 6, 5); b('#fff5c0', 16, 19, 2, 3); // fornalha no peito
-    for (const x of [14, 17, 20]) b(OUT, x, 16, 1, 9);
-    bloco(b, PLACA, 11, 5, 12, 8); b('#7a6a78', 9, 4, 16, 2); b(OUT, 9, 6, 16, 1); // cabeça de bigorna
-    b('#ffd23f', 16, 7, 2, 5); b('#ff6a1f', 13, 9, 8, 1); // um só olho, em fenda
-    lava(b, [[9, 14], [10, 15], [24, 22], [23, 23], [4, 14], [5, 16], [29, 13], [28, 15], [3, 24], [4, 26], [29, 25], [30, 27], [11, 33], [12, 35], [22, 32], [21, 34], [13, 27], [19, 28]]);
-  });
-  const espada = faz(14, 40, b => { // cutelo de obsidiana: ponta bifurcada, dentes de um lado e veio de lava
-    b(OUT, 2, 4, 9, 25); b(OUT, 2, 0, 4, 5); b(OUT, 8, 2, 3, 3);
-    b('#241a30', 3, 5, 7, 23); b('#241a30', 3, 1, 2, 4); b('#241a30', 9, 3, 1, 2); b('#8a6ab0', 3, 3, 1, 24);
-    for (const y of [8, 14, 20]) { b(OUT, 10, y, 4, 5); b('#241a30', 10, y + 1, 2, 3); b('#8a6ab0', 12, y + 2, 1, 1); }
-    b('#ff6a1f', 6, 6, 2, 21); b('#ffd23f', 6, 10, 1, 4); b('#ffd23f', 7, 17, 1, 5);
-    b(OUT, 0, 28, 14, 4); b('#8a3a20', 1, 29, 12, 2); b('#ffd23f', 6, 29, 2, 2); b(OUT, 4, 32, 5, 8); b('#4a2f22', 5, 32, 3, 6); b('#ff6a1f', 5, 38, 3, 1);
-  });
-  return colossoArt = { corpo, espada };
-}
 function drawColosso(u) {
-  const { corpo, espada } = artesColosso(), x = Math.round(u.x * T), y = Math.round(u.y * T), bob = frame >> 4 & 1, golpe = u.hit && G.t - u.hit < 5, R = (c, px, py, l, a) => { cx.fillStyle = c; cx.fillRect(Math.round(px), Math.round(py), l, a); };
-  cx.fillStyle = 'rgba(255,106,31,.16)'; cx.beginPath(); cx.ellipse(x, y, 26 + bob * 2, 9, 0, 0, 7); cx.fill();
-  R('rgba(30,20,60,.35)', x - 14, y - 1, 28, 4);
-  for (let n = 0; n < 9; n++) { const q = (frame / 30 + n * .37) % 1; cx.globalAlpha = 1 - q; R(n % 2 ? '#ff6a1f' : '#ffd23f', x - 6 + (n % 5) * 3 + Math.sin(frame / 9 + n) * 2, y - 36 - q * 14, 2, 3); } cx.globalAlpha = 1; // coroa de chamas
-  cx.drawImage(corpo, x - 17, y - 38 + bob);
-  cx.save(); cx.translate(x + 16, y - 11 + bob); cx.rotate(golpe ? 1.2 : .25); cx.drawImage(espada, -6, -35); cx.restore();
+  const x = Math.round(u.x * T), y = Math.round(u.y * T), q = (frame / 7 | 0) % CRIA_Q, bob = Math.round(Math.sin(q / CRIA_Q * 6.283)), golpe = u.hit && G.t - u.hit < 5, R = (c, px, py, l, a) => { cx.fillStyle = c; cx.fillRect(Math.round(px), Math.round(py), l, a); };
+  cx.fillStyle = 'rgba(255,106,31,.16)'; cx.beginPath(); cx.ellipse(x, y, 34 + bob * 2, 11, 0, 0, 7); cx.fill();
+  R('rgba(30,20,60,.35)', x - 17, y - 1, 34, 4);
+  for (let n = 0; n < 14; n++) { const t = (frame / 30 + n * .37) % 1; cx.globalAlpha = 1 - t; R(n % 2 ? '#ff6a1f' : '#ffd23f', x - 14 + (n % 7) * 5 + Math.sin(frame / 9 + n) * 3, y - 40 - t * 22, 2, 3); } cx.globalAlpha = 1; // brasas
+  const c = balrogQuadro(q), e = balrogEspada(), pe = 24.5 * 1.15;
+  cx.drawImage(c, Math.round(x - c.ox), Math.round(y - c.oy - pe));
+  cx.save(); cx.translate(x + 22, y - pe + 8 + bob); cx.rotate(golpe ? 1.3 : .35); cx.drawImage(e, -e.ox, -e.oy); cx.restore();
   // chicote: desce da outra mão e serpenteia no chão
-  let px = x - 14, py = y - 9 + bob;
-  for (let n = 0; n < 16; n++) { px -= 1.6 + (golpe ? 1 : 0); py = y - 9 + Math.min(n, 9) + Math.sin(n / 2 - frame / 7) * 3; R(OUT, px - 1, py - 1, 4, 4); R(n % 3 ? '#ff6a1f' : '#ffd23f', px, py, 2, 2); }
+  let px = x - 22, py = y - 20 + bob;
+  for (let n = 0; n < 16; n++) { px -= 1.6 + (golpe ? 1 : 0); py = y - 20 + Math.min(n * 1.6, 19) + Math.sin(n / 2 - frame / 7) * 3; R(OUT, px - 1, py - 1, 4, 4); R(n % 3 ? '#ff6a1f' : '#ffd23f', px, py, 2, 2); }
   const r = Math.max(0, u.hp / maxHp(u));
-  R(OUT, x - 26, y - 54, 52, 5); R('#e8404f', x - 25, y - 53, Math.round(50 * r), 3); nivelTag(x + 28, y - 50, u.nv);
-  cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText(u.n || 'Balbog', x + 1, y - 56); cx.fillStyle = '#ffb02e'; cx.fillText(u.n || 'Balbog', x, y - 57);
+  R(OUT, x - 26, y - 82, 52, 5); R('#e8404f', x - 25, y - 81, Math.round(50 * r), 3); nivelTag(x + 28, y - 78, u.nv);
+  cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText(u.n || 'Balbog', x + 1, y - 84); cx.fillStyle = '#ffb02e'; cx.fillText(u.n || 'Balbog', x, y - 85);
 }
 // enfeites do reino: forja, barris e braseiro (ids 43 a 45)
 const decoBase = decoSprites; decoArt = null;
