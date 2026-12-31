@@ -260,6 +260,7 @@ function kill(a, b) {
   if (a.pl) b.porPL = 1; else if (b.evil) return; // só um jogador derruba o Rei do Mal
   if (a.k < 4 && !a.pl && b.k > 3 && !isMon(b.k)) b.sumido = 1; // bicho caçado por morador é levado inteiro
   if (b.myth) mythDown(b);
+  if (a.pl && typeof bestVer === 'function') { const p = PL.get(a.pl); if (p) bestVer(p, b); }
   chefeNivel(a, b); afinAbate(a); mundoMorte(a, b); guerraMorte(a, b); mapasMorte(a, b); fase6Morte(a, b);
   if (a.k < 4 && isMon(b.k)) { if (!a.pl) misAdd('monstro'); if (b.horda) misAdd('horda'); }
   if (a.pl) { if (isMon(b.k)) magoAbate(PL.get(a.pl)); ofCaca(PL.get(a.pl), b); petAbate(a); dropLoot(a, b); lootGear(a, b); blood(a, b); if (b.boss) { pergChefe(PL.get(a.pl)); quest(a, 'chefe'); gain(a, xpNeed(a.lvl) * .2); } if (isPrey(b.k) || isPred(b.k)) quest(a, 'caca'); }
@@ -543,7 +544,7 @@ function tick() {
   for (const v of vils.values()) { repovoa(v); if (!v.pop && !protegidas.has(v.id)) endVillage(v); else { develop(v); village(v); } }
   if (G.t % YEAR === 0) { newYear(); evYear(); }
   bossTick(); modeTick(); evilTick(); marchaTick(); cercoTick(); renascerReis(); reisMenores(); dominioTick(); sagaTick(); marcosTick(); centralTick(); mythTick(); noturnos();
-  mercTick(); nature(); fires(); hazards(); players(); chatter(); affects(); avTick(); mundoTick(); guerraTick(); mapasTick(); fase6Tick(); fisicaTick(); decompTick(); if (typeof igrejaTick === 'function') igrejaTick();
+  mercTick(); nature(); fires(); hazards(); players(); chatter(); affects(); avTick(); mundoTick(); guerraTick(); mapasTick(); fase6Tick(); fisicaTick(); decompTick(); if (typeof bestTick === 'function') bestTick(); if (typeof igrejaTick === 'function') igrejaTick();
   for (const f of fx) if (f.k === 'm' && --f.t === 0) impact(f.x, f.y, f.god);
 }
 function endVillage(v) {
