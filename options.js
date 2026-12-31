@@ -6,6 +6,11 @@ function audio() {
   if (AC) return AC; try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; }
   sfxG = AC.createGain(); sfxG.connect(AC.destination); musG = AC.createGain(); musG.connect(AC.destination); applySound(); return AC;
 }
+// grupos de som que o jogador liga e desliga em Opções (OPT.grupos; ausente = ligado)
+const GRUPOS = ['batalha', 'armas', 'magias', 'biomas', 'bardos', 'animais', 'ambiente'];
+const ouve = g => !(OPT.grupos && OPT.grupos[g] === false);
+const GRUPO_SOM = { hit: 'armas', metal: 'armas', flecha: 'armas', magic: 'magias', boom: 'magias', tambor: 'batalha', corneta: 'batalha', fogo: 'ambiente', risada: 'ambiente', bell: 'ambiente', chime: 'ambiente', anvil: 'ambiente', drum: 'ambiente' };
+const grupoSom = (set, n) => set === VOICE ? 'animais' : set === SONG ? 'bardos' : GRUPO_SOM[n] || 'geral';
 function applySound() { if (!AC) return; sfxG.gain.value = OPT.som ? OPT.vol / 100 * .5 : 0; musG.gain.value = OPT.musica ? OPT.musVol / 100 * .22 : 0; }
 function tone(f, d, type, v, t, dest) {
   const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
@@ -20,7 +25,7 @@ function sfx(n) { if (!OPT.som || !audio() || !SFX[n]) return; if (AC.state !== 
 const SCALE = { paz: [262, 294, 330, 392, 440, 523, 587], guerra: [220, 247, 262, 330, 349, 392, 440] };
 function musicTick() {
   if (!AC || !OPT.musica || AC.state !== 'running') return;
-  const place = whereAmI(); if (place) return placeMusic(place);
+  const place = whereAmI(), biomaOn = place === 'batalha' ? ouve('batalha') : ['deserto', 'neve', 'bruxa'].includes(place) ? ouve('biomas') : true; if (place && biomaOn) return placeMusic(place);
   const war = warNow(), sc = SCALE[war ? 'guerra' : 'paz'], step = war ? .3 : .42;
   if (mt < AC.currentTime) mt = AC.currentTime + .05;
   while (mt < AC.currentTime + .5) {
@@ -76,7 +81,8 @@ function bindOptions() {
     'o-som': ['som', 'checked'], 'o-musica': ['musica', 'checked'], 'o-emoji': ['emoji', 'checked'], 'o-part': ['particulas', 'checked'], 'o-noite': ['noite', 'checked'], 'o-leve': ['leve', 'checked'],
     'o-aatk': ['autoAtk', 'checked'], 'o-arev': ['autoRev', 'checked'], 'o-aden': ['autoDen', 'checked'], 'o-vol': ['vol', 'value'], 'o-musvol': ['musVol', 'value'], 'o-botoes': ['botoes', 'value']
   };
-  const show = () => { for (const [id, [k, p]] of Object.entries(set)) $$(id)[p] = OPT[k]; $$('o-testes').hidden = !!net.guest || !(mode === 'criar' || PL.get('eu')?.testador); for (const k of Object.keys(FORCA)) $$('o-t-' + k).checked = !!FORCA[k]; };
+  const show = () => { for (const [id, [k, p]] of Object.entries(set)) $$(id)[p] = OPT[k]; $$('o-testes').hidden = !!net.guest || !(mode === 'criar' || PL.get('eu')?.testador); for (const k of Object.keys(FORCA)) $$('o-t-' + k).checked = !!FORCA[k]; for (const g of GRUPOS) $$('o-g-' + g).checked = ouve(g); };
+  for (const g of GRUPOS) $$('o-g-' + g).addEventListener('input', e => { OPT.grupos = { ...(OPT.grupos || {}), [g]: e.target.checked }; try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } });
   for (const k of Object.keys(FORCA)) $$('o-t-' + k).addEventListener('input', e => { FORCA[k] = e.target.checked ? 1 : 0; });
   for (const [id, [k, p]] of Object.entries(set)) $$(id).addEventListener('input', e => {
     OPT[k] = p === 'checked' ? e.target.checked : +e.target.value; try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { }
@@ -90,7 +96,7 @@ function bindOptions() {
   const enviar = () => { const t = $$('o-cod').value.trim(); if (t) guardado.push(t); $$('o-cod').value = ''; };
   $$('o-env').onclick = enviar; $$('o-cod').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); enviar(); } };
   setInterval(() => { if (guardado.length && mode === 'aventura' && !net.guest && meUnit()) { for (const t of guardado) cmd('codigo', t); guardado = []; } }, 500);
-  $$('o-reset').onclick = () => { Object.assign(OPT, { autoAtk: false, autoRev: false, autoDen: false, som: true, vol: 60, musica: true, musVol: 40, emoji: true, particulas: true, noite: true, leve: false }); aplicaLeve(); escalaBotoes(); show(); applySound(); refreshVisual(); try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } };
+  $$('o-reset').onclick = () => { Object.assign(OPT, { grupos: {}, autoAtk: false, autoRev: false, autoDen: false, som: true, vol: 60, musica: true, musVol: 40, emoji: true, particulas: true, noite: true, leve: false }); aplicaLeve(); escalaBotoes(); show(); applySound(); refreshVisual(); try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } };
   escalaBotoes(); show(); bindControles();
   // o iPhone só libera o som no fim do toque, por isso vários eventos
   for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, () => { audio(); if (AC && AC.state !== 'running') AC.resume(); if (OPT.musica) startMusic(); }, { passive: true, capture: true });
@@ -158,7 +164,7 @@ const SONG = { bardo: t => [523, 587, 659, 784, 659, 587, 523, 440, 392, 440, 52
 const lastPlay = {};
 // dist (em casas, de onde o som acontece até a câmera): o volume cai com a distância e some além de AUDIO_R
 function playSnd(set, n, gap, dist) {
-  if (!OPT.som || !AC || AC.state !== 'running' || !set[n]) return;
+  if (!OPT.som || !AC || AC.state !== 'running' || !set[n] || !ouve(grupoSom(set, n))) return;
   let g = null; if (dist !== undefined) { const f = falloff(dist); if (f < .03) return; g = AC.createGain(); g.gain.value = f; g.connect(sfxG); }
   const k = (set === VOICE ? 'v' : 'e') + n; if (AC.currentTime - (lastPlay[k] || -9) < gap) return; lastPlay[k] = AC.currentTime; sndDest = g; try { set[n](AC.currentTime + .01); } finally { sndDest = null; }
 }
