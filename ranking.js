@@ -12,6 +12,7 @@ function rankLista() {
   const [rank, rc] = janela('rank', 'Ranking dos jogadores');
   document.head.append(el('style', '.jx{float:right}#rank button:not(.jx){margin:8px 8px 0 0}#rank table{width:100%;border-collapse:collapse}#rank td,#rank th{padding:4px;text-align:right}#rank td:nth-child(2),#rank th:nth-child(2){text-align:left}#rank tr.eu{color:#ffd86b}'));
   const mostra = () => {
+    if (!net.guest && !net.room) return rc.replaceChildren(el('p', 'O ranking é só do multiplayer: crie ou entre numa sala.'));
     const lista = net.guest ? net.rk || [] : rankLista(), eu = !net.guest ? 'eu' : net.room ? 'p' + myPeer() : '';
     if (!lista.length) return rc.replaceChildren(el('p', 'Ninguém no ranking ainda. Entre na Aventura ou numa sala.'));
     const t = el('table', ''), linha = (cels, tag) => { const tr = el('tr', ''); tr.append(...cels.map(c => el(tag, String(c)))); t.append(tr); return tr; };
@@ -20,5 +21,6 @@ function rankLista() {
     rc.replaceChildren(t);
   };
   let timer = 0;
+  setInterval(() => { $$('cfgrank').hidden = !(net.guest || net.room); }, 500);
   $$('cfgrank').onclick = () => { mostra(); rank.showModal(); clearInterval(timer); timer = setInterval(() => rank.open ? mostra() : clearInterval(timer), 1000); };
 })();
