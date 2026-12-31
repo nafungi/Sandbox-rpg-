@@ -7,10 +7,10 @@ const REI_ANAO = { id: 'thrain', r: 2, n: 'Rei Thorgar', rei: 1, q: [
   ['monstro', 8, 'Limpe os túneis: derrote 8 monstros'],
   ['pedra', 25, 'Junte 25 de pedra para reforçar os salões'],
   ['ferro', 6, 'Extraia 6 minérios de ferro para as armas do reino'],
-  ['abismo', 1, 'Derrote Balbog, o Colosso das Cinzas, na Forja Abissal (suba pela galeria oeste)']
+  ['abismo', 1, 'Derrote Balbog, o Colosso das Cinzas, na Forja Abissal (entre pela passagem ao norte do salão)']
 ] };
 NPCS.push(REI_ANAO); NPC[REI_ANAO.id] = REI_ANAO;
-const AVISO_ABISMO = 'Agora posso contar. Nas profundezas, além da galeria oeste, os deuses caídos acenderam uma forja. Dela se levantou Balbog, o Colosso das Cinzas, com uma lâmina em brasa e um chicote de fogo. Derrote essa criatura.';
+const AVISO_ABISMO = 'Agora posso contar. Nas profundezas, atrás de uma parede de rocha ao norte do salão, os deuses caídos acenderam uma forja. Dela se levantou Balbog, o Colosso das Cinzas, com uma lâmina em brasa e um chicote de fogo. Derrote essa criatura.';
 // para onde a seta aponta: dentro do mapa, o próprio personagem; de fora, a entrada da montanha
 function npcAlvo(id) {
   const n = NPC[id], u = typeof meUnit === 'function' && meUnit();

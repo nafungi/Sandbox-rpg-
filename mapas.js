@@ -54,10 +54,12 @@ function montaMapa(n, M) {
     for (let y = 20; y < 45; y++) put(40, y, OB.ROAD);
     for (const [x, y] of [[25, 23], [55, 23], [25, 29], [55, 29], [29, 14], [35, 14], [45, 14], [51, 14], [29, 37], [35, 37], [45, 37], [51, 37], [6, 24], [74, 24]]) deco(x, y, DC.CASA0 + 2); // mais casas
     for (const [x, y, id] of [[29, 22, 43], [51, 22, 43], [28, 30, 43], [36, 31, 44], [44, 31, 44], [52, 30, 44], [37, 19, 45], [43, 19, 45], [38, 34, 45], [42, 34, 45], [30, 26, DC.PILAR], [50, 26, DC.PILAR], [34, 20, DC.ESTATUA], [46, 20, DC.ESTATUA]]) deco(x, y, id);
-    // Forja Abissal: sala distante ao norte, alcançada pela galeria oeste
-    reta(8, 10, 8, 5, TER.CAVE); reta(8, 5, 31, 5, TER.CAVE); bolha(42, 6, 13, 4, TER.CAVE, .1);
+    // Forja Abissal: sala fechada ao norte do salão; a galeria oeste para em rocha e só há uma entrada
+    reta(8, 10, 8, 5, TER.CAVE); reta(8, 5, 25, 5, TER.CAVE); bolha(42, 6, 13, 4, TER.CAVE, .1);
+    for (let y = 2; y <= 10; y++) for (let x = 26; x <= 29; x++) set(x, y, TER.ROCKU);
     for (const x of [33, 39, 45, 51]) { deco(x, 3, 45); deco(x, 9, x % 2 ? DC.PILAR : 45); }
     for (const [x, y] of [[50, 6], [53, 5], [36, 8], [48, 9]]) put(x, y, OB.BONES);
+    for (let y = 9; y <= 11; y++) for (let x = 39; x <= 41; x++) set(x, y, TER.CAVE); // entrada da sala de Balbog, a partir do salão
     entra = [40, 43]; sai = [40, 46];
   } else if (n === 3) { // Reino Alto: ilhas no céu ligadas por pontes
     bolha(22, 28, 17, 13, TER.SNOW, .2); bolha(22, 28, 14, 10, TER.GRASS, .2); bolha(55, 14, 13, 9, TER.SNOW, .25); bolha(64, 36, 11, 8, TER.SNOW, .3); reta(30, 24, 50, 16, TER.SAND); reta(55, 14, 64, 36, TER.SAND); reta(36, 32, 60, 36, TER.SAND);
