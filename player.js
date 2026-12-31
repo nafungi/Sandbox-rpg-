@@ -253,6 +253,7 @@ const CODIGOS = {
   ARSENAL: (p, u) => { WEAPONS.forEach((w, i) => { if (w.myth && i !== ESPADA && !bagOf(p).some(it => it.t === 'w' && it.i === i)) bagOf(p).push({ t: 'w', i, n: 1 }); }); return 'Armas épicas na mochila, sem nível'; },
   LENDA: (p, u) => { const l = Object.keys(SKILLS).filter(k => SKILLS[k][1] === 4 && !k.includes(':')), k = knownOf(u); for (const id of l) if (!k.includes(id)) k.push(id); u.skills = l.slice().sort(() => rnd() - .5).slice(0, 4); u.cds = {}; if (u.rank) u.rank = [MAXRANK, MAXRANK, MAXRANK]; return 'Poderes lendários liberados'; },
   MALAKAR: (p, u) => { bagOf(p).push({ t: 'w', i: ESPADA, n: 1 }); return 'Espada de Malakar na mochila'; },
+  DIEGO: (p, u) => { bagOf(p).push({ t: 'w', i: ESPADA_REI, n: 1 }); return 'Espada do Rei Afogado na mochila'; },
   OURO: p => { p.gold += 100000; return '+100000 de ouro'; },
   NIVEL: (p, u) => { const alvo = u.lvl + 10; u.sharing = 1; for (let n = 0; n < 200 && u.lvl < alvo; n++) gain(u, xpNeed(u.lvl) / 3); u.sharing = 0; u.hp = maxHp(u); return `Nível ${u.lvl}`; },
   IMORTAL: (p, u) => { u.deus = u.deus ? 0 : 1; u.hp = maxHp(u); return u.deus ? 'Imortal ligado' : 'Imortal desligado'; }
