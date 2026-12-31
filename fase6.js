@@ -41,7 +41,7 @@ const MONTARIAS = [ // id, nome, velocidade, resistência, preço, habilidade
   ['grifo', 'Grifo', 1.8, .1, 1500, 'Voa sobre água e montanhas. Cumpra a missão do Reino Alto'],
   ['dragao', 'Dragão', 1.9, .25, 0, 'Voa e cospe fogo. Crie o filhote de dragão até o nível 3'],
   ['cervo', 'Cervo lunar', 1.7, .1, 0, 'Anda sobre a água e cura você. Prêmio de masmorra lendária'],
-  ['balao', 'Balão', 1.4, 0, 3000, 'Voa devagar sobre água e montanhas. Compre com Santos Dumont']
+  ['balao', 'Balão', 1.4, 0, 3000, 'Voa devagar sobre água e montanhas. Compre com Santos Dumont na cidade central']
 ];
 const montaria = id => MONTARIAS.findIndex(m => m[0] === id);
 const afinMont = (p, id) => Math.min(5, Math.sqrt((((p.ad || {}).mt || {})[id] || 0) / 150) | 0);
@@ -324,7 +324,7 @@ function avCmd(p, u, x) {
   if (c === 'comprar') {
     const m = MONTARIAS[montaria(id)]; if (!m || !m[4] || temMont(p, id)) return;
     if (id === 'grifo' && !(p.alto >= 6)) return tell(p, 'Antes, cumpra a missão do Reino Alto');
-    if (id === 'balao' && !santosPerto(u)) return tell(p, 'Procure Santos Dumont, numa cidade');
+    if (id === 'balao' && !santosPerto(u)) return tell(p, 'Procure Santos Dumont na cidade central');
     if (id !== 'grifo' && id !== 'balao' && !oficialPerto(u, 'cacador')) return tell(p, 'Compre montarias com um caçador');
     if (p.gold < m[4]) return tell(p, `Faltam ${Math.ceil(m[4] - p.gold)} de ouro`); p.gold -= m[4]; if (id === 'balao') a.balV = Math.max(0, Math.min(3, vv | 0)); ganhaMont(p, id); return;
   }
