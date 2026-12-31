@@ -33,7 +33,7 @@ function matchmaking() {
 function village(v) {
   births(v);
   if (G.t > v.trade) { v.trade = G.t + (450 + rnd() * 700); sendTrader(v); }
-  if (G.t < v.next || v.r === FREE) return;
+  if (G.t < v.next || v.r === FREE || v.minha) return; // a vila do jogador só parte ou ataca quando ele manda
   v.next = G.t + 350 + rnd() * 450; const R = RACES[v.r];
   const mine = units.filter(u => u.v === v.id && u.age >= ADULT && !u.raid && !u.pl && !u.trade && !u.fol && !u.marcha && !u.av && !u.eterno).sort((a, b) => (b.job === 'soldado') - (a.job === 'soldado'));
   if (mine.length > 18 && vils.size < 26) { // vila cheia: um grupo parte para fundar outra

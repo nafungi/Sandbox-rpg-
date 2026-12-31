@@ -121,7 +121,7 @@ function anoNasCidades() {
   for (const k in G.mkt || {}) G.mkt[k] = Math.max(0, G.mkt[k] - 6);
   for (const v of vils.values()) {
     if (v.hum === undefined) continue; // só cidades administradas
-    const imp = v.taxa ?? 1; v.cofre = Math.min(5000, (v.cofre || 0) + v.pop * [.5, 1.5, 3][imp]);
+    const imp = v.taxa ?? 1; if (!v.minha) v.cofre = Math.min(5000, (v.cofre || 0) + v.pop * [.5, 1.5, 3][imp]);
     v.hum = limita(v.hum + [8, 0, -10][imp] + (v.food > v.pop ? 3 : -8), 0, 100);
     if (v.hum < 25) { const c = units.find(w => w.v === v.id && !w.pl && !w.party && !w.fol && !monarcas.has(w.id)); if (c) { c.v = 0; c.home = 0; say(`Moradores descontentes deixam ${v.n}`, '#c9bfd6'); } }
   }
