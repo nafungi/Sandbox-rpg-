@@ -222,6 +222,45 @@ function drawObras(y, x0, x1) {
     cx.fillStyle = '#1b1024'; cx.fillRect(px + 1, py - 18, 12, 3); cx.fillStyle = '#ffd23f'; cx.fillRect(px + 2, py - 17, Math.round(10 * f), 1);
   }
 }
+// barraca do acampamento: o visual muda com a raça (0 humanos, 1 elfos, 2 anões, 3 orcs); à noite a fogueira acende
+function tendaTri(x, y, topo, hw, principal, lado) {
+  cx.fillStyle = principal; cx.beginPath(); cx.moveTo(x, topo); cx.lineTo(x - hw, y); cx.lineTo(x, y); cx.fill();
+  cx.fillStyle = lado; cx.beginPath(); cx.moveTo(x, topo); cx.lineTo(x, y); cx.lineTo(x + hw, y); cx.fill();
+  cx.fillStyle = '#2a1a12'; cx.beginPath(); cx.moveTo(x, y - 6); cx.lineTo(x - 3, y); cx.lineTo(x + 3, y); cx.fill();
+}
+function drawBarraca(c, x, y) {
+  const k = c.k | 0, fr = frame, cor = RACES[k] ? RACES[k].col : '#3d7fd6';
+  cx.save();
+  cx.fillStyle = 'rgba(0,0,0,.25)'; cx.fillRect(x - 12, y + 1, 26, 2);
+  // fogueira: lenha sempre; à noite, brilho e chamas que tremem
+  const fx = x + 13, fy = y;
+  cx.fillStyle = '#5a3a1e'; cx.fillRect(fx - 4, fy - 2, 8, 2); cx.fillRect(fx - 3, fy - 4, 7, 2);
+  if (nightness() > .3) {
+    cx.globalAlpha = .2 + .06 * Math.sin(fr / 3); cx.fillStyle = '#ffb347'; cx.beginPath(); cx.arc(fx, fy - 4, 14, 0, 6.29); cx.fill(); cx.globalAlpha = 1;
+    const h = 4 + (fr >> 2) % 3;
+    cx.fillStyle = '#ff7a1a'; cx.fillRect(fx - 3, fy - 4 - h, 6, h);
+    cx.fillStyle = '#ffd34d'; cx.fillRect(fx - 1, fy - 2 - h, 2, h - 1);
+  } else { cx.fillStyle = '#9a9aa6'; cx.fillRect(fx - 1, fy - 9 - (fr >> 3) % 3, 2, 2); }
+  if (k === 1) { // elfos: alta, pontuda, com folhagem e flâmula
+    tendaTri(x, y, y - 22, 7, '#3f8f5e', '#2c6a44');
+    cx.fillStyle = '#2fb586'; cx.fillRect(x - 3, y - 12, 2, 2); cx.fillRect(x + 2, y - 8, 2, 2); cx.fillRect(x - 1, y - 4, 2, 2);
+    cx.fillStyle = cor; cx.fillRect(x, y - 22, 4, 2);
+  } else if (k === 2) { // anões: cúpula de pedra com base reforçada
+    cx.fillStyle = '#7a5a8c'; cx.beginPath(); cx.arc(x, y, 10, Math.PI, 0); cx.fill();
+    cx.fillStyle = '#2a1a30'; cx.fillRect(x - 3, y - 5, 6, 5);
+    cx.fillStyle = '#8a8a9a'; cx.fillRect(x - 11, y - 1, 22, 2);
+    cx.fillStyle = cor; cx.fillRect(x - 1, y - 11, 2, 2);
+  } else if (k === 3) { // orcs: baixa, de couro, com ossos por cima
+    tendaTri(x, y, y - 11, 12, '#8a4a2e', '#5e2f1c');
+    cx.fillStyle = cor; cx.fillRect(x - 12, y - 1, 24, 1);
+    cx.fillStyle = '#f0e6d0'; cx.fillRect(x - 6, y - 12, 12, 1); cx.fillRect(x - 6, y - 13, 2, 2); cx.fillRect(x + 4, y - 13, 2, 2);
+  } else { // humanos: lona clara com faixa azul e mastro
+    tendaTri(x, y, y - 15, 10, '#e9dcb0', '#c9b785');
+    cx.fillStyle = cor; cx.fillRect(x - 10, y - 2, 20, 2);
+    cx.fillStyle = '#4a3a2a'; cx.fillRect(x - .5, y - 17, 1, 3);
+  }
+  cx.restore();
+}
 // com o painel aberto, mostra o terreno da vila antes de fundar
 function drawVilaPrevia() {
   if (typeof document === 'undefined') return; const box = document.getElementById('obras'), u = box && !box.hidden && meUnit();
@@ -240,6 +279,7 @@ if (typeof document !== 'undefined') addEventListener('DOMContentLoaded', () => 
   function painelObras() {
     const u = mode === 'aventura' && meUnit(), eu = meInfo(); if (box.hidden || !u || !eu) return;
     const v = [...vils.values()].find(w => w.minha && w.dono === u.pl), itens = [];
+    itens.push(linha('Barraca de acampamento', `renasce aqui ${CAMP_USES} vezes, ${CAMP_PRICE} de ouro`, bt('Montar', () => cmd('acampar'), (eu.gold || 0) < CAMP_PRICE)));
     if (!v) {
       const erro = fundarErro(u, eu.gold || 0);
       itens.push(el('p', '', `Fundar sua vila aqui custa ${VILA_PRECO} de ouro. O círculo mostra o terreno. Três moradores vêm com você.`), nome,
