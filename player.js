@@ -237,6 +237,7 @@ function use1(p, u, v, i) {
   }
   if (tainted(i)) { if (!u.puri) { u.puri = { t: G.t + PURI_T, x: u.x, y: u.y }; tell(p, 'Descorrompendo: fique parado por 5 segundos'); } return; }
   const work = (act, w, test) => { const j = around(u, i, test); if (j < 0) return false; if (u.carry) { p.gold += u.cn; u.carry = 0; u.cn = 0; } /* a carga anterior é paga, sem bloquear a ação */ u.act = act; u.w = w; u.tile = j; u.dir = X(j) + .5 < u.x ? 2 : 0; return true; };
+  const ob = obraPerto(u); if (ob) { u.act = 'erguer'; u.w = 20; u.tile = ob.i; return; }
   // quem está numa missão de madeira corta a árvore antes de colher a moita do lado
   const wood = (G.mis && G.mis.k === 'madeira' || p.quest && p.quest.k === 'madeira');
   if (wood && work('cortar', 18, j => isTree(obj[j]) || obj[j] === OB.DARKTREE)) return;
@@ -274,6 +275,7 @@ function command(p, u, v, i, c, x) {
   if (c === 'tele') return teleTap(p, u, x);
   if (c === 'npc') return npcCmd(p, u, x);
   if (c === 'cidade') return cidadeCmd(p, u, x);
+  if (c === 'fundar' || c === 'obra' || c === 'desobra') return vilaCmd(p, u, c, x);
   if (c === 'tropa') return tropaCmd(p, u, x);
   if (c === 'casa') return casaCmd(p, u, x);
   if (c === 'ir') return goTo(p, u, x);
@@ -324,9 +326,10 @@ function command(p, u, v, i, c, x) {
   if (c === 'ponto') { if (u.pts > 0 && x >= 0 && x < 6) { u.pts--; u.st[x]++; if (!x) u.hp += 1.6; } return; }
   if (c === 'especial') { if (p.cd > 0) return; p.cd = 240; return special(p, u); }
   if (c === 'construir') {
-    if (!v) { if (buildable(i) && !own[i] && !vilNear(u.x, u.y, 13)) { found(u); const nv = vilNear(u.x, u.y, 4); if (nv) { nv.dono = p.id; nv.hum = 60; } return tell(p, 'Você fundou uma vila'); } return tell(p, 'Afaste-se de outras vilas para fundar a sua'); }
+    if (!v) return tell(p, 'Abra Construir para fundar a sua vila');
     const goal = topLevel(v), h = around(u, i, j => obj[j] === OB.HOUSE && own[j] === v.id && od[j] >> 3 < goal);
     if (h >= 0) { if (v.wood < 6 || v.stone < 4) return tell(p, 'Melhorar a casa pede 6 de madeira e 4 de pedra na vila'); v.wood -= 6; v.stone -= 4; u.act = 'melhorar'; u.w = 30; u.tile = h; return; }
+    if (v.minha) return tell(p, 'Na sua vila, use o menu Construir');
     if (own[i] !== v.id && own[i] || dist(u.x, u.y, v.x, v.y) > 14) return tell(p, 'Construa perto da sua vila'); if (!buildable(i)) return tell(p, 'Não dá para construir aqui');
     if (roomy(i)) { if (v.wood < 5) return tell(p, 'A vila precisa de 5 de madeira'); v.wood -= 5; u.act = 'construir'; } else if (ter[i] !== 3) u.act = 'plantar'; else return tell(p, 'Muito perto de outra casa');
     u.w = 30; u.tile = i; return;

@@ -245,6 +245,7 @@ function draw() {
     for (const [v, n, vida, R, povo] of muros) drawMuro(v.x | 0, v.y | 0, n, vida, y, R, povo);
     for (const v of castelos_) if (y === Math.min(v.y | 0, y1)) { const c = casteloCidade(v.r < 4 ? v.r : 0), px = (v.x | 0) * T + 4 - (c.width >> 1), py = (v.y | 0) * T + 8 - c.height; cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(px + 2, py + c.height - 3, c.width, 4); cx.drawImage(c, px, py); }
     if (!under && typeof drawFe === 'function') drawFe(y, x0, x1, y1);
+    if (!under && typeof drawObras === 'function') drawObras(y, x0, x1);
     for (const [x, i, s] of stalls.get(y) || []) cx.drawImage(s, x * T - 4, y * T - 4);
     rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) { drawUnit(u); if (!u.corpo && temEf(u, 'queim')) cx.drawImage(S.fire[(frame >> 3) % 2], u.x * T - 4 | 0, u.y * T - 8 | 0); }
   }
@@ -269,6 +270,7 @@ function draw() {
   for (const u of units) if (u.puri && andar(u.y) === under) { const x = Math.round(u.x * T), y = Math.round(u.y * T) - 18, k = Math.max(0, Math.min(1, 1 - (u.puri.t - G.t) / PURI_T)); cx.fillStyle = OUT; cx.fillRect(x - 10, y, 20, 4); cx.fillStyle = '#ffe98a'; cx.fillRect(x - 9, y + 1, 18 * k, 2); }
   for (const q of net.guest ? [net.p] : PL.values()) if (q && q.dead === 2 && q.sp && andar(q.sp.y) === under) { const f = S.unit[q.race || 0][0], x = Math.round(q.sp.x * T), y = Math.round(q.sp.y * T) - (frame >> 4) % 2; cx.globalAlpha = .55; cx.drawImage(f, x - (f.width >> 1), y - f.height + 1); cx.globalAlpha = 1; }
   for (const u of units) if (u.bencao > G.t) { cx.fillStyle = '#ff4a5e'; const x = u.x * T | 0, y = (u.y * T | 0) - 15 - (frame >> 3) % 2; cx.fillRect(x - 1, y - 2, 2, 6); cx.fillRect(x - 3, y, 6, 2); }
+  if (typeof drawVilaPrevia === 'function') drawVilaPrevia();
   drawTarget(); drawSeta(); if (typeof setaMissao === 'function') setaMissao(); if (typeof setaTesouro === 'function') setaTesouro();
   nightTint(); if (!under) luzCasas(x0, y0, x1, y1); labels(v); bubbles(v);
 }

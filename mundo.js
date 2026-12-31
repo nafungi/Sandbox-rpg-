@@ -109,6 +109,7 @@ function cidadeCmd(p, u, x) { // x = id da vila * 10 + ação
   const paga = (ouro, mad = 0, ped = 0) => { if (p.gold < ouro || v.wood < mad || v.stone < ped) { tell(p, `Pede ${ouro} de ouro${mad ? `, ${mad} de madeira` : ''}${ped ? `, ${ped} de pedra` : ''} (na cidade)`); return false; } p.gold -= ouro; v.wood -= mad; v.stone -= ped; return true; };
   if (v.hum === undefined) v.hum = 60;
   if (a === 1) { v.taxa = ((v.taxa ?? 1) + 1) % 3; return tell(p, `Impostos: ${IMPOSTOS[v.taxa]}`); }
+  if (a === 2 && v.minha) return tell(p, 'Na sua vila, a muralha é feita pelo menu Construir');
   if (a === 2) { const n = (v.muro || 0) + 1; if (n > 3) return tell(p, 'Muralhas no máximo'); if (paga(50 * n, 0, 20 * n)) { v.muro = n; tell(p, `Muralhas nível ${n}`); } return; }
   if (a === 3) { const c = units.find(w => w.v === v.id && w.age >= ADULT && !w.pl && w.job !== 'soldado' && !w.party && !w.av && !monarcas.has(w.id)); if (!c) return tell(p, 'Não há quem recrutar'); if (paga(60)) { c.job = 'soldado'; tell(p, `${c.n} agora é guarda`); } return; }
   if (a === 4) { if (paga(20, 20)) { roads(v); v.hum = limita(v.hum + 5, 0, 100); tell(p, 'Estradas abertas'); } return; }

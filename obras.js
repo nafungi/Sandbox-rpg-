@@ -1,0 +1,139 @@
+// Vila do jogador: fundar (com nome) e construir aos poucos. Números aqui.
+const VILA_PRECO = 100, VILA_LONGE = 16, OBRA_R = 14, OBRA_MAX = 3;
+// mad/ped = material do estoque da vila; trab = trabalho até ficar pronta (herói +25, morador +10)
+const OBRAS = {
+  casa: { n: 'Casa', mad: 5, ped: 0, trab: 100 },
+  poco: { n: 'Poço', mad: 2, ped: 6, trab: 100, o: () => OB.WELL },
+  roca: { n: 'Roça', mad: 10, ped: 0, trab: 125, o: () => OB.BARN },
+  ferraria: { n: 'Ferraria', mad: 12, ped: 10, trab: 150, o: () => OB.SMITHY },
+  hospital: { n: 'Hospital', mad: 15, ped: 12, trab: 200, o: () => OB.HOSPITAL },
+  torre: { n: 'Torre do mago', mad: 10, ped: 20, trab: 200, o: () => OB.HOSPITAL, torre: 1 },
+  muralha: { n: 'Muralha', mad: 10, ped: 20, trab: 400 } // material vezes o nível
+};
+const minhaVila = (pid, key) => { for (const v of vils.values()) if (v.minha && (v.dono === pid || key && v.minha === key)) return v; return null; };
+const obraCusto = (v, k) => { const t = OBRAS[k], n = k === 'muralha' ? (v.muro || 0) + 1 : 1; return [t.mad * n, t.ped * n]; };
+function fundarErro(u, ouro) {
+  const i = at(u.x, u.y);
+  if (u.y >= SH) return 'Só dá para fundar na superfície';
+  if (vilNear(u.x, u.y, VILA_LONGE)) return 'Afaste-se mais das outras vilas';
+  if (!buildable(i) || own[i]) return 'Este chão não serve';
+  if (ouro < VILA_PRECO) return `Faltam ${Math.ceil(VILA_PRECO - ouro)} de ouro`;
+  return '';
+}
+function fundarVila(p, u, nome) {
+  if (minhaVila(p.id, p.key)) return tell(p, 'Você já tem uma vila');
+  const erro = fundarErro(u, p.gold); if (erro) return tell(p, erro);
+  const v = found(u); p.gold -= VILA_PRECO;
+  nome = String(nome || '').replace(/[<>]/g, '').trim().slice(0, 24); if (nome) v.n = nome;
+  Object.assign(v, { minha: p.key || p.id, dono: p.id, hum: 60, obras: [], wood: 20, stone: 10, food: 30 });
+  for (let n = 0; n < 3; n++) spawn(u.k, u.x | 0, u.y | 0, { v: v.id });
+  v.pop = 4; index(); say(`${p.name || u.n} fundou ${v.n}`, POVO(v.r).col); tell(p, `${v.n} foi fundada. Toque em Construir para erguer as obras`);
+}
+function obraErro(v, u, k) {
+  const t = OBRAS[k], [mad, ped] = obraCusto(v, k), i = at(u.x, u.y);
+  if (v.obras.length >= OBRA_MAX) return `Termine uma das ${OBRA_MAX} obras antes`;
+  if (k === 'muralha' && (v.muro || 0) >= 3) return 'Muralha no máximo';
+  if (k !== 'casa' && v.obras.some(o => o.k === k)) return 'Já está em obra';
+  if (t.o && findAll(v, t.o(), t.torre) >= 0) return 'A vila já tem';
+  if (v.wood < mad || v.stone < ped) return 'Falta material';
+  if (u.y >= SH || dist(u.x, u.y, v.x, v.y) > OBRA_R) return 'Fique perto da sua vila';
+  if (!buildable(i) || own[i] && own[i] !== v.id || k !== 'muralha' && !roomy(i) || v.obras.some(o => Math.abs(X(o.i) - X(i)) < 3 && Math.abs(Y(o.i) - Y(i)) < 2)) return 'Ache um espaço livre';
+  return '';
+}
+function novaObra(p, u, k) {
+  const v = minhaVila(p.id, p.key); if (!v || !OBRAS[k]) return;
+  const erro = obraErro(v, u, k); if (erro) return tell(p, erro);
+  const [mad, ped] = obraCusto(v, k), i = at(u.x, u.y); v.wood -= mad; v.stone -= ped;
+  obj[i] = 0; own[i] = v.id; v.obras.push({ i, k, w: 0, mad, ped }); terrDirty = true; tell(p, `Obra marcada: ${OBRAS[k].n}. Toque em Agir ao lado dela`);
+}
+function cancelaObra(p, i) {
+  const v = minhaVila(p.id, p.key), n = v ? v.obras.findIndex(o => o.i === i) : -1; if (n < 0) return;
+  const [o] = v.obras.splice(n, 1); v.wood += o.mad; v.stone += o.ped; tell(p, 'Obra cancelada, material devolvido');
+}
+// obra da própria vila ao alcance do herói
+function obraPerto(u) {
+  if (!u.pl) return null;
+  for (const v of vils.values()) if (v.minha && v.dono === u.pl) return (v.obras || []).find(o => Math.hypot(X(o.i) + .5 - u.x, Y(o.i) + .5 - u.y) <= 1.8) || null;
+  return null;
+}
+// chamado quando alguém termina um turno de trabalho em cima da obra
+function avancaObra(u, i) {
+  for (const v of vils.values()) {
+    const n = v.obras ? v.obras.findIndex(o => o.i === i) : -1; if (n < 0) continue;
+    const o = v.obras[n]; o.w += u.pl ? 25 : 15; puff(X(i) + .5, Y(i), '#d9b77a', 5, .8);
+    if (o.w >= OBRAS[o.k].trab) { v.obras.splice(n, 1); concluiObra(v, o); if (u.pl) gain(u, 12); }
+    return;
+  }
+}
+function concluiObra(v, o) {
+  const t = OBRAS[o.k], i = o.i, p = PL.get(v.dono);
+  if (o.k === 'muralha') { v.muro = (v.muro || 0) + 1; delete v.mhp; }
+  else if (o.k === 'casa') { obj[i] = OB.HOUSE; od[i] = v.r % 4; v.houses++; v.cap += 4; if (p) (G.myHouses || (G.myHouses = {}))[i] = p.id; claim(v, i, 5); if (p) { const u = byId.get(p.uid); if (u) quest(u, 'casa'); } }
+  else { obj[i] = t.o(); od[i] = v.r % 4 + (t.torre ? 4 : 0); claim(v, i, 3); own[i] = v.id; if (o.k === 'roca') fields(v, i, 10); }
+  terrDirty = true; if (p) tell(p, `${t.n} pronta em ${v.n}`);
+}
+// morador vai ajudar na primeira obra
+const ajudaObra = (u, v, i) => !!v.obras.length && go(u, find(i, u.k, j => j === v.obras[0].i, 3000), 'erguer', 30);
+// quem tem vila e corta ou minera por perto manda direto para o estoque
+function paraMinhaVila(u, campo, n) {
+  if (!u.pl) return false;
+  for (const v of vils.values()) if (v.minha && v.dono === u.pl && dist(u.x, u.y, v.x, v.y) <= 30) { v[campo] += n; u.carry = 0; u.cn = 0; puff(u.x, u.y - .7, '#8fd14f', 3); return true; }
+  return false;
+}
+function vilaCmd(p, u, c, x) {
+  if (c === 'fundar') return fundarVila(p, u, x);
+  if (c === 'obra') return novaObra(p, u, Object.keys(OBRAS)[x]);
+  if (c === 'desobra') return cancelaObra(p, x);
+}
+
+// ---- tela ----
+function drawObras(y, x0, x1) {
+  for (const v of vils.values()) for (const o of v.obras || []) {
+    const x = X(o.i); if (Y(o.i) !== y || x < x0 || x > x1) continue;
+    const px = x * T - 3, py = y * T + 8, f = Math.min(1, o.w / OBRAS[o.k].trab), h = 3 + Math.round(f * 7);
+    cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(px, py - 1, 15, 2);
+    cx.fillStyle = '#9a9aa8'; cx.fillRect(px + 1, py - 3, 12, 3); // alicerce
+    cx.fillStyle = '#c9925a'; cx.fillRect(px + 2, py - 3 - h, 10, h); // parede subindo
+    cx.fillStyle = '#6b4226'; cx.fillRect(px, py - 14, 2, 14); cx.fillRect(px + 12, py - 14, 2, 14); cx.fillRect(px, py - 12, 14, 1); // andaime
+    cx.fillStyle = '#1b1024'; cx.fillRect(px + 1, py - 18, 12, 3); cx.fillStyle = '#ffd23f'; cx.fillRect(px + 2, py - 17, Math.round(10 * f), 1);
+  }
+}
+// com o painel aberto, mostra o terreno da vila antes de fundar
+function drawVilaPrevia() {
+  if (typeof document === 'undefined') return; const box = document.getElementById('obras'), u = box && !box.hidden && meUnit();
+  if (!u || u.y >= SH || [...vils.values()].some(v => v.minha && v.dono === u.pl)) return;
+  cx.save(); cx.strokeStyle = fundarErro(u, 1e9) ? '#ff6f91' : '#8dff9a'; cx.lineWidth = 1.5; cx.setLineDash([4, 3]);
+  cx.beginPath(); cx.arc((u.x | 0) * T + 4, (u.y | 0) * T + 4, 7 * T, 0, 6.29); cx.stroke(); cx.restore();
+}
+// a tela só liga depois que os outros scripts carregam
+if (typeof document !== 'undefined') addEventListener('DOMContentLoaded', () => {
+  if (!document.getElementById('obras')) return;
+  const css = document.createElement('style'); css.textContent = `#obras{position:fixed;left:13px;top:92px;width:290px;max-height:46vh;overflow:auto;padding:12px;z-index:5}#obras header{display:flex;justify-content:space-between;align-items:center;gap:10px}#obras h2{margin:0;font-size:22px;font-weight:400}#obras p{margin:6px 0;font-size:15px;color:var(--soft)}#obras input{width:100%;box-sizing:border-box}.obrarow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-top:1px dashed var(--soft);font-size:16px}.obrarow small{display:block;font-size:13px;color:var(--soft)}#obras button{min-height:30px;padding:2px 10px;font-size:15px}`; document.head.append(css);
+  const box = document.getElementById('obras'), lista = document.getElementById('obrarows'), nome = Object.assign(document.createElement('input'), { maxLength: 24, placeholder: 'Nome da vila' });
+  let chave = '';
+  const bt = (txt, fn, off) => { const b = el('button', '', txt); b.type = 'button'; b.disabled = !!off; b.onclick = () => { fn(); chave = ''; }; return b; };
+  const linha = (titulo, sub, botao) => el('div', 'obrarow', el('div', '', titulo, el('small', '', sub)), botao);
+  function painelObras() {
+    const u = mode === 'aventura' && meUnit(), eu = meInfo(); if (box.hidden || !u || !eu) return;
+    const v = [...vils.values()].find(w => w.minha && w.dono === u.pl), itens = [];
+    if (!v) {
+      const erro = fundarErro(u, eu.gold || 0);
+      itens.push(el('p', '', `Fundar sua vila aqui custa ${VILA_PRECO} de ouro. O círculo mostra o terreno. Três moradores vêm com você.`), nome,
+        el('p', '', erro), bt('Fundar', () => cmd('fundar', nome.value), erro));
+      if (vils.get(u.v)) itens.push(bt(`Construir ou melhorar casa em ${vils.get(u.v).n}`, () => cmd('construir')));
+    } else {
+      v.obras = v.obras || [];
+      itens.push(el('p', '', `${v.n}: ${Math.floor(v.wood)} de madeira, ${Math.floor(v.stone)} de pedra. A obra é marcada onde você está.`));
+      for (const o of v.obras) itens.push(linha(OBRAS[o.k].n, `em obra, ${Math.min(99, o.w / OBRAS[o.k].trab * 100 | 0)}%`, bt('Cancelar', () => cmd('desobra', o.i))));
+      Object.keys(OBRAS).forEach((k, n) => { const [mad, ped] = obraCusto(v, k), erro = obraErro(v, u, k); itens.push(linha(OBRAS[k].n + (k === 'muralha' ? ` nível ${Math.min(3, (v.muro || 0) + 1)}` : ''), `${mad} madeira, ${ped} pedra${erro ? '. ' + erro : ''}`, bt('Erguer', () => cmd('obra', n), erro))); });
+      itens.push(bt('Melhorar casa ao lado (6 madeira, 4 pedra)', () => cmd('construir')));
+    }
+    const k = itens.map(e => e.textContent + [...e.querySelectorAll('button')].map(b => b.disabled)).join() + itens.map(e => e.disabled).join();
+    if (k === chave) return; chave = k;
+    const foco = document.activeElement === nome; lista.replaceChildren(...itens); if (foco) nome.focus();
+  }
+  window.obrasPainel = (abre = box.hidden) => { box.hidden = !abre; chave = ''; if (abre) { onlyOne('obras'); painelObras(); } };
+  document.getElementById('obrax').onclick = () => obrasPainel(false);
+  const botao = document.getElementById('tool-a-construir'); if (botao) botao.onclick = () => obrasPainel();
+  setInterval(painelObras, 500);
+});

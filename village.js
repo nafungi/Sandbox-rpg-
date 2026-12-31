@@ -40,12 +40,12 @@ function develop(v, now = false) {
     const w = findAll(v, OB.WELL); if (w >= 0) for (let b = -5; b <= 5; b++) for (let a = -5; a <= 5; a++) { const x = X(w) + a, y = Y(w) + b; if (inside(x, y) && fire[at(x, y)] > 6) fire[at(x, y)] = 6; }
   }
   if (!now && G.t < (v.imp || 0)) return; v.imp = G.t + 250 + rnd() * 200;
-  const built = BUILDS.find(([o, pop, , t]) => v.pop >= pop && findAll(v, o, t) < 0);
+  const built = !v.minha && BUILDS.find(([o, pop, , t]) => v.pop >= pop && findAll(v, o, t) < 0);
   if (built && build(v, built[0], built[3]) && year() > 2 && built[0] !== OB.WELL) say(`${v.n} construiu ${built[2]}`, POVO(v.r).col);
   if (findAll(v, OB.BARN) >= 0) v.food += 2;
   if (findAll(v, OB.SMITHY) >= 0 && v.arms < 5 && rnd() < .2) v.arms++;
-  if (!now && v.pop >= 8 && !v.roca && !v.serv && abreRoca(v) && year() > 2) say(`${v.n} abriu uma roça fora da vila`, POVO(v.r).col);
-  professions(v); roads(v);
+  if (!now && !v.minha && v.pop >= 8 && !v.roca && !v.serv && abreRoca(v) && year() > 2) say(`${v.n} abriu uma roça fora da vila`, POVO(v.r).col);
+  professions(v); if (!v.minha) roads(v);
 }
 function developAll() { census(); index(); for (const v of vils.values()) { v.pop = v.pop || units.filter(u => u.v === v.id).length; for (let n = 0; n < BUILDS.length; n++) develop(v, true); } }
 // roça fora da vila: um celeiro e lavouras além da muralha, onde parte dos camponeses trabalha
