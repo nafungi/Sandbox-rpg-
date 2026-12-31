@@ -169,7 +169,7 @@ function reage(u, i, sp) {
     const v = vils.get(u.v), crianca = u.age < ADULT, m = near(u, crianca || G.inv && G.inv.v === u.v ? 10 : 6, w => (ameaca(u, w) || crianca && w !== u && w.hit && G.t - w.hit < 100) && (!cid || dist(w.x, w.y, cid.x, cid.y) <= RC));
     if (m) {
       v.alarme = G.t + 300; if (u.bardo) u.perigoT = G.t + 200;
-      const c = coragem(u) + (near(u, 6, w => w.job === 'soldado' && w.v === u.v) ? .15 : 0) - (chefao(m) && u.job !== 'soldado' ? .3 : 0);
+      const c = u.bardo ? 0 : coragem(u) + (near(u, 6, w => w.job === 'soldado' && w.v === u.v) ? .15 : 0) - (chefao(m) && u.job !== 'soldado' ? .3 : 0);
       if (u.act === 'dormir' || u.act === 'comer' || u.act === 'conversar' || u.act === 'passear') { u.act = ''; u.path = null; }
       if (c >= .7) { u.abrigo = 0; if (!u.foe) { u.foe = m.id; u.hunt = 60; u.path = null; emote(u, 'bravo', .3); } return false; }
       u.foe = 0;

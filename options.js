@@ -144,8 +144,17 @@ const EFFECT = {
   thunder: t => { hiss(.15, 5000, .3, t, 'highpass'); hiss(.8, 350, .4, t + .05); },
   fall: t => slide(1400, 300, .7, 'sine', .08, t),
   magic: t => { slide(500, 1100, .22, 'triangle', .09, t); slide(750, 1500, .22, 'sine', .06, t + .08); },
-  step: t => hiss(.05, 260, .07, t, 'lowpass')
+  step: t => hiss(.05, 260, .07, t, 'lowpass'),
+  // batalha: tambores, corneta e metal; fogo estala; criança ri
+  tambor: t => [0, .25, .5, .75].forEach((d, n) => { slide(120, 50, .18, 'sine', .3, t + d); if (n % 2) hiss(.04, 3000, .08, t + d, 'highpass'); }),
+  corneta: t => [392, 523, 659].forEach((f, n) => tone(f, .3, 'sawtooth', .05, t + n * .18, sndDest || sfxG)),
+  metal: t => { [1500, 2350].forEach(f => tone(f, .2, 'triangle', .05, t, sndDest || sfxG)); hiss(.05, 5000, .1, t, 'highpass'); },
+  fogo: t => { for (let n = 0; n < 4; n++) hiss(.03, 1800 + n * 400, .07, t + n * .06, 'bandpass'); },
+  flecha: t => { hiss(.25, 2500, .12, t, 'bandpass'); slide(900, 300, .2, 'sine', .04, t + .02); }, // flecha cortando o ar
+  risada: t => [0, .12, .24].forEach((d, n) => slide(900 + n * 100, 1300, .1, 'triangle', .05, t + d))
 };
+// canções dos bardos: só se ouvem perto deles, cada bardo com a sua voz
+const SONG = { bardo: t => [523, 587, 659, 784, 659, 587, 523, 440, 392, 440, 523, 0].forEach((f, n) => { if (f) tone(f, .22, 'triangle', .09, t + n * .24, sndDest || sfxG); }) };
 const lastPlay = {};
 // dist (em casas, de onde o som acontece até a câmera): o volume cai com a distância e some além de AUDIO_R
 function playSnd(set, n, gap, dist) {
@@ -158,10 +167,15 @@ let heard = null, stepD = 0;
 function soundTick() {
   if (!OPT.som || !AC || AC.state !== 'running' || typeof cv === 'undefined' || $('dlg').open) return;
   const cx0 = cam.x / T, cy0 = cam.y / T, seen = [];
-  for (const u of units) { const d = Math.hypot(u.x - cx0, u.y - cy0); if (!(u.hp > 0) || d >= AUDIO_R) continue; if (u.hit && u.hit !== u.hv && G.t - u.hit < 30 && !(G.t - u.hs < 9)) { u.hv = u.hit; u.hs = G.t; playSnd(EFFECT, 'hit', .18, d); } if (VOICE[u.k]) seen.push([u, d]); }
+  for (const u of units) { const d = Math.hypot(u.x - cx0, u.y - cy0); if (!(u.hp > 0) || d >= AUDIO_R) continue; if (u.hit && u.hit !== u.hv && G.t - u.hit < 30 && !(G.t - u.hs < 9)) { u.hv = u.hit; u.hs = G.t; playSnd(EFFECT, 'hit', .18, d); if (Math.random() < .4) playSnd(EFFECT, 'metal', .2, d); } if (VOICE[u.k]) seen.push([u, d]); }
+  // bardos cantam perto do jogador; crianças riem; fogo estala; batalha tem tambores e corneta
+  let batalha = null;
+  for (const u of units) { if (!(u.hp > 0)) continue; const d = Math.hypot(u.x - cx0, u.y - cy0); if (d >= AUDIO_R) continue; if (u.bardo && Math.random() < .03) playSnd(SONG, 'bardo', 9, d); if (u.age < ADULT && u.k < 4 && Math.random() < .004) playSnd(EFFECT, 'risada', 3, d); if (u.hit && G.t - u.hit < 30 && (batalha === null || d < batalha)) batalha = d; }
+  if (batalha !== null && Math.random() < .1) playSnd(EFFECT, Math.random() < .5 ? 'tambor' : 'corneta', 4, batalha);
+  if (typeof burning !== 'undefined' && burning.size && Math.random() < .05) for (const i of burning) { const d = Math.hypot(X(i) - cx0, Y(i) - cy0); if (d < AUDIO_R) { playSnd(EFFECT, 'fogo', .4, d); break; } }
   if (seen.length && Math.random() < .09) { const [u, d] = seen[Math.random() * seen.length | 0]; playSnd(VOICE, u.k, 3, d); }
   for (const f of fx) { if (f.snd || f.k === 'p') continue; f.snd = 1; const d = Math.hypot(f.x - cx0, f.y - cy0); if (d >= AUDIO_R) continue;
-    if (f.k === 'b') playSnd(EFFECT, 'thunder', .3, d); else if (f.k === 'm') playSnd(EFFECT, 'fall', .4, d); else if (f.k === 'r') playSnd(EFFECT, 'boom', .3, d); else if (f.k === 'v' && !['drop', 'ring', 'flash'].includes(f.v)) playSnd(EFFECT, f.v === 'boom' ? 'boom' : 'magic', .25, d); }
+    if (f.k === 'b') playSnd(EFFECT, 'thunder', .3, d); else if (f.k === 'm') playSnd(EFFECT, 'fall', .4, d); else if (f.k === 'r') playSnd(EFFECT, 'boom', .3, d); else if (f.k === 'v' && !['drop', 'ring', 'flash'].includes(f.v)) playSnd(EFFECT, f.v === 'boom' ? 'boom' : f.v === 'proj' && f.s === 'arrow' ? 'flecha' : f.s === 'fire' || f.c === '#ff8a2b' ? 'fogo' : 'magic', .25, d); }
   const u = mode === 'aventura' && meUnit(), p = u && meInfo();
   if (!u) { if (heard && mode === 'aventura') playSnd(EFFECT, 'death', 2); heard = null; return; }
   const now = { id: u.id, lvl: u.lvl, hp: u.hp, gold: p ? Math.floor(p.gold) : 0, room: under === 2, x: u.x, y: u.y };
@@ -177,14 +191,26 @@ function soundTick() {
 // ---- músicas dos lugares: caverna e bar ----
 function whereAmI() {
   if (typeof under === 'undefined') return ''; if (under === 1) return 'cave';
-  const u = under === 2 && meUnit(), r = u && roomOf(u); return r && r.k === 'taverna' ? 'bar' : '';
+  if (under === 2) { const u = meUnit(), r = u && roomOf(u); return r && r.k === 'taverna' ? 'bar' : ''; }
+  const u = meUnit(); if (!u || typeof cam === 'undefined') return '';
+  const cx0 = cam.x / T, cy0 = cam.y / T; // luta perto do jogador: batalha
+  if (units.some(w => w.hp > 0 && w.hit && G.t - w.hit < 60 && Math.hypot(w.x - cx0, w.y - cy0) < AUDIO_R)) return 'batalha';
+  const j = G.mapas && G.mapas.porta && G.mapas.porta[1]; if (j !== undefined && Math.hypot(X(j) - cx0, Y(j) - cy0) < 14) return 'bruxa'; // floresta da bruxa
+  const t = terAt(cx0 | 0, cy0 | 0); return t === TER.SNOW ? 'neve' : t === TER.SAND ? 'deserto' : '';
 }
 const BAR_TUNE = [523, 0, 659, 784, 880, 784, 659, 0, 587, 0, 698, 880, 784, 0, 659, 0, 523, 659, 784, 1047, 988, 880, 784, 0, 698, 659, 587, 659, 523, 0, 523, 0], BAR_BASS = [131, 196, 147, 220, 131, 196, 196, 131];
 const CAVE_NOTES = [220, 262, 294, 311, 330];
+// trilha de cada bioma e de batalha: cada passo toca uma nota e devolve quanto tempo dura
+const BIOMA = {
+  deserto: (t, n) => { const f = [294, 330, 370, 440, 494][n % 5]; if (n % 3 === 0) tone(f, .8, 'sine', .12, t, musG); if (n % 4 === 1) hiss(1.2, 800, .06, t, 'lowpass', musG); return .55; },
+  neve: (t, n) => { const f = [1047, 1319, 1568, 1319, 880][n % 5]; if (n % 2 === 0) tone(f, 1.6, 'sine', .07, t, musG); tone(n % 8 === 0 ? 131 : 196, 1.4, 'sine', .15, t, musG); return .7; },
+  bruxa: (t, n) => { const f = [220, 233, 262, 277, 330][n % 5]; slide(f, f * 1.12, .9, 'sine', .08, t, musG); if (n % 4 === 3) tone(f / 2, 1.2, 'triangle', .14, t, musG); return .9; },
+  batalha: (t, n) => { const f = [147, 147, 175, 147, 196, 175, 147, 131][n % 8]; if (n % 2 === 0) tone(65, .2, 'sine', .5, t, musG); tone(f, .18, 'square', .05, t, musG); if (n % 2) hiss(.03, 3000, .06, t, 'highpass', musG); return .3; }
+};
 function placeMusic(place) {
   if (mt < AC.currentTime) mt = AC.currentTime + .05;
   while (mt < AC.currentTime + .5) {
-    if (place === 'bar') { // alegre e saltitante
+    if (BIOMA[place]) mt += BIOMA[place](mt, mBar); else if (place === 'bar') { // alegre e saltitante
       const n = mBar % 32, step = .2, bass = BAR_BASS[n >> 2];
       if (BAR_TUNE[n]) tone(BAR_TUNE[n], step * 1.3, 'square', .14, mt, musG);
       tone(n % 2 ? bass * 2 : bass, step * .8, 'triangle', n % 2 ? .35 : .8, mt, musG); if (n % 4 === 2) hiss(.05, 6000, .25, mt, 'highpass', musG);
