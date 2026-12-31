@@ -22,6 +22,7 @@
 .cria-tela canvas{touch-action:none;vertical-align:top}.cria-tela.mover canvas{touch-action:pan-x pan-y}
 .cria-cor{width:30px;height:30px;padding:0!important;border:2px solid var(--lift);border-radius:6px}
 .cria-mini{background:var(--deep);border:2px solid var(--lift);border-radius:6px;width:44px;height:44px;padding:0!important}
+.cria-mini{touch-action:none;transition:transform .05s}
 .cria-mini canvas,.cria-cartao canvas{width:40px;height:40px}
 .cria-cartao{display:flex;gap:8px;align-items:center;margin:6px 0;padding:6px;border:1px solid var(--lift);border-radius:8px}
 .cria-cartao b{display:block}.cria-cartao .lin{margin:3px 0 0}
@@ -62,7 +63,12 @@
   const miniatura = (c, i = 0) => { const cv = el('canvas'); pintar(cv, c.quadros[i % c.quadros.length].camadas, c.cores, c.tam, 1); return cv; };
 
   // ---- travas da Aventura (ver torre.js) ----
-  const trava = (tipo, comp) => typeof torreLiberado === 'function' ? torreLiberado(tipo, comp) : '';
+  // só texto: "false" (liberado) nunca pode aparecer na tela
+  const trava = (tipo, comp) => { const r = typeof torreLiberado === 'function' ? torreLiberado(tipo, comp) : ''; return typeof r === 'string' ? r : ''; };
+  // cores usadas recentemente (guardadas neste aparelho)
+  const RECENTES = 'sandbox-cores';
+  const recentes = () => { try { const a = JSON.parse(localStorage.getItem(RECENTES)); return Array.isArray(a) ? a.filter(c => /^#[0-9a-f]{6}$/.test(c)) : []; } catch { return []; } };
+  const lembrarCores = cs => { try { localStorage.setItem(RECENTES, JSON.stringify([...new Set([...cs, ...recentes()])].slice(0, 16))); } catch { } };
   const maxEnfeites = id => mode === 'aventura' && !ler().some(x => x.id === id) && ler().filter(x => x.c.tipo === 'enfeite').length >= TORRE_ENFEITES ? `Na Aventura você pode ter ${TORRE_ENFEITES} enfeites` : '';
   const abrirNova = () => { const erro = (aba === 'ser' ? '' : trava(aba, aba)) || (aba === 'enfeite' ? maxEnfeites() : ''); if (erro) return avisar(erro); editar(nova(aba)); };
 
@@ -85,9 +91,9 @@
       const cv = miniatura(x.c); anim.push([cv, x.c]);
       let certeza = false;
       const apagar = btn('Apagar', () => { if (!certeza) { certeza = true; apagar.textContent = 'Apagar mesmo?'; return; } lista(gravar(todos.filter(y => y.id !== x.id)) || 'Apagado.'); });
-      return el('div', { className: 'cria-cartao' }, cv, el('div', {}, el('b', { textContent: x.c.nome }), el('small', { textContent: `${x.c.tam}x${x.c.tam}, ${x.c.quadros.length} quadro(s)` }),
-        el('div', { className: 'lin' }, btn('Editar', () => editar(x.c, x.id)), btn('Duplicar', () => lista(gravar([...todos, { id: novoId(), c: { ...x.c, nome: (x.c.nome + ' 2').slice(0, 24) } }]) || 'Duplicado.')),
-          ...usar(x), btn('Copiar código', () => copiar(Cria.paraTexto(x.c))), apagar)));
+      return el('div', { className: 'cria-cartao' }, cv, el('div', {}, el('b', { textContent: x.c.nome }), el('small', { textContent: `${x.c.tam}x${x.c.tam}, ${x.c.quadros.length} ícone(s)` }),
+        el('div', { className: 'lin' }, btn('Editar', () => editar(x.c, x.id)), ...usar(x), btn('Duplicar', () => lista(gravar([...todos, { id: novoId(), c: { ...x.c, nome: (x.c.nome + ' 2').slice(0, 24) } }]) || 'Duplicado.')),
+          btn('Copiar código', () => copiar(Cria.paraTexto(x.c))), apagar)));
     });
     dlg.replaceChildren(
       el('div', { className: 'lin' }, el('h2', { textContent: 'Minhas criações' }), btn('Fechar', () => dlg.close(), { style: 'margin-left:auto' })),
@@ -206,7 +212,10 @@ Minha ideia é: `;
     const corSel = el('input', { type: 'color', value: ed.cores[ed.cor], ariaLabel: 'Mudar a cor escolhida', onchange: () => { ed.cores[ed.cor] = corSel.value; ed.sujo = true; editor(); } });
     const paleta = el('div', { className: 'lin' }, ...[...L].map(l => btn('', () => { ed.cor = l; if (ed.ferr === 'borracha' || ed.ferr === 'conta') ed.ferr = 'lapis'; editor(); }, { className: 'cria-cor', style: `background:${ed.cores[l]}`, ariaLabel: 'Cor ' + l, ariaPressed: String(ed.cor === l) })));
 
-    const quadros = el('div', { className: 'lin' }, ...ed.quadros.map((q, i) => { const m = el('canvas'); pintar(m, q, ed.cores, ed.tam, 1); return el('button', { type: 'button', className: 'cria-mini', ariaLabel: 'Quadro ' + (i + 1), ariaPressed: String(i === ed.q), onclick: () => { ed.q = i; ed.cam = Math.min(ed.cam, ed.quadros[i].length - 1); editor(); } }, m); }));
+    const quadros = el('div', { className: 'lin' }, ...ed.quadros.map((q, i) => { const m = el('canvas'); pintar(m, q, ed.cores, ed.tam, 1); return el('button', { type: 'button', className: 'cria-mini', ariaLabel: 'Ícone ' + (i + 1), ariaPressed: String(i === ed.q), onpointerdown: e => arrastar(e, i), onclick: () => { if (ed.arrastou) return; ed.q = i; ed.cam = Math.min(ed.cam, ed.quadros[i].length - 1); editor(); } }, m); }));
+    const recentesCores = recentes();
+    const linhaRecentes = recentesCores.length && el('div', { className: 'lin' }, 'Recentes:', ...recentesCores.map(c => btn('', () => { marcar(); ed.cores[ed.cor] = c; ed.sujo = true; editor(); }, { className: 'cria-cor', style: `background:${c}`, ariaLabel: 'Cor recente ' + c })));
+    const degradeA = el('input', { type: 'color', value: ed.cores[ed.cor], ariaLabel: 'Cor inicial do degradê' }), degradeB = el('input', { type: 'color', value: '#ffffff', ariaLabel: 'Cor final do degradê' });
     const previa = el('canvas', { className: 'cria-mini', ariaLabel: 'Prévia animada' });
     pintar(previa, ed.quadros[0], ed.cores, ed.tam, 1);
 
@@ -221,11 +230,13 @@ Minha ideia é: `;
         btn('Espelho', () => { ed.espelho = !ed.espelho; editor(); }, { ariaPressed: String(ed.espelho) }),
         btn(`Zoom ${ed.zoom}x`, () => { ed.zoom = ed.zoom % 3 + 1; if (ed.zoom === 1 && ed.ferr === 'mover') ed.ferr = 'lapis'; editor(); }), ed.zoom > 1 && ferr('mover', 'Mover'),
         btn('Desfazer', () => { if (!ed.desf.length) return; ed.refaz.push(foto()); volta(ed.desf.pop()); editor(); }), btn('Refazer', () => { if (!ed.refaz.length) return; ed.desf.push(foto()); volta(ed.refaz.pop()); editor(); })),
-      paleta, el('div', { className: 'lin' }, 'Mudar a cor escolhida:', corSel),
-      ...(item ? [el('p', { textContent: ed.tipo === 'enfeite' ? 'Desenhe por cima do boneco claro: é assim que vai ficar no seu personagem.' : 'Item usa só 1 quadro.' })] : [el('h3', { textContent: 'Quadros (movimento)' }), quadros,
+      paleta, el('div', { className: 'lin' }, 'Mudar a cor escolhida:', corSel), linhaRecentes,
+      el('div', { className: 'lin' }, 'Degradê do animal (de → até):', degradeA, '→', degradeB, btn('Aplicar', () => degrade(degradeA.value, degradeB.value))),
+      ...(item ? [el('p', { textContent: ed.tipo === 'enfeite' ? 'Desenhe por cima do boneco claro: é assim que vai ficar no seu personagem.' : 'Item usa só 1 ícone.' })] : [el('h3', { textContent: 'Ícones (movimento)' }), quadros,
+        el('p', { textContent: 'Toque num ícone e arraste para o lado para mudar a ordem.' }),
         el('div', { className: 'lin' },
-          btn('+ Quadro', () => { if (ed.quadros.length >= 8) return avisar('Máximo de 8 quadros.'); marcar(); ed.quadros.splice(ed.q + 1, 0, ed.quadros[ed.q].map(c => c.map(r => [...r]))); ed.q++; editor(); }),
-          btn('Apagar quadro', () => { if (ed.quadros.length < 2) return; marcar(); ed.quadros.splice(ed.q, 1); ed.q = Math.max(0, ed.q - 1); ed.cam = 0; editor(); }),
+          btn('+ Ícone', () => { if (ed.quadros.length >= 8) return avisar('Máximo de 8 ícones.'); marcar(); ed.quadros.splice(ed.q + 1, 0, ed.quadros[ed.q].map(c => c.map(r => [...r]))); ed.q++; editor(); }),
+          btn('Apagar ícone', () => { if (ed.quadros.length < 2) return; marcar(); ed.quadros.splice(ed.q, 1); ed.q = Math.max(0, ed.q - 1); ed.cam = 0; editor(); }),
           previa, 'Velocidade', sel(ed.fps, [1, 2, 4, 6, 8, 10, 12].concat([ed.fps]).filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b).map(v => [v, v + ' fps']), v => { ed.fps = +v; ed.sujo = true; editor(); }))]),
       el('h3', { textContent: 'Camadas' }),
       el('div', { className: 'lin' }, ...camadas.map((c, k) => btn(`Camada ${k + 1}${ed.ocultas[k] ? ' (oculta)' : ''}`, () => { ed.cam = k; editor(); }, { ariaPressed: String(k === ed.cam) }))),
@@ -246,7 +257,7 @@ Minha ideia é: `;
     const escolha = (t, k, ops, pad, redesenha) => campo(t, sel(x[k] || pad, ops.map(o => [o, ROTULO[o] || o]), v => { x[k] = v; ed.sujo = true; if (redesenha) editor(); }));
     const numero = (t, k, min, max, pad) => { const i = el('input', { type: 'number', inputMode: 'numeric', min, max, value: x[k] ?? pad, style: 'width:80px', onchange: () => { x[k] = Math.max(min, Math.min(max, Math.round(+i.value || 0))); i.value = x[k]; ed.sujo = true; } }); return campo(`${t} (${min} a ${max})`, i); };
     const tipo = campo('Tipo', sel(ed.tipo, Cria.TIPOS.map(t => [t, ROTULO[t]]), v => {
-      if ((v === 'item' || v === 'enfeite') && ed.quadros.length > 1 && !ed.avisouItem) { ed.avisouItem = true; editor(); return avisar('Item fica só com o primeiro quadro. Escolha Item de novo para confirmar.'); }
+      if ((v === 'item' || v === 'enfeite') && ed.quadros.length > 1 && !ed.avisouItem) { ed.avisouItem = true; editor(); return avisar('Item fica só com o primeiro ícone. Escolha Item de novo para confirmar.'); }
       if (v === 'item' || v === 'enfeite') { marcar(); ed.quadros.length = 1; ed.cam = 0; }
       if (v === 'enfeite' && ed.tam !== 16) mudarTamanho(16);
       ed.tipo = v; ed.extra = {}; ed.sujo = true; editor();
@@ -277,7 +288,39 @@ Minha ideia é: `;
     const todos = ler(), id = ed.id || novoId(), i = todos.findIndex(x => x.id === id);
     if (i < 0) todos.push({ id, c: r.c }); else todos[i] = { id, c: r.c };
     const erro = gravar(todos); if (erro) return avisar(erro);
-    ed.id = id; ed.sujo = false; ed.sair = false; aba = ed.tipo; avisar('Salvo neste aparelho.');
+    lembrarCores(Object.values(r.c.cores));
+    ed.id = id; ed.sujo = false; ed.sair = false; aba = ed.tipo;
+    // fecha o editor e volta à lista, com a criação salva em destaque
+    lista(r.c.tipo === 'ser' ? 'Salvo! Toque em "Soltar no mundo" para vê-lo no mapa.' : 'Salvo neste aparelho.');
+  }
+
+  // degradê: recolore o animal todo, do tom mais escuro ao mais claro, entre as cores A e B
+  function degrade(a, b) {
+    const usadas = [...L].filter(l => ed.quadros.some(q => q.some(cam => cam.some(r => r.includes(l)))));
+    if (!usadas.length) return avisar('Desenhe algo antes de aplicar o degradê.');
+    const lum = h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) & 255) * .3 + ((n >> 8) & 255) * .59 + (n & 255) * .11; };
+    const canal = (h, s) => parseInt(h.slice(1 + s * 2, 3 + s * 2), 16);
+    usadas.sort((x, y) => lum(ed.cores[x]) - lum(ed.cores[y]));
+    marcar();
+    const n = usadas.length;
+    usadas.forEach((l, i) => { const t = n < 2 ? 0 : i / (n - 1); ed.cores[l] = '#' + [0, 1, 2].map(s => Math.round(canal(a, s) + (canal(b, s) - canal(a, s)) * t).toString(16).padStart(2, '0')).join(''); });
+    ed.sujo = true; editor();
+  }
+
+  // arrastar um ícone (quadro) para o lado para mudar a ordem
+  function arrastar(e, i) {
+    ed.arrastou = false; if (ed.quadros.length < 2) return;
+    const alvo = e.currentTarget, passo = alvo.getBoundingClientRect().width + 5, x0 = e.clientX; let dx = 0, movendo = false;
+    try { alvo.setPointerCapture(e.pointerId); } catch { }
+    const mover = ev => { dx = ev.clientX - x0; if (!movendo && Math.abs(dx) > 8) movendo = true; if (movendo) { alvo.style.transform = `translateX(${dx}px)`; alvo.style.opacity = .8; alvo.style.zIndex = 2; } };
+    const fim = () => {
+      alvo.removeEventListener('pointermove', mover); alvo.removeEventListener('pointerup', fim); alvo.removeEventListener('pointercancel', fim);
+      ed.arrastou = movendo; if (!movendo) return;
+      const j = Math.max(0, Math.min(ed.quadros.length - 1, i + Math.round(dx / passo)));
+      if (j !== i) { marcar(); const [q] = ed.quadros.splice(i, 1); ed.quadros.splice(j, 0, q); ed.q = j; ed.cam = 0; }
+      editor();
+    };
+    alvo.addEventListener('pointermove', mover); alvo.addEventListener('pointerup', fim); alvo.addEventListener('pointercancel', fim);
   }
 
   function abrir() { const p = document.getElementById('cfgpanel'); if (p) p.hidden = true; lista(); if (!dlg.open) dlg.showModal(); }
