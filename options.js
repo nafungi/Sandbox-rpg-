@@ -144,7 +144,7 @@ const EFFECT = {
   hurt: t => slide(330, 130, .18, 'square', .1, t),
   death: t => [392, 330, 262, 196].forEach((f, n) => tone(f, .3, 'triangle', .14, t + n * .2, sfxG)),
   level: t => [523, 659, 784, 1047].forEach((f, n) => tone(f, .18, 'square', .08, t + n * .09, sfxG)),
-  coin: t => { tone(988, .07, 'square', .06, t, sfxG); tone(1319, .18, 'square', .06, t + .07, sfxG); },
+  coin: t => { tone(988, .07, 'square', .14, t, sndDest || sfxG); tone(1319, .07, 'square', .14, t + .07, sndDest || sfxG); tone(1760, .2, 'triangle', .12, t + .14, sndDest || sfxG); }, // moedinhas: três notas mais altas e audíveis
   door: t => { hiss(.18, 500, .2, t); slide(140, 90, .18, 'triangle', .1, t); },
   boom: t => { hiss(.7, 600, .45, t); slide(120, 35, .6, 'sine', .25, t); },
   thunder: t => { hiss(.15, 5000, .3, t, 'highpass'); hiss(.8, 350, .4, t + .05); },
