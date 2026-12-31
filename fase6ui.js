@@ -49,9 +49,9 @@ function drawMontado(u) {
   const x = Math.round(u.x * T), y = Math.round(u.y * T), passo_ = u.moving ? frame >> 3 & 1 : 0, alto = voa ? 4 + (frame >> 4 & 1) : 0;
   cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 6, y + 1, 13, 2);
   const mt = u.mt; u.mt = 0;
-  if (mt === 7) { const b = balaoSprite(u.balV | 0)[esq ? 1 : 0]; cx.drawImage(b, x - (b.width >> 1), y - 9 - alto - b.height + 4); } // balão: o herói fica na cesta
+  let balB = null, balY = 0; if (mt === 7) { balB = balaoSprite(u.balV | 0)[esq ? 1 : 0]; balY = y - 9 - alto - balB.height + 4; cx.drawImage(balB, x - (balB.width >> 1), balY); cx.save(); cx.beginPath(); cx.rect(x - 40, balY - 40, 80, 65); cx.clip(); } // o herói fica dentro da cesta: só a metade de cima aparece // balão: o herói fica na cesta
   if (voa && mt !== 7 && !(G.vest && G.vest[u.id] && G.vest[u.id].mont)) criaDesenha(mt === 4 ? 'grifo' : 'dragao', x, y - 9 - alto, ((frame + u.id * 5) / 5 | 0) % CRIA_Q, esq, .85);
-  cx.save(); cx.translate(0, (voa ? -9 : -5) - alto - passo_); drawUnit(u); cx.restore(); u.mt = mt;
+  cx.save(); cx.translate(0, (mt === 7 ? -2 : voa ? -9 : -5) - alto - passo_); drawUnit(u); cx.restore(); if (balB) { cx.restore(); cx.drawImage(balB, 0, 25, balB.width, balB.height - 25, x - (balB.width >> 1), balY + 25, balB.width, balB.height - 25); } u.mt = mt;
   const pele = G.vest && G.vest[u.id] && G.vest[u.id].mont;
   if (pele) criaDesenhaDados(pele, x, y - alto - passo_ + 1, esq);
   else if (!voa) cx.drawImage(s, x - (s.width >> 1), y - s.height + 3 - alto - passo_);
