@@ -230,6 +230,7 @@ function draw() {
   const muros = under ? [] : [...vils.values()].filter(v => muroDe(v)).map(v => [v, muroDe(v), muroVida(v) / muroMax(v), muroR(v), v.r < 4 ? v.r : 0]);
   const castelos_ = under ? [] : [...vils.values()].filter(cidade);
   const props = new Map(); if (!under) for (const v of vils.values()) if (v.roca && obj[v.roca] === OB.BARN) props.set(v.roca + 2, v.r < 4 ? v.r : 0);
+  if (!under && typeof drawChaoCidade === 'function') drawChaoCidade();
   for (let y = y0; y <= y1; y++) {
     if (under === 2) { if (rows[y]) { rows[y].sort((a, b) => a.y - b.y); for (const u of rows[y]) drawUnit(u); } continue; }
     for (let x = x0; x <= x1; x++) { const o = obj[y * W + x]; if (o === OB.FARM) drawLavoura(y * W + x, x, y); else if (o === OB.ROAD) drawRoad(x, y); else if (!o) natChao(y * W + x, x, y); if (props.has(y * W + x) && (!o || o === OB.FARM)) { const p = S.rocaProp[props.get(y * W + x)]; cx.drawImage(p, x * T, y * T + 8 - p.height); } }

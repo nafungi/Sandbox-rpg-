@@ -367,6 +367,7 @@ function think(u) {
 const topLevel = v => !v ? 0 : v.r === FREE ? Math.max(0, ...G.realms.map(q => q.lvl)) : Math.min(cidade(v) ? 3 : 1, realmOf(v.r).lvl); // só as capitais evoluem até torre
 const mineable = j => obj[j] === OB.ROCK || ter[j] !== 8 && (ter[j + 1] === 8 || ter[j - 1] === 8);
 function roomy(j) {
+  if (typeof reservado === 'function' && reservado(j)) return false;
   if (typeof igrejaOcupa === 'function' && igrejaOcupa(j)) return false;
   if (X(j) < 1 || Y(j) < 2 || X(j) > W - 2 || Y(j) > SH - 2) return false;
   for (let b = -1; b <= 1; b++) for (let a = -2; a <= 2; a++) { const o = obj[j + b * W + a]; if (o === OB.HOUSE || o === OB.CAMP || isBuilding(o)) return false; }

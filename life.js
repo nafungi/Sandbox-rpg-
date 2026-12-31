@@ -11,7 +11,7 @@ const peaceful = u => u.job === 'campones' || u.job === 'lenhador' || u.job === 
 function professions(v) {
   if (v.minha) return; // na vila do jogador é ele quem pede as funções (obras.js)
   const adults = units.filter(u => u.v === v.id && u.k < 4 && u.age >= ADULT && !u.pl && !u.hero && !u.av); if (!adults.length) return;
-  const share = { campones: .3, lenhador: .12, mineiro: v.r === 2 ? .2 : .08, soldado: v.r === 3 ? .22 : .13, artesao: .08, cacador: .06 };
+  const share = { campones: .3, lenhador: .12, mineiro: v.r === 2 ? .2 : .08, soldado: v.r === 3 || typeof ehCentral === 'function' && ehCentral(v) ? .22 : .13, artesao: .08, cacador: .06 };
   for (const [job, part] of Object.entries(share)) {
     let need = Math.max(job === 'soldado' ? 3 : 0, Math.ceil(adults.length * part)) - adults.filter(u => u.job === job).length;
     for (const u of adults) { if (need <= 0) break; if (!u.job && !u.bardo) { u.job = job; need--; chronicle(u, `Virou ${JOB_NAME[job].toLowerCase()} em ${v.n}`); } }
@@ -69,6 +69,7 @@ function routine(u, v, i) {
   if (temeHeroi(u)) return true;
   if (u.job === 'soldado') {
     const m = near(u, VILA_R + 6, w => (isMon(w.k) || isPred(w.k)) && !w.den && hostile(u, w)); if (m) { u.foe = m.id; u.hunt = 80; u.act = ''; u.path = null; return true; }
+    if (typeof treina === 'function' && treina(u, v, i)) return true;
     const noite = clock() > .55 || clock() < .05; // de noite todos ficam de prontidão
     if (noite || rnd() < .5) { const c = find(at(v.x, v.y), u.k, t => { const d = dist(X(t), Y(t), v.x, v.y); return d >= VILA_R - 1 && d <= VILA_R + 2 && rnd() < .05; }, 1200); if (c) return goNear(u, i, c[c.length - 1], 1, 'vigiar', 30); if (noite) { u.act = 'vigiar'; u.w = 30; u.path = null; return true; } }
     return false;
@@ -79,6 +80,7 @@ function routine(u, v, i) {
   if (c > .6 || c < .02) { const left = Math.min(200, Math.ceil(((1.02 - c) % 1) * DAY) + 10); if (goNear(u, i, homeOf(u, v), 1, 'dormir', left)) { u.hp = Math.min(maxHp(u), u.hp + 1); if (u.act === 'dormir') emote(u, 'zzz', .25); return true; } return false; }
   if (c > .28 && c < .33) { u.hun = 0; if (rnd() < .15) emote(u, 'pao'); return goNear(u, i, at(v.x, v.y), 3, 'comer', 35); }
   if (u.bardo && c > .1) { const l = lugares(v), k = ((G.t / 500 | 0) + u.id) % (l.length + 2), t = c > .54 && tavernSpot(v) >= 0 ? tavernSpot(v) : k < l.length ? l[k] : praca(v); if (rnd() < .5) emote(u, 'nota'); return goNear(u, i, t, 2, 'tocar', 60); }
+  if (typeof ehCentral === 'function' && ehCentral(v) && compras(u, v, i)) return true;
   if (c > .48 ? u.id % 3 === 0 : rnd() < .04) { const b = near(u, 18, w => w.bardo && w.v === u.v && w.act === 'tocar'); if (b) { if (rnd() < .15) emote(u, pick(['fala', 'nota', 'feliz'])); return goNear(u, i, at(b.x, b.y), 2, 'conversar', 40); } }
   if (c > .48 && c <= .54) { const l = lugares(v); if (rnd() < .06) emote(u, pick(['nota', 'feliz', 'fala'])); return goNear(u, i, l[(u.id * 7 + (G.t / 250 | 0)) % l.length], 2, 'passear', 25 + u.id % 20); }
   if (c > .54 && u.id % 2) { const t = tavernSpot(v); if (t >= 0) { if (rnd() < .12) emote(u, 'cerveja'); return goNear(u, i, t, 2, 'conversar', 40); } }

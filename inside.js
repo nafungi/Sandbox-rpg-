@@ -9,6 +9,7 @@ const INNS = [ // um jeito por povo (o último vale para vilas livres)
 const RUMORS = ['Dizem que há uma saída no fundo das masmorras.', 'A cada mil anos uma criatura mítica desperta.', 'As armas lendárias mudam de povo para povo.', 'O rei do mal nunca para de espalhar a corrupção.', 'O baú da masmorra rende mais prêmios para quem vai em grupo.'];
 const innOf = v => INNS[v && v.r < 4 ? v.r : 4];
 function tavernSpot(v) {
+  if (typeof ehCentral === 'function' && ehCentral(v) && v.quartel && free(vaga(MERCADO.taverna, v))) return v._inn = vaga(MERCADO.taverna, v);
   if (v._inn !== undefined && free(v._inn)) return v._inn;
   const s = shopSpot(v);
   for (let r = 3; r < 10; r++) for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [-1, 1], [1, -1], [0, 1], [-1, -1], [1, 1]]) {
