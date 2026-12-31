@@ -81,6 +81,11 @@ function avDen(u, i) {
   return true;
 }
 function avThink(u, i) {
+  if (u.guarnicao) { // guarnição: fica na vila; o combate é tratado antes
+    const v = vils.get(u.v); if (!v) { delete u.guarnicao; return; }
+    if (dist(u.x, u.y, v.x, v.y) > 6 && (go(u, find(i, u.k, j => dist(X(j), Y(j), v.x, v.y) < 4, 6000), 'guardar', 2) || stepTo(u, v.x + .5, v.y + .5, speedOf(u)) !== null)) return;
+    u.act = 'guardar'; return wander(u, 3);
+  }
   if (u.reforco) { // reforço da divisa: fica parado no posto; só volta se for empurrado
     const p = u.posto; if (!p) return; const dx = p[0] + .5 - u.x, dy = p[1] + .5 - u.y, d = Math.hypot(dx, dy); if (d > 1.5) { const k = Math.min(speedOf(u), d) / d; u.x += dx * k; u.y += dy * k; } u.act = "guardar"; u.path = null; return;
   }

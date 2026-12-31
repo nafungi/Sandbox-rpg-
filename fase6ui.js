@@ -11,6 +11,7 @@ function aventurasPane(p, u) {
   rows.push(head('Montarias'));
   for (const [id, nome, , res, preco, desc] of MONTARIAS) {
     const tem = temMont(p, id), pode = preco && (id !== 'grifo' || p.alto >= 6);
+    if (id === 'balao' && !tem) { BALAO_NOMES.forEach((cor, k) => rows.push(bot(`Balão ${cor}: ${preco} ouro. ${desc}`, `comprar:balao:${k}`, !pode))); continue; }
     rows.push(comIcone(tem ? bot(`${a.ride === id ? 'Desmontar' : 'Montar'} ${nome} (afinidade ${afinMont(p, id)}, resistência ${Math.round(res * 100)}%). ${desc}`, 'montar:' + id, false, a.ride === id)
       : bot(`${nome}${pode ? `: ${preco} ouro` : ''}. ${desc}`, 'comprar:' + id, !pode), id));
   }
@@ -39,22 +40,25 @@ function montSprites() {
     q({ h: '#6b4429', m: '#6b4429', e: '#241626', n: '#d99a68', s: '#4a7ac0', k: '#3d2414' }, ['.........h.h.', '.........hhhh', '.........hehh', '..hhhhhhhhhnn', '.hhhsssshhhh.', 'hhhhsssshhhh.', '.hhhhhhhhhh..', '.hh.hh..hh.h.', '.kk.kk..kk.k.']),
     q({ h: '#d9a441', w: '#fff5e4', m: '#a8713f', e: '#241626', n: '#ffd23f', s: '#7b33b5', k: '#8a5a30' }, ['..ww......ww.', '..wwww...wwww', '...wwww..wwew', 'm...wwwwhwwnn', 'mmhhhwwhhhh..', '.mhhsssshhh..', '..hhhhhhhhh..', '..h.h...h.h..', '..k.k...k.k..']),
     q({ h: '#c23a3a', w: '#7a1f2e', m: '#8f2a2a', e: '#ffd23f', n: '#f2b8a0', s: '#3b2d54', k: '#3d1420' }, ['ww........h.h', 'wwww.....hhhh', '.wwwww...hheh', 'm..wwwww.hhnn', 'mmhhhwwhhhh..', '.mmhsssshhh..', '..hhnnnnhhh..', '..h.h...h.h..', '..k.k...k.k..']),
-    q({ h: '#bfe8ff', m: '#8fd0ff', e: '#241626', n: '#ffffff', s: '#8dff9a', k: '#5a7ab0', a: '#fff5a8' }, ['........a.a..', '.........aaa.', '.........hheh', 'm.......mhhnn', 'mmhhhhhhmhh..', '.mhhsssshhh..', '..hhhhhhhhh..', '..h.h...h.h..', '..k.k...k.k..'])
+    q({ h: '#bfe8ff', m: '#8fd0ff', e: '#241626', n: '#ffffff', s: '#8dff9a', k: '#5a7ab0', a: '#fff5a8' }, ['........a.a..', '.........aaa.', '.........hheh', 'm.......mhhnn', 'mmhhhhhhmhh..', '.mhhsssshhh..', '..hhhhhhhhh..', '..h.h...h.h..', '..k.k...k.k..']),
+    q(BALAO_PAL, balaoLinhas())
   ];
 }
 function drawMontado(u) {
-  const esq = u.dir === 2, s = (montArt || (montArt = montSprites()))[u.mt - 1][esq ? 1 : 0], voa = u.mt === 4 || u.mt === 5;
+  const esq = u.dir === 2, s = (montArt || (montArt = montSprites()))[u.mt - 1][esq ? 1 : 0], voa = u.mt === 4 || u.mt === 5 || u.mt === 7;
   const x = Math.round(u.x * T), y = Math.round(u.y * T), passo_ = u.moving ? frame >> 3 & 1 : 0, alto = voa ? 4 + (frame >> 4 & 1) : 0;
   cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 6, y + 1, 13, 2);
   const mt = u.mt; u.mt = 0;
-  if (voa && !(G.vest && G.vest[u.id] && G.vest[u.id].mont)) criaDesenha(mt === 4 ? 'grifo' : 'dragao', x, y - 9 - alto, ((frame + u.id * 5) / 5 | 0) % CRIA_Q, esq, .85);
-  cx.save(); cx.translate(0, (voa ? -9 : -5) - alto - passo_); drawUnit(u); cx.restore(); u.mt = mt;
+  let balB = null, balY = 0; if (mt === 7) { balB = balaoSprite(u.balV | 0)[esq ? 1 : 0]; balY = y - 9 - alto - balB.height + 4; cx.drawImage(balB, x - (balB.width >> 1), balY); cx.save(); cx.beginPath(); cx.rect(x - 40, balY - 40, 80, 65); cx.clip(); } // o herói fica dentro da cesta: só a metade de cima aparece // balão: o herói fica na cesta
+  if (voa && mt !== 7 && !(G.vest && G.vest[u.id] && G.vest[u.id].mont)) criaDesenha(mt === 4 ? 'grifo' : 'dragao', x, y - 9 - alto, ((frame + u.id * 5) / 5 | 0) % CRIA_Q, esq, .85);
+  cx.save(); cx.translate(0, (mt === 7 ? -2 : voa ? -9 : -5) - alto - passo_); drawUnit(u); cx.restore(); if (balB) { cx.restore(); cx.drawImage(balB, 0, 25, balB.width, balB.height - 25, x - (balB.width >> 1), balY + 25, balB.width, balB.height - 25); } u.mt = mt;
   const pele = G.vest && G.vest[u.id] && G.vest[u.id].mont;
   if (pele) criaDesenhaDados(pele, x, y - alto - passo_ + 1, esq);
   else if (!voa) cx.drawImage(s, x - (s.width >> 1), y - s.height + 3 - alto - passo_);
 }
 // marcas por cima dos bonecos: relíquias brilham, terra sombria corrompe os monstros
 function fase6Marcas(u, x, y, h) {
+  if (!u.pl && u.job && u.k < 4 && u.id % 40 === 7 && !u.mt) { const s = (montArt || (montArt = montSprites()))[6][0], bob = Math.round(Math.sin(frame / 25 + u.id) * 1.5); cx.drawImage(s, Math.round(x - (s.width >> 1)), Math.round(y - h - s.height + 4 + bob)); } // morador raro que anda de balão
   if (u.rel) u.rel.forEach((id, n) => { const q = (frame / 50 + n / 2) % 1; cx.globalAlpha = 1 - q; cx.fillStyle = RELIQUIAS[id][1]; cx.fillRect(Math.round(x + Math.sin(frame / 20 + n * 3) * 6), Math.round(y - q * h - 2), 1, 1); cx.globalAlpha = 1; });
   if (u.k > 3 && isMon(u.k) && ter[at(u.x, u.y)] === TER.DARK && u.y < SH) { cx.fillStyle = '#c04dff'; const q = (frame / 30 + u.id * .37) % 1; cx.globalAlpha = 1 - q; cx.fillRect(x - 4 + (u.id % 8), Math.round(y - q * h), 2, 2); cx.globalAlpha = 1; cx.fillStyle = '#ff4a5e'; cx.fillRect(x - 2, y - h + 4, 1, 1); cx.fillRect(x + 1, y - h + 4, 1, 1); }
 }
@@ -76,3 +80,62 @@ function setaTesouro() {
     return [t, [...acoes, [aberto ? 'Descer pela passagem secreta' : 'Entregar a chave roxa', () => { gorilaAte = performance.now() + 3000; conversa = ''; cmd('av', 'portal'); }]]];
   };
 }
+
+// ---- balão: sprite procedural maior, com sombra; 4 visuais: listrado vermelho/branco e 3 cores sólidas ----
+const BALAO_BASE = { K: '#3b2a20', Y: '#ffd23f', B: '#8a5a30', b: '#5e3c20', T: '#d9a86a' };
+const BALAO_PALS = [
+  { ...BALAO_BASE, R: '#d9423e', r: '#9e2a28', W: '#f5efe0', o: '#f06a5e', p: '#f5efe0', g: '#9e2a28', h: '#f06a5e', G: '#fffbe0', c: '#f5efe0' },
+  { ...BALAO_BASE, W: '#3d7fd6', p: '#6aa6ec', g: '#2a5a9a', h: '#9cc8f5', G: '#fffbe0', c: '#f5efe0' },
+  { ...BALAO_BASE, W: '#3fa34d', p: '#6cc47a', g: '#267a36', h: '#9ee0a8', G: '#fffbe0', c: '#f5efe0' },
+  { ...BALAO_BASE, W: '#7b33b5', p: '#9d5cd3', g: '#5a2288', h: '#c9a0ee', G: '#fffbe0', c: '#f5efe0' }
+];
+const BALAO_PAL = BALAO_PALS[0];
+const BALAO_NOMES = ['listrado vermelho e branco', 'azul', 'verde', 'roxo'];
+let balSpr = null;
+function balaoSprite(v) { balSpr ||= [0, 1, 2, 3].map(k => { const a = spr(balaoLinhas(k), BALAO_PALS[k]); return [a, flip(a)]; }); return balSpr[v] || balSpr[0]; }
+function balaoLinhas(v = 0) {
+  // envelope redondo com textura de pontinhos, brilho em estrela, cordas finas e cesta de madeira clara
+  const base = v === 0 ? 'R' : 'W', dark = v === 0 ? 'r' : 'g', hi = v === 0 ? 'o' : 'h', dot = v === 0 ? 'W' : 'p';
+  const GL = [[6, 3], [5, 4], [6, 4], [7, 4], [4, 5], [5, 5], [6, 5], [7, 5], [8, 5], [5, 6], [6, 6], [7, 6], [6, 7]];
+  const L = [];
+  for (let y = 0; y < 22; y++) {
+    let r = '';
+    for (let x = 0; x < 20; x++) {
+      const cx = (x - 9.5) / 9.2, cy = (y - 10.4) / 11.2, d = cx * cx + cy * cy;
+      if (d > 1) { r += '.'; continue; }
+      if (d > .88) { r += 'K'; continue; }
+      if (GL.some(([gx, gy]) => gx === x && gy === y)) { r += 'G'; continue; }
+      const sh = cx * .45 + cy * .6;
+      if (sh > .5) r += dark;
+      else if (sh < -.55) r += hi;
+      else r += (x * 3 + y * 5) % 7 === 0 || (x + y * 2) % 11 === 0 ? dot : base;
+    }
+    L.push(r);
+  }
+  for (let y = 22; y < 25; y++) {
+    const r = Array(20).fill('.'), xl = y === 22 ? 6 : y === 23 ? 6 : 5, xr = 19 - xl;
+    r[xl] = 'c'; r[xr] = 'c'; r[xl - 1] = 'K'; r[xr + 1] = 'K';
+    L.push(r.join(''));
+  }
+  for (let y = 25; y < 29; y++) {
+    const r = Array(20).fill('.');
+    for (let x = 4; x <= 15; x++) r[x] = x === 4 || x === 15 ? 'K' : y === 25 ? 'T' : y === 28 ? 'b' : (x + y) % 3 ? 'B' : 'b';
+    L.push(r.join(''));
+  }
+  return L;
+}
+// Santos Dumont: fica numa cidade (como o Ajudante), vende balões de 3000 de ouro
+let santosF = null;
+const santosSprite = () => santosF || (santosF = spr(['..kkkk..', '..kkkk..', '..kkkk..', 'kkkkkkkk', '..sese..', '..mmmm..', '..ssss..', '.wwrrww.', '.wwwwww.', '.cccccc.', '.cc..cc.', '.bb..bb.', '.kk..kk.'], { k: '#1d1d24', s: '#e0a070', e: '#241626', m: '#3d2414', w: '#f3ead0', r: '#c0392b', c: '#2c3e5a', b: '#4a2f22' }));
+function santosPos(v) {
+  if (v._santos !== undefined && free(v._santos)) return v._santos;
+  for (let r = 4; r < 12; r++) for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, r], [r, -r], [-r, -r]]) {
+    const x = (v.x | 0) + a, y = (v.y | 0) + b;
+    if (inside(x, y) && free(at(x, y)) && at(x, y) !== v._ajud) return v._santos = at(x, y);
+  }
+  return -1;
+}
+const santosNoMapa = () => typeof vils === 'undefined' || typeof ehCentral !== 'function' ? [] : [...vils.values()].filter(v => cidade(v) && ehCentral(v)).flatMap(v => { const i = santosPos(v); return i < 0 ? [] : [{ fixo: 'santos', x: X(i) + .5, y: Y(i) + .8 }]; });
+function santosPerto(u) { return santosNoMapa().some(a => Math.hypot(a.x - u.x, a.y - u.y) < GENERAL_R); }
+FIXOS.santos = { n: 'Santos Dumont', retrato: () => { const k = 'santos'; if (!RETRATOS[k]) { const f = santosSprite(), c = document.createElement('canvas'); c.width = c.height = 11; const g = c.getContext('2d'); g.fillStyle = '#4d3159'; g.fillRect(0, 0, 11, 11); g.drawImage(f, 11 - f.width >> 1, Math.max(0, 11 - f.height)); RETRATOS[k] = c.toDataURL(); } return k; },
+  fala: () => ['Bom dia! Eu voo de balão desde jovem. Ele anda devagar, mas passa por cima de água e de montanhas. Custa 3000 de ouro. Escolha a cor:', BALAO_NOMES.map((cor, k) => [`Balão ${cor}`, () => cmd('av', 'comprar:balao:' + k)])] };
