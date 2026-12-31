@@ -99,7 +99,7 @@ function ruinaPorta(i) {
   redraw(X(i), Y(i), 6);
 }
 // ---- entradas na superfície ----
-const chaoLivre = i => { const x = X(i), y = Y(i); return x > 4 && y > 4 && x < W - 5 && y < SH - 6 && ter[i] >= 3 && ter[i] <= 7 && obj[i] !== OB.CAMP && obj[i] !== OB.HOUSE && obj[i] !== OB.STAIRS && !own[i] && !vilNear(x, y, 14) && !(typeof dentroDeVila === 'function' && dentroDeVila(i, 8)) && !(G.mapas.porta || []).some(p => p !== undefined && dist(x, y, X(p), Y(p)) < 30); };
+const chaoLivre = i => { const x = X(i), y = Y(i); return x > 4 && y > 4 && x < W - 5 && y < SH - 6 && ter[i] >= 3 && ter[i] <= 7 && obj[i] !== OB.CAMP && obj[i] !== OB.HOUSE && obj[i] !== OB.STAIRS && !own[i] && !vilNear(x, y, 14) && !(typeof dentroDeVila === 'function' && dentroDeVila(i, 11)) && !(G.mapas.porta || []).some(p => p !== undefined && dist(x, y, X(p), Y(p)) < 30); };
 function achaTile(test, tries = 6000) { for (let n = 0; n < tries; n++) { const i = rnd() * W * SH | 0; if (chaoLivre(i) && test(i)) return i; } return -1; }
 const conta = (x, y, r, ts) => { let c = 0; disc(x, y, r, j => { if (ts.includes(ter[j])) c++; }); return c; };
 function limpaVolta(i, r, t) { disc(X(i), Y(i), r, j => { if (ter[j] >= 3 && ter[j] !== TER.PEAK && ter[j] !== TER.HILL && obj[j] !== OB.CAMP && obj[j] !== OB.HOUSE) { obj[j] = 0; if (t !== undefined) { ter[j] = t; od[j] = rnd() * 250; } } }); }
@@ -129,7 +129,7 @@ function portaSuperficie(n, M) {
 function mataDaBruxa(i) {
   const cxx = X(i), cyy = Y(i);
   disc(cxx, cyy, 10, j => {
-    if (ter[j] < 3 || ter[j] === TER.HILL || ter[j] === TER.PEAK || own[j] || obj[j] === OB.CAMP || obj[j] === OB.HOUSE || obj[j] === OB.STAIRS) return;
+    if (ter[j] < 3 || ter[j] === TER.HILL || ter[j] === TER.PEAK || own[j] || obj[j] === OB.CAMP || obj[j] === OB.HOUSE || obj[j] === OB.STAIRS || typeof dentroDeVila === 'function' && dentroDeVila(j, 0)) return;
     const d = dist(X(j), Y(j), cxx, cyy), r = rnd(); ter[j] = TER.WOODS; obj[j] = 0; od[j] = rnd() * 250;
     if (d < 2.5) { if (r < .25) { obj[j] = OB.DECO; od[j] = DC.COGUP; } }
     else if (r < .5) obj[j] = pick([OB.OAK, OB.OAK, OB.PINE]);

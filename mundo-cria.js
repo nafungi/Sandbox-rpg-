@@ -437,7 +437,7 @@ function drawPredios(y, x0, x1, y1) {
 function criaTick() {
   if (G.t % 10 === 0) { criaSync(); criaRede(); if (!net.guest) for (const p of PL.values()) { const u = byId.get(p.uid); if (u && (p.enf || p.skinmont || p.skinpet)) criaAplica(p, u); } }
   if (!net.guest && G.t % 40 === 0) criaMaldicao();
-  if (!net.guest && G.central && G.mapas && !G.foraOk) foraDasVilas();
+  if (!net.guest && G.central && G.mapas && !(G.foraOk >= 2)) foraDasVilas();
   if (!net.guest && G.t % 100 === 0) limpaEstruturas();
   if (!net.guest && G.t % 300 === 0) criaPovoar();
   if (!net.guest && G.t % 40 === 0) for (const b of G.predios || []) { // construção com cura
@@ -518,9 +518,9 @@ const raioVila = v => typeof ehCentral === 'function' && ehCentral(v) ? RAIO_CEN
 const dentroDeVila = (i, folga) => [...vils.values()].some(v => Math.max(Math.abs(X(i) - v.x), Math.abs(Y(i) - v.y)) <= raioVila(v) + folga);
 const pertoPortal = i => ((G.mapas && G.mapas.porta) || []).some(j => j !== undefined && j < W * SH && Math.max(Math.abs(X(i) - X(j)), Math.abs(Y(i) - Y(j))) < 14);
 function foraDasVilas() { // muda de lugar o que ficou dentro de uma vila (mundo novo ou jogo salvo)
-  G.foraOk = 1; const M = G.mapas;
+  G.foraOk = 2; const M = G.mapas;
   for (let n = 0; n < 4; n++) {
-    const j = M.porta[n]; if (j === undefined || !dentroDeVila(j, n === 1 ? 8 : 3)) continue;
+    const j = M.porta[n]; if (j === undefined || !dentroDeVila(j, n === 1 ? 11 : 3)) continue;
     disc(X(j), Y(j), n === 1 ? 10 : 4, k => { if (obj[k] === OB.PORTAL && od[k] === n || obj[k] === OB.DECO && [DC.COGU, DC.COGU2, DC.COGUP, DC.ARVORE, DC.ENTULHO, DC.PAREDE, DC.COLUNA].includes(od[k]) && (n === 1 || n === 0)) obj[k] = 0; });
     redraw(X(j), Y(j), 12); delete M.porta[n]; portaSuperficie(n, M);
   }
@@ -530,5 +530,11 @@ function foraDasVilas() { // muda de lugar o que ficou dentro de uma vila (mundo
     if (obj[j] === OB.STAIRS) obj[j] = 0; redraw(d.x, d.y, 2); d.x = X(novo); d.y = Y(novo); obj[novo] = OB.STAIRS; redraw(d.x, d.y, 2);
   }
   if (G.torre && dentroDeVila(at(G.torre.x, G.torre.y), 3)) G.torre = null;
+  const c = G.central && vils.get(G.central.v); // nenhuma sobra de floresta dentro da cidade central
+  if (c) for (let y = (c.y | 0) - RAIO_CENTRAL; y <= (c.y | 0) + RAIO_CENTRAL; y++) for (let x = (c.x | 0) - RAIO_CENTRAL; x <= (c.x | 0) + RAIO_CENTRAL; x++) {
+    if (!inside(x, y) || y >= SH) continue; const k = at(x, y), mata = ter[k] === TER.WOODS;
+    if (obj[k] === OB.DECO && [DC.COGU, DC.COGU2, DC.COGUP, DC.ARVORE].includes(od[k]) || mata && isTree(obj[k])) { obj[k] = 0; redraw(x, y, 1); }
+    if (mata) { ter[k] = TER.GRASS; redraw(x, y, 1); }
+  }
   terrDirty = true;
 }
