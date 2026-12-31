@@ -80,25 +80,41 @@ function setaTesouro() {
   };
 }
 
-// ---- balão: sprite feito de forma procedural (envelope listrado, cordas e cesta) ----
-const BALAO_PAL = { R: '#d9423e', W: '#f5efe0', K: '#3b2a20', B: '#8a5a30', Y: '#ffd23f' };
-function balaoLinhas() {
-  const L = [];
-  for (let y = 0; y < 12; y++) {
+// ---- balão: sprite procedural maior, com sombra; 4 visuais: listrado vermelho/branco e 3 cores sólidas ----
+const BALAO_BASE = { K: '#3b2a20', Y: '#ffd23f', B: '#8a5a30', b: '#5e3c20', T: '#d9a86a' };
+const BALAO_PALS = [
+  { ...BALAO_BASE, R: '#d9423e', r: '#9e2a28', o: '#f06a5e', W: '#f5efe0', g: '#c9c2b0', h: '#ffffff' },
+  { ...BALAO_BASE, W: '#3d7fd6', g: '#2a5a9a', h: '#86b8f0' },
+  { ...BALAO_BASE, W: '#3fa34d', g: '#267a36', h: '#90d89c' },
+  { ...BALAO_BASE, W: '#7b33b5', g: '#5a2288', h: '#c294e6' }
+];
+const BALAO_PAL = BALAO_PALS[0];
+function balaoLinhas(v = 0) {
+  const solido = v > 0, L = [];
+  for (let y = 0; y < 21; y++) {
     let r = '';
-    for (let x = 0; x < 12; x++) {
-      const dx = (x - 5.5) / 5.5, dy = (y - 5.2) / 5.8;
-      r += dx * dx + dy * dy > 1 ? '.' : y === 0 ? 'Y' : Math.floor(x / 3) % 2 ? 'R' : 'W';
+    for (let x = 0; x < 20; x++) {
+      const cx = (x - 9.5) / 9.6, cy = (y - 10.2) / 10.6, d = cx * cx + cy * cy;
+      if (d > 1) { r += '.'; continue; }
+      if (d > .86) { r += 'K'; continue; }
+      const sh = cx * .5 + cy * .6;
+      if (solido) { r += y <= 1 ? 'W' : sh > .45 ? 'g' : sh < -.4 ? 'h' : 'W'; continue; }
+      const band = Math.floor((x + (y >> 3)) / 4) % 2;
+      r += y <= 1 ? 'Y' : band ? (sh > .45 ? 'r' : sh < -.4 ? 'o' : 'R') : (sh > .45 ? 'g' : sh < -.4 ? 'h' : 'W');
     }
     L.push(r);
   }
-  for (let y = 12; y < 14; y++) L.push('...K....K...'.replace(/./g, (c, x) => x === 3 || x === 8 ? 'K' : '.'));
-  for (let y = 14; y < 16; y++) L.push('..BBBBBBBB..');
+  for (let y = 21; y < 23; y++) { const r = Array(20).fill('.'); for (const x of [7, 12]) r[x] = 'K'; if (y === 22) { r[6] = 'K'; r[13] = 'K'; } L.push(r.join('')); }
+  for (let y = 23; y < 27; y++) {
+    const r = Array(20).fill('.');
+    for (let x = 5; x <= 14; x++) r[x] = x === 5 || x === 14 ? 'K' : y === 23 ? 'T' : y === 26 ? 'b' : (x + y) % 2 ? 'B' : 'b';
+    L.push(r.join(''));
+  }
   return L;
 }
 // Santos Dumont: fica numa cidade (como o Ajudante), vende balões de 3000 de ouro
 let santosF = null;
-const santosSprite = () => santosF || (santosF = spr(['..kkkk..', '..kkkk..', '..kkkk..', 'kkkkkkkk', '..sese..', '..mmmm..', '..ssss..', '.wwrrww.', '.wwwwww.', '.cccccc.', '.cc..cc.', '.bb..bb.', '.kk..kk.'], { k: '#1d1d24', s: '#e0a070', e: '#241626', m: '#3d2414', w: '#f3ead0', r: '#c0392b', c: '#2c3e5a', b: '#4a2f22' }));
+const santosSprite = () => santosF || (santosF = spr(["...kkkkkk...", "...kkkkkk...", "...KKKKKK...", ".kkkkkkkkkk.", "..ssssssss..", "..sesssses..", "..ssmmmmss..", "...smmmms...", "...ssSSss...", "....ssss....", "..wwwrrwww..", ".CcccwrcccC.", ".CcccwrccCC.", ".CccccccccC.", ".CcccccccCC.", ".PppP..PppP.", ".PppP..PppP.", ".PppP..PppP.", ".bbbb..bbbb.", ".kkkk..kkkk."], { k: '#1d1d24', K: '#4a4a58', s: '#e0a070', S: '#b87a4f', e: '#241626', m: '#3d2414', w: '#f3ead0', r: '#c0392b', c: '#2c3e5a', C: '#1f2d44', p: '#4a4f68', P: '#353a52', b: '#4a2f22' }));
 function santosPos(v) {
   if (v._santos !== undefined && free(v._santos)) return v._santos;
   for (let r = 4; r < 12; r++) for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, r], [r, -r], [-r, -r]]) {
