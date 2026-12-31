@@ -16,6 +16,7 @@ function deixaResto(u) {
   // jogador tem o próprio corpo (G.corpos); fantasmas e espectros não deixam nada; caça de morador é levada
   if (u.pl || u.totem || u.ttl || u.sumido || u.k === K.GHOST || u.k === K.CAVFANTASMA || kind(u.k).water) return;
   const i = at(u.x, u.y); if (ter[i] <= TER.SHOAL) return;
+  if (u.k > 3 && !u.boss && rnd() >= .5) return; // só metade dos mobs deixa resto (senão a tela lota em batalhas grandes)
   if (u.k === K.SLIME) return decNovo({ x, y, k: u.k, m: u.mini || u.boss ? -2 : -1, t: G.t, tr: 4 }); // slime só vira gosma
   decNovo({ x, y, k: u.k, m: u.k < 4 ? (u.mix >= 0 ? u.mix : -1) : u.mini || u.boss ? -2 : -1, t: G.t });
   if (!u.almas && y < SH) almasJunta(x, y);
