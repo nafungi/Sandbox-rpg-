@@ -101,12 +101,23 @@ function clampCam() {
   const w = cv.width / cam.s / 2, h = cv.height / cam.s / 2, L = layer(), Lx = L.x || 0, Lw = L.w || PW; cam.x = w * 2 >= Lw ? Lx + Lw / 2 : Math.max(Lx + w - 30, Math.min(Lx + Lw - w + Math.max(30, cam.padx || 0), cam.x)); cam.y = h * 2 >= L.h ? L.y + L.h / 2 : Math.max(L.y + h - 60, Math.min(L.y + L.h - h + Math.max(90, cam.pad || 0), cam.y)); }
 const view = () => { const s = cam.s; return { ox: Math.round(cv.width / 2 - cam.x * s), oy: Math.round(cv.height / 2 - cam.y * s), s }; };
 function toWorld(px, py) { const v = view(); return [(px * dpr - v.ox) / v.s / T, (py * dpr - v.oy) / v.s / T]; } // px, py já no referencial da tela do jogo
-// estrada de terra: cada pedaço se liga aos vizinhos
+// estrada de terra batida: faz parte do solo (pinta o próprio tile, sem grama); cada pedaço se liga aos vizinhos
+const ESTRADA = {};
+function estradaTile(mask, v) { // mask: 1 norte, 2 leste, 4 sul, 8 oeste; cache de 16 formas x 2 variações
+  const key = mask * 2 + v; if (ESTRADA[key]) return ESTRADA[key];
+  const c = document.createElement('canvas'); c.width = c.height = T; const g = c.getContext('2d');
+  const m0 = 2, m1 = 5, cor = (px, py) => { const j = h2(px, py, 80 + v) < .18 ? 1 : 0, a = m0 - j, b = m1 + j;
+    return (mask & 1 || py >= a) && (mask & 4 || py <= b) && (mask & 8 || px >= a) && (mask & 2 || px <= b); };
+  for (let py = 0; py < T; py++) for (let px = 0; px < T; px++) {
+    if (!cor(px, py)) continue; const n = h2(px, py, 82 + v), borda = !cor(px - 1, py) || !cor(px + 1, py) || !cor(px, py - 1) || !cor(px, py + 1);
+    g.fillStyle = borda ? '#8a6a40' : n < .12 ? '#9c7a48' : n > .9 ? '#d0aa74' : n > .85 ? '#a9a39a' : '#b8925c'; g.fillRect(px, py, 1, 1);
+  }
+  return ESTRADA[key] = c;
+}
 function drawRoad(x, y) {
-  const i = y * W + x, cxp = x * T + 2, cyp = y * T + 2, joins = o => o === OB.ROAD || o === OB.HOUSE || o === OB.CAMP || o >= OB.HOSPITAL && o <= OB.WELL;
-  cx.fillStyle = '#c9a066'; cx.fillRect(cxp, cyp, 4, 4);
-  for (let d = 0; d < 8; d++) { const a = x + DX[d], b = y + DY[d]; if (!inside(a, b) || !joins(obj[b * W + a])) continue; if (d > 3 && (joins(obj[y * W + a]) || joins(obj[b * W + x]))) continue; for (let s = 1; s <= 2; s++) cx.fillRect(cxp + DX[d] * s * 2, cyp + DY[d] * s * 2, 4, 4); }
-  cx.fillStyle = '#b08850'; cx.fillRect(x * T + 3 + (h2(x, y, 7) * 2 | 0), y * T + 3 + (h2(x, y, 8) * 2 | 0), 1, 1);
+  const joins = o => o === OB.ROAD || o === OB.HOUSE || o === OB.CAMP || o >= OB.HOSPITAL && o <= OB.WELL, liga = (a, b) => inside(a, b) && joins(obj[b * W + a]);
+  const mask = (liga(x, y - 1) ? 1 : 0) | (liga(x + 1, y) ? 2 : 0) | (liga(x, y + 1) ? 4 : 0) | (liga(x - 1, y) ? 8 : 0);
+  cx.drawImage(estradaTile(mask, h2(x, y, 81) < .5 ? 0 : 1), x * T, y * T);
 }
 function objSprite(o, i) {
   if (o === OB.HOUSE && typeof criaCasaSprite === 'function') { const s = criaCasaSprite(i); if (s) return s; }
