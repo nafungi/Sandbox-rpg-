@@ -91,13 +91,13 @@ function retratoNpc(id) {
   g.fillStyle = '#4d3159'; g.fillRect(0, 0, 11, 11); g.drawImage(f, 11 - f.width >> 1, Math.max(0, 11 - f.height)); RETRATOS[k] = c.toDataURL(); return k;
 }
 // eles ficam na superfície, ao lado da capital do seu povo
-const fixosNoMapa = () => [...NPCS.flatMap(n => { const i = npcSpot(n.id); return i < 0 ? [] : [{ fixo: n.id, x: X(i) + .5, y: Y(i) + .8 }]; }), ...ajudantesNoMapa(), ...ericNoMapa()];
+const fixosNoMapa = () => [...NPCS.flatMap(n => { const i = npcSpot(n.id); return i < 0 ? [] : [{ fixo: n.id, x: X(i) + .5, y: Y(i) + .8 }]; }), ...ajudantesNoMapa(), ...santosNoMapa(), ...ericNoMapa()];
 function nomeFixo(n, x, y) { cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText(n, x + 1, y + 1); cx.fillStyle = '#ffe98a'; cx.fillText(n, x, y); }
 function drawFixo(u) {
-  const f = u.fixo === 'luiz' ? fixoSprites().luiz : u.fixo === 'ajudante' ? ajudSprite() : u.fixo === 'eric' ? ericSprite() : npcSprite(u.fixo), x = Math.round(u.x * T), y = Math.round(u.y * T);
+  const f = u.fixo === 'luiz' ? fixoSprites().luiz : u.fixo === 'ajudante' ? ajudSprite() : u.fixo === 'santos' ? santosSprite() : u.fixo === 'eric' ? ericSprite() : npcSprite(u.fixo), x = Math.round(u.x * T), y = Math.round(u.y * T);
   cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 3, y, 7, 2); cx.drawImage(f, x - (f.width >> 1), y - f.height + 2);
   nomeFixo(FIXOS[u.fixo].n, x, y - f.height);
-  if (mode === 'aventura' && meUnit() && u.fixo !== 'ajudante' && u.fixo !== 'eric' && chamaAtencao(u.fixo)) { // exclamação: há missão para aceitar ou receber
+  if (mode === 'aventura' && meUnit() && u.fixo !== 'ajudante' && u.fixo !== 'eric' && u.fixo !== 'santos' && chamaAtencao(u.fixo)) { // exclamação: há missão para aceitar ou receber
     cx.globalAlpha = .85; cx.font = 'bold 10px sans-serif'; const q = y - f.height - 6 + ((frame >> 4) & 1); cx.fillStyle = OUT; cx.fillText('!', x + 1, q + 1); cx.fillStyle = '#ffd23f'; cx.fillText('!', x, q); cx.globalAlpha = 1;
   }
 }
@@ -140,6 +140,7 @@ function alcance(u) {
   const l = [], C = G.central, add = (id, x, y, r) => { const d = Math.hypot(x - u.x, y - u.y); if (d < r) l.push([d, id]); };
   for (const n of NPCS) { const i = npcSpot(n.id); if (i >= 0) add(n.id, X(i) + .5, Y(i) + .8, GENERAL_R); }
   for (const a of ajudantesNoMapa()) add('ajudante', a.x, a.y, GENERAL_R);
+  for (const a of santosNoMapa()) add('santos', a.x, a.y, GENERAL_R);
   if (pertoDaPorta(u)) l.push([0, 'eric']);
   for (const [id, q] of [['pedro', C && byId.get(C.king)], ['gabriele', C && byId.get(C.queen)]]) if (q && q.hp > 0 && !(q.hidden > G.t)) add(id, q.x, q.y, GENERAL_R);
   const r = l.sort((a, b) => a[0] - b[0]).map(a => a[1]); menorVila = vilaDoRei(u); const k = menorU(); if (k && !(k.hidden > G.t) && Math.hypot(k.x - u.x, k.y - u.y) < GENERAL_R) { RETRATOS.menor = retratoDe(k); r.push('menor'); }
@@ -196,7 +197,7 @@ const AJUD = [
   ['Facções e comércio', 'Sua reputação com cada povo vai de Respeitado a Herói, que libera a loja exclusiva. Se estiver Procurado, os soldados atacam. O mercador viajante vende itens raros por alguns minutos.'],
   ['Extras', 'Pesca em rios e lagos, dados na taverna (apostas de 10 ou 50 de ouro), tarô na torre do mago (10 de ouro), Bestiário no Inventário, Ranking em Configuração (só no multiplayer) e opções de som e vídeo.'],
   ['Feitiços', 'Compre pergaminhos com os magos. Cada feitiço pede pergaminhos e ouro: os mais fortes pedem de 1 a 5 pergaminhos e de 200 a 3000 de ouro. Chefes e masmorras também deixam pergaminhos.'],
-  ['Montarias', 'Há cavalo, lobo, urso, grifo e dragão, cada um com velocidade e resistência próprias. O cavalo custa 500 de ouro. Escolha a montaria no painel de montarias e toque em Montar. Para desmontar, pare em terra firme.'],
+  ['Montarias', 'Há cavalo, lobo, urso, grifo, dragão e balão, cada um com velocidade e resistência próprias. O cavalo custa 500 de ouro. O balão é comprado com Santos Dumont, numa cidade, por 3000 de ouro. Escolha a montaria no painel de montarias e toque em Montar. Para desmontar, pare em terra firme.'],
   ['Ofícios', 'No Inventário, escolha até 3 ofícios: lenhador, minerador, caçador, cozinheiro, alquimista ou ferreiro. Cada um sobe com o uso. Os moradores também têm ofícios.'],
   ['Objetivo principal', 'O General Luiz dá as missões principais: são 30 ao todo. A última é derrotar o Rei do Mal. O Diário mostra o próximo passo.'],
   ['Armas lendárias', 'Saem de chefes, masmorras e eventos. São os anéis Vilya, Narya e Nenya. A Espada de Malakar cai com 10% de chance ao derrotar o Rei do Mal. Lendários não são vendidos.'],

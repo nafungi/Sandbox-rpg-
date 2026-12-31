@@ -40,13 +40,14 @@ const MONTARIAS = [ // id, nome, velocidade, resistência, preço, habilidade
   ['urso', 'Urso', 1.3, .3, 1200, 'Rugido que atordoa em volta'],
   ['grifo', 'Grifo', 1.8, .1, 1500, 'Voa sobre água e montanhas. Cumpra a missão do Reino Alto'],
   ['dragao', 'Dragão', 1.9, .25, 0, 'Voa e cospe fogo. Crie o filhote de dragão até o nível 3'],
-  ['cervo', 'Cervo lunar', 1.7, .1, 0, 'Anda sobre a água e cura você. Prêmio de masmorra lendária']
+  ['cervo', 'Cervo lunar', 1.7, .1, 0, 'Anda sobre a água e cura você. Prêmio de masmorra lendária'],
+  ['balao', 'Balão', 1.4, 0, 3000, 'Voa devagar sobre água e montanhas. Compre com Santos Dumont']
 ];
 const montaria = id => MONTARIAS.findIndex(m => m[0] === id);
 const afinMont = (p, id) => Math.min(5, Math.sqrt((((p.ad || {}).mt || {})[id] || 0) / 150) | 0);
 const temMont = (p, id) => (((p.ad || {}).mt || {})[id]) !== undefined;
 function ganhaMont(p, id) { const mt = adDe(p).mt || (p.ad.mt = {}); if (mt[id] !== undefined) return false; mt[id] = 0; tell(p, `Nova montaria: ${MONTARIAS[montaria(id)][1]}`); conta6(p, 'montarias'); return true; }
-const voaMont = u => u.mt === 4 || u.mt === 5;
+const voaMont = u => u.mt === 4 || u.mt === 5 || u.mt === 7;
 const terraOk = (u, x, y) => walk(at(x, y), u.k);
 function montar(p, u, id) {
   const a = adDe(p);
@@ -57,7 +58,7 @@ function montar(p, u, id) {
   a.ride = id; u.mt = montaria(id) + 1; tell(p, `Montado: ${MONTARIAS[u.mt - 1][1]}`);
 }
 // grifo, dragão e cervo passam onde o herói não passa (só na superfície e nos mapas)
-const passaVoando = (u, x, y) => y < SH && inside(x, y) && (u.mt === 4 || u.mt === 5 || (u.mt === 6 || temRel(u, 'vento')) && ter[at(x, y)] <= 2 && ter[at(x, y)] > 0);
+const passaVoando = (u, x, y) => y < SH && inside(x, y) && (u.mt === 4 || u.mt === 5 || u.mt === 7 || (u.mt === 6 || temRel(u, 'vento')) && ter[at(x, y)] <= 2 && ter[at(x, y)] > 0);
 function fase6Vel(p, u) {
   let s = temRel(u, 'vento') ? 1.3 : 1;
   if (u.mt) { const [id, , vel] = MONTARIAS[u.mt - 1]; s *= vel + afinMont(p, id) * .03 + (id === 'cavalo' && afinMont(p, id) >= 3 ? .15 : 0); }
@@ -323,7 +324,8 @@ function avCmd(p, u, x) {
   if (c === 'comprar') {
     const m = MONTARIAS[montaria(id)]; if (!m || !m[4] || temMont(p, id)) return;
     if (id === 'grifo' && !(p.alto >= 6)) return tell(p, 'Antes, cumpra a missão do Reino Alto');
-    if (id !== 'grifo' && !oficialPerto(u, 'cacador')) return tell(p, 'Compre montarias com um caçador');
+    if (id === 'balao' && !santosPerto(u)) return tell(p, 'Procure Santos Dumont, numa cidade');
+    if (id !== 'grifo' && id !== 'balao' && !oficialPerto(u, 'cacador')) return tell(p, 'Compre montarias com um caçador');
     if (p.gold < m[4]) return tell(p, `Faltam ${Math.ceil(m[4] - p.gold)} de ouro`); p.gold -= m[4]; ganhaMont(p, id); return;
   }
   if (c === 'rel') { if (!listaDe(p, 'rel').includes(id)) return; const e = listaDe(p, 'eq'), k = e.indexOf(id); if (k >= 0) e.splice(k, 1); else { if (e.length >= REL_MAX) e.shift(); e.push(id); } return; }
