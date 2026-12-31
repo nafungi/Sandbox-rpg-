@@ -83,13 +83,21 @@ const SHOP_R = 3.5;
 const fechada = (v, u) => v.r < 4 && (u.k < 4 && atWar(u.k, v.r) || !!u.pl && repP({ id: u.pl }, v.r) <= FAC_ODIO);
 function shopNear(u, r = SHOP_R) { const q = roomOf(u); if (q) { const v = (q.k === 'loja' || q.k === 'ferraria') && vils.get(q.v); return v && !fechada(v, u) ? v : null; } for (const v of vils.values()) { const i = shopSpot(v); if (i >= 0 && Math.hypot(X(i) + .5 - u.x, Y(i) + .5 - u.y) <= r && !fechada(v, u)) return v; } return null; }
 const needShop = p => tell(p, 'Vá até a barraca da loja numa vila amiga');
+// já tem o item (na mão, na mochila ou no corpo)? poção não conta: é consumível
+function jaTem(p, u, t, i) {
+  if (t === 'p') return false;
+  if (t === 'j') return u.nk === i + 1 || u.rg === i + 1 || bagOf(p).some(it => it.t === 'j' && it.i === i);
+  if (i && (t === 'w' ? [u.wp, u.sh] : [u.ar]).includes(i)) return true;
+  return bagOf(p).some(it => it.t === t && it.i === i);
+}
 function buy(p, u, t, i) {
   const v = shopNear(u); if (!v) return needShop(p);
   const base = t === 'p' ? POTION : t === 'j' ? JEWELRY[i].price : ((t === 'w' ? WEAPONS : ARMORS)[i] || {}).price; if (!base) return; const price = Math.round(base * fatorCompra(v, u));
   if (!sells(v, t, i, p)) return tell(p, 'Esta loja não vende isso. Procure a vila de outro povo');
+  if (jaTem(p, u, t, i)) { if (p === PL.get('eu')) playSnd(EFFECT, 'metal', .2); return tell(p, `Você já tem ${itemName({ t, i })}. Não precisa comprar outro`); }
   if (p.gold < price) return tell(p, `Faltam ${Math.ceil(price - p.gold)} de ouro`);
   if (!(t === 'p' ? addItem(p, 'p', 0) : t === 'j' ? addItem(p, 'j', i) : gainGear(p, u, t, i, true))) return tell(p, 'Mochila cheia. Venda algo antes');
-  p.gold -= price; v.gold += price; tell(p, `Comprado: ${itemName({ t, i })}`); if (p === PL.get('eu')) playSnd(EFFECT, 'mochila', .2);
+  p.gold -= price; v.gold += price; tell(p, `Comprado: ${itemName({ t, i })}`); if (p === PL.get('eu')) playSnd(EFFECT, 'coin', .2);
 }
 function sell(p, u, k) {
   const it = bagOf(p)[k]; if (!it) return; const s = compraMais(u); if (!shopNear(u) && !(it.t === 'm' && s.has(it.i))) return needShop(p); const g = precoVenda(s, it); if (p === PL.get('eu')) playSnd(EFFECT, 'mochila', .2); if (it.t === 'm') vendeu(it.i, 1); p.gold += g; quest(u, 'venda', g); tell(p, `Vendido: ${itemName(it)} por ${g} de ouro`); takeOne(p, k);
