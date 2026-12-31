@@ -241,7 +241,7 @@ function ctxIcon(u) {
   return 'act';
 }
 let missOn = false; // painel de missões aberto pelo botão Missões
-const actBtn = ([id, n, i, kk]) => { const b = toolBtn({ id: 'a-' + id, n, i: typeof i !== 'string' ? i : id === 'missoes' ? iconOf('shield', '#c9a25a') : id === 'heroica' ? iconOf('dash', '#bfe9ff') : S.icon[i] || S[i] }); b.title = `${n} (${kk})`; b.className = 'act'; b.removeAttribute('aria-pressed'); if (id === 'agir') { b.onclick = e => { if (!e.detail) cmd('agir'); }; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); input.hold = 1; cmd('agir'); }; b.onpointerup = b.onpointercancel = () => input.hold = 0; } else b.onclick = () => id === 'aliar' || id === 'rei' ? diplomacyOpen() : id === 'loja' ? ($('shop').hidden ? openPane(meUnit() && (shopNear(meUnit()) || mageNear(meUnit())) ? 'shop' : 'bag') : shop(false)) : id === 'social' ? social_() : id === 'pets' ? petsOpen() : id === 'arvore' ? ($('shop').hidden || pane !== 'tree' ? openPane('tree') : shop(false)) : id === 'missoes' ? missToggle() : cmd(id); return b; };
+const actBtn = ([id, n, i, kk]) => { const b = toolBtn({ id: 'a-' + id, n, i: typeof i !== 'string' ? i : id === 'missoes' ? iconOf('shield', '#c9a25a') : id === 'heroica' ? iconOf('dash', '#bfe9ff') : S.icon[i] || S[i] }); b.title = `${n} (${kk})`; b.className = 'act'; b.removeAttribute('aria-pressed'); if (id === 'agir') { b.onclick = e => { if (!e.detail) cmd('agir'); }; b.onpointerdown = e => { b.setPointerCapture(e.pointerId); input.hold = 1; cmd('agir'); }; b.onpointerup = b.onpointercancel = () => input.hold = 0; } else b.onclick = () => id === 'aliar' || id === 'rei' ? diplomacyOpen() : id === 'loja' ? ($('shop').hidden ? openPane(meUnit() && (shopNear(meUnit()) || mageNear(meUnit()) || mercPerto(meUnit())) ? 'shop' : 'bag') : shop(false)) : id === 'social' ? social_() : id === 'pets' ? petsOpen() : id === 'arvore' ? ($('shop').hidden || pane !== 'tree' ? openPane('tree') : shop(false)) : id === 'missoes' ? missToggle() : cmd(id); return b; };
 $('acts').replaceChildren(...ACTS.map(actBtn)); $('social').replaceChildren(...SOCIAL.map(actBtn));
 function social_() { $('social').hidden = !$('social').hidden; if (!$('social').hidden) onlyOne('social'); }
 $('cls').replaceChildren(...[0, 1, 2].map(n => { const d = document.createElement('div'), b = document.createElement('button'), up = document.createElement('button'); b.id = 'cl' + n; b.append(document.createElement('i'), document.createElement('b'), document.createElement('small')); b.onclick = () => cmd('classe', n); up.id = 'up' + n; up.className = 'up'; up.textContent = '+'; up.setAttribute('aria-label', 'Subir habilidade ' + (n + 1)); up.onclick = () => cmd('subir', n); d.append(b, up); return d; }));
@@ -374,12 +374,21 @@ function skillTree(u) {
   rows.push(head('Equipadas (até 4)'), skillList(u));
   return rows;
 }
+function mercShop(p, u) {
+  if (!mercPerto(u)) return [];
+  const list = G.mer.it, c = typeof chosen === 'string' && chosen.startsWith('m:') ? +chosen.slice(2) : 0;
+  const rows = [head(`Mercador viajante (vai embora em ${Math.max(1, Math.ceil((G.mer.f - G.t) / 1200))} min)`)];
+  if (!list.length) return [...rows, note('Vendi tudo. Volte na próxima visita.')];
+  rows.push(el('div', 'grid', ...list.map(k => slot(mercItem(k), 'merc' + k, 'm:' + k))));
+  if (list.includes(c)) { const it = mercItem(c), price = mercPreco(c); rows.push(itemDetail(it, [compare(u, it), `${price} de ouro`], [['Comprar', () => { cmd('merc', c); bagKey = ''; }, p.gold < price, 'mbuy']])); }
+  return rows;
+}
 function store(p, u, near) {
   // a compra da mochila fica sempre visível (o clique só funciona perto da barraca, em buyPack)
   const next = PACKS[p.up || 0], pack = [];
   if (next) { const b = el('button', '', `${next[0]}: +6 espaços por ${next[1]} de ouro`); b.type = 'button'; b.id = 'pack'; b.disabled = p.gold < next[1]; b.onclick = () => { cmd('mochila'); bagKey = ''; }; b.prepend(iconEl(iconOf('bag', '#a5703c'), 22)); pack.push(head('Mochila maior'), b); }
-  const mage = mageNear(u);
-  if (!near) return mage ? mageShop(p) : [note('Você está longe de uma loja. Procure a barraca listrada perto do centro de uma vila amiga, ou a torre do mago, que vende poções e ensina feitiços.'), ...pack];
+  const mage = mageNear(u), merc = mercShop(p, u);
+  if (!near) return mage || merc.length ? [...merc, ...(mage ? mageShop(p) : [])] : [note('Você está longe de uma loja. Procure a barraca listrada perto do centro de uma vila amiga, ou a torre do mago, que vende poções e ensina feitiços.'), ...pack];
   const goods = [['p', 0], ...WEAPONS.map((w, i) => w.price ? ['w', i] : null), ...ARMORS.map((a, i) => a.price ? ['a', i] : null), ...JEWELRY.map((j, i) => ['j', i])].filter(q => q && sells(shopNear(u), ...q)), rows = [];
   const price = ([t, i]) => Math.round((t === 'p' ? POTION : t === 'j' ? JEWELRY[i].price : (t === 'w' ? WEAPONS : ARMORS)[i].price) * fatorCompra(shopNear(u), u));
   for (const [type, title] of [['p', 'Poções'], ['w', 'Armas'], ['a', 'Armaduras'], ['j', 'Colares e anéis']]) rows.push(head(title), el('div', 'grid', ...goods.filter(q => q[0] === type).sort((x, y) => price(x) - price(y)).map(([t, i]) => slot({ t, i, n: 1 }, `shop-${t}${i}`, `s:${t}:${i}`))));
@@ -388,7 +397,7 @@ function store(p, u, near) {
   if (g) { const [t, i] = g, item = { t, i }; rows.unshift(itemDetail(item, [compare(u, item), `${price(g)} de ouro`], [['Comprar', () => t === 'p' ? cmd('pocao') : t === 'j' ? cmd('joia', i) : cmd(t === 'w' ? 'comprar' : 'armadura', i), p.gold < price(g), t === 'p' ? 'pot' : t === 'j' ? 'jw' + i : (t === 'w' ? 'buy' : 'arm') + i]])); }
   else rows.unshift(note('Toque num item para ver o preço e comprar.'));
   rows.unshift(note(`${own_ ? own_.n : 'Loja da cidade'}. Cada povo vende itens diferentes.`));
-  rows.unshift(...pack);
+  rows.unshift(...merc, ...pack);
   if (mage) rows.push(...mageShop(p));
   return rows;
 }
@@ -403,7 +412,7 @@ function placeDetail(box) {
   } else anc.after(d);
 }
 function bag(p, u) {
-  if ($('shop').hidden || !u) return; const have = p.bag || [], near = !!shopNear(u), key = JSON.stringify([pane === 'aventuras' && [p.ad && { ...p.ad, px: 0, py: 0, pe: 0, mt: Object.keys(p.ad.mt || {}).map(k => afinMont(p, k)) }, ferreiroPerto(u) ? 1 : 0, noX(p, u)], pane, near, have, u.id, u.wp, u.ar, Math.floor(p.gold), p.up, (shopNear(u) || {}).r, !!otherNear(u), p.ask && p.ask.kind, u.hp < maxHp(u) * .95, u.pts, u.st, u.lvl, u.trait, chosen, isKing(u), u.skills, u.known, u.cls, mageNear(u), alqOpen, [...compraMais(u)], p.mago, p.magoQ, p.prof, p.forja, p.encanto, p.pets, p.pet, p.ordem]);
+  if ($('shop').hidden || !u) return; const have = p.bag || [], near = !!shopNear(u), key = JSON.stringify([pane === 'aventuras' && [p.ad && { ...p.ad, px: 0, py: 0, pe: 0, mt: Object.keys(p.ad.mt || {}).map(k => afinMont(p, k)) }, ferreiroPerto(u) ? 1 : 0, noX(p, u)], pane, near, have, u.id, u.wp, u.ar, Math.floor(p.gold), p.up, (shopNear(u) || {}).r, !!otherNear(u), p.ask && p.ask.kind, u.hp < maxHp(u) * .95, u.pts, u.st, u.lvl, u.trait, chosen, isKing(u), u.skills, u.known, u.cls, mageNear(u), mercPerto(u) && G.mer.it, alqOpen, [...compraMais(u)], p.mago, p.magoQ, p.prof, p.forja, p.encanto, p.pets, p.pet, p.ordem]);
   $('cme').hidden = pane !== 'bag';
   if (key !== bagKey) {
     bagKey = key; for (const k of ['bag', 'shop', 'tree', 'alq', 'of', 'av']) $('tab-' + k).setAttribute('aria-pressed', pane === { bag: 'bag', shop: 'shop', tree: 'tree', alq: 'alquimia', of: 'oficios', av: 'aventuras' }[k]); $('money').textContent = `Seu ouro: ${Math.floor(p.gold)}`;
@@ -450,7 +459,7 @@ function hud() {
   const pots = potsOf(p, mainPot), pk = mainPot + ':' + pots; if ($('qpot').dataset.k !== pk) { $('qpot').dataset.k = pk; $('qpot').replaceChildren(iconEl(iconOf('potion', POCOES[mainPot].col), 22), ` ×${pots}`); $('qpot').title = POCOES[mainPot].n + ' (segure para escolher)'; }
   $('tool-a-heroica').hidden = !u; const h = $('tool-a-heroica'); h.disabled = p.cd2 > 0; h.lastChild.textContent = p.cd2 > 0 ? Math.ceil(p.cd2 / 20) + ' s' : 'Esquiva'; h.title = `${ESQUIVA[1]} (R)`;
   { const wp = (u && u.wp) || 0, txt = `${Math.floor(p.gold || 0)} de ouro`, k = wp + txt; if ($('purse').dataset.k !== k) { $('purse').dataset.k = k; $('purse').replaceChildren(iconEl(itemIcon({ t: 'w', i: wp }), 20), txt); $('purse').title = `Arma: ${WEAPONS[wp].n}`; } } diploPanel(u); petsPanel(u); bag(p, u); classBar(u); $('team').replaceChildren(...(p.team || []).map(([n, c, hp]) => { const d = document.createElement('span'), i = document.createElement('i'); d.textContent = `${n}${CLASSES[c] ? ', ' + CLASSES[c].n.toLowerCase() : ''} `; i.style.width = hp * .4 + 'px'; d.append(i); return d; }));
-  skillBar(u); $('tool-a-loja').lastChild.textContent = u && (shopNear(u) || mageNear(u)) ? 'Loja' : 'Mochila';
+  skillBar(u); $('tool-a-loja').lastChild.textContent = u && (shopNear(u) || mageNear(u) || mercPerto(u)) ? 'Loja' : 'Mochila';
   const e = $('tool-a-especial'); if (e) { e.disabled = p.cd > 0; e.lastChild.textContent = p.cd > 0 ? Math.ceil(p.cd / 20) + ' s' : 'Especial'; if (u) e.title = `${RACES[u.k].sk}: ${RACES[u.k].skd} (Q)`; }
 }
 function godUse(id, x, y) { const base = id.split(':')[0]; if (!(base in COOL)) return; if (mode === 'deus') { const no = evilBlock(base, x, y); if (no) return no !== 'x' && toast(no); } if (net.guest) { if ((G.cool[base] || 0) > G.t) return; G.cool[base] = G.t + espera(base) * 20; cmd(id, x, y); } else if (godCast(id, x, y)) stepFx(); cooldowns(); }
@@ -568,6 +577,7 @@ function tapAdventure(x, y) {
   const u = meUnit(), p = meInfo(); if (!p) return false;
   const npc = under ? '' : npcPerto(x, y, u); if (npc) { abrirFixo(npc); return true; }
   const rei = units.find(w => papelReal(w) && !emCasa(w) && Math.hypot(w.x - x, w.y - .5 - y) < .9 && Math.hypot(w.x - u.x, w.y - u.y) < GENERAL_R); if (rei) { abrirFixo(papelReal(rei)); return true; }
+  { const i = !under && G.mer && G.mer.i; if (i >= 0 && Math.abs(x - X(i) - .5) < 1.3 && y > Y(i) - 1.3 && y < Y(i) + 1.2) { if (mercPerto(u)) openPane('shop'); else toast('Chegue perto do mercador viajante'); return true; } }
   for (const v of under ? [] : vils.values()) { const i = shopSpot(v); if (i >= 0 && Math.abs(x - X(i) - .5) < 1.3 && y > Y(i) - 1.3 && y < Y(i) + 1.2) { if (Math.hypot(X(i) + .5 - u.x, Y(i) + .5 - u.y) <= SHOP_R) openPane('shop'); else toast('Chegue perto da barraca para comprar e vender'); return true; } }
   let best = null, bd = Math.max(1.2, 20 * dpr / cam.s / T); for (const w of units) { if (emCasa(w)) continue; if (w === u) continue; const d = Math.hypot(w.x - x, w.y - .5 - y); if (d < bd) { bd = d; best = w; } }
   const enemy = w => w.k > 3 || atWar(u.k, w.k) || w.raid;

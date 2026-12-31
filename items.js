@@ -116,3 +116,35 @@ function chase(p, u, i, s) {
   if (!ok(x, y)) { const path = find(i, u.k, j => Math.hypot(X(j) + .5 - t.x, Y(j) + .5 - t.y) <= R, 900); const j = path && (path[1] ?? path[0]); if (j === undefined || j === null) return; const dx = X(j) + .5 - u.x, dy = Y(j) + .5 - u.y, q = Math.hypot(dx, dy) || 1; x = u.x + dx / q * s; y = u.y + dy / q * s; }
   u.x = x; u.y = y; u.moving = true;
 }
+// ---- mercador viajante: chega perto de uma vila, fica um tempo e vai embora ----
+// G.mer guarda só o lugar (i), a hora de ir (f) ou de voltar (p) e os códigos dos itens do dia (it)
+const MERC_FICA = 4800, MERC_VOLTA = 7200; // em ticks: fica 4 min e some por 6 (velocidade 1×)
+const MERC_T = ['w', 'a', 'j', 'm'];
+const mercItem = c => ({ t: MERC_T[c / 1000 | 0], i: c % 1000, n: 1 });
+const mercPreco = c => { const { t, i } = mercItem(c); return t === 'm' ? 600 : Math.round((t === 'w' ? WEAPONS : t === 'a' ? ARMORS : JEWELRY)[i].price * 1.25); };
+function mercEstoque() {
+  const de = (list, k, min) => list.map((x, i) => i && x.price >= min && !x.leg && !x.myth ? k * 1000 + i : 0).filter(Boolean);
+  const pools = [de(WEAPONS, 0, 3000), de(ARMORS, 1, 3000), de(JEWELRY, 2, 900)];
+  const got = new Set(pools.map(q => pick(q))); got.add(pick(pick(pools))); if (rnd() < .6) got.add(3000 + PERG);
+  return [...got];
+}
+function mercLugar(v) {
+  for (let r = 4; r < 11; r++) for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = v.x + a * r, y = v.y + b * r, i = at(x, y); if (inside(x, y) && free(i) && free(i - 1) && free(i + 1) && [shopSpot(v), tavernSpot(v)].every(s => s < 0 || Math.hypot(X(s) - x, Y(s) - y) >= 3)) return i; }
+  return -1;
+}
+function mercTick() {
+  if (G.t % 20) return; const M = G.mer || (G.mer = { p: G.t + 1200 });
+  if (M.i !== undefined) { if (G.t >= M.f) { G.mer = { p: G.t + MERC_VOLTA }; event('O mercador viajante foi embora', '#c79bff'); } return; }
+  if (G.t < M.p || !vils.size) return;
+  let list = [...vils.values()]; const h = heroes(); if (h.length) { const u = pick(h).u; list = list.sort((a, b) => dist(u.x, u.y, a.x, a.y) - dist(u.x, u.y, b.x, b.y)).slice(0, 4); }
+  const v = pick(list), i = mercLugar(v); if (i < 0) return;
+  G.mer = { i, f: G.t + MERC_FICA, it: mercEstoque() };
+  event(`Um mercador viajante chegou perto de ${v.n} com itens raros`, '#c79bff'); marca(X(i), Y(i), `Mercador viajante perto de ${v.n}`);
+}
+const mercPerto = u => !!(u && G.mer && G.mer.i !== undefined && !roomOf(u) && Math.hypot(X(G.mer.i) + .5 - u.x, Y(G.mer.i) + .5 - u.y) <= SHOP_R);
+function mercCompra(p, u, c) {
+  if (!mercPerto(u)) return tell(p, 'Chegue perto do mercador viajante'); const k = G.mer.it.indexOf(c); if (k < 0) return tell(p, 'Esse item já foi vendido');
+  const { t, i } = mercItem(c), price = mercPreco(c); if (p.gold < price) return tell(p, `Faltam ${Math.ceil(price - p.gold)} de ouro`);
+  if (!(t === 'w' || t === 'a' ? gainGear(p, u, t, i, true) : addItem(p, t, i))) return tell(p, 'Mochila cheia. Venda algo antes');
+  p.gold -= price; G.mer.it.splice(k, 1); tell(p, `Comprado: ${itemName({ t, i })}`);
+}
