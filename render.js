@@ -201,7 +201,7 @@ function drawMuro(cx_, cy_, n, vida, y, R, povo) {
 const LOAD = [, '#b5763f', '#ff4f6d', '#c9cedb'];
 let hover = null, sel = null;
 function draw() {
-  frame++; if (terrDirty) paintBorders(); if (G.repaint) { paintLand(...G.repaint); G.repaint = null; miniDirty = true; }
+  if (G.hitStop > 0) G.hitStop--; else frame++; if (terrDirty) paintBorders(); if (G.repaint) { paintLand(...G.repaint); G.repaint = null; miniDirty = true; }
   clampCam(); const v = view(), s = v.s; let sx = 0, sy = 0; if (G.shake > 0 && !calm) { G.shake--; sx = (rnd() - .5) * G.shake * s / 3 | 0; sy = (rnd() - .5) * G.shake * s / 3 | 0; }
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false; cx.fillStyle = under === 6 ? '#8fc8f0' : under === 4 ? '#1f4a34' : under === 5 ? '#4a4450' : under === 3 ? '#14454a' : under ? '#1c1428' : '#236f9f'; cx.fillRect(0, 0, cv.width, cv.height);
   const L = layer();
