@@ -154,4 +154,6 @@ CODIGOS.CRIADOR = (p, u) => {
   const t = torreDe(p); t.tut = 2; t.avisou = 1; if (!(p.ofs || (p.ofs = [])).includes('ferreiro')) p.ofs.push('ferreiro'); p.gold += 5000;
   return 'Criação toda liberada: abra o botão Criação';
 };
+// código GOD na Aventura: libera a criação como o CRIADOR e guarda o perfil (vale também no modo Criador)
+CODIGOS.GOD = (p, u) => { perfilGuarda(['god']); return CODIGOS.CRIADOR(p, u); };
 CODIGOS.TORRE = (p, u) => { if (G.semCria) return SEM_CRIA; if (!G.torre) return 'A torre ainda não apareceu'; teleport(u, G.torre.x, G.torre.y + 1); return 'Você está diante da Torre da Estrela'; };
