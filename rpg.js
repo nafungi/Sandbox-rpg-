@@ -35,6 +35,10 @@ WEAPONS.push({ n: 'Cajado dos magos', atk: 20, range: 5.5, price: 9000, magic: 1
 WEAPONS.push({ n: 'Espada de Diego', atk: 22, range: 2.2, price: 0, myth: 'afogado', col: '#2fd6b0', ico: 'rsword', leg: 1, d: 'Lendária: cura a cada golpe e às vezes solta um lamento espectral em volta do alvo' });
 // só cai do Colosso das Cinzas
 const CHICOTE = WEAPONS.push({ n: 'Chicote de Fogo dos Deuses Caídos', atk: 24, range: 3.4, price: 0, myth: 'chicote', col: '#ff6a1f', ico: 'whip', leg: 1, d: 'Lendário: alcança longe e o fogo salta para até três inimigos' }) - 1;
+// ferramentas e tocha: equipadas no lugar da arma (pá e picareta, com Agir, mexem no terreno: fisica.js) ou na segunda mão (tocha, off: 1)
+WEAPONS.push({ n: 'Pá', atk: 0, price: 90, tool: 'pa', col: '#b9a07a', ico: 'shovel', d: 'Com Agir, cava um pedaço de terra onde você está. Perto da água, ela entra no buraco' });
+WEAPONS.push({ n: 'Picareta', atk: 0, price: 120, tool: 'picareta', col: '#c9d0e0', ico: 'pick', d: 'Com Agir, abre caminho nas montanhas' });
+WEAPONS.push({ n: 'Tocha', atk: 0, price: 35, off: 1, col: '#ff8a2b', ico: 'torch', d: 'Segunda mão. À noite ou na floresta, monstros menores não chegam perto de você' });
 const ESPADA = WEAPONS.findIndex(w => w.myth === 'malakar'); // a Espada de Malakar
 const INVOCA = [['Legião de ossos', 'SKEL', 4, 8], ['Demônios do vazio', 'DEMON', 2, 20], ['Dragão sombrio', 'DRAGON', 1, 60]]; // nome, bicho, quantos, recarga
 const ESPADA_REI = WEAPONS.findIndex(w => w.myth === 'afogado'); // só cai do Rei Afogado

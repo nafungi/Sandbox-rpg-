@@ -28,7 +28,7 @@ function dropPlayer(id) {
 // dá ao corpo a classe, o equipamento e o grupo que são do jogador
 function outfit(p, u) {
   const C = CLASSES[p.cls]; if (!p.inv) { p.wp = C.wp; p.ar = 0; p.inv = { w: [0, C.wp], a: [0] }; p.bag = []; }
-  setClass(u, p.cls, p.prog); u.wp = p.wp; u.ar = p.ar || 0; u.nk = p.nk || 0; u.rg = p.rg || 0; u.party = p.party || ''; u.job = p.cls === 'mago' ? 'mago' : ''; u.hp = maxHp(u);
+  setClass(u, p.cls, p.prog); u.wp = p.wp; u.sh = p.sh || 0; u.ar = p.ar || 0; u.nk = p.nk || 0; u.rg = p.rg || 0; u.party = p.party || ''; u.job = p.cls === 'mago' ? 'mago' : ''; u.hp = maxHp(u);
 }
 // no personagem novo, o aviso de entrada diz qual habilidade foi sorteada
 const mainText = (p, u) => p.prog ? '' : `. Habilidade principal: ${CLASSES[u.cls].sk[u.main][0]}`;
@@ -229,6 +229,7 @@ function autoTick(p, u, i) {
 }
 function around(u, i, test) { let best = -1, bd = 1.9; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const x = X(i) + a, y = Y(i) + b; if (!inside(x, y)) continue; const j = at(x, y), d = Math.hypot(x + .5 - u.x, y + .5 - u.y); if (d < bd && test(j)) { bd = d; best = j; } } return best; }
 function use1(p, u, v, i) {
+  if (cavaFerramenta(p, u, i)) return;
   if (escavar(p, u)) return;
   const chest = around(u, i, j => obj[j] === OB.CHEST); if (chest >= 0) return openChest(p, u, chest);
   const f = near(u, Math.max(1.7, rangeOf(u)), w => hostile(u, w) && !(isPrey(w.k))) || near(u, Math.max(1.6, u.k === 1 ? 3 : 0), w => isPrey(w.k));

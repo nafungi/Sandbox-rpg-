@@ -4,9 +4,9 @@ const BAG = 12, POTION = 15;
 const PACKS = [['Mochila de couro', 120], ['Mochila de viajante', 350], ['Mochila encantada', 800]];
 // cada povo vende o que sabe fazer (vilas mistas e livres vendem tudo)
 const STOCK = [
-  { n: 'Loja dos Humanos', w: ['Adaga', 'Espada', 'Lança', 'Alabarda', 'Besta', 'Rapieira', 'Cetro sagrado', 'Espada do sol', 'Lâmina do inverno', 'Cetro'], a: ['Couro', 'Cota de malha', 'Armadura de placas', 'Brigantina', 'Armadura do Rei', 'Elmo', 'Peitoral', 'Escudo', 'Calça'], j: ['Colar de prata', 'Anel de ouro', 'Anel de rubi', 'Colar de pérolas', 'Anel de topázio', 'Colar das estrelas'] },
+  { n: 'Loja dos Humanos', w: ['Adaga', 'Espada', 'Lança', 'Alabarda', 'Besta', 'Rapieira', 'Cetro sagrado', 'Espada do sol', 'Lâmina do inverno', 'Cetro', 'Pá', 'Picareta', 'Tocha'], a: ['Couro', 'Cota de malha', 'Armadura de placas', 'Brigantina', 'Armadura do Rei', 'Elmo', 'Peitoral', 'Escudo', 'Calça'], j: ['Colar de prata', 'Anel de ouro', 'Anel de rubi', 'Colar de pérolas', 'Anel de topázio', 'Colar das estrelas'] },
   { n: 'Loja dos Elfos', w: ['Arco', 'Arco longo', 'Katana', 'Varinha', 'Cajado arcano', 'Orbe astral', 'Arco da aurora', 'Cajado do vazio', 'Cajado'], a: ['Manto arcano', 'Armadura élfica', 'Gibão de ladino', 'Manto celestial', 'Manto', 'Luva', 'Bota'], j: ['Colar de esmeralda', 'Colar de prata', 'Anel de safira', 'Anel de ametista', 'Colar de pérolas', 'Colar das estrelas'] },
-  { n: 'Forja dos Anões', w: ['Adaga', 'Machado de guerra', 'Martelo de guerra', 'Maça', 'Besta', 'Machado', 'Martelo', 'Martelo do trovão'], a: ['Cota de malha', 'Armadura de placas', 'Escamas de aço', 'Armadura do Rei', 'Elmo', 'Peitoral', 'Escudo', 'Bota'], j: ['Colar de ferro', 'Anel de ouro', 'Anel de mithril', 'Anel de topázio', 'Anel do dragão'] },
+  { n: 'Forja dos Anões', w: ['Adaga', 'Machado de guerra', 'Martelo de guerra', 'Maça', 'Besta', 'Machado', 'Martelo', 'Martelo do trovão', 'Pá', 'Picareta', 'Tocha'], a: ['Cota de malha', 'Armadura de placas', 'Escamas de aço', 'Armadura do Rei', 'Elmo', 'Peitoral', 'Escudo', 'Bota'], j: ['Colar de ferro', 'Anel de ouro', 'Anel de mithril', 'Anel de topázio', 'Anel do dragão'] },
   { n: 'Barraca dos Orcs', w: ['Machado de guerra', 'Maça', 'Foice', 'Adagas gêmeas', 'Lança', 'Grimório', 'Foice das almas', 'Machado'], a: ['Couro', 'Brigantina', 'Capa das sombras', 'Manto das sombras', 'Armadura da fênix', 'Calça', 'Luva', 'Manto', 'Bota'], j: ['Colar de ferro', 'Anel de rubi', 'Amuleto do lobo', 'Anel de ametista', 'Amuleto da fênix'] }
 ];
 function sells(v, t, i, p) { if ((t === 'w' ? WEAPONS : t === 'a' ? ARMORS : JEWELRY)[i]?.leg) return false; const f = t === 'j' ? JEWELRY[i].fac : undefined; if (f !== undefined) return !!v && v.r === f && repP(p, f) >= FAC_ITEM; const s = v && STOCK[v.r]; const x = (t === 'w' ? WEAPONS : t === 'a' ? ARMORS : JEWELRY)[i]; return !s || t === 'p' || s[t].includes(x.n) || !!x.base && s[t].includes(x.base); }
@@ -36,7 +36,7 @@ function addItem(p, t, i, req) { // poções e materiais se empilham
   if (s) s.n++; else if (bag.length >= bagMax(p)) return false; else bag.push(req > 1 ? { t, i, n: 1, req } : { t, i, n: 1 }); return true;
 }
 const takeOne = (p, k) => { const it = p.bag[k]; if (--it.n <= 0) p.bag.splice(k, 1); };
-function setGear(p, u, t, i) { if (t === 'w') u.wp = p.wp = i; else u.ar = p.ar = i; u.hp = Math.min(u.hp, maxHp(u)); puff(u.x, u.y - .6, '#ffffff', 8, .8); }
+function setGear(p, u, t, i) { if (t === 'w' && WEAPONS[i].off) u.sh = p.sh = i; else if (t === 'w') u.wp = p.wp = i; else u.ar = p.ar = i; u.hp = Math.min(u.hp, maxHp(u)); puff(u.x, u.y - .6, '#ffffff', 8, .8); }
 function equipJewel(p, u, k, it) {
   if (tooLow(p, u, it)) return;
   const key = JEWELRY[it.i].slot === 'n' ? 'nk' : 'rg', old = u[key] || 0;
@@ -44,7 +44,7 @@ function equipJewel(p, u, k, it) {
   puff(u.x, u.y - .6, JEWELRY[it.i].col, 8, .8); tell(p, `Equipado: ${JEWELRY[it.i].n}`);
 }
 function equip(p, u, k) {
-  const it = bagOf(p)[k]; if (it && it.t === 'j') return equipJewel(p, u, k, it); if (!it || it.t !== 'w' && it.t !== 'a' || tooLow(p, u, it)) return; const old = (it.t === 'w' ? u.wp : u.ar) || 0;
+  const it = bagOf(p)[k]; if (it && it.t === 'j') return equipJewel(p, u, k, it); if (!it || it.t !== 'w' && it.t !== 'a' || tooLow(p, u, it)) return; const old = (it.t === 'w' ? (WEAPONS[it.i].off ? u.sh : u.wp) : u.ar) || 0;
   p.bag.splice(k, 1); if (old) p.bag.push({ t: it.t, i: old, n: 1 }); setGear(p, u, it.t, it.i); tell(p, `Equipado: ${itemName(it)}`);
 }
 // item ganho: veste na hora se for melhor, senão guarda. Devolve falso quando não há lugar

@@ -93,6 +93,7 @@ const side = x => { const p = x.party && PL.get(x.party); return p ? p.race : x.
 function hostile(u, w) {
   if (w.hp <= 0 || u === w || w.hidden > G.t) return false;
   if (w.bardo && (isMon(u.k) || isPred(u.k) || u.mal)) return false; // monstros não caçam bardos
+  if (w.sh && torchShy(u, w)) return false; // tocha na segunda mão: monstros menores não chegam perto (noite ou floresta)
   if (u.coveiro) return u.brigando > G.t && !!u.raiva && u.raiva[0] === w.id; // só revida
   if (w.coveiro && (u.k === K.GHOST || u.k === K.CAVFANTASMA)) return false;
   // Floresta da Bruxa: só a bruxa ataca; o Cogumelo Colossal entra depois que ela for atacada
