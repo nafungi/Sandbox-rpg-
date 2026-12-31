@@ -239,6 +239,7 @@ function evilDown(b) {
   for (const { p, u } of all) { quest(u, 'reimal'); p.gold += 500; gainSolo(u, (900 + u.lvl * 40) * 1.2 / Math.sqrt(all.length)); tell(p, 'O mal foi vencido! +500 de ouro e muito XP'); }
   if (G.modo === 'mal') roundEnd(true);
 }
+const AVANCO = 24; // pedaços que o rei IA toma a cada avanço (DAS: 40% do mapa em ~1 h a 1x)
 // o rei sempre empurra a corrupção: a cada pouco toma um pedaço na beira da terra sombria
 function spread(E) {
   for (let n = 0; n < 40; n++) {
@@ -372,13 +373,14 @@ function evilTick() {
   if (noite && G.dark && G.t % Math.max(10, Math.round(Math.max(3, 16 - domLevel()) * ritmo / 8 * (1 - .15 * reiLv('corrupcao')))) === 0) spread(E);
   if (G.t % 10) return;
   if (!E.castle) buildCastle(E);
-  if (noite && !G.dark && G.t % (Math.round(ritmo / 10) * 10) === 0) spread(E);
+  if (noite && !G.dark && G.t % (Math.round(ritmo / 10) * 10) === 0) for (let n = 0; n < AVANCO; n++) spread(E);
   if (G.t % 40 === 0) for (const u of units) if (u.k < 4 && !u.sombrio && u.y < SH && ter[at(u.x, u.y)] === TER.DARK && dist(u.x, u.y, E.x, E.y) < E.r) { hurt(u, u.pl ? .5 : .8); }
   if (G.t % 200 === 0 && units.filter(u => u.mal && !u.totem && !u.tot).length < Math.round((EVIL_MINIONS * forcaDom() + 6 * jogFator() * takenCount()) * bonusTropa())) for (let n = 0; n < 2; n++) { const k = pick([K.SKEL, K.SKEL, K.BLACKWOLF, K.GHOST, K.DEMON]); spawn(k, E.x + (rnd() * 7 - 3 | 0), E.y + (rnd() * 5 - 2 | 0), { mal: 1 }); }
 }
 
-// o guarda anda com o rei e enfrenta quem vem atrás dele; enquanto vive, o rei não sai do lugar
+// o guarda anda com o rei e enfrenta quem vem atrás dele; enquanto vive, o rei só sai do lugar com 80% de domínio
 const guardaVivo = () => !!(G.evil && G.evil.guarda && units.some(u => u.id === G.evil.guarda && u.hp > 0));
+const reiAnda = () => !guardaVivo() || (G.evil.pc || 0) >= 80;
 function guardaTick(E) {
   const k = villain(); if (!k) return; E.rx = k.x; E.ry = k.y;
   if (E.guarda === undefined) {
@@ -480,7 +482,7 @@ const callMax = () => { const n = domLevel() - 1; return Math.round((20 + 20 * n
 // por que o rei não pode usar o poder aqui ('' = pode)
 function evilBlock(id, x, y) {
   if (!G.dark || !(id in EVIL_COST)) return 'x'; if (!G.evil) return 'O Rei do Mal caiu e não volta';
-  if (id === 'andar' && guardaVivo()) return 'O rei só anda depois que o guarda dele cair';
+  if (id === 'andar' && !reiAnda()) return 'O rei só anda com 80% de domínio ou depois que o guarda dele cair';
   if (id === 'invadir') { if (G.inv) return 'Já há uma invasão em curso'; const v = vilNear(x, y, 10); if (!v || v.serv) return 'Toque numa vila ou cidade'; }
   if (id === 'totem' && totens() >= TOTEM_MAX) return `Já há ${TOTEM_MAX} totens de pé`;
   if (id === 'catapulta') { if (G.evil.cat) return 'Já há uma catapulta de pé'; if (ter[at(x, y)] < 3 || y >= SH) return 'Toque em terra firme'; }
