@@ -48,7 +48,7 @@ function cartaTarot(k) {
 // seção do painel do mago
 function tarotPane(p, u) {
   if (!magoCentral(u)) return [];
-  const b = el('button', 'wide', `${p.tarot ? 'Nova leitura' : 'Ler as cartas'} (${TAROT_PRECO} de ouro)`); b.type = 'button'; b.id = 'tarot'; b.disabled = p.gold < TAROT_PRECO; b.onclick = () => { cmd('tarot'); bagKey = ''; };
+  const b = el('button', 'wide', `🃏 ${TAROT_PRECO}`); b.type = 'button'; b.id = 'tarot'; b.title = `${p.tarot ? 'Nova leitura' : 'Ler as cartas'} (${TAROT_PRECO} de ouro)`; b.setAttribute('aria-label', b.title); b.disabled = p.gold < TAROT_PRECO; b.onclick = () => { cmd('tarot'); bagKey = ''; };
   const cartas = (p.tarot ? p.tarot.c : []).map(([k, inv], i) => {
     const T_ = TAROT[k], arte = cartaTarot(k); if (inv) arte.style.transform = 'rotate(180deg)';
     const d = el('div', 'ivbox', el('b', '', `${CASAS_TAROT[i]}: ${T_[1]} ${T_[0]}${inv ? ' (invertida)' : ''}`), arte, el('small', '', T_[inv ? 3 : 2] + '.')); d.style.textAlign = 'center'; return d;
