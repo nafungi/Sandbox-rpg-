@@ -98,10 +98,10 @@ function balaoLinhas(v = 0) {
   const base = v === 0 ? 'R' : 'W', dark = v === 0 ? 'r' : 'g', hi = v === 0 ? 'o' : 'h', dot = v === 0 ? 'W' : 'p';
   const GL = [[6, 3], [5, 4], [6, 4], [7, 4], [4, 5], [5, 5], [6, 5], [7, 5], [8, 5], [5, 6], [6, 6], [7, 6], [6, 7]];
   const L = [];
-  for (let y = 0; y < 19; y++) {
+  for (let y = 0; y < 22; y++) {
     let r = '';
     for (let x = 0; x < 20; x++) {
-      const cx = (x - 9.5) / 9.6, cy = (y - 9.2) / 9.6, d = cx * cx + cy * cy;
+      const cx = (x - 9.5) / 9.2, cy = (y - 10.4) / 11.2, d = cx * cx + cy * cy;
       if (d > 1) { r += '.'; continue; }
       if (d > .88) { r += 'K'; continue; }
       if (GL.some(([gx, gy]) => gx === x && gy === y)) { r += 'G'; continue; }
@@ -112,14 +112,14 @@ function balaoLinhas(v = 0) {
     }
     L.push(r);
   }
-  for (let y = 19; y < 22; y++) {
-    const r = Array(20).fill('.'), xl = y === 19 ? 6 : y === 20 ? 6 : 5, xr = 19 - xl;
+  for (let y = 22; y < 25; y++) {
+    const r = Array(20).fill('.'), xl = y === 22 ? 6 : y === 23 ? 6 : 5, xr = 19 - xl;
     r[xl] = 'c'; r[xr] = 'c'; r[xl - 1] = 'K'; r[xr + 1] = 'K';
     L.push(r.join(''));
   }
-  for (let y = 22; y < 26; y++) {
+  for (let y = 25; y < 29; y++) {
     const r = Array(20).fill('.');
-    for (let x = 4; x <= 15; x++) r[x] = x === 4 || x === 15 ? 'K' : y === 22 ? 'T' : y === 25 ? 'b' : (x + y) % 3 ? 'B' : 'b';
+    for (let x = 4; x <= 15; x++) r[x] = x === 4 || x === 15 ? 'K' : y === 25 ? 'T' : y === 28 ? 'b' : (x + y) % 3 ? 'B' : 'b';
     L.push(r.join(''));
   }
   return L;
