@@ -59,30 +59,62 @@ function ataqueTick(v) {
 // ---- etapa 6: os guerreiros saqueiam outros povos e voltam com o que conseguirem ----
 const tropaSaque = v => moradoresVila(v).filter(u => u.job === 'soldado' || u.job === 'mago').sort((a, b) => (b.job === 'soldado') - (a.job === 'soldado')).slice(0, 10);
 const chanceSaque = (tropa, alvo) => { const a = tropa.reduce((s, u) => s + (u.job === 'mago' ? 3 : 2), 0), d = forcaVila(alvo) * .6; return Math.max(.1, Math.min(.9, a / (a + d || 1))); };
-const alvosSaque = v => [...vils.values()].filter(w => !w.minha && w.r !== v.r && w.r < 4).sort((a, b) => dist(v.x, v.y, a.x, a.y) - dist(v.x, v.y, b.x, b.y)).slice(0, 4);
-function saquear(p, id) {
-  const v = minhaVila(p.id, p.key), w = vils.get(id); if (!v || !w || w.minha || w.r === v.r || w.r > 3) return;
+const alvoOk = (v, w) => !!w && !w.minha && w.dono !== v.dono && w.r !== v.r && (w.r < 4 || w.r === FREE);
+const alvosSaque = v => { // os 6 mais próximos, sempre com o Reino Central
+  const l = [...vils.values()].filter(w => alvoOk(v, w)).sort((a, b) => dist(v.x, v.y, a.x, a.y) - dist(v.x, v.y, b.x, b.y)), r = l.slice(0, 6), c = G.central && vils.get(G.central.v);
+  if (c && alvoOk(v, c) && !r.includes(c)) r.push(c); return r;
+};
+// ---- guerra de conquista: vencendo, o jogador anexa ou destrói a vila ----
+const tropaGuerra = (v, pid) => [...tropaSaque(v), ...tropaDe(pid).filter(u => !ehReal(u))];
+const chanceGuerra = (tropa, w) => { const a = tropa.reduce((s, u) => s + (u.job === 'mago' ? 3 : 2), 0); return Math.max(.05, Math.min(.85, a / (a + forcaVila(w) || 1))); };
+function saquear(p, id, guerra) {
+  const v = minhaVila(p.id, p.key), w = vils.get(id); if (!v || !alvoOk(v, w)) return;
   if (v.saque) return tell(p, 'A tropa ainda não voltou');
-  const tropa = tropaSaque(v); if (tropa.length < 3) return tell(p, 'Precisa de 3 guerreiros ou magos');
-  if (tropa.length >= moradoresVila(v).length) return tell(p, 'Alguém precisa ficar na vila');
-  const fora = new Set(tropa.map(u => u.id)), chance = chanceSaque(tropa, w); units = units.filter(u => !fora.has(u.id)); index();
+  if (v.vitoria) return tell(p, `Escolha antes o destino de ${v.vitoria[1]}`);
+  const tropa = guerra ? tropaGuerra(v, p.id) : tropaSaque(v), min = guerra ? 5 : 3; if (tropa.length < min) return tell(p, `Precisa de ${min} guerreiros ou magos`);
+  if (tropaSaque(v).length >= moradoresVila(v).length) return tell(p, 'Alguém precisa ficar na vila');
+  const fora = new Set(tropa.map(u => u.id)), chance = (guerra ? chanceGuerra : chanceSaque)(tropa, w); units = units.filter(u => !fora.has(u.id)); index();
   for (const u of tropa) Object.assign(u, { path: null, act: '', foe: 0, w: 0 });
-  v.saque = { t: G.t + 2400, alvo: id, chance, tropa }; v.saqueT = v.saque.t; v.saqueN = tropa.length; v.pop -= tropa.length;
-  setWar(v.r, w.r, true); reputa(p.id, w.r, -15); contaFuncoes(v); say(`A tropa de ${v.n} marcha contra ${w.n}`, POVO(v.r).col);
+  v.saque = { t: G.t + (guerra ? 3600 : 2400), alvo: id, chance, tropa, guerra: guerra ? 1 : 0 }; v.saqueT = v.saque.t; v.saqueN = tropa.length; v.pop -= tropa.filter(u => u.v === v.id).length;
+  if (w.r < 4) { setWar(v.r, w.r, true); reputa(p.id, w.r, guerra ? -30 : -15); }
+  contaFuncoes(v); say(`A tropa de ${v.n} marcha ${guerra ? 'para a guerra contra' : 'contra'} ${w.n}`, POVO(v.r).col);
 }
 function saqueTick(v) {
   const S_ = v.saque; if (!S_ || G.t < S_.t) return; delete v.saque; v.saqueT = v.saqueN = 0;
   const w = vils.get(S_.alvo), venceu = !!w && rnd() < S_.chance, perda = !w ? 0 : venceu ? .1 + rnd() * .2 : .4 + rnd() * .2;
   const vivos = S_.tropa.slice(Math.round(S_.tropa.length * perda));
-  for (const u of vivos) { u.x = v.x + .5; u.y = v.y + .5; units.push(u); } v.pop += vivos.length; index(); contaFuncoes(v);
+  for (const u of vivos) { u.x = v.x + .5; u.y = v.y + .5; units.push(u); } v.pop += vivos.filter(u => u.v === v.id).length; index(); contaFuncoes(v);
   let txt = `A tropa voltou a ${v.n}: perdeu o combate e ${S_.tropa.length - vivos.length} não voltaram`;
   if (venceu) {
     for (const k of ['wood', 'stone', 'food']) { const n = Math.floor(Math.max(0, w[k]) * .3); w[k] -= n; v[k] += n; }
     const ouro = Math.min(300, Math.floor(Math.max(0, w.gold) * .3) + w.pop * 6); w.gold = Math.max(0, w.gold - ouro); v.cofre = Math.min(5000, (v.cofre || 0) + ouro);
     v.prox = Math.min(v.prox || 1e12, G.t + DAY); // o saque traz revide
     txt = `A tropa voltou a ${v.n} com ${ouro} de ouro e mantimentos de ${w.n}`;
+    if (S_.guerra) { w.mhp = 0; v.vitoria = [w.id, w.n]; txt = `Vitória! ${w.n} caiu. Escolha no menu Construir: anexar ou destruir (+${ouro} de ouro)`; }
   }
   const p = PL.get(v.dono); if (p) tell(p, txt); say(txt, POVO(v.r).col);
+}
+function decidirVitoria(p, x) { // 1 anexa, 2 destrói
+  const v = minhaVila(p.id, p.key); if (!v || !v.vitoria || x !== 1 && x !== 2) return;
+  const w = vils.get(v.vitoria[0]); delete v.vitoria; if (!alvoOk(v, w)) return tell(p, 'Essa vila já não existe mais');
+  const central = !!G.central && G.central.v === w.id;
+  for (let r = 0; r < 4; r++) { const q = G.realms[r]; if (q.sede === w.id) q.sede = -1; if (q.cap === w.id) q.cap = ([...vils.values()].find(o => o !== w && o.r === r) || { id: 0 }).id; } // capital tomada: outra assume sem as estruturas exclusivas
+  if (G.inv && G.inv.v === w.id) G.inv = null;
+  const povo = units.filter(u => u.v === w.id && !u.pl && !u.av);
+  for (const u of povo) { u.v = 0; u.home = 0; u.path = null; }
+  delete w.volta; w.rei = 0; delete w.mhp;
+  if (x === 1) {
+    const r = v.r; w.r = r; w.dono = p.id; w.hum = 40; w.food = Math.max(w.food, 20); w.muro = Math.min(w.muro || 0, 1);
+    for (let n = Math.max(3, Math.min(8, povo.length)); n > 0; n--) { const u = spawn(r, w.x | 0, w.y | 0, { v: w.id, age: ADULT + 3, st: rollStats(r), trait: pick(Object.keys(TRAITS)) }); if (u) byId.set(u.id, u); }
+    disc(w.x | 0, w.y | 0, 12, j => { if (own[j] === w.id && obj[j] === OB.HOUSE) od[j] = (od[j] & ~7) | r; }); redraw(w.x | 0, w.y | 0, 13);
+    event(`${v.n} anexou ${w.n}`, POVO(r).col); tell(p, `${w.n} agora é sua. Toque nela para administrar`);
+  } else {
+    vils.delete(w.id);
+    for (let i = 0; i < N; i++) if (own[i] === w.id) { own[i] = 0; if (obj[i] === OB.HOUSE || obj[i] === OB.CAMP || isBuilding(obj[i])) { obj[i] = OB.RUIN; redraw(X(i), Y(i), 1); } }
+    if (central) { const n = [...vils.values()].filter(o => !o.r && !o.minha).sort((a, b) => b.pop - a.pop)[0]; if (n) G.central.v = n.id; }
+    marca(w.x, w.y, `Ruínas de ${w.n}`, 20); event(`${v.n} destruiu ${w.n}`, '#ff6f91'); tell(p, `${w.n} virou ruína`);
+  }
+  terrDirty = true; index(); contaFuncoes(v);
 }
 function recolheCofre(p, u) {
   const v = minhaVila(p.id, p.key); if (!v) return; if (dist(u.x, u.y, v.x, v.y) > OBRA_R + 4) return tell(p, 'Fique perto da sua vila');
@@ -98,7 +130,7 @@ function nivelTick(v) {
 function vilaTick(v) {
   if ((G.t + v.id * 7) % 40) return;
   contaFuncoes(v); chegaMorador(v); saqueTick(v); rendaTick(v); ataqueTick(v); nivelTick(v);
-  v.alvos = alvosSaque(v).map(w => [w.id, w.n, Math.round(chanceSaque(tropaSaque(v), w) * 100)]); v.renda = rendaDia(v);
+  v.alvos = alvosSaque(v).map(w => [w.id, w.n, Math.round(chanceSaque(tropaSaque(v), w) * 100), Math.round(chanceGuerra(tropaGuerra(v, v.dono), w) * 100)]); v.renda = rendaDia(v);
 }
 const minhaVila = (pid, key) => { for (const v of vils.values()) if (v.minha && (v.dono === pid || key && v.minha === key)) return v; return null; };
 const obraCusto = (v, k) => { const t = OBRAS[k], n = k === 'muralha' ? (v.muro || 0) + 1 : 1; return [t.mad * n, t.ped * n]; };
@@ -180,6 +212,8 @@ function vilaCmd(p, u, c, x) {
   if (c === 'desobra') return cancelaObra(p, x);
   if (c === 'funcao') return pedeFuncao(p, x);
   if (c === 'saque') return saquear(p, x);
+  if (c === 'guerra') return saquear(p, x, true);
+  if (c === 'vitoria') return decidirVitoria(p, x);
   if (c === 'cofre') return recolheCofre(p, u);
 }
 
@@ -305,8 +339,10 @@ if (typeof document !== 'undefined') addEventListener('DOMContentLoaded', () => 
       itens.push(el('p', '', `Moradores livres: ${c[6]}. Casas vagas e comida atraem mais gente.`));
       FUNCOES.forEach(([n, , preco], k) => itens.push(linha(`${n}: ${c[k]}`, preco ? `${preco} de ouro` : 'sem custo', el('div', '', bt('−', () => cmd('funcao', k * 2 + 1), !c[k]), ' ', bt('+', () => cmd('funcao', k * 2), !c[6] || (eu.gold || 0) < preco)))));
       const tropa = Math.min(10, c[4] + c[5]), volta = Math.max(0, Math.ceil(((v.saqueT || 0) - G.t) / 20));
-      itens.push(el('p', '', v.saqueT ? `Saque em andamento: ${v.saqueN} voltam em ${volta} s.` : `Saque: ${tropa} guerreiros e magos (mínimo 3). Atacar traz guerra e revide.`));
-      for (const [id, nome_, ch] of v.alvos || []) itens.push(linha(nome_, `${ch}% de chance`, bt('Saquear', () => cmd('saque', id), !!v.saqueT || tropa < 3)));
+      const exer = tropaDe(u.pl).length, livre = !v.saqueT && !v.vitoria;
+      if (v.vitoria) itens.push(linha(`Vitória: ${v.vitoria[1]} caiu`, 'Escolha o destino da vila', el('div', '', bt('Anexar', () => cmd('vitoria', 1)), ' ', bt('Destruir', () => cmd('vitoria', 2)))));
+      itens.push(el('p', '', v.saqueT ? `Tropa em campanha: ${v.saqueN} voltam em ${volta} s.` : `Tropa: ${tropa} guerreiros e magos da vila, mais seu exército. Saque pede 3; guerra pede 5 e permite anexar ou destruir.`));
+      for (const [id, nome_, ch, cg] of v.alvos || []) itens.push(linha(nome_, `saque ${ch}%, guerra ${cg}%`, el('div', '', bt('Saquear', () => cmd('saque', id), !livre || tropa < 3), ' ', bt('Guerra', () => cmd('guerra', id), !livre || tropa + exer < 5))));
     }
     const k = itens.map(e => e.textContent + [...e.querySelectorAll('button')].map(b => b.disabled)).join() + itens.map(e => e.disabled).join();
     if (k === chave) return; chave = k;

@@ -102,7 +102,7 @@ EVENTS.push(
   [.8, 8, () => { const k = pick([K.BEAR, K.DEER, K.WOLF]), i = randomSpot(kind(k).bio || [4, 5, 6]); if (i < 0) return; const w = spawn(k, X(i), Y(i)); if (w) { w.eterno = 1; w.boss = 1; w.hp = maxHp(w); } event(`Uma criatura rara foi vista: ${kind(k).sg} gigante`, '#b7a0ff'); }]
 );
 // ---- cidades ----
-const administra = (pid, u, v) => !!u && !!v && v.r !== FREE && (v.dono === pid || v.rei === u.id || isKing(u) && v.r === u.k);
+const administra = (pid, u, v) => !!u && !!v && (v.dono === pid || v.r !== FREE && (v.rei === u.id || isKing(u) && v.r === u.k));
 const IMPOSTOS = ['baixo', 'médio', 'alto'];
 function cidadeCmd(p, u, x) { // x = id da vila * 10 + ação
   const v = vils.get(Math.floor(x / 10)), a = x % 10; if (!administra(p.id, u, v)) return tell(p, 'Você não administra esta cidade');
