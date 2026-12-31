@@ -141,7 +141,7 @@ function setSeta(r) {
   renderMissoes(true);
 }
 function renderMissoes(force) {
-  const rows = missList(), sig = JSON.stringify([rows.map(r => [r.key, r.n, r.gold, r.xp, !!r.pos, r.evento]), seta && seta.key]);
+  const rows = missList(), dom = (G.evil && G.evil.pc) || 0, sig = JSON.stringify([dom, rows.map(r => [r.key, r.n, r.gold, r.xp, !!r.pos, r.evento]), seta && seta.key]);
   if (!force && sig === missKey) return; missKey = sig;
   const box = $('mislist'), nodes = [], el = (tag, txt, cls) => Object.assign(document.createElement(tag), { textContent: txt, className: cls || '' });
   const sec = (titulo, lista, vazio) => { nodes.push(el('h3', titulo)); if (!lista.length) nodes.push(el('p', vazio)); for (const r of lista) { const li = el('div', '', 'misrow'), b = document.createElement('button'); b.type = 'button'; li.append(el('b', r.n), el('small', `Ganha +${r.gold} de ouro${r.pocoes ? `, ${r.pocoes} ${r.pocoes > 1 ? 'poções' : 'poção'}` : ''} e ${r.xp} de XP${r.key === 'boss' ? ' (dividido entre os heróis)' : ''}`));
@@ -149,6 +149,7 @@ function renderMissoes(force) {
     else if (r.evento) { b.textContent = 'Participar'; b.onclick = () => setSeta(r); }
     else { const on = !!seta && seta.key === r.key; b.textContent = on ? 'Esconder seta' : 'Mostrar seta'; b.setAttribute('aria-pressed', on); b.onclick = () => setSeta(r); }
     li.append(b); nodes.push(li); } }
+  nodes.push(el('p', G.reiVencido ? 'Rei do Mal derrotado: a corrupção não avança mais' : `Rei do Mal: já consumiu ${dom}% do mapa`));
   const d = rows.find(r => r.alvo);
   if (d) { if (seta && seta.key.startsWith('diario') && seta.key !== d.key) seta = null; if (d.a.titulo) nodes.push(el('p', `Título: ${d.a.titulo}`)); sec('Próximo objetivo', [d]); nodes.push(el('p', `Grande prêmio: ${d.a.lenda || '1000 de ouro'} (falta${d.a.faltam > 1 ? `m ${d.a.faltam} objetivos` : " 1 objetivo"})`)); }
   sec('Suas missões', rows.filter(r => !r.evento && !r.alvo), 'Nenhuma missão aceita. Fale com um general ou morador para aceitar uma.');
@@ -399,10 +400,12 @@ function store(p, u, near) {
   if (!near) return mage || merc.length ? [...merc, ...(mage ? mageShop(p) : [])] : [note('Você está longe de uma loja. Procure a barraca listrada perto do centro de uma vila amiga, ou a torre do mago, que vende poções e ensina feitiços.'), ...pack];
   const goods = [['p', 0], ...WEAPONS.map((w, i) => w.price ? ['w', i] : null), ...ARMORS.map((a, i) => a.price ? ['a', i] : null), ...JEWELRY.map((j, i) => ['j', i])].filter(q => q && sells(shopNear(u), ...q, meInfo())), rows = [];
   const price = ([t, i]) => Math.round((t === 'p' ? POTION : t === 'j' ? JEWELRY[i].price : (t === 'w' ? WEAPONS : ARMORS)[i].price) * fatorCompra(shopNear(u), u));
-  for (const [type, title] of [['p', 'Poções'], ['w', 'Armas'], ['a', 'Armaduras'], ['j', 'Colares e anéis']]) rows.push(head(title), el('div', 'grid', ...goods.filter(q => q[0] === type).sort((x, y) => price(x) - price(y)).map(([t, i]) => slot({ t, i, n: 1 }, `shop-${t}${i}`, `s:${t}:${i}`))));
+  // pá e picareta têm aba própria, logo depois da mochila; as outras armas vêm depois
+  const grupo = q => q[0] === 'w' && WEAPONS[q[1]].tool ? 'f' : q[0];
+  for (const [type, title] of [['f', 'Ferramentas'], ['p', 'Poções'], ['w', 'Armas'], ['a', 'Armaduras'], ['j', 'Colares e anéis']]) { const part = goods.filter(q => grupo(q) === type); if (part.length) rows.push(head(title), el('div', 'grid', ...part.sort((x, y) => price(x) - price(y)).map(([t, i]) => slot({ t, i, n: 1 }, `shop-${t}${i}`, `s:${t}:${i}`)))); }
   const c = typeof chosen === 'string' && chosen.startsWith('s:') ? [chosen[2], +chosen.slice(4)] : null, g = c && sells(shopNear(u), ...c, meInfo()) ? c : null;
   const own_ = STOCK[shopNear(u).r];
-  if (g) { const [t, i] = g, item = { t, i }; rows.unshift(itemDetail(item, [compare(u, item), `${price(g)} de ouro`], [['Comprar', () => t === 'p' ? cmd('pocao') : t === 'j' ? cmd('joia', i) : cmd(t === 'w' ? 'comprar' : 'armadura', i), p.gold < price(g), t === 'p' ? 'pot' : t === 'j' ? 'jw' + i : (t === 'w' ? 'buy' : 'arm') + i]])); }
+  if (g) { const [t, i] = g, item = { t, i }, have = jaTem(p, u, t, i); rows.unshift(itemDetail(item, [compare(u, item), have ? 'Você já tem este item' : `${price(g)} de ouro`], [[have ? 'Já tem' : 'Comprar', () => t === 'p' ? cmd('pocao') : t === 'j' ? cmd('joia', i) : cmd(t === 'w' ? 'comprar' : 'armadura', i), have || p.gold < price(g),t === 'p' ? 'pot' : t === 'j' ? 'jw' + i : (t === 'w' ? 'buy' : 'arm') + i]])); }
   else rows.unshift(note('Toque num item para ver o preço e comprar.'));
   rows.unshift(note(`${own_ ? own_.n : 'Loja da cidade'}. Cada povo vende itens diferentes.`));
   rows.unshift(...merc, ...pack);
@@ -486,7 +489,7 @@ function guestReady() { if (!net.opts.god) { spSkill = npcSkill(); spins = 3; } 
 // ---- tela: girar e tamanhos ----
 // O app do celular nem sempre gira sozinho, então o botão vira o jogo por CSS; os toques são convertidos aqui.
 let livre = false, kingLock = false; // como vilão a câmera é livre; o botão trava no rei
-function setFree(on) { livre = on; document.documentElement.classList.toggle('zoomon', on); $('freecam').setAttribute('aria-pressed', on); $('freecam').textContent = on ? 'Seguir herói' : 'Câmera livre'; $('hudcam').setAttribute('aria-pressed', on); $('hudcam').textContent = on ? 'Seguir herói' : 'Câmera livre'; if (on) toast('Câmera livre: arraste com um dedo e aproxime com dois dedos. Toque num inimigo para o herói ir até ele'); }
+function setFree(on, quieto) { livre = on; document.documentElement.classList.toggle('zoomon', on); $('freecam').setAttribute('aria-pressed', on); $('freecam').textContent = on ? 'Seguir herói' : 'Câmera livre'; $('hudcam').setAttribute('aria-pressed', on); $('hudcam').textContent = on ? 'Seguir herói' : 'Câmera livre'; if (on && !quieto) toast('Câmera livre: arraste com um dedo e aproxime com dois dedos. Toque num inimigo para o herói ir até ele'); }
 $('gopt').onclick = () => { const p = $('cfgpanel'); p.hidden = !p.hidden; $('gopt').setAttribute('aria-expanded', !p.hidden); };
 
 $('cfgx').onclick = () => { $('cfgpanel').hidden = true; $('gopt').setAttribute('aria-expanded', false); };
@@ -579,11 +582,11 @@ function use(e) { const [a, b] = toWorld(...pos(e)), x = Math.floor(a), y = Math
   const d = Math.max(Math.abs(x - last[0]), Math.abs(y - last[1])); if (d < tool.gap) return; const n = Math.floor(d / tool.gap), l = last; for (let k = 1; k <= n; k++) tool.f(Math.round(l[0] + (x - l[0]) * k / n), Math.round(l[1] + (y - l[1]) * k / n)); last = [x, y]; }
 function pickAt(e) {
   const [px, py] = pos(e), b = boxes.find(o => px >= o.x && px <= o.x + o.w && py >= o.y && py <= o.y + 20); if (b) { sel = { v: b.v }; onlyOne('card'); return card(); }
-  const [x, y] = toWorld(px, py); if (mode === 'deus' && pincelMarcha.vai) return marchaToque(Math.floor(x), Math.floor(y)); if (mode === 'aventura' && meUnit() && !e.shiftKey) { if (tapAdventure(x, y)) return; if (inside(x, y) && !units.some(w => w !== meUnit() && !emCasa(w) && Math.hypot(w.x - x, w.y - .5 - y) < .9)) { sel = null; card(); if (!livre) { cmd('ir', at(x, y)); puff(x, y, '#ffffff', 8, 1); } return; } } let best = null, bd = Math.max(1.1, 14 * dpr / cam.s / T); for (const u of units) { if (emCasa(u)) continue; const d = Math.hypot(u.x - x, u.y - .5 - y); if (d < bd) { bd = d; best = u; } }
+  const [x, y] = toWorld(px, py); if (mode === 'deus' && pincelMarcha.vai) return marchaToque(Math.floor(x), Math.floor(y)); if (mode === 'aventura' && meUnit() && !e.shiftKey) { const esq = e.pointerType === 'mouse' && e.button === 0; if (tapAdventure(x, y, esq)) return; if (!esq && inside(x, y) && !units.some(w => w !== meUnit() && !emCasa(w) && Math.hypot(w.x - x, w.y - .5 - y) < .9)) { sel = null; card(); if (!livre) { cmd('ir', at(x, y)); puff(x, y, '#ffffff', 8, 1); } return; } } let best = null, bd = Math.max(1.1, 14 * dpr / cam.s / T); for (const u of units) { if (emCasa(u)) continue; const d = Math.hypot(u.x - x, u.y - .5 - y); if (d < bd) { bd = d; best = u; } }
   if (best) sel = { u: best }; else { const v = inside(x, y) && vils.get(own[at(x, y)]); sel = v ? { v } : null; } if (mode === 'deus' && best && podeMandar(best)) return escolheUm(best); if (sel) onlyOne('card'); card(); marchaBar();
 }
 // na aventura, tocar num inimigo marca o alvo; tocar na barraca abre a loja
-function tapAdventure(x, y) {
+function tapAdventure(x, y, esq) {
   const u = meUnit(), p = meInfo(); if (!p) return false;
   const npc = under ? '' : npcPerto(x, y, u); if (npc) { abrirFixo(npc); return true; }
   const rei = units.find(w => papelReal(w) && !emCasa(w) && Math.hypot(w.x - x, w.y - .5 - y) < .9 && Math.hypot(w.x - u.x, w.y - u.y) < GENERAL_R); if (rei) { abrirFixo(papelReal(rei)); return true; }
@@ -592,7 +595,7 @@ function tapAdventure(x, y) {
   let best = null, bd = Math.max(1.2, 20 * dpr / cam.s / T); for (const w of units) { if (emCasa(w)) continue; if (w === u) continue; const d = Math.hypot(w.x - x, w.y - .5 - y); if (d < bd) { bd = d; best = w; } }
   const enemy = w => w.k > 3 || atWar(u.k, w.k) || w.raid;
   if (best && !enemy(best) && Math.hypot(best.x - x, best.y - .5 - y) < .9) return false; // tocar em alguém abre a ficha
-  if (best && enemy(best)) { cmd('alvo', p.target === best.id ? 0 : best.id); return true; }
+  if (best && enemy(best)) { cmd(esq ? 'mirar' : 'alvo', p.target === best.id ? 0 : best.id); return true; }
   if (!best && p.target) { cmd('alvo', 0); return true; }
   return false;
 }
@@ -649,12 +652,16 @@ function teclaPC(k) {
   addEventListener('pointercancel', e => toques.delete(e.pointerId), true);
   // se o navegador também gerar o clique, ele não conta duas vezes
   addEventListener('click', e => { if (e.isTrusted && feito && performance.now() - feito[1] < 500 && e.target.closest('button') === feito[0]) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); }
+// espaço no PC: toque = agir; segurar (200 ms) = câmera livre enquanto estiver preso, e volta ao herói ao soltar
+let spaceT = 0, spaceCam = null;
+function spaceDown() { spaceT = setTimeout(() => { spaceT = 0; spaceCam = livre; setFree(true, true); }, 200); }
+function spaceUp() { if (spaceT) { clearTimeout(spaceT); spaceT = 0; if (mode === 'aventura') agir(); return; } if (spaceCam !== null) { setFree(spaceCam, true); spaceCam = null; } }
 const keys = new Set(); addEventListener('keydown', e => {
   if ($('dlg').open || /INPUT|SELECT/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
   if (mode === 'aventura' && !e.ctrlKey && !e.metaKey && teclaPC(k)) { e.preventDefault(); return; }
-  if (mode === 'aventura' && !e.ctrlKey && !e.metaKey) { if (k === ' ' || k === 'j') { e.preventDefault(); if (!e.repeat && !agir()) input.hold = 1; return; } const cs = ['1', '2', '3'].indexOf(k); if (cs >= 0) { if (!e.repeat) cmd('classe', cs); return; } if (k === 'g') { if (!e.repeat) social_(); return; } const slot = ['z', 'x', 'v', 'b'].indexOf(k); if (slot >= 0) { if (!e.repeat) cmd('skill', slot); return; } if (k === 'l') { if (!e.repeat) $('tool-a-loja').click(); return; } if (k === '7') { if (!e.repeat) diplomacyOpen(); return; } if (k === 'c') { obrasPainel(); return; } const a = { r: 'heroica', q: 'especial', 4: 'presentear', 5: 'recrutar', 6: 'casar', 7: 'aliar', 8: 'grupo' }[k]; if (a) { if (!e.repeat) cmd(a); return; } }
+  if (mode === 'aventura' && !e.ctrlKey && !e.metaKey) { if (k === ' ' || k === 'j') { e.preventDefault(); if (k === ' ') { if (!e.repeat) spaceDown(); return; } if (!e.repeat && !agir()) input.hold = 1; return; } const cs = ['1', '2', '3'].indexOf(k); if (cs >= 0) { if (!e.repeat) cmd('classe', cs); return; } if (k === 'g') { if (!e.repeat) social_(); return; } const slot = ['z', 'x', 'v', 'b'].indexOf(k); if (slot >= 0) { if (!e.repeat) cmd('skill', slot); return; } if (k === 'l') { if (!e.repeat) $('tool-a-loja').click(); return; } if (k === '7') { if (!e.repeat) diplomacyOpen(); return; } if (k === 'c') { obrasPainel(); return; } const a = { r: 'heroica', q: 'especial', 4: 'presentear', 5: 'recrutar', 6: 'casar', 7: 'aliar', 8: 'grupo' }[k]; if (a) { if (!e.repeat) cmd(a); return; } }
   if (/^arrow|^[wasd]$/.test(k)) { keys.add(k); if (k[1]) e.preventDefault(); } else if (k === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); setSpeed(speed ? 0 : 1); } else if (k === '+' || k === '=') zoomTo(cam.s + 1); else if (k === '-') zoomTo(cam.s - 1); else if (k === 'escape') { setTool(LOOK); sel = null; card(); }
-}); addEventListener('keyup', e => { const k = e.key.toLowerCase(); keys.delete(k); if (k === ' ' || k === 'j') input.hold = 0; }); addEventListener('blur', () => { keys.clear(); input.hold = 0; });
+}); addEventListener('keyup', e => { const k = e.key.toLowerCase(); keys.delete(k); if (k === ' ') spaceUp(); else if (k === 'j') input.hold = 0; }); addEventListener('blur', () => { keys.clear(); input.hold = 0; if (spaceT) { clearTimeout(spaceT); spaceT = 0; } if (spaceCam !== null) { setFree(spaceCam, true); spaceCam = null; } });
 
 // ---- novo mundo ----
 const randSeed = () => pick(['ipê', 'jacaré', 'névoa', 'trovão', 'caju', 'brasa', 'maré', 'coruja', 'granito', 'aurora']) + '-' + (rnd() * 9000 + 1000 | 0);

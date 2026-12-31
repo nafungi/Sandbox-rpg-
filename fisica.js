@@ -242,7 +242,7 @@ function lavaTick() {
 
 // ---- pá e picareta (loja): com Agir, cavam o terreno. A pá só deixa um buraco no chão (como a cratera de um meteoro); se houver água perto, ela escorre para dentro pela física normal. A picareta abre a montanha ao lado ----
 function cavaFerramenta(p, u, i) {
-  const w = WEAPONS[u.wp || 0]; if (!w || !w.tool || u.cd) return false;
+  const w = WEAPONS[u.wp || 0]; if (!w || !w.tool || u.cd || aguaPerto(u)) return false; // beira da água: fica a pesca, a ferramenta não cava
   if (w.tool === 'pa') {
     const h = at(u.x, u.y); if (h >= W * SH || ehVulcao(h) || ter[h] === TER.PEAK || obj[h] && (fixture(obj[h]) || isTree(obj[h]) || obj[h] === OB.DARKTREE)) return false;
     if (ter[h] >= TER.SAND && ter[h] <= TER.SNOW) { setTer(h, TER.CRATERA); if (obj[h]) obj[h] = 0; } // só deixa o buraco; a água vizinha escorre por conta da física

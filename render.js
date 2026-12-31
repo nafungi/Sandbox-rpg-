@@ -283,7 +283,10 @@ function draw() {
   if (under === 1 && mode === 'aventura') { const u = meUnit(); if (u) { const x = u.x * T, y = u.y * T, g = cx.createRadialGradient(x, y, 34, x, y, 120); g.addColorStop(0, 'rgba(12,6,22,0)'); g.addColorStop(1, 'rgba(12,6,22,.9)'); cx.fillStyle = g; cx.fillRect(x - 900, y - 900, 1800, 1800); } }
   if (joy) { cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = 'rgba(255,245,228,.25)'; cx.fillRect(joy.x - 40, joy.y - 40, 80, 80); cx.fillStyle = 'rgba(255,245,228,.8)'; cx.fillRect(joy.x + joy.a * 28 - 14, joy.y + joy.b * 28 - 14, 28, 28); cx.setTransform(s, 0, 0, s, v.ox + sx, v.oy + sy); }
   if (mode === 'criar' && hover && tool.r !== undefined) { const r = tool.one ? .5 : brush - .5; cx.strokeStyle = '#fff5e4'; cx.lineWidth = 1; const a = Math.floor(hover[0]), b = Math.floor(hover[1]); cx.strokeRect((a + .5 - r) * T - .5, (b + .5 - r) * T - .5, r * 2 * T + 1, r * 2 * T + 1); }
-  if (sel && sel.u && sel.u.hp > 0) { const u = sel.u; cx.strokeStyle = '#ffffff'; cx.lineWidth = 1; cx.strokeRect(Math.round(u.x * T) - 6.5, Math.round(u.y * T) - 11.5, 13, 14); }
+  if (sel && sel.u && sel.u.hp > 0) {
+    const u = sel.u;
+    if (!u.cri) { cx.strokeStyle = '#ffffff'; cx.lineWidth = 1; cx.strokeRect(Math.round(u.x * T) - 6.5, Math.round(u.y * T) - 11.5, 13, 14); }
+  }
   if (mode === 'deus' && tool.id === 'marchar' && pincelMarcha.r < 99 && !pincelMarcha.um) { // o círculo da marcha e os monstros que ele pega
     const P = pincelMarcha, c = P.de ? [P.de[0] + .5, P.de[1] + .5] : hover || toWorld(VW / 2, VH / 2);
     cx.strokeStyle = '#e08bff'; cx.fillStyle = 'rgba(192,77,255,.16)'; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(c[0] * T, c[1] * T, P.r * T, 0, 7); cx.fill(); cx.stroke();
@@ -570,8 +573,12 @@ function drawFx(f, s) {
 function stepFx() { for (const f of [...fx]) { if (f.k === 'v') { f.t--; stepSpell(f); continue; } if (f.k === 'm') { if (net.guest && --f.t === 0) { fx.push({ k: 'r', x: f.x, y: f.y, t: 18, m: 18 }); G.shake = 14; } continue; } f.t--; if (f.k === 'p') { f.x += f.vx; f.y += f.vy; f.vy += f.g ?? .004; } } fx = fx.filter(f => f.t > 0); }
 // marca vermelha no alvo escolhido
 function drawTarget() {
-  const p = mode === 'aventura' && (net.guest ? net.p : PL.get('eu')), t = p && p.target && byId.get(p.target); if (!t || t.hp <= 0) return; const x = Math.round(t.x * T), y = Math.round(t.y * T) - 4, r = 7 + (frame >> 4 & 1); cx.fillStyle = '#ff2f4a';
-  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { cx.fillRect(x + a * r - (a > 0 ? 3 : 0), y + b * r, 4, 1); cx.fillRect(x + a * r, y + b * r - (b > 0 ? 3 : 0), 1, 4); }
+  // alvo: seta pequena na borda da tela, na direção do inimigo (não cobre o personagem)
+  const p = mode === 'aventura' && (net.guest ? net.p : PL.get('eu')), t = p && p.target && byId.get(p.target); if (!t || t.hp <= 0) return;
+  const v = view(), W = cv.width / dpr, H = cv.height / dpr, m = 28, dx = t.x * T * v.s / dpr + v.ox / dpr - W / 2, dy = t.y * T * v.s / dpr + v.oy / dpr - H / 2; if (!dx && !dy) return;
+  const k = Math.min((W / 2 - m) / Math.abs(dx || 1e-6), (H / 2 - m) / Math.abs(dy || 1e-6));
+  cx.save(); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.translate(W / 2 + dx * k, H / 2 + dy * k); cx.rotate(Math.atan2(dy, dx)); cx.globalAlpha = .75;
+  cx.beginPath(); cx.moveTo(7, 0); cx.lineTo(-4, -5); cx.lineTo(-1, 0); cx.lineTo(-4, 5); cx.closePath(); cx.fillStyle = '#ff2f4a'; cx.fill(); cx.restore();
 }
 // seta do botão Missões: aponta o local (ou o chefe); na borda da tela quando o local está fora dela
 function drawSeta() {

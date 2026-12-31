@@ -83,13 +83,21 @@ const SHOP_R = 3.5;
 const fechada = (v, u) => v.r < 4 && (u.k < 4 && atWar(u.k, v.r) || !!u.pl && repP({ id: u.pl }, v.r) <= FAC_ODIO);
 function shopNear(u, r = SHOP_R) { const q = roomOf(u); if (q) { const v = (q.k === 'loja' || q.k === 'ferraria') && vils.get(q.v); return v && !fechada(v, u) ? v : null; } for (const v of vils.values()) { const i = shopSpot(v); if (i >= 0 && Math.hypot(X(i) + .5 - u.x, Y(i) + .5 - u.y) <= r && !fechada(v, u)) return v; } return null; }
 const needShop = p => tell(p, 'Vá até a barraca da loja numa vila amiga');
+// já tem o item (na mão, na mochila ou no corpo)? poção não conta: é consumível
+function jaTem(p, u, t, i) {
+  if (t === 'p') return false;
+  if (t === 'j') return u.nk === i + 1 || u.rg === i + 1 || bagOf(p).some(it => it.t === 'j' && it.i === i);
+  if (i && (t === 'w' ? [u.wp, u.sh] : [u.ar]).includes(i)) return true;
+  return bagOf(p).some(it => it.t === t && it.i === i);
+}
 function buy(p, u, t, i) {
   const v = shopNear(u); if (!v) return needShop(p);
   const base = t === 'p' ? POTION : t === 'j' ? JEWELRY[i].price : ((t === 'w' ? WEAPONS : ARMORS)[i] || {}).price; if (!base) return; const price = Math.round(base * fatorCompra(v, u));
   if (!sells(v, t, i, p)) return tell(p, 'Esta loja não vende isso. Procure a vila de outro povo');
+  if (jaTem(p, u, t, i)) { if (p === PL.get('eu')) playSnd(EFFECT, 'metal', .2); return tell(p, `Você já tem ${itemName({ t, i })}. Não precisa comprar outro`); }
   if (p.gold < price) return tell(p, `Faltam ${Math.ceil(price - p.gold)} de ouro`);
   if (!(t === 'p' ? addItem(p, 'p', 0) : t === 'j' ? addItem(p, 'j', i) : gainGear(p, u, t, i, true))) return tell(p, 'Mochila cheia. Venda algo antes');
-  p.gold -= price; v.gold += price; tell(p, `Comprado: ${itemName({ t, i })}`); if (p === PL.get('eu')) playSnd(EFFECT, 'mochila', .2);
+  p.gold -= price; v.gold += price; tell(p, `Comprado: ${itemName({ t, i })}`); if (p === PL.get('eu')) playSnd(EFFECT, 'coin', .2);
 }
 function sell(p, u, k) {
   const it = bagOf(p)[k]; if (!it) return; const s = compraMais(u); if (!shopNear(u) && !(it.t === 'm' && s.has(it.i))) return needShop(p); const g = precoVenda(s, it); if (p === PL.get('eu')) playSnd(EFFECT, 'mochila', .2); if (it.t === 'm') vendeu(it.i, 1); p.gold += g; quest(u, 'venda', g); tell(p, `Vendido: ${itemName(it)} por ${g} de ouro`); takeOne(p, k);
@@ -105,15 +113,16 @@ const CLASS_COST = [20, 35, 55], SKILL_COST = [0, 15, 25, 35, 50];
 function regen(u) { u.mp = Math.min(maxMp(u), mpOf(u) + (usesMana(u) ? .3 : .45)); if (u.pregen > G.t && u.hp > 0) u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .0015); }
 function enough(p, u, cost) { if (mpOf(u) >= cost) return true; tell(p, usesMana(u) ? 'Sem mana suficiente' : 'Sem energia suficiente'); return false; }
 // ---- alvo marcado com um toque ----
-function setTarget(p, u, id) {
+function setTarget(p, u, id, aim) {
   const w = id && byId.get(id), o = w && (w.ally && byId.get(w.ally) || w); if (!w || w.hp <= 0 || w === u || o === u || u.party && o.party === u.party || o.pl && !hostile(u, o)) { p.target = 0; return; }
-  p.target = id; tell(p, `Alvo: ${w.n || kind(w.k).sg}`);
+  p.target = id; p.aim = aim ? 1 : 0; tell(p, `Alvo: ${w.n || kind(w.k).sg}`);
 }
 // anda até o alvo e ataca quando o jogador não está conduzindo o personagem
 function chase(p, u, i, s) {
   const t = p.target && byId.get(p.target); if (!t || t.hp <= 0 || dist(u.x, u.y, t.x, t.y) > 22 || (t.y >= UY) !== (u.y >= UY)) { p.target = 0; return; }
   if (u.moving || u.w > 0) return; const d = Math.hypot(t.x - u.x, t.y - u.y), R = Math.max(1.2, rangeOf(u));
   u.dir = t.x < u.x ? 2 : 0;
+  if (d > R && p.aim) return; // botão esquerdo: mira e ataca só quando está no alcance
   if (d <= R) { if (!u.cd && t.hidden !== G.t) golpear(u, t); return; }
   const ok = (x, y) => inside(x, y) && walk(at(x, y), u.k); let x = u.x + (t.x - u.x) / d * s, y = u.y + (t.y - u.y) / d * s;
   if (!ok(x, y)) { const path = find(i, u.k, j => Math.hypot(X(j) + .5 - t.x, Y(j) + .5 - t.y) <= R, 900); const j = path && (path[1] ?? path[0]); if (j === undefined || j === null) return; const dx = X(j) + .5 - u.x, dy = Y(j) + .5 - u.y, q = Math.hypot(dx, dy) || 1; x = u.x + dx / q * s; y = u.y + dy / q * s; }

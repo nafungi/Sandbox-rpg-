@@ -320,7 +320,17 @@ function decOssada(k, vira) {
 function decGosma(x, y, a, g) {
   const e = Math.min(1, .6 + a / 100) * g;
   cx.save(); cx.globalAlpha = a > 180 ? Math.max(0, (300 - a) / 120) * .85 : .85;
-  const poca = (dx, dy, rx, ry, c) => { cx.fillStyle = c; cx.beginPath(); cx.ellipse(x + dx * e, y + dy * e, rx * e, ry * e, 0, 0, 6.29); cx.fill(); };
+  // em pixel arte: cada mancha é desenhada com blocos de 2x2 px alinhados na grade
+  const P = 2, snap = v => Math.round(v / P) * P;
+  const poca = (dx, dy, rx, ry, c) => {
+    const cxp = x + dx * e, cyp = y + dy * e, RX = rx * e, RY = ry * e;
+    cx.fillStyle = c;
+    if (RX < P || RY < P) return cx.fillRect(snap(cxp), snap(cyp), P, P);
+    for (let py = cyp - RY; py <= cyp + RY; py += P) for (let px = cxp - RX; px <= cxp + RX; px += P) {
+      const ux = (px + P / 2 - cxp) / RX, uy = (py + P / 2 - cyp) / RY;
+      if (ux * ux + uy * uy <= 1) cx.fillRect(snap(px), snap(py), P, P);
+    }
+  };
   poca(0, 0, 7, 3, '#3f9a68'); poca(5, 1, 2.5, 1.5, '#3f9a68'); poca(-6, -1, 2, 1, '#3f9a68'); poca(-1, -.5, 5, 2, '#62c88a'); poca(-2, -1, 1.5, .8, '#c4f2d4');
   cx.restore();
 }
