@@ -28,6 +28,9 @@ function sfx(n) { if (!OPT.som || !audio() || !SFX[n]) return; if (AC.state !== 
 const SCALE = { paz: [262, 294, 330, 392, 440, 523, 587], guerra: [220, 247, 262, 330, 349, 392, 440] };
 function musicTick() {
   if (!AC || !OPT.musica || AC.state !== 'running') return;
+  // perto de um bardo a música baixa para ele cantar, e volta ao normal ao se afastar (a trilha continua tocando)
+  const cx0 = cam.x / T, cy0 = cam.y / T, duck = units.some(u => u.bardo && u.hp > 0 && Math.hypot(u.x - cx0, u.y - cy0) < AUDIO_R) ? .35 : 1;
+  musG.gain.setTargetAtTime(OPT.musica ? OPT.musVol / 100 * .22 * duck : 0, AC.currentTime, .4);
   const place = whereAmI(), biomaOn = place === 'batalha' ? ouve('batalha') : ['deserto', 'neve', 'bruxa'].includes(place) ? ouve('biomas') : true; if (place && biomaOn) return placeMusic(place);
   const war = warNow(), sc = SCALE[war ? 'guerra' : 'paz'], step = war ? .3 : .42;
   if (mt < AC.currentTime) mt = AC.currentTime + .05;

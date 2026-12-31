@@ -329,24 +329,26 @@ function molhado(u) {
   const t = terAt(u.x | 0, u.y | 0);
   if (t === undefined) return;
   if (t < 3) { u.agua = frame; return; }
-  if (u.moving && u.agua !== undefined && frame - u.agua < 300 && frame % 10 === 0) { PEG.push({ x: u.x, y: u.y, f: frame, d: u.dir }); if (PEG.length > 160) PEG.shift(); }
+  if (u.moving && u.agua !== undefined && frame - u.agua < 420 && frame % 7 === 0) { PEG.push({ x: u.x, y: u.y, f: frame, d: u.dir }); if (PEG.length > 160) PEG.shift(); }
 }
 function pegadasDesenha() {
   for (let k = PEG.length - 1; k >= 0; k--) {
-    const p = PEG[k], idade = frame - p.f; if (idade > 240) { PEG.splice(k, 1); continue; }
-    const a = (.55 * (1 - idade / 240)).toFixed(2), px = p.x * T + (p.d === 2 ? 2 : -2) | 0, py = p.y * T + 6 | 0;
-    cx.fillStyle = `rgba(40,70,110,${a})`; cx.fillRect(px, py, 2, 1); cx.fillRect(px + 1, py + 2, 2, 1);
+    const p = PEG[k], idade = frame - p.f; if (idade > 360) { PEG.splice(k, 1); continue; }
+    const a = (.85 * (1 - idade / 360)).toFixed(2), px = p.x * T + (p.d === 2 ? 2 : -2) | 0, py = p.y * T + 6 | 0;
+    cx.fillStyle = `rgba(30,60,110,${a})`; cx.fillRect(px, py, 2, 2); cx.fillRect(px + 2, py + 3, 2, 2);
   }
 }
 // poças nas trilhas e no chão firme enquanto chove
 function pocas(x0, y0, x1, y1) {
   if (!chovendo()) return;
-  for (let k = 0; k < 14; k++) {
+  let n = 0;
+  for (let k = 0; k < 400 && n < 14; k++) {
     const tx = x0 + h2(k, 11, 37) * (x1 - x0) | 0, ty = y0 + h2(k, 12, 41) * (y1 - y0) | 0, t = terAt(tx, ty);
     if (t !== 4 && t !== 5 && t !== 6) continue;
-    const px = tx * T + 2, py = ty * T + 10;
-    cx.fillStyle = 'rgba(120,160,210,.5)'; cx.fillRect(px + 2, py, 12, 3); cx.fillRect(px + 4, py - 1, 8, 1);
-    if ((frame + k * 11) % 50 < 6) { cx.fillStyle = 'rgba(230,245,255,.85)'; cx.fillRect(px + 6 + k % 4, py + 1, 3, 1); }
+    n++; const px = tx * T, py = ty * T + 6;
+    cx.fillStyle = 'rgba(96,140,196,.75)'; cx.fillRect(px + 1, py, 14, 5); cx.fillRect(px + 3, py - 1, 10, 1); cx.fillRect(px + 3, py + 5, 10, 1);
+    cx.fillStyle = 'rgba(200,225,250,.8)'; cx.fillRect(px + 3, py + 1, 5, 1);
+    if ((frame + k * 11) % 50 < 8) { cx.fillStyle = 'rgba(240,250,255,.95)'; cx.fillRect(px + 7 + k % 4, py + 2, 3, 1); }
   }
 }
 // patinhos nadando nos rios (do tamanho das galinhas) com filhotes, e pintinhos perto das vilas
@@ -574,9 +576,9 @@ function luzCasas(x0, y0, x1, y1) {
 // clima de tela cheia: chuva de tempos em tempos, neblina no pântano e neve nas terras geladas
 function clima() {
   if (calm) return;
-  const ctr = terAt(cam.x | 0, cam.y | 0), W_ = cv.width, H_ = cv.height, chove = chovendo() && (ctr !== TER.SNOW || FORCA.chuva || G.chuvaT > G.t), areia = FORCA.areia || (ctr === TER.SAND && (Math.floor(G.t / 3000) * 31) % 5 === 0);
+  const ctr = terAt(cam.x / T | 0, cam.y / T | 0), W_ = cv.width, H_ = cv.height, chove = chovendo() && (ctr !== TER.SNOW || FORCA.chuva || G.chuvaT > G.t), areia = FORCA.areia || (ctr === TER.SAND && (Math.floor(G.t / 3000) * 31) % 5 === 0);
   cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0);
-  if (chove) { cx.strokeStyle = 'rgba(170,200,240,.45)'; cx.lineWidth = 1; cx.beginPath(); for (let k = 0; k < 70; k++) { const x = (k * 97.3 + frame * 3) % W_, y = (k * 53.1 + frame * 9) % H_; cx.moveTo(x, y); cx.lineTo(x - 3, y + 7); } cx.stroke(); }
+  if (chove) { cx.strokeStyle = 'rgba(190,215,250,.7)'; cx.lineWidth = 1.5; cx.beginPath(); for (let k = 0; k < 130; k++) { const x = (k * 97.3 + frame * 3) % W_, y = (k * 53.1 + frame * 9) % H_; cx.moveTo(x, y); cx.lineTo(x - 4, y + 10); } cx.stroke(); }
   if (ctr === TER.SWAMP || FORCA.neblina) { cx.fillStyle = `rgba(200,225,200,${(.12 + .05 * Math.sin(frame / 90)).toFixed(3)})`; cx.fillRect(0, 0, W_, H_); }
   if (FORCA.neve || (ctr === TER.SNOW && season() !== 3)) { cx.fillStyle = '#ffffff'; for (let k = 0; k < 40; k++) { const x = (k * 137.5 + Math.sin(frame / 30 + k) * 14) % W_, y = (k * 71.3 + frame * (1 + k % 3 * .4)) % H_; cx.fillRect(x | 0, y | 0, 2, 2); } }
   if (areia) { cx.fillStyle = `rgba(214,170,100,${(.22 + .06 * Math.sin(frame / 25)).toFixed(3)})`; cx.fillRect(0, 0, W_, H_); cx.fillStyle = '#e8c27a'; for (let k = 0; k < 90; k++) { const x = (k * 53.7 + frame * 11) % W_, y = (k * 97.1 + Math.sin(frame / 9 + k) * 6) % H_; cx.fillRect(x | 0, y | 0, 4, 1); } }
