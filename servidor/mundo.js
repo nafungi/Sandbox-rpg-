@@ -27,9 +27,7 @@ export class Mundo {
     else m.criar({ forma: q.get('forma'), semente: q.get('semente'), modo: q.get('modo'), dif: q.get('dif'), eventos: q.get('eventos') !== '0', poder: q.get('poder') !== '0', god: q.get('god') === '1' });
     dbg('restaurado');
     this.m = m;
-    // o que chegou já é o jogo salvo (compactado): guarda direto, sem montar tudo de novo na memória
-    if (enviado && !salvo) await this.ctx.storage.put('mundo', bytes(enviado));
-    else if (!salvo) await this.salvar();
+    if (!salvo && !enviado) await this.salvar(); // o mundo enviado é salvo depois (a cada minuto e quando todos saem)
     dbg('salvo');
   }
 
