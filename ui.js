@@ -399,10 +399,12 @@ function store(p, u, near) {
   if (!near) return mage || merc.length ? [...merc, ...(mage ? mageShop(p) : [])] : [note('Você está longe de uma loja. Procure a barraca listrada perto do centro de uma vila amiga, ou a torre do mago, que vende poções e ensina feitiços.'), ...pack];
   const goods = [['p', 0], ...WEAPONS.map((w, i) => w.price ? ['w', i] : null), ...ARMORS.map((a, i) => a.price ? ['a', i] : null), ...JEWELRY.map((j, i) => ['j', i])].filter(q => q && sells(shopNear(u), ...q, meInfo())), rows = [];
   const price = ([t, i]) => Math.round((t === 'p' ? POTION : t === 'j' ? JEWELRY[i].price : (t === 'w' ? WEAPONS : ARMORS)[i].price) * fatorCompra(shopNear(u), u));
-  for (const [type, title] of [['p', 'Poções'], ['w', 'Armas'], ['a', 'Armaduras'], ['j', 'Colares e anéis']]) rows.push(head(title), el('div', 'grid', ...goods.filter(q => q[0] === type).sort((x, y) => price(x) - price(y)).map(([t, i]) => slot({ t, i, n: 1 }, `shop-${t}${i}`, `s:${t}:${i}`))));
+  // pá e picareta têm aba própria, logo depois da mochila; as outras armas vêm depois
+  const grupo = q => q[0] === 'w' && WEAPONS[q[1]].tool ? 'f' : q[0];
+  for (const [type, title] of [['f', 'Ferramentas'], ['p', 'Poções'], ['w', 'Armas'], ['a', 'Armaduras'], ['j', 'Colares e anéis']]) { const part = goods.filter(q => grupo(q) === type); if (part.length) rows.push(head(title), el('div', 'grid', ...part.sort((x, y) => price(x) - price(y)).map(([t, i]) => slot({ t, i, n: 1 }, `shop-${t}${i}`, `s:${t}:${i}`)))); }
   const c = typeof chosen === 'string' && chosen.startsWith('s:') ? [chosen[2], +chosen.slice(4)] : null, g = c && sells(shopNear(u), ...c, meInfo()) ? c : null;
   const own_ = STOCK[shopNear(u).r];
-  if (g) { const [t, i] = g, item = { t, i }; rows.unshift(itemDetail(item, [compare(u, item), `${price(g)} de ouro`], [['Comprar', () => t === 'p' ? cmd('pocao') : t === 'j' ? cmd('joia', i) : cmd(t === 'w' ? 'comprar' : 'armadura', i), p.gold < price(g), t === 'p' ? 'pot' : t === 'j' ? 'jw' + i : (t === 'w' ? 'buy' : 'arm') + i]])); }
+  if (g) { const [t, i] = g, item = { t, i }, have = jaTem(p, u, t, i); rows.unshift(itemDetail(item, [compare(u, item), have ? 'Você já tem este item' : `${price(g)} de ouro`], [[have ? 'Já tem' : 'Comprar', () => t === 'p' ? cmd('pocao') : t === 'j' ? cmd('joia', i) : cmd(t === 'w' ? 'comprar' : 'armadura', i), have || p.gold < price(g),t === 'p' ? 'pot' : t === 'j' ? 'jw' + i : (t === 'w' ? 'buy' : 'arm') + i]])); }
   else rows.unshift(note('Toque num item para ver o preço e comprar.'));
   rows.unshift(note(`${own_ ? own_.n : 'Loja da cidade'}. Cada povo vende itens diferentes.`));
   rows.unshift(...merc, ...pack);
