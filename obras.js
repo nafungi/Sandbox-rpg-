@@ -13,12 +13,12 @@ const OBRAS = {
 };
 // funções que o dono pede aos moradores: nome, ofício (life.js JOBS), preço em ouro
 const FUNCOES = [['Fazendeiro', 'campones', 0], ['Lenhador', 'lenhador', 0], ['Caçador', 'cacador', 0], ['Minerador', 'mineiro', 0], ['Guerreiro', 'soldado', 60], ['Mago', 'mago', 150]];
-const moradores = v => units.filter(u => u.v === v.id && u.k < 4 && u.age >= ADULT && !u.pl && !u.hero && !u.av && !u.ex && u.hp > 0);
+const moradoresVila = v => units.filter(u => u.v === v.id && u.k < 4 && u.age >= ADULT && !u.pl && !u.hero && !u.av && !u.ex && u.hp > 0);
 // quantos em cada função e quantos livres (o convidado não sabe quem mora onde)
-function contaFuncoes(v) { const m = moradores(v); v.func = FUNCOES.map(f => m.filter(u => u.job === f[1]).length); v.func.push(m.filter(u => !FUNCOES.some(f => f[1] === u.job)).length); }
+function contaFuncoes(v) { const m = moradoresVila(v); v.func = FUNCOES.map(f => m.filter(u => u.job === f[1]).length); v.func.push(m.filter(u => !FUNCOES.some(f => f[1] === u.job)).length); }
 function pedeFuncao(p, x) {
   const v = minhaVila(p.id, p.key), f = FUNCOES[x >> 1], tira = x & 1; if (!v || !f) return;
-  const m = moradores(v), w = tira ? m.find(u => u.job === f[1]) : m.find(u => !FUNCOES.some(g => g[1] === u.job));
+  const m = moradoresVila(v), w = tira ? m.find(u => u.job === f[1]) : m.find(u => !FUNCOES.some(g => g[1] === u.job));
   if (!w) return tell(p, tira ? 'Ninguém nessa função' : 'Não há morador livre');
   if (!tira && p.gold < f[2]) return tell(p, `Faltam ${Math.ceil(f[2] - p.gold)} de ouro`);
   if (!tira) p.gold -= f[2]; w.job = tira ? '' : f[1]; w.act = ''; w.path = null; w.carry = 0; w.foe = 0; contaFuncoes(v);
