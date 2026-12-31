@@ -230,6 +230,7 @@ function autoTick(p, u, i) {
 }
 function around(u, i, test) { let best = -1, bd = 1.9; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const x = X(i) + a, y = Y(i) + b; if (!inside(x, y)) continue; const j = at(x, y), d = Math.hypot(x + .5 - u.x, y + .5 - u.y); if (d < bd && test(j)) { bd = d; best = j; } } return best; }
 function use1(p, u, v, i) {
+  if (cavaFerramenta(p, u, i)) return;
   if (escavar(p, u)) return;
   const chest = around(u, i, j => obj[j] === OB.CHEST); if (chest >= 0) return openChest(p, u, chest);
   const f = near(u, Math.max(1.7, rangeOf(u)), w => hostile(u, w) && !(isPrey(w.k))) || near(u, Math.max(1.6, u.k === 1 ? 3 : 0), w => isPrey(w.k));
@@ -245,8 +246,6 @@ function use1(p, u, v, i) {
   if (work('colher', 9, j => obj[j] === OB.BUSH && od[j] > 0 || obj[j] === OB.FARM && od[j] >= 200 && own[j] === u.v)) return;
   if (work('extrair', ORE_TIME, j => obj[j] === OB.ORE)) return;
   if (work('cortar', 18, j => isTree(obj[j]) || obj[j] === OB.DARKTREE)) return; if (work('minerar', 24, j => obj[j] === OB.ROCK || obj[j] === OB.CRYSTAL || ter[j] >= 8 && ter[j] <= 10)) return;
-  // pá e picareta só cavam quando nenhuma outra ação (ataque, colheita, corte, mineração) se aplica
-  if (cavaFerramenta(p, u, i)) return;
   u.cd = 6; u.hit = G.t;
 }
 // códigos secretos (caixa nas Opções); só valem para o dono do mapa
