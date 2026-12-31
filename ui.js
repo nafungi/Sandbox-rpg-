@@ -579,11 +579,11 @@ function use(e) { const [a, b] = toWorld(...pos(e)), x = Math.floor(a), y = Math
   const d = Math.max(Math.abs(x - last[0]), Math.abs(y - last[1])); if (d < tool.gap) return; const n = Math.floor(d / tool.gap), l = last; for (let k = 1; k <= n; k++) tool.f(Math.round(l[0] + (x - l[0]) * k / n), Math.round(l[1] + (y - l[1]) * k / n)); last = [x, y]; }
 function pickAt(e) {
   const [px, py] = pos(e), b = boxes.find(o => px >= o.x && px <= o.x + o.w && py >= o.y && py <= o.y + 20); if (b) { sel = { v: b.v }; onlyOne('card'); return card(); }
-  const [x, y] = toWorld(px, py); if (mode === 'deus' && pincelMarcha.vai) return marchaToque(Math.floor(x), Math.floor(y)); if (mode === 'aventura' && meUnit() && !e.shiftKey) { if (tapAdventure(x, y)) return; if (inside(x, y) && !units.some(w => w !== meUnit() && !emCasa(w) && Math.hypot(w.x - x, w.y - .5 - y) < .9)) { sel = null; card(); if (!livre) { cmd('ir', at(x, y)); puff(x, y, '#ffffff', 8, 1); } return; } } let best = null, bd = Math.max(1.1, 14 * dpr / cam.s / T); for (const u of units) { if (emCasa(u)) continue; const d = Math.hypot(u.x - x, u.y - .5 - y); if (d < bd) { bd = d; best = u; } }
+  const [x, y] = toWorld(px, py); if (mode === 'deus' && pincelMarcha.vai) return marchaToque(Math.floor(x), Math.floor(y)); if (mode === 'aventura' && meUnit() && !e.shiftKey) { const esq = e.pointerType === 'mouse' && e.button === 0; if (tapAdventure(x, y, esq)) return; if (!esq && inside(x, y) && !units.some(w => w !== meUnit() && !emCasa(w) && Math.hypot(w.x - x, w.y - .5 - y) < .9)) { sel = null; card(); if (!livre) { cmd('ir', at(x, y)); puff(x, y, '#ffffff', 8, 1); } return; } } let best = null, bd = Math.max(1.1, 14 * dpr / cam.s / T); for (const u of units) { if (emCasa(u)) continue; const d = Math.hypot(u.x - x, u.y - .5 - y); if (d < bd) { bd = d; best = u; } }
   if (best) sel = { u: best }; else { const v = inside(x, y) && vils.get(own[at(x, y)]); sel = v ? { v } : null; } if (mode === 'deus' && best && podeMandar(best)) return escolheUm(best); if (sel) onlyOne('card'); card(); marchaBar();
 }
 // na aventura, tocar num inimigo marca o alvo; tocar na barraca abre a loja
-function tapAdventure(x, y) {
+function tapAdventure(x, y, esq) {
   const u = meUnit(), p = meInfo(); if (!p) return false;
   const npc = under ? '' : npcPerto(x, y, u); if (npc) { abrirFixo(npc); return true; }
   const rei = units.find(w => papelReal(w) && !emCasa(w) && Math.hypot(w.x - x, w.y - .5 - y) < .9 && Math.hypot(w.x - u.x, w.y - u.y) < GENERAL_R); if (rei) { abrirFixo(papelReal(rei)); return true; }
@@ -592,7 +592,7 @@ function tapAdventure(x, y) {
   let best = null, bd = Math.max(1.2, 20 * dpr / cam.s / T); for (const w of units) { if (emCasa(w)) continue; if (w === u) continue; const d = Math.hypot(w.x - x, w.y - .5 - y); if (d < bd) { bd = d; best = w; } }
   const enemy = w => w.k > 3 || atWar(u.k, w.k) || w.raid;
   if (best && !enemy(best) && Math.hypot(best.x - x, best.y - .5 - y) < .9) return false; // tocar em alguém abre a ficha
-  if (best && enemy(best)) { cmd('alvo', p.target === best.id ? 0 : best.id); return true; }
+  if (best && enemy(best)) { cmd(esq ? 'mirar' : 'alvo', p.target === best.id ? 0 : best.id); return true; }
   if (!best && p.target) { cmd('alvo', 0); return true; }
   return false;
 }
