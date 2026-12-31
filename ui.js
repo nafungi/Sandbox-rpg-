@@ -335,7 +335,7 @@ function liveRows(p, u) {
   row_(box, { 'Saúde': `${Math.max(1, Math.round(u.hp))} de ${Math.round(maxHp(u))}`, ...sheet(p, u), 'Vila': v ? v.n : 'nenhuma', 'Casamento': mate ? `${mate.n || 'sim'} (${RACES[mate.k].sg})` : 'solteiro', ...((u.skills && u.skills.length) || u.sk ? { 'Poderes': (u.skills || [u.sk]).filter(Boolean).map(s => SKILLS[s][0]).join(', ') } : {}), 'Vitórias': u.kills || 0, ...(u.buff ? { [u.buff.good ? 'Bênção' : 'Maldição']: u.buff.n } : {}), ...Object.fromEntries((u.story || []).slice(-4).map(([y, t]) => [`Ano ${y + ORIGEM} d.C.`, t])) });
 }
 // poções: o mago vende; a alquimia fabrica em qualquer lugar
-MAT_ICON[ERVA] = ['drop', '#5fae45']; MAT_ICON[COGU] = ['bag', '#d9694f']; MAT_ICON[PERG] = ['pelt', '#f4e3b0'];
+MAT_ICON[ERVA] = ['drop', '#5fae45']; MAT_ICON[COGU] = ['bag', '#d9694f']; MAT_ICON[PERG] = ['pelt', '#f4e3b0']; MAT_ICON[PEROLA] = ['gem', '#7a5ad0']; MAT_ICON[ARTEFATO] = ['rock', '#d9a441']; MAT_ICON[CHAVE] = ['bag', '#a04dff'];
 let alqOpen = false;
 function potionBox(k, lines, label, fn, off, id) { const d = itemDetail({ t: 'p', i: k }, lines, [[label, fn, off, id]]); d.prepend(iconEl(iconOf('potion', POCOES[k].col), 32)); d.id = 'box-' + id; d.className = 'ivbox'; return d; }
 const mageShop = p => [...tarotPane(p, meUnit()), ...mageLessons(p, meUnit()), head('Poções do mago'), ...POCOES.map((P, k) => potionBox(k, [`${P.price} de ouro`], 'Comprar', () => { cmd('pmago', k); bagKey = ''; }, p.gold < P.price, 'pm' + k))];
@@ -424,7 +424,8 @@ function bag(p, u) {
   $('cme').hidden = pane !== 'bag';
   if (key !== bagKey) {
     bagKey = key; for (const k of ['bag', 'shop', 'tree', 'alq', 'of', 'av', 'best']) $('tab-' + k).setAttribute('aria-pressed', pane === { bag: 'bag', shop: 'shop', tree: 'tree', alq: 'alquimia', of: 'oficios', av: 'aventuras', best: 'bestiario' }[k]); $('money').textContent = `Seu ouro: ${Math.floor(p.gold)}`;
-    $('wares').replaceChildren(...(pane === 'bag' ? inventory(p, u, have, near) : pane === 'tree' ? skillTree(u) : pane === 'alquimia' ? alchemy(p) : pane === 'oficios' ? oficiosPane(p, u) : pane === 'aventuras' ? aventurasPane(p, u) : pane === 'bestiario' ? bestPane(p) : store(p, u, near)));
+    // se uma aba der erro, não deixa o conteúdo da aba anterior na tela
+    try { $('wares').replaceChildren(...(pane === 'bag' ? inventory(p, u, have, near) : pane === 'tree' ? skillTree(u) : pane === 'alquimia' ? alchemy(p) : pane === 'oficios' ? oficiosPane(p, u) : pane === 'aventuras' ? aventurasPane(p, u) : pane === 'bestiario' ? bestPane(p) : store(p, u, near))); } catch (e) { console.error(e); $('wares').replaceChildren(note('Não foi possível abrir esta aba.')); }
     placeDetail($('wares'));
   }
   if (pane === 'bag') liveRows(p, u);
