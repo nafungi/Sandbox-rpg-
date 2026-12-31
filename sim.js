@@ -92,6 +92,7 @@ const inFree = u => { const v = vils.get(u.v); return !!v && v.r === FREE; };
 const side = x => { const p = x.party && PL.get(x.party); return p ? p.race : x.k; };
 function hostile(u, w) {
   if (w.hp <= 0 || u === w || w.hidden > G.t) return false;
+  if (w.bardo && (isMon(u.k) || isPred(u.k) || u.mal)) return false; // monstros não caçam bardos
   if (u.coveiro) return u.brigando > G.t && !!u.raiva && u.raiva[0] === w.id; // só revida
   if (w.coveiro && (u.k === K.GHOST || u.k === K.CAVFANTASMA)) return false;
   // Floresta da Bruxa: só a bruxa ataca; o Cogumelo Colossal entra depois que ela for atacada
@@ -176,7 +177,7 @@ function efeitos(u) { // uma vez por segundo
     else if (id === 'sang' || id === 'ven' || id === 'queim') { hurt(u, pow); if (u.hp <= 0) { const a = byId.get(src); if (a && a.hp > 0) kill(a, u); return; } }
   }
 }
-function hurt(u, d) { if (u.shield > G.t || u.deus) return; if (u.pl) d *= forjaDef(u); d = fase6Def(u, d); if (temEf(u, 'mald')) d *= 1.25; if (scales(u)) d /= threat(u); if (u.myth) d /= 8; if (u.furia > G.t) d *= .7; if (bravo(u)) d /= 1.5; if (u.marcha) d /= u.cerco === undefined ? 3 : 7; u.hp -= d; u.apanhou = G.t + 100; if (u.bruxa && G.mapas) G.mapas.irritou = 1; puff(u.x, u.y - .4, '#e8404f', 2); if (u.almas) almasRemonta(u);
+function hurt(u, d) { if (u.shield > G.t || u.deus || u.bardo && u.perigoT > G.t) return; if (u.pl) d *= forjaDef(u); d = fase6Def(u, d); if (temEf(u, 'mald')) d *= 1.25; if (scales(u)) d /= threat(u); if (u.myth) d /= 8; if (u.furia > G.t) d *= .7; if (bravo(u)) d /= 1.5; if (u.marcha) d /= u.cerco === undefined ? 3 : 7; u.hp -= d; u.apanhou = G.t + 100; if (u.bruxa && G.mapas) G.mapas.irritou = 1; puff(u.x, u.y - .4, '#e8404f', 2); if (u.almas) almasRemonta(u);
   if (d >= .8) fx.push({ k: 'n', x: u.x, y: u.y, t: 40, m: 40, v: String(Math.round(d)), c: u.k < 4 ? '#ffffff' : '#ffb0a0' }); // número do dano
   if (d >= 3 && typeof meUnit === 'function' && meUnit() === u) G.shake = Math.max(G.shake, Math.min(10, d / 3 | 0)); } // a tela treme quando o seu personagem apanha
 // onde está acontecendo alguma coisa: o território da vila (ou o ponto, no mato) fica vermelho por uns segundos
@@ -196,6 +197,7 @@ function golpeEf(a, b) {
   if (e && rnd() < e[1]) aplica(b, e[0], 4, Math.min(atkOf(a) * .15, maxHp(b) * .03), a);
 }
 function strike(a, b, mul = 1) {
+  if (b.bardo && !a.pl && (a.k > 3 || a.mal)) return;
   if (b.evil && a.cerco !== undefined && b.hp < maxHp(b) * .3) { a.hit = G.t; a.cd = 9; return; }
   conflict(a, b); mundoGolpe(a, b); reiFuria(a, b); if (a.furia > G.t) mul *= 1.4; if (b.wb && a.pl) (b.hit_ = b.hit_ || {})[a.pl] = 1;
   const R = rangeOf(a), far = dist(a.x, a.y, b.x, b.y) > 1.3;
@@ -461,7 +463,7 @@ function live(u) {
   if (u.coveiro) covReage(u);
   if (u.k < 4 && reage(u, i, sp)) return;
   // briga
-  if ((G.t + u.id) % 6 === 0 && !isPrey(u.k) && (u.age >= ADULT || u.k > 3)) {
+  if ((G.t + u.id) % 6 === 0 && !u.bardo && !isPrey(u.k) && (u.age >= ADULT || u.k > 3)) {
     const f = escolheAlvo(u, u.raid || u.fol ? 6 : u.k === K.SPIDER && !u.foe ? 3.5 : u.k > 3 ? 7 : arcane(u) ? 6 : 4);
     if (f) { if (u.k === K.SPIDER && !u.foe) u.haste = G.t + 30; u.foe = f.id; u.hunt = 40; chama(u, f); } else if (u.act !== 'caçar' && !(u.chamadoT > G.t)) u.foe = 0;
     if (arcane(u)) curaAliado(u);

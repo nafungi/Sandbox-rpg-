@@ -28,7 +28,7 @@ function chama(u, f) {
   if (u.chamouT > G.t || u.pl || u.av || u.party || u.ally || u.raid) return;
   u.chamouT = G.t + 200; let n = 0; const m = u.k > 3;
   near(u, lobo(u) ? 12 : 8, w => {
-    if (n < 4 && !w.foe && !w.pl && !w.ally && !w.party && !w.raid && (m ? w.k === u.k && !chefao(w) : w.v === u.v && w.k < 4 && w.age >= ADULT && !peaceful(w)) && hostile(w, f)) { w.foe = f.id; w.hunt = 60; w.chamadoT = G.t + 80; w.path = null; n++; }
+    if (n < 4 && !w.foe && !w.pl && !w.ally && !w.party && !w.raid && !w.bardo && (m ? w.k === u.k && !chefao(w) : w.v === u.v && w.k < 4 && w.age >= ADULT && !peaceful(w)) && hostile(w, f)) { w.foe = f.id; w.hunt = 60; w.chamadoT = G.t + 80; w.path = null; n++; }
     return false;
   });
   if (n && !m) emote(u, 'aviso', .5);
@@ -99,6 +99,7 @@ function estiloBicho(u, i) {
 const civil = u => u.k < 4 && u.v && vils.has(u.v) && u.y < SH && !(u.pl || u.av || u.party || u.ally || u.ex || u.fol || u.raid || u.trade || u.marcha || u.mal || u.coveiro || u.hero || u.fixo || u.deus || u.boss || u.wb || u.champ || u.escolta || u.reg || u.lair || u.den);
 const real = u => monarcas.has(u.id) || !!u.eterno;
 function coragem(u) {
+  if (u.bardo) return 0; // bardo sempre foge
   if (real(u) && u.age >= ADULT) return 1; // reis e rainhas lutam
   if (u.job === 'soldado' && u.age >= ADULT && u.hp >= maxHp(u) * .25) return 1; // guerreiro não se esconde
   let c = .5 + (u.trait === 'corajoso' ? .35 : u.trait === 'medroso' ? -.35 : 0) + ((u.id * 37) % 21 - 10) / 50;
@@ -167,7 +168,7 @@ function reage(u, i, sp) {
   if ((G.t + u.id) % 8 === 0 && !(u.act === 'caçar')) {
     const v = vils.get(u.v), crianca = u.age < ADULT, m = near(u, crianca || G.inv && G.inv.v === u.v ? 10 : 6, w => (ameaca(u, w) || crianca && w !== u && w.hit && G.t - w.hit < 100) && (!cid || dist(w.x, w.y, cid.x, cid.y) <= RC));
     if (m) {
-      v.alarme = G.t + 300;
+      v.alarme = G.t + 300; if (u.bardo) u.perigoT = G.t + 200;
       const c = coragem(u) + (near(u, 6, w => w.job === 'soldado' && w.v === u.v) ? .15 : 0) - (chefao(m) && u.job !== 'soldado' ? .3 : 0);
       if (u.act === 'dormir' || u.act === 'comer' || u.act === 'conversar' || u.act === 'passear') { u.act = ''; u.path = null; }
       if (c >= .7) { u.abrigo = 0; if (!u.foe) { u.foe = m.id; u.hunt = 60; u.path = null; emote(u, 'bravo', .3); } return false; }

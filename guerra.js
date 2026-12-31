@@ -191,7 +191,7 @@ function invasor(u, i) {
     u.moving = false; u.act = 'atacar a muralha'; danoMuro(u, v);
     return true;
   }
-  if ((G.t + u.id) % 10 === 0) { const gente = near(u, 9, w => w.k < 4 && !w.mal && w.hp > 0 && !(w.hidden > G.t)) || near(u, 9, w => w.k > 3 && !isMon(w.k) && w.hp > 0); u.foe = gente ? gente.id : 0; }
+  if ((G.t + u.id) % 10 === 0) { const gente = near(u, 9, w => w.k < 4 && !w.mal && !w.bardo && w.hp > 0 && !(w.hidden > G.t)) || near(u, 9, w => w.k > 3 && !isMon(w.k) && w.hp > 0); u.foe = gente ? gente.id : 0; }
   const f = u.foe && byId.get(u.foe);
   if (f && f.hp > 0) { if (dist(u.x, u.y, f.x, f.y) < 1.4) { u.path = null; if (!u.cd) strike(u, f); return true; } return stepTo(u, f.x, f.y, speedOf(u)) !== null; }
   if (d > 2) return stepTo(u, v.x + .5, v.y + .5, speedOf(u)) !== null;
