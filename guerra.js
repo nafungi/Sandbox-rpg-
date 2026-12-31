@@ -137,7 +137,7 @@ function outraSede(r) {
 }
 const cidade = v => !!v && G.realms.some(q => q.sede === v.id);
 const muroDe = v => Math.max(v.muro || 0, cidade(v) ? 1 : 0, v.forte > G.t ? 1 : 0); // forte: levantada quando o Rei do Mal chega perto
-const muroMax = v => 150 * muroDe(v);
+const muroMax = v => 150 * muroDe(v) * (cidade(v) ? 3 : 1); // pedra das capitais aguenta 3x a madeira das outras vilas
 const muroVida = v => v.mhp === undefined ? muroMax(v) : Math.min(v.mhp, muroMax(v));
 // muralha redonda de pé barra monstros e tropas do mal (o Rei do Mal e a guarda dele passam)
 const centroMuro = v => [(v.x | 0) + .5, (v.y | 0) + .5];
