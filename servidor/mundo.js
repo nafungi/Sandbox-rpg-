@@ -4,6 +4,7 @@ import { criarMundo } from './mundo.gen.mjs';
 const PASSO = 50, JOGADORES = 8, SALVAR = 60000;
 const gz = async t => new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
 const ungz = async u => new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+const bytes = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
 const enviar = (ws, o) => { try { ws.send(JSON.stringify(o)); } catch (e) { /* já fechou */ } };
 
 export class Mundo {
@@ -22,11 +23,13 @@ export class Mundo {
     dbg('criando');
     const m = criarMundo({ join: async () => sala });
     dbg('criado');
-    if (salvo || enviado) { if (!m.restore(JSON.parse(await ungz(salvo || Uint8Array.from(atob(enviado), c => c.charCodeAt(0)))))) throw Error('save'); } // enviado: o jogo de quem abriu a sala
+    if (salvo || enviado) { if (!m.restore(JSON.parse(await ungz(salvo || bytes(enviado))))) throw Error('save'); } // enviado: o jogo de quem abriu a sala
     else m.criar({ forma: q.get('forma'), semente: q.get('semente'), modo: q.get('modo'), dif: q.get('dif'), eventos: q.get('eventos') !== '0', poder: q.get('poder') !== '0', god: q.get('god') === '1' });
     dbg('restaurado');
     this.m = m;
-    if (!salvo) await this.salvar();
+    // o que chegou já é o jogo salvo (compactado): guarda direto, sem montar tudo de novo na memória
+    if (enviado && !salvo) await this.ctx.storage.put('mundo', bytes(enviado));
+    else if (!salvo) await this.salvar();
     dbg('salvo');
   }
 
