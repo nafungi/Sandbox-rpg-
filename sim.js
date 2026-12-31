@@ -207,6 +207,7 @@ function strike(a, b, mul = 1) {
   conflict(a, b); mundoGolpe(a, b); reiFuria(a, b); if (a.furia > G.t) mul *= 1.4; if (b.wb && a.pl) (b.hit_ = b.hit_ || {})[a.pl] = 1;
   const R = rangeOf(a), far = dist(a.x, a.y, b.x, b.y) > 1.3;
   const voa = far && FIS('projetil');
+  if (b.mt === 7 && !a.pl && R < 2) { a.cd = 9; return; } // quem está no balão não é atingido por monstro corpo a corpo
   if (b.mal && exercitoBem(a)) mul *= forcaContraRei(); else if (a.mal && exercitoBem(b)) mul /= forcaContraRei();
   if (far && !voa) big({ k: 'z', x: a.x, y: a.y - .4, x2: b.x, y2: b.y - .4, t: 6, m: 6, c: arcane(a) || a.feit || a.totem ? 1 : a.k === 15 ? 2 : 0 });
   if (a.pl && b.k < 4 && !b.pl) { b.anger = G.t + YEAR * 3; emote(b, 'bravo'); }
