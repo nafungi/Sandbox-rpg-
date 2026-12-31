@@ -102,14 +102,29 @@ function autoSync() { // manda ao jogo o combate automático escolhido nas Opç�
   const u = meUnit(), bits = (OPT.autoAtk ? 1 : 0) | (OPT.autoRev ? 2 : 0) | (OPT.autoDen ? 4 : 0), k = u ? u.id + ':' + bits : '';
   if (k && k !== autoEnviado) { autoEnviado = k; cmd('auto', bits); }
 }
-// ---- botão Missões: missões aceitas e eventos do mapa. Tocar liga a seta até o local; ela some ao chegar perto ----
+// ---- botão Diário: próximo objetivo, missões aceitas e eventos do mapa. Tocar liga a seta até o local; ela some ao chegar perto ----
 const estiloMissoes = document.createElement('style'); estiloMissoes.textContent = `#missbtn{min-height:32px;padding:2px 10px;font-size:16px;color:var(--ink)}#missoes{position:fixed;left:13px;top:92px;width:290px;max-height:60vh;overflow:auto;padding:12px;z-index:5}#missoes header{display:flex;gap:10px;align-items:center;justify-content:space-between}#missoes h2{margin:0;font-size:22px;font-weight:400}#missoes h3{margin:10px 0 4px;font-size:17px;font-weight:400;color:var(--soft)}.misrow{display:grid;gap:2px;padding:6px 0;border-top:1px dashed var(--soft)}.misrow b{font-weight:400;font-size:16px}.misrow small{font-size:14px;color:var(--soft)}.misrow button{justify-self:start;min-height:30px;padding:2px 10px;font-size:15px}`; document.head.append(estiloMissoes);
 let seta = null, missKey = '';
 const setaXY = () => { if (!seta) return null; if (seta.uid) { const u = byId.get(seta.uid); return u && u.hp > 0 ? [u.x, u.y] : null; } return [seta.x, seta.y]; };
 function clearSeta() { if (!seta) return; const t = setaXY(), me = meUnit(); if (!t) return void (seta = null); if (me && Math.hypot(t[0] - me.x, t[1] - me.y) < 4) { seta = null; toast('Você chegou ao local'); } }
+// para onde a seta do objetivo aponta: a coisa mais próxima que ajuda a cumpri-lo
+function diarioAlvo(k, me) {
+  if (!me) return {};
+  const perto = f => { let b = null, bd = 1e9; for (const w of units) if (w !== me && w.hp > 0 && f(w)) { const d = Math.hypot(w.x - me.x, w.y - me.y); if (d < bd) bd = d, b = w; } return b ? { uid: b.id, pos: [b.x, b.y] } : {}; };
+  const chao = f => { const x = me.x | 0, y = me.y | 0; for (let r = 0; r < 90; r++) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a += Math.abs(b) === r ? 1 : 2 * r) if (inside(x + a, y + b) && f(at(x + a, y + b))) return { pos: [x + a + .5, y + b + .5] }; return {}; };
+  if (k === 'monstro') return perto(w => isMon(w.k) && !w.ally);
+  if (k === 'presente') return perto(w => w.k < 4 && !w.pl && !hostile(me, w));
+  if (k === 'comida') return chao(i => obj[i] === OB.BUSH && od[i] > 0);
+  if (k === 'minerio') return chao(i => obj[i] === OB.ORE);
+  if (k === 'chefe') return chao(i => obj[i] === OB.STAIRS);
+  if (k === 'casa') return chao(i => obj[i] === OB.HOUSE && own[i] === me.v);
+  if (k === 'bruxa') { const b = perto(w => w.bruxa), j = G.mapas && G.mapas.porta && G.mapas.porta[1]; return b.pos ? b : j !== undefined ? { pos: [X(j) + .5, Y(j) + .5] } : {}; }
+  return {};
+}
 function missList() {
   const me = meUnit(), p = net.guest ? net.p : PL.get('eu'), lvl = me ? me.lvl : 1, rows = [];
   if (!p) return rows;
+  const a = diarioAtual(p); rows.push({ key: 'diario' + a.i, alvo: 1, n: `${a.t} (${Math.floor(a.c)} de ${a.m})`, gold: a.gold, xp: 20 + lvl * 6, pocoes: a.pocoes, a, ...diarioAlvo(a.k, me) });
   const sp = i => i >= 0 ? [X(i) + .5, Y(i) + .5] : null, S = (net.guest ? net.p && net.p.side : G.side && G.side.eu) || {}, main = mainInfo();
   if (main.on && main.q) { const g = NPCS.find(n => !n.q && n.r === (me ? me.k : 0)); rows.push({ key: 'main', n: `Principal: ${main.q[2]} (${Math.floor(main.c)} de ${main.q[1]})`, gold: 60 + main.i * 30, xp: 40 + lvl * 14, pos: g ? sp(npcSpot(g.id)) : null }); }
   for (const n of NPCS) { const st = n.q && S[n.id]; if (st && st.on) { const q = n.q[st.i]; rows.push({ key: 'side' + n.id, n: `${n.n}: ${q[2]} (${Math.floor(st.c)} de ${q[1]})`, gold: (30 + st.i * 25) * (n.rei ? 4 : 1), xp: (25 + lvl * 8) * (n.rei ? 4 : 1), pos: sp(npcAlvo(n.id)) }); } }
@@ -127,12 +142,14 @@ function renderMissoes(force) {
   const rows = missList(), sig = JSON.stringify([rows.map(r => [r.key, r.n, r.gold, r.xp, !!r.pos, r.evento]), seta && seta.key]);
   if (!force && sig === missKey) return; missKey = sig;
   const box = $('mislist'), nodes = [], el = (tag, txt, cls) => Object.assign(document.createElement(tag), { textContent: txt, className: cls || '' });
-  const sec = (titulo, lista, vazio) => { nodes.push(el('h3', titulo)); if (!lista.length) nodes.push(el('p', vazio)); for (const r of lista) { const li = el('div', '', 'misrow'), b = document.createElement('button'); b.type = 'button'; li.append(el('b', r.n), el('small', `Ganha +${r.gold} de ouro e ${r.xp} de XP${r.key === 'boss' ? ' (dividido entre os heróis)' : ''}`));
+  const sec = (titulo, lista, vazio) => { nodes.push(el('h3', titulo)); if (!lista.length) nodes.push(el('p', vazio)); for (const r of lista) { const li = el('div', '', 'misrow'), b = document.createElement('button'); b.type = 'button'; li.append(el('b', r.n), el('small', `Ganha +${r.gold} de ouro${r.pocoes ? `, ${r.pocoes} ${r.pocoes > 1 ? 'poções' : 'poção'}` : ''} e ${r.xp} de XP${r.key === 'boss' ? ' (dividido entre os heróis)' : ''}`));
     if (!r.pos) { b.textContent = 'Sem local no mapa'; b.disabled = true; }
     else if (r.evento) { b.textContent = 'Participar'; b.onclick = () => setSeta(r); }
     else { const on = !!seta && seta.key === r.key; b.textContent = on ? 'Esconder seta' : 'Mostrar seta'; b.setAttribute('aria-pressed', on); b.onclick = () => setSeta(r); }
     li.append(b); nodes.push(li); } }
-  sec('Suas missões', rows.filter(r => !r.evento), 'Nenhuma missão aceita. Fale com um general ou morador para aceitar uma.');
+  const d = rows.find(r => r.alvo);
+  if (d) { if (seta && seta.key.startsWith('diario') && seta.key !== d.key) seta = null; if (d.a.titulo) nodes.push(el('p', `Título: ${d.a.titulo}`)); sec('Próximo objetivo', [d]); nodes.push(el('p', `Grande prêmio: ${d.a.lenda || '1000 de ouro'} (falta${d.a.faltam > 1 ? `m ${d.a.faltam} objetivos` : " 1 objetivo"})`)); }
+  sec('Suas missões', rows.filter(r => !r.evento && !r.alvo), 'Nenhuma missão aceita. Fale com um general ou morador para aceitar uma.');
   sec('Eventos no mapa', rows.filter(r => r.evento), 'Nenhum evento acontecendo agora.');
   box.replaceChildren(...nodes);
 }
@@ -205,7 +222,7 @@ function onlyOne(keep) {
 }
 
 // ---- aventura ----
-const ACTS = [['agir', 'Agir', 'act', 'Espaço'], ['missoes', 'Missões', 'shield', 'M'],['heroica', 'Esquiva', 'haste', 'R'], ['loja', 'Inventário', 'bag', 'L'], ['arvore', 'Árvore', iconOf('star', '#fff0b0'), 'K'], ['pets', 'Pets', iconOf('wolf', '#8a7fc0'), 'P'], ['construir', 'Construir', 'build', 'C'], ['social', 'Social', 'recruit', 'G']];
+const ACTS = [['agir', 'Agir', 'act', 'Espaço'], ['missoes', 'Diário', 'shield', 'M'],['heroica', 'Esquiva', 'haste', 'R'], ['loja', 'Inventário', 'bag', 'L'], ['arvore', 'Árvore', iconOf('star', '#fff0b0'), 'K'], ['pets', 'Pets', iconOf('wolf', '#8a7fc0'), 'P'], ['construir', 'Construir', 'build', 'C'], ['social', 'Social', 'recruit', 'G']];
 const SOCIAL = [['grupo', 'Grupo', 'ally', '8'], ['presentear', 'Presentear', 'gift', '4'], ['recrutar', 'Recrutar', 'recruit', '5'], ['casar', 'Casar', 'heart', '6'], ['aliar', 'Alianças', 'ally', '7'], ['rei', 'Rei', 'crown', '9']];
 $('skills').replaceChildren(...[0, 1, 2, 3].map(n => { const b = document.createElement('button'); b.id = 'sk' + n; b.append(document.createElement('i'), document.createElement('b'), document.createElement('small')); b.onclick = () => cmd('skill', n); return b; }));
 function skillBar(u) { [0, 1, 2, 3].forEach(n => { const b = $('sk' + n), id = u && u.wp !== ESPADA && u.skills && u.skills[n], S_ = id && SKILLS[id], left = id ? Math.ceil((((u.cds || {})[id] || 0) - G.t) / 20) : 0; b.disabled = !S_ || left > 0; b.hidden = !S_; b.className = S_ ? 't' + S_[1] : ''; if (S_) setIcon(b.firstChild, id, skillIcon(id)); b.children[1].textContent = S_ ? S_[0] : 'Vazio'; b.lastChild.textContent = !S_ ? 'suba de nível' : left > 0 ? left + ' s' : TIER[S_[1]]; b.title = S_ ? `${S_[3]} (${'ZXVB'[n]})` : ''; }); }
