@@ -50,36 +50,40 @@ const CTL = [['zoom', 'Zoom (+ −)', '#zoom', 1], ['hudcam', 'Câmera livre', '
 function aplicaControles() {
   const c = OPT.ctl; let css = '';
   for (const [id, , sel, cont] of CTL) {
-    if (c.h[id]) css += `${sel}{display:none!important}`;
-    else if (c.z[id] && c.z[id] !== 100) { const k = c.z[id] / 100; css += `${sel}{zoom:${cont ? k : `calc(var(--bz,1)*${k})`}}`; }
+    if (c.h[id]) { css += `${sel}{display:none!important}`; continue; }
+    if (c.z[id] && c.z[id] !== 100) { const k = c.z[id] / 100; css += `${sel}{zoom:${cont ? k : `calc(var(--bz,1)*${k})`}}`; }
+    if (c.o[id] && c.o[id] !== 100) css += `${sel}{opacity:${c.o[id] / 100}}`;
   }
   let st = document.getElementById('ctl-css'); if (!st) { st = document.createElement('style'); st.id = 'ctl-css'; document.head.append(st); }
   st.textContent = css; document.documentElement.classList.toggle('ctl-lado', !!c.lado);
 }
 function bindControles() {
   const $$ = id => document.getElementById(id);
-  OPT.ctl = Object.assign({ h: {}, z: {}, lado: false }, OPT.ctl);
+  OPT.ctl = Object.assign({ h: {}, z: {}, o: {}, lado: false }, OPT.ctl);
   const salva = () => { aplicaControles(); try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } };
   $$('c-lista').replaceChildren(...CTL.map(([id, nome]) => {
     const d = document.createElement('div'); d.className = 'ctl-row';
-    d.innerHTML = `<label class="chk"><input type="checkbox" data-h="${id}"> ${nome}</label><label>Tamanho <input type="range" min="50" max="150" step="10" data-z="${id}"></label>`;
+    d.innerHTML = `<label class="chk"><input type="checkbox" data-h="${id}"> ${nome}</label><label>Tamanho <input type="range" min="50" max="150" step="10" data-z="${id}"></label><label>Opacidade <input type="range" min="20" max="100" step="10" data-o="${id}"></label>`;
     return d;
   }));
   const sync = () => {
     const c = OPT.ctl;
     for (const i of document.querySelectorAll('#c-lista [data-h]')) i.checked = !c.h[i.dataset.h];
     for (const i of document.querySelectorAll('#c-lista [data-z]')) i.value = c.z[i.dataset.z] || 100;
+    for (const i of document.querySelectorAll('#c-lista [data-o]')) i.value = c.o[i.dataset.o] || 100;
     $$('c-lado').checked = !!c.lado; $$('o-botoes').value = OPT.botoes;
   };
   $$('c-lista').addEventListener('input', e => {
     const t = e.target, c = OPT.ctl;
-    if (t.dataset.h) c.h[t.dataset.h] = !t.checked; else if (t.dataset.z) c.z[t.dataset.z] = +t.value;
+    if (t.dataset.h) c.h[t.dataset.h] = !t.checked; else if (t.dataset.z) c.z[t.dataset.z] = +t.value; else if (t.dataset.o) c.o[t.dataset.o] = +t.value;
     salva();
   });
   $$('c-lado').onchange = e => { OPT.ctl.lado = e.target.checked; salva(); };
   $$('cfgctl').onclick = () => { sync(); $$('ctl').showModal(); };
   $$('c-x').onclick = $$('c-close').onclick = () => $$('ctl').close();
-  $$('c-reset').onclick = () => { OPT.ctl = { h: {}, z: {}, lado: false }; OPT.botoes = 100; escalaBotoes(); sync(); salva(); };
+  $$('cfgvid').onclick = () => $$('vid').showModal();
+  $$('v-x').onclick = $$('v-close').onclick = () => $$('vid').close();
+  $$('c-reset').onclick = () => { OPT.ctl = { h: {}, z: {}, o: {}, lado: false }; OPT.botoes = 100; escalaBotoes(); sync(); salva(); };
   aplicaControles();
 }
 function bindOptions() {
