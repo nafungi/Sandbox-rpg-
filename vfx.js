@@ -112,13 +112,18 @@ function drawSpell(f) {
   cx.save(); cx.globalAlpha = fade; cx.fillStyle = cx.strokeStyle = f.c;
   // brilho somado em volta do efeito
   const glow = (a, b, r) => { cx.save(); cx.globalCompositeOperation = 'lighter'; cx.fillStyle = f.c; for (const k of [1, .65, .35]) { cx.globalAlpha = fade * .16; cx.beginPath(); cx.arc(a, b, r * k, 0, 7); cx.fill(); } cx.restore(); };
-  if (f.v === 'proj') glow(x + (X2 - x) * q, y + (Y2 - y) * q - (f.s === 'arrow' || f.s === 'fire' ? Math.sin(q * Math.PI) * 14 : 0), 14);
+  if (f.v === 'proj' && f.s !== 'arrow') glow(x + (X2 - x) * q, y + (Y2 - y) * q - (f.s === 'fire' ? Math.sin(q * Math.PI) * 14 : 0), 14); // flecha sem brilho: parecia um sol
   else if (f.v === 'flash') glow(x, y, (f.r || 1) * 10 * (.5 + q));
   else if (f.v === 'pillar' || f.v === 'circle' || f.v === 'aura') glow(x, y, 18);
   else if (f.v === 'bolt') { glow(x, y, 9); glow(X2, Y2, 16); }
   else if (f.v === 'meteor') glow(x + f.t * .09 * T, y - f.t * .19 * T, 18);
   if (f.v === 'proj') { const a = x + (X2 - x) * q, b = y + (Y2 - y) * q - (f.s === 'arrow' || f.s === 'fire' ? Math.sin(q * Math.PI) * 14 : 0), d = Math.hypot(X2 - x, Y2 - y) || 1, ux = (X2 - x) / d, uy = (Y2 - y) / d;
-    if (f.s === 'arrow') { line(a - ux * 8, b - uy * 8, a, b, 2); cx.fillStyle = '#ffffff'; px(a - 1, b - 1, 3, 3); }
+    if (f.s === 'arrow') { // flecha de pixel voando na direção do tiro: haste, ponta de aço e penas
+      const pxy = (i, c, w = 1) => { cx.fillStyle = c; px(a - ux * i - w / 2, b - uy * i - w / 2, w, w); };
+      for (let i = 1; i <= 6; i++) pxy(i, '#8a5a30');
+      pxy(-1, '#e8eef6', 2); pxy(-2, '#e8eef6', 2); // ponta de aço na frente
+      for (const sg of [-1, 1]) { cx.fillStyle = '#ff4a5e'; px(a - ux * 7 - uy * sg * 2 - 1, b - uy * 7 + ux * sg * 2 - 1, 2, 2); } // penas
+    }
     else if (f.s === 'fire') { px(a - 4, b - 3, 8, 6); px(a - 3, b - 4, 6, 8); cx.fillStyle = '#ffd23f'; px(a - 2, b - 2, 4, 4); }
     else if (f.s === 'ice') { line(a - ux * 7, b - uy * 7, a, b, 3); cx.fillStyle = '#ffffff'; px(a - 2, b - 2, 4, 4); }
     else if (f.s === 'rock') { px(a - 3, b - 3 - Math.sin(q * 3.14) * 10, 6, 6); }
