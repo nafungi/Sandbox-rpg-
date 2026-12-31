@@ -19,7 +19,8 @@ function cfPeer(base) {
     const start = l => { l.open = true; l.emit('open'); };
     const gone = who => { const l = links.get(who); if (!l) return; links.delete(who); l.open = false; l.emit('close'); };
     const open = sala => {
-      const s = ws = new WebSocket(base.replace(/^http/, 'ws').replace(/\/+$/, '') + '/sala/' + sala + '?id=' + id + (hid ? '&h=1' : ''));
+      const mundo = !hid && /^sandboxrpg-mundo-([a-z0-9]{4})$/.exec(sala), novo = window.salaNova; window.salaNova = null; // o mundo roda no servidor
+      const s = ws = new WebSocket(base.replace(/^http/, 'ws').replace(/\/+$/, '') + (mundo ? '/mundo/' + mundo[1] : '/sala/' + sala) + '?id=' + id + (hid ? '&h=1' : '') + (mundo && novo ? '&' + new URLSearchParams(novo) : ''));
       s.onmessage = e => {
         const o = JSON.parse(e.data);
         if (o.erro) return emit(ev.error, Object.assign(Error(o.erro), { type: o.erro }));

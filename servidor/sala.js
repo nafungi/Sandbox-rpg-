@@ -1,14 +1,21 @@
 // Repasse das salas: um Durable Object por sala. O anfitrião fala com todos; cada convidado, só com o anfitrião.
+// Só o caminho antigo (/sala/). O mundo no servidor está em mundo.js.
 // Entrada: wss://<worker>/sala/<nome>?id=<quem>[&h=1 para o anfitrião]. O resto são os arquivos do jogo (wrangler.jsonc).
+import { Mundo } from './mundo.js';
+import { Lista } from './lista.js';
+export { Mundo, Lista };
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 const CONVIDADOS = 8;
 
 export default {
-  fetch(req, env, ctx) {
-    const url = new URL(req.url), m = /^\/sala\/([\w-]{4,60})$/.exec(url.pathname), origem = req.headers.get('Origin') || '';
+  async fetch(req, env, ctx) {
+    const url = new URL(req.url), origem = req.headers.get('Origin') || '';
+    if (url.pathname === '/salas') { const L = ctx.exports.Lista; return Response.json(await L.get(L.idFromName('lista')).abertas(), { headers: { 'Cache-Control': 'no-store' } }); }
+    const m = /^\/(sala|mundo)\/([\w-]{4,60})$/.exec(url.pathname);
     if (!m || req.headers.get('Upgrade') !== 'websocket') return new Response('não encontrado', { status: 404 });
     if (origem !== url.origin && !LOCAL.test(origem)) return new Response('origem não permitida', { status: 403 });
-    return ctx.exports.Sala.get(ctx.exports.Sala.idFromName(m[1])).fetch(req);
+    const D = m[1] === 'mundo' ? ctx.exports.Mundo : ctx.exports.Sala;
+    return D.get(D.idFromName(m[2])).fetch(req);
   }
 };
 

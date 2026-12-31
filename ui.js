@@ -481,7 +481,7 @@ $('godleave').onclick = () => $('leave').onclick();
 $('leave').onclick = () => { const g = net.guest; leaveRoom(); dropPlayer('eu'); if (g) reopen(); if (G.champs) { G.dark = null; dropChamps(); } setMode('criar'); cardKey = null; panels(); };
 function reopen() { let ok = false; try { ok = restore(JSON.parse(localStorage.getItem(KEY))); } catch { } if (!ok) newWorld('ipê-2026', 'principal'); dropPlayer('eu'); home(); }
 function netLost(why) { const g = net.guest; leaveRoom(); if (g) { dropPlayer('eu'); reopen(); } setMode(g || !PL.has('eu') ? 'criar' : 'aventura'); if (!comecou) openMenu(); toast(why === 'outro' ? 'Seu personagem entrou nessa sala por outra tela' : why === 'cheia' ? 'A sala já tem oito heróis' : why === 'deus' ? 'Essa sala já tem um Rei do Mal. Entre como herói' : why === 'vazia' ? 'Ninguém respondeu nessa sala. Confira o código com seu amigo' : why === 'not_permitted' ? 'Você não tem permissão para abrir salas aqui. Peça ao dono do jogo para criar a sala' : 'A conexão com a sala caiu', true); openMenu(); }
-function guestReady() { if (!net.opts.god) { spSkill = npcSkill(); spins = 3; } paintLand(); paintBorders(); miniDirty = true; sel = null; evN = G.ev ? G.ev.n : 0; setMode(net.opts.god ? 'deus' : 'aventura'); if (net.opts.god) toEvil(); $('dlg').close(); }
+function guestReady() { if (!net.opts.god) { spSkill = npcSkill(); spins = 3; } paintLand(); paintBorders(); miniDirty = true; sel = null; evN = G.ev ? G.ev.n : 0; setMode(net.opts.god ? 'deus' : 'aventura'); if (net.opts.god) toEvil(); $('dlg').close(); if (net.criei) { net.criei = false; toast(`Sala ${net.code.toUpperCase()} aberta. Passe o código ao seu amigo`, true); } }
 
 // ---- tela: girar e tamanhos ----
 // O app do celular nem sempre gira sozinho, então o botão vira o jogo por CSS; os toques são convertidos aqui.
@@ -544,10 +544,10 @@ const online = Object.assign(document.createElement('button'), { id: 'online', t
 $('cfgpanel').append(online);
 function onlineBar() {
   const mp = !!(window.claude && window.claude.use) || !!(typeof webRoom !== 'undefined' && webRoom);
-  online.hidden = !mp || !comecou || net.guest; online.textContent = net.host ? `Sala ${net.code.toUpperCase()}` : 'Jogar online';
+  const serv = typeof cfUrl === 'string' && !!cfUrl; online.hidden = serv ? !net.guest : !mp || !comecou || net.guest; online.textContent = net.host || serv ? `Sala ${net.code.toUpperCase()}` : 'Jogar online';
 }
 online.onclick = async () => {
-  if (net.host) return toast(`Código da sala: ${net.code.toUpperCase()}. No outro aparelho: Multiplayer, Entrar em uma`, true);
+  if (net.host || net.guest) return toast(`Código da sala: ${net.code.toUpperCase()}. No outro aparelho: Multiplayer, Entrar em uma`, true);
   online.disabled = true; online.textContent = 'Abrindo…';
   try {
     await openRoom(Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz'[Math.random() * 23 | 0]).join(''), true, {});
@@ -720,7 +720,11 @@ $('form').onsubmit = async e => {
   e.preventDefault(); if ($('go').disabled) return; const fr = play === 'amigo', god = play !== 'criar' && role === 'deus', name = (fr && $('nick').value.trim()) || pick(NAMES[race]); try { localStorage.setItem('sandbox-nome', $('nick').value.trim()); } catch { }
   $('go').disabled = true; $('go').textContent = fr ? 'Conectando…' : 'Criando…'; $('pinfo').textContent = ''; await new Promise(r => setTimeout(r, 30));
   try {
-    if (fr && joining) { const c = $('code').value.trim().toLowerCase(); if (!/^[a-z0-9]{4}$/.test(c)) throw Error('codigo'); save(); await openRoom(c, false, { name, race, style, god, cls, special: spSkill }); $('pinfo').textContent = 'Procurando a sala…'; return; }
+    if (fr && joining) { const c = $('code').value.trim().toLowerCase(); if (!/^[a-z0-9]{4}$/.test(c)) throw Error('codigo'); save(); net.criei = false; await openRoom(c, false, { name, race, style, god, cls, special: spSkill }); $('pinfo').textContent = 'Procurando a sala…'; return; }
+    if (fr && typeof cfUrl === 'string' && cfUrl) { // o mundo nasce no servidor e eu entro como os outros
+      save(); window.salaNova = { novo: 1, forma: $('shape').value, semente: $('seed').value.trim() || randSeed(), modo: $('modo').value, dif: $('diff').value, eventos: +$('events').checked, poder: +$('poder').checked, god: +god };
+      net.criei = true; await openRoom(Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz'[Math.random() * 23 | 0]).join(''), false, { name, race, style, god, cls, special: spSkill }); $('pinfo').textContent = 'Criando o mundo no servidor…'; return;
+    }
     if (net.room) leaveRoom(); dropPlayer('eu');
     if (fr) await openRoom(Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz'[rnd() * 23 | 0]).join(''), true, { name, race, style, god, cls, special: spSkill });
     if (!noAtual) newWorld($('shape').value === 'principal' ? 'ipê-2026' : $('seed').value.trim() || randSeed(), $('shape').value, $('peopled').checked || play !== 'criar', $('events').checked); else G.events = $('events').checked;
@@ -728,7 +732,7 @@ $('form').onsubmit = async e => {
     G.diff = +$('diff').value; G.modo = fr ? $('modo').value : 'coop'; G.round = null; for (const p of PL.values()) p.out = p.inf = 0; G.dark = null; dropChamps();
     sel = null; evN = G.ev ? G.ev.n : 0; home(); if (play === 'criar') setMode('criar'); else if (god) { G.cool = {}; G.events = $('events').checked; setSpeed(1); G.dark = newDark(); if (!fr) startChamps(); else { smallKingdom(); awaken(); } setMode('deus'); toEvil(); } else { enter({ race, name, style, cls, special: spSkill }); spSkill = npcSkill(); spins = 3; }
     if (fr) { try { location.hash = 'sala-' + net.code; } catch { } toast(`Sala ${net.code.toUpperCase()} aberta. Passe o código ao seu amigo`, true); } if (!net.guest) marcaComeco(); save(); $('dlg').close();
-  } catch (x) { $('pinfo').textContent = x.message === 'codigo' ? 'O código tem 4 letras.' : !webRoom ? 'O modo com amigo precisa que cada um abra o jogo pelo link do Claude, com a própria conta conectada.' : x.message === 'sem-anfitriao' ? 'Sala não encontrada. Confira o código e se o anfitrião está com o jogo aberto.' : 'Não deu para conectar. Confira a internet e tente de novo.'; }
+  } catch (x) { $('pinfo').textContent = x.message === 'codigo' ? 'O código tem 4 letras.' : !webRoom ? 'O modo com amigo precisa que cada um abra o jogo pelo link do Claude, com a própria conta conectada.' : x.message === 'sem-anfitriao' ? 'Sala não encontrada. Confira o código.' : 'Não deu para conectar. Confira a internet e tente de novo.'; }
   finally { if (!(net.guest && !net.ready)) $('go').disabled = false; if (!net.guest) $('go').textContent = fr ? 'Criar sala' : 'Jogar'; }
 };
 $('dlg').addEventListener('close', () => { $('go').disabled = false; $('shade').hidden = true; document.body.classList.remove('semjogo'); });

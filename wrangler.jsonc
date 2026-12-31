@@ -4,8 +4,9 @@
   "name": "sandbox-rpg",
   "main": "servidor/sala.js",
   "compatibility_date": "2026-12-01",
+  "build": { "command": "node servidor/monta.mjs" },
   "assets": { "directory": "." },
   "workers_dev": true,
   "previews": {},
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }, { "tag": "v2", "new_sqlite_classes": ["Mundo", "Lista"] }]
 }

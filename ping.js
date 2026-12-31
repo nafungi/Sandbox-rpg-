@@ -21,8 +21,12 @@ function vigiaLista() {
   if (want) anunciar(); else { lobby.peer?.destroy(); lobby.peer = null; lobby.on = false; }
 }
 function procurar() {
-  lobby.scan?.destroy(); const achadas = []; lobby.at = Date.now();
+  lobby.scan?.destroy?.(); const achadas = []; lobby.at = Date.now();
   if (!temLista()) return desenhaRede('A lista de salas só existe no site do jogo.');
+  if (typeof cfUrl === 'string' && cfUrl) { // salas do servidor
+    const t0 = performance.now(); lobby.scan = null; desenhaRede(lobby.rows.length ? '' : 'Procurando salas…');
+    return void fetch(cfUrl + '/salas').then(r => r.json()).then(l => { const ms = Math.round(performance.now() - t0); lobby.rows = l.filter(r => r.code !== net.code).map(r => ({ code: String(r.code).toUpperCase(), n: r.n | 0, modo: $('modo').querySelector(`[value="${r.modo}"]`)?.textContent || '', ms })); desenhaRede(lobby.rows.length ? '' : 'Nenhuma sala aberta agora.'); }, () => desenhaRede('Não consegui falar com o servidor.'));
+  }
   // uma ligação por vaga (o repasse da Cloudflare só atende uma por vez); cada sala aparece assim que responde
   const peers = [], scan = lobby.scan = { destroy: () => peers.forEach(p => p.destroy()) };
   let falhas = 0;

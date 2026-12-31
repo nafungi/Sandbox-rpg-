@@ -1,0 +1,23 @@
+// Molde do mundo no servidor: monta.mjs põe os arquivos do jogo no lugar marcado.
+// Cada chamada cria um mundo isolado; o que seria tela vira "nada".
+export function criarMundo(sala) {
+  const nada = (() => { const p = new Proxy(function () {}.bind(null), { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : k === 'then' ? undefined : k === 'length' ? 0 : p, apply: () => p, construct: () => p, set: () => true }); return p; })();
+  const guarda = () => { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, key: i => [...m.keys()][i] ?? null, get length() { return m.size; } }; };
+  const webRoom = sala;
+  const window = new Proxy({}, { get: (t, k) => k in t ? t[k] : k === 'claude' || k === 'SALA_CF' ? undefined : nada, set: (t, k, v) => { t[k] = v; return true; } });
+  const document = nada, localStorage = guarda(), sessionStorage = guarda(), location = { hash: '', search: '', hostname: '', pathname: '/', protocol: 'https:', origin: '' }, navigator = { userAgent: 'servidor', vibrate: () => {} };
+  const Image = nada, Audio = nada, AudioContext = nada, webkitAudioContext = nada, OffscreenCanvas = nada, Path2D = nada, Worker = nada, MutationObserver = nada, matchMedia = () => ({ matches: false, addEventListener() {} }), requestAnimationFrame = () => 0, addEventListener = () => {}, removeEventListener = () => {}, devicePixelRatio = 1, screen = nada, history = nada, alert = () => {}, el = () => nada, $ = () => nada;
+  const EXTRA_STUBS = 0, mode = 'servidor', ROOM_NAME = {}, CTX_ICON = {};
+/*MUNDO*/
+;
+  function chatShow() {}
+  function chatPost(n, t) { const texto = String(t).trim().slice(0, 120); if (texto) send({ k: 'C', n, t: texto }); }
+;
+  function criar(o) {
+    const forma = ['principal', 'continente', 'saga'].includes(o.forma) ? o.forma : 'principal';
+    newWorld(forma === 'principal' ? 'ipê-2026' : String(o.semente || 'sala').slice(0, 40), forma, true, o.eventos);
+    G.semCria = o.poder ? 0 : 1; if (G.semCria) G.torre = null; G.diff = Math.max(0, Math.min(3, +o.dif || 1)); G.modo = String(o.modo || 'coop').slice(0, 12); G.round = null; G.dark = null; dropChamps();
+    if (o.god) { G.cool = {}; G.dark = newDark(); smallKingdom(); awaken(); }
+  }
+  return { criar, modo: () => String(G.modo || ''), net, G, PL, newWorld, tick, dump, restore, openRoom, leaveRoom, stepFx: typeof stepFx === 'function' ? stepFx : () => {}, contagem: () => ({ unidades: units.length, vilas: vils.size, t: G.t }) };
+}
