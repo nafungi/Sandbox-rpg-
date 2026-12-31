@@ -1,0 +1,25 @@
+# Cada atualização do main vai também para o link de teste do servidor (branch claude/project-thread-7sfpta).
+# Apagar este arquivo quando o servidor for juntado ao main.
+name: Atualizar link do servidor
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: servidor
+jobs:
+  juntar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/project-thread-7sfpta
+          fetch-depth: 0
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git merge --no-edit origin/main
+          node servidor/monta.mjs && node --check servidor/mundo.gen.mjs
+          git push origin HEAD:claude/project-thread-7sfpta
