@@ -72,7 +72,7 @@ const team = p => !p.party ? [] : members(p.party).filter(w => w.id !== p.uid).s
 const leve = () => typeof webRoom !== 'undefined' && !!webRoom;
 const spare = () => 3 - Math.min(3, net.queue.length / 4 | 0);
 function hostPump() {
-  net.t++; const guests = [...PL.values()].filter(p => p.peer); if (!guests.length) net.gone = []; else if (net.gone && net.gone.length) send({ k: 'D', ids: net.gone.splice(0, 80) }); if (!guests.length && !net.godPeer) { for (let n = 0; n < 3 && net.queue.length; n++) net.room.emit(TOPIC, net.queue.shift()).catch(() => {}); return; }
+  net.t++; const guests = [...PL.values()].filter(p => p.peer); if (!guests.length) net.gone = []; else if (net.gone && net.gone.length) net.room.emit(TOPIC, { k: 'D', ids: net.gone.splice(0, 80) }).catch(() => { }); // direto, sem esperar a fila de pacotes if (!guests.length && !net.godPeer) { for (let n = 0; n < 3 && net.queue.length; n++) net.room.emit(TOPIC, net.queue.shift()).catch(() => {}); return; }
   if (net.t % 2 === 0 && spare()) {
     const shown = new Set(); for (const p of guests) { const u = byId.get(p.uid); if (u) for (const w of units) if (Math.abs(w.x - u.x) < 26 && Math.abs(w.y - u.y) < 19) shown.add(w); }
     if (net.godPeer && net.godView) for (const w of units) if (Math.abs(w.x - net.godView[0]) < 30 && Math.abs(w.y - net.godView[1]) < 20) shown.add(w);
@@ -105,9 +105,10 @@ const myPeer = () => { const a = net.room.peers().find(p => p.sameTab); return a
 function guestWorld(o) { unpack(o.ter, ter); unpack(o.obj, obj); unpack(o.od, od); unpack(o.own, own); fire.fill(0); Object.assign(G, society(), { name: o.name }); units = []; vils = new Map(); fx = []; haz = []; PL.clear(); index(); applySocial(o.soc); net.ready = true; pushInput(true); guestReady(); }
 function applySocial(o) { vils = new Map(o.v.map(a => { const v = Object.fromEntries(VK.map((k, i) => [k, a[i]])); return [v.id, v]; })); const t = G.t; const rr = G.restos; Object.assign(G, o.g); G.restos = o.g.restos ? decAbre(o.g.restos) : rr; if (Math.abs(t - G.t) < 40) G.t = t; terrDirty = true; }
 function applyUnits(m) {
-  const b = un64(m.d), now = performance.now(); if (Math.abs(G.t - m.t) > 12) G.t = m.t;
+  const b = un64(m.d), now = performance.now(), now0 = now; if (Math.abs(G.t - m.t) > 12) G.t = m.t;
   for (let o = 0; o + 17 <= b.length; o += 17) {
-    const id = b[o] | b[o + 1] << 8 | b[o + 2] << 16, x = (b[o + 4] | b[o + 5] << 8) / 128, y = (b[o + 6] | b[o + 7] << 8) / 128, f = b[o + 8]; if (b[o + 3] >= 4 + BEASTS.length || !inside(x, y)) continue; let u = byId.get(id);
+    const id = b[o] | b[o + 1] << 8 | b[o + 2] << 16, x = (b[o + 4] | b[o + 5] << 8) / 128, y = (b[o + 6] | b[o + 7] << 8) / 128, f = b[o + 8]; if (b[o + 3] >= 4 + BEASTS.length || !inside(x, y)) continue; if (net.dead && now0 - (net.dead.get(id) ?? -1e9) < 3000) continue; // pacote antigo de um bicho que já morreu
+    let u = byId.get(id);
     if (!u) { u = { id, x, y, st: [10, 10, 5, 5, 5, 5], n: '', lvl: 1, xp: 0 }; byId.set(id, u); units.push(u); } if (Math.abs(u.x - x) + Math.abs(u.y - y) > 5) { u.x = x; u.y = y; }
     u[b[o + 3] < 4 ? 'lvl' : 'nv'] = b[o + 16] & 127; u.cacou = b[o + 16] & 128 ? 1 : 0;
     u.evil = b[o + 12] & 128 && WBOSS[b[o + 3]] && WBOSS[b[o + 3]].evil ? 1 : 0; // o pacote não leva o flag evil: o Rei do Mal (Malakar) sai daqui
@@ -116,7 +117,8 @@ function applyUnits(m) {
 }
 // o anfitrião avisa quem morreu: o convidado tira o bicho na hora (antes, só sumia após ~9 s sem notícia)
 function dropGone(ids) {
-  if (!Array.isArray(ids)) return; for (const id of ids) { const u = byId.get(id); if (u) u.hp = 0; }
+  if (!Array.isArray(ids)) return; const now = performance.now(); net.dead = net.dead || new Map(); if (net.dead.size > 300) for (const [k, t] of net.dead) if (now - t > 5000) net.dead.delete(k);
+  for (const id of ids) { net.dead.set(id, now); const u = byId.get(id); if (u) u.hp = 0; }
   units = units.filter(u => u.hp > 0); index();
 }
 function applyTiles(b) {
