@@ -129,8 +129,15 @@ function nivelTick(v) {
   const n = NIVEIS.reduce((m, [, pop, def], k) => v.pop >= pop && (v.defesas || 0) >= def ? k : m, 0);
   if (n <= (v.nivel || 0)) return; v.nivel = n; const p = PL.get(v.dono); if (p) tell(p, `${v.n} agora é ${NIVEIS[n][0].toLowerCase()}`); say(`${v.n} cresceu: ${NIVEIS[n][0]}`, POVO(v.r).col);
 }
+// a obra da vila do jogador anda sozinha: os moradores erguem a primeira obra a cada ciclo (sem precisar ir até ela)
+function obraSozinha(v) {
+  const o = v.obras && v.obras[0]; if (!o) return;
+  o.w += 10 + 4 * Math.min(6, moradoresVila(v).length);
+  if (o.w >= OBRAS[o.k].trab) { v.obras.splice(0, 1); concluiObra(v, o); }
+}
 function vilaTick(v) {
   if ((G.t + v.id * 7) % 40) return;
+  if (v.minha) obraSozinha(v);
   contaFuncoes(v); chegaMorador(v); saqueTick(v); rendaTick(v); ataqueTick(v); nivelTick(v);
   v.alvos = alvosSaque(v).map(w => [w.id, w.n, Math.round(chanceSaque(tropaSaque(v), w) * 100), Math.round(chanceGuerra(tropaGuerra(v, v.dono), w) * 100), minGuerra(w)]); v.renda = rendaDia(v);
 }
@@ -149,7 +156,7 @@ function fundarVila(p, u, nome) {
   const erro = fundarErro(u, p.gold); if (erro) return tell(p, erro);
   const v = found(u); p.gold -= VILA_PRECO;
   nome = String(nome || '').replace(/[<>]/g, '').trim().slice(0, 24); if (nome) v.n = nome;
-  Object.assign(v, { minha: p.key || p.id, dono: p.id, hum: 60, obras: [], wood: 20, stone: 10, food: 30 });
+  Object.assign(v, { minha: p.key || p.id, dono: p.id, hum: 60, obras: [], wood: 20, stone: 10, food: 30, muro: 1 }); // já nasce com muralha nível 1 (fraca), evolui com Erguer
   for (let n = 0; n < 3; n++) spawn(u.k, u.x | 0, u.y | 0, { v: v.id });
   v.pop = 4; contaFuncoes(v); index(); say(`${p.name || u.n} fundou ${v.n}`, POVO(v.r).col); tell(p, `${v.n} foi fundada. Toque em Construir para erguer as obras`);
 }
