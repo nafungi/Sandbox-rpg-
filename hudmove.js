@@ -1,24 +1,7 @@
-// Painel de Configuração móvel: toque numa área sem botão e arraste para qualquer lugar
-(() => {
-  const p = document.getElementById('cfgpanel'); let d = null;
-  p.addEventListener('pointerdown', ev => {
-    if (ev.target.closest('button, input, select, textarea, label, a')) return;
-    const r = p.getBoundingClientRect(); d = { x: ev.clientX - r.left, y: ev.clientY - r.top }; try { p.setPointerCapture(ev.pointerId); } catch { }
-  });
-  p.addEventListener('pointermove', ev => {
-    if (!d) return;
-    const w = p.offsetWidth, h = p.offsetHeight;
-    p.style.left = Math.max(0, Math.min(innerWidth - w, ev.clientX - d.x)) + 'px';
-    p.style.top = Math.max(0, Math.min(innerHeight - h, ev.clientY - d.y)) + 'px';
-    p.style.right = 'auto';
-  });
-  const up = () => { d = null; };
-  p.addEventListener('pointerup', up); p.addEventListener('pointercancel', up);
-})();
 // Controles da tela (Aventura): Configuração > Controles da tela. Arraste os botões; com dois dedos muda o tamanho do selecionado; opacidade, mostrar e lado ficam nesta mesma tela.
 (() => {
-  const SEL = '#acts .act, #qpot, #cls > div, #skills button, #hudcfg, #hudcam, #mecard, #zoom, #spin';
-  const key = () => 'sandbox-hud-' + (document.documentElement.classList.contains('deitado') ? 'l' : 'p');
+  const SEL = '#acts .act, #qpot, #cls > div, #skills button, #hudcfg, #hudcam, #mecard, #zoom, #spin, #chatbtn';
+  const key = () => 'sandbox-hud-' + orientacaoControles();
   const load = () => { try { return JSON.parse(localStorage.getItem(key())) || {}; } catch { return {}; } };
   const ctlOf = e => e.id ? e.id.replace(/^tool-/, '') : (e.matches('#cls > div') ? 'cl' : 'sk') + [...e.parentNode.children].indexOf(e);
   const zoomOf = e => parseFloat(getComputedStyle(e.matches('#cls > div') ? e.firstElementChild : e).zoom) || 1;
@@ -27,10 +10,10 @@
   const pts = new Map();
   // marca cada botão com a sua chave e aplica a posição salva; roda ao girar, ao mudar a tela e a cada segundo (botões novos)
   const mark = () => { if (drag) return; const s = load(); document.querySelectorAll(SEL).forEach(e => { const k = ctlOf(e); if (e.dataset.ed !== k) e.dataset.ed = k; put(e, s[k] || [0, 0]); }); };
-  const ctl = () => { OPT.ctl = Object.assign({ h: {}, z: {}, o: {}, lado: false }, OPT.ctl); return OPT.ctl; };
+  const ctl = perfilControles;
   const salva = () => { aplicaControles(); try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } };
   const nomeDe = id => (CTL.find(c => c[0] === id) || [0, sel?.title || sel?.textContent?.trim() || id])[1];
-  const bar = document.createElement('div'); bar.id = 'movebar'; bar.className = 'box'; bar.hidden = true; bar.style.touchAction = 'none';
+  const bar = document.createElement('div'); bar.id = 'movebar'; bar.className = 'box'; bar.hidden = true; 
   const btn = (text, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = fn; return b; };
   const lab = (text, input) => { const l = document.createElement('label'); l.append(text, input); return l; };
   const inp = (type, id, min, max, step) => { const i = document.createElement('input'); i.type = type; i.id = id; if (type === 'range') Object.assign(i, { min, max, step }); return i; };
@@ -38,18 +21,18 @@
   const size = inp('range', 'mv-size', 50, 150, 5), opac = inp('range', 'mv-op', 0, 100, 10), mostra = inp('checkbox', 'mv-mostra'), geral = inp('range', 'o-botoes', 70, 120, 5), lado = inp('checkbox', 'c-lado');
   const syncBar = () => {
     const id = sel && ctlOf(sel), c = ctl();
-    info.textContent = id ? nomeDe(id) : 'Toque num botão para escolher';
+    info.textContent = (id ? nomeDe(id) : 'Escolha um botão') + (orientacaoControles() === 'l' ? ' · Deitado' : ' · Em pé');
     size.disabled = opac.disabled = mostra.disabled = !id;
     if (id) { size.value = c.z[id] ?? 100; opac.value = c.o[id] ?? 100; mostra.checked = !c.h[id]; }
-    geral.value = OPT.botoes; lado.checked = !!c.lado;
+    geral.value = c.botoes; lado.checked = !!c.lado;
   };
-  const restaurar = () => { try { localStorage.removeItem(key()); } catch { } OPT.ctl = { h: {}, z: {}, o: {}, lado: false }; OPT.botoes = 100; escalaBotoes(); mark(); salva(); syncBar(); };
+  const restaurar = () => { try { localStorage.removeItem(key()); } catch { } OPT.perfisHud[orientacaoControles()] = { h: {}, z: {}, o: {}, lado: false, botoes: 100 }; escalaBotoes(); mark(); salva(); syncBar(); };
   size.oninput = () => { const id = sel && ctlOf(sel); if (id) { ctl().z[id] = +size.value; salva(); } };
   opac.oninput = () => { const id = sel && ctlOf(sel); if (id) { ctl().o[id] = +opac.value; salva(); } };
   mostra.onchange = () => { const id = sel && ctlOf(sel); if (id) { ctl().h[id] = !mostra.checked; salva(); } };
-  geral.oninput = () => { OPT.botoes = +geral.value; escalaBotoes(); try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } };
+  geral.oninput = () => { ctl().botoes = +geral.value; escalaBotoes(); try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } };
   lado.onchange = () => { ctl().lado = lado.checked; salva(); };
-  const toggle = v => { on = v; drag = null; pinch = null; pts.clear(); sel = null; bar.hidden = !v; document.body.classList.toggle('movendo', v); if (v) { bar.style.left = ''; bar.style.top = ''; bar.style.transform = ''; more.open = false; syncBar(); } };
+  const toggle = v => { on = v; drag = null; pinch = null; pts.clear(); sel = null; bar.hidden = !v; document.body.classList.toggle('movendo', v); aplicaControles(); enquadra(); if (v) { bar.style.left = ''; bar.style.top = ''; bar.style.transform = ''; more.open = false; syncBar(); } };
   const main = document.createElement('div'); main.className = 'mv-main';
   const more = document.createElement('details'); more.className = 'mv-more';
   const summary = document.createElement('summary'); summary.textContent = 'Mais opções';
@@ -61,8 +44,8 @@
   // a barra de edição arrasta por qualquer área sem botão (coordenadas do app, inclusive girado)
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   bar.addEventListener('pointerdown', ev => {
-    if (ev.target.closest('button, input, select, textarea, label, a, summary')) return;
-    bd = { x: ev.clientX, y: ev.clientY, l: bar.offsetLeft, t: bar.offsetTop };
+    if (!ev.target.closest('.mv-main b')) return;
+    bd = { x: ev.clientX, y: ev.clientY, l: bar.offsetLeft - (bar.style.transform === 'none' ? 0 : bar.offsetWidth / 2), t: bar.offsetTop };
     bar.style.transform = 'none'; bar.style.left = bd.l + 'px'; bar.style.top = bd.t + 'px';
     try { bar.setPointerCapture(ev.pointerId); } catch { }
   });
@@ -90,7 +73,7 @@
     ev.preventDefault(); ev.stopPropagation();
     sel = e; syncBar();
     const k = ctlOf(e), s = load();
-    drag = { e, k, x: ev.clientX, y: ev.clientY, at: s[k] || [0, 0], r: e.getBoundingClientRect() };
+    drag = { e, k, key: key(), x: ev.clientX, y: ev.clientY, at: s[k] || [0, 0], r: e.getBoundingClientRect() };
   }, true);
   addEventListener('pointermove', ev => {
     if (!on) return;
@@ -104,16 +87,37 @@
   const end = ev => {
     if (on) pts.delete(ev.pointerId);
     if (pinch && pts.size < 2) { pinch = null; salva(); syncBar(); }
-    if (drag && drag.now) { const s = load(); s[drag.k] = drag.now; try { localStorage.setItem(key(), JSON.stringify(s)); } catch { } }
+    if (drag && drag.now && drag.key === key()) { const s = load(); s[drag.k] = drag.now; try { localStorage.setItem(key(), JSON.stringify(s)); } catch { } }
     drag = null;
   };
   addEventListener('pointerup', end, true); addEventListener('pointercancel', end, true);
   addEventListener('click', ev => { if (hit(ev)) { ev.preventDefault(); ev.stopPropagation(); } }, true);
   // ao girar a tela a classe muda depois do redimensionamento: reaplica em alguns instantes
-  const turnou = () => { mark(); setTimeout(mark, 120); setTimeout(mark, 400); };
+  let perfilAtual = orientacaoControles();
+  const enquadra = () => {
+    mark(); const offsets = load();
+    // Clamp only on viewport changes, in screen coordinates (also works with app rotated 90°).
+    document.querySelectorAll(SEL).forEach(e => {
+      if (!e.getClientRects().length) return;
+      const r = e.getBoundingClientRect(), xy = offsets[ctlOf(e)] || [0, 0];
+      const dx = Math.max(-r.left, Math.min(0, innerWidth - r.right)) || Math.max(0, -r.left);
+      const dy = Math.max(-r.top, Math.min(0, innerHeight - r.bottom)) || Math.max(0, -r.top);
+      const rot = document.documentElement.classList.contains('girado');
+      if (dx || dy) put(e, [xy[0] + (rot ? dy : dx), xy[1] + (rot ? -dx : dy)]);
+    });
+  };
+  const turnou = () => {
+    const k = orientacaoControles();
+    if (perfilAtual !== k) {
+      perfilAtual = k; drag = pinch = bd = null; pts.clear();
+      bar.style.left = bar.style.top = bar.style.transform = ''; sel = null;
+      aplicaControles(); if (on) syncBar();
+    }
+    enquadra();
+  };
   addEventListener('resize', turnou); addEventListener('orientationchange', turnou);
   new MutationObserver(turnou).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(() => { if (document.body.dataset.mode !== 'aventura') toggle(false); mark(); }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
-  setInterval(mark, 1000);
+  setInterval(() => { const s = load(); document.querySelectorAll(SEL).forEach(e => { const k = ctlOf(e); if (e.dataset.ed !== k) { e.dataset.ed = k; put(e, s[k] || [0, 0]); } }); }, 1000);
   mark(); aplicaControles();
 })();

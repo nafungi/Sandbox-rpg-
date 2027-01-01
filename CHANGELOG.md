@@ -2,6 +2,13 @@
 
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
+## 2027-01-01 — 1.320 (proposta): visual e controles da aventura
+- Autor: ChatGPT. Branch: chatgpt/feat-visual-controles-1320, baseada na main 1.318, independente do PR #325 (NPCs, 1.319). Se ambos forem aprovados, reconciliar versionamento e CHANGELOG na integração; não sobrescrever alterações do Claude.
+- HUD: paleta roxa/dourada da hub, molduras, ação principal destacada, chat no topo e editável até em partida solo para configurar. Grupo abaixo das barras; perfis de posição, escala, opacidade, visibilidade e lado por orientação (migração dos ajustes antigos sem mudar saves). Menu fixo, rolável, fechamento alcançável; código de sala não duplicado no botão. Retirada a movimentação do painel de configuração para permitir rolagem.
+- Inventário/equipamentos: agrupamento dos atributos e equipamentos, grade de mochila, detalhe e seleção destacados; árvore com estados claros de progresso, bloqueio, seleção e disponibilidade. Sem alterar preços, atributos ou progressão.
+- Testes: 15/15 Node, incluindo migração/perfis, chat editável, menu e estados de habilidade; sintaxe JS e geração/sintaxe do servidor aprovadas. Sem teste visual ou gestos em iPhone físico, multiplayer real ou alteração de saves de produção; navegador local não dispõe de executável Chromium.
+- Situação: PR em branch separada, aguardando revisão e aprovação; não mergeado nem publicado. Main e branch claude/project-thread-7sfpta declaram 1.318. Verificação direta de /version.json em 2027-01-01: principal claude-project-thread-7sfpta-sandbox-rpg.microsftpedro18.workers.dev e main-sandbox-rpg.microsftpedro18.workers.dev — 1.318; sandbox-rpg.microsftpedro18.workers.dev e claude-project-thread-9dcp2j-sandbox-rpg.microsftpedro18.workers.dev — 1.309.
+
 ## 2027-01-01 — 1.318: LOD na simulação (longe dos jogadores)
 - Autor: Claude. Branch: claude/perf-lod.
 - sim.js: unidades em paz a mais de 32x24 casas de todos os heróis (e do Deus convidado) rodam o tick completo 1 vez a cada 6; nos outros, só idade, fome, cura, passo e trabalho. Longe, a busca por briga passa de 0,3 s para 0,6 s. Sem ninguém olhando, nada muda. Nenhum campo novo no save. VERSAO e version.json em 1.318.

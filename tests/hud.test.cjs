@@ -1,0 +1,57 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+const options = read('options.js'), mover = read('hudmove.js'), css = read('style.css'), ui = read('ui.js');
+function context() {
+  const cls = new Set(), style = { textContent: '' }, vars = {};
+  const ctx = vm.createContext({
+    innerWidth: 390, innerHeight: 844, OPT: { botoes: 90, ctl: { h: { 'a-agir': true }, z: { 'a-agir': 110 }, o: {}, lado: true } },
+    document: {
+      documentElement: { classList: { contains: k => cls.has(k), toggle: (k, v) => v ? cls.add(k) : cls.delete(k) }, style: { setProperty: (k, v) => vars[k] = v } },
+      getElementById: () => style
+    }
+  });
+  vm.runInContext(options.slice(options.indexOf('function orientacaoControles'), options.indexOf('function bindControles')), ctx);
+  return {ctx, cls, style, vars};
+}
+test('perfis de HUD migram ajustes antigos sem compartilhar objetos ou alterar o save', () => {
+  const {ctx, cls, vars} = context();
+  const p = ctx.perfilControles();
+  assert.equal(p.botoes, 90);
+  assert.equal(p.z['a-agir'], 110);
+  p.botoes = 120; p.h['a-agir'] = false;
+  ctx.aplicaControles(); assert.equal(vars['--bz'], 1.2);
+  ctx.innerWidth = 844; ctx.innerHeight = 390;
+  const l = ctx.perfilControles();
+  assert.notEqual(p, l); assert.equal(l.botoes, 90); assert.equal(l.h['a-agir'], true);
+  l.lado = false; l.z['a-agir'] = 70;
+  ctx.aplicaControles(); assert.equal(vars['--bz'], .9);
+  ctx.innerWidth = 390; ctx.innerHeight = 844;
+  assert.equal(ctx.perfilControles(), p); assert.equal(p.z['a-agir'], 110); assert.equal(p.lado, true);
+  cls.add('girado'); assert.equal(ctx.perfilControles(), l);
+  assert.equal(ctx.OPT.ctl.h['a-agir'], true); assert.equal(ctx.OPT.botoes, 90);
+});
+test('chat editável e botões ocultos reaparecem somente durante a edição', () => {
+  const {ctx, style} = context();
+  ctx.perfilControles().h.chatbtn = true;
+  ctx.aplicaControles();
+  assert.match(style.textContent, /body:not\(\.movendo\) #chatbtn\{display:none!important\}/);
+  assert.match(mover, /const SEL = .*#chatbtn/);
+  assert.match(mover, /drag\.key === key\(\)/);
+  assert.match(css, /body\.movendo #chatbtn\[hidden\] \{display:block!important\}/);
+  assert.match(css, /#chatbtn \{top:8px;bottom:auto/);
+});
+test('menu rola com toque e não repete o nome da sala; fechamento fica alcançável', () => {
+  assert.match(css, /#cfgpanel\.box \{[^}]*overflow-y:auto;[^}]*touch-action:pan-y/);
+  assert.match(css, /#cfgpanel #cfgx \{position:sticky;top:0/);
+  assert.match(ui, /online\.textContent = net\.host \? 'Mostrar código da sala'/);
+  assert.doesNotMatch(mover, /p\.setPointerCapture/);
+});
+test('árvore diferencia habilidades aprendidas, bloqueadas e disponíveis', () => {
+  for (const label of ['Aprendida', 'Bloqueada', 'Disponível']) assert.ok(ui.includes(label));
+  assert.match(css, /#wares \.tree \.node\.has/);
+  assert.match(css, /#wares \.tree \.node\.lock/);
+});

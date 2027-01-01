@@ -350,7 +350,7 @@ function inventory(p, u, have, near) {
   const rows = [], who = el('div', 'who', el('b', '', u.n || raceName(u)), el('small', '', `${raceName(u)}${u.cls ? ', ' + CLASSES[u.cls].n.toLowerCase() : ''}, ${roleOf(u).toLowerCase()} nível ${u.lvl}, ${Math.floor(u.age)} anos`), el('small', '', `Personalidade: ${(TRAITS[u.trait] || ['...'])[0].toLowerCase()}`));
   const worn = el('div', 'worn', slot(u.ar ? { t: 'a', i: u.ar } : null, 'eqa', 'a', 'Armadura'), slot(u.wp ? { t: 'w', i: u.wp } : null, 'eqw', 'w', 'Arma'), slot(u.nk ? { t: 'j', i: u.nk - 1 } : null, 'eqn', 'n', 'Colar'), slot(u.rg ? { t: 'j', i: u.rg - 1 } : null, 'eqr', 'r', 'Anel'));
   const stats = el('div', 'ivstats'); STATS.forEach(([, n], i) => { const d = el('div', '', el('span', '', n), el('b', '', String(stat(u, i)))); d.lastChild.id = 'iv' + i; if (u.pts) { const b = el('button', '', '+'); b.type = 'button'; b.id = `st${i}p`; b.setAttribute('aria-label', 'Aumentar ' + n); b.onclick = () => { cmd('ponto', i); bagKey = ''; hud(); }; d.append(b); } stats.append(d); });
-  rows.push(who, el('div', 'doll', worn, figure(u), stats)); if (u.pts) rows.push(note(`${u.pts} pontos para gastar`));
+  rows.push(who, head('Equipamentos e atributos'), el('div', 'doll', worn, figure(u), stats)); if (u.pts) rows.push(note(`${u.pts} pontos para gastar`));
   rows.push(head(`Mochila (${have.length} de ${bagMax(p)})`));
   rows.push(el('div', 'grid', ...Array.from({ length: bagMax(p) }, (_, k) => slot(have[k] || null, 'slot' + k, k))));
   if (['w', 'a', 'n', 'r'].includes(chosen)) rows.push(itemDetail({ w: { t: 'w', i: u.wp || 0 }, a: { t: 'a', i: u.ar || 0 }, n: { t: 'j', i: (u.nk || 1) - 1 }, r: { t: 'j', i: (u.rg || 1) - 1 } }[chosen], ['Vestindo agora'], []));
@@ -380,7 +380,7 @@ function skillTree(u) {
     if ((u.known || []).includes(n.id)) { const L = skLv(u, n.id), ub = el('button', '', L < LVMAX ? `Subir para o nível ${L + 1} (${L} ponto${L > 1 ? 's' : ''})` : 'Nível máximo'); ub.type = 'button'; ub.id = 'upskill'; ub.disabled = L >= LVMAX; ub.onclick = () => { cmd('nivelar', g); bagKey = ''; }; d.append(el('small', '', `Nível ${L} de ${LVMAX}: mais dano e duração, invocações mais fortes`), el('div', 'acts', ub)); }
     else { const b = el('button', '', no || 'Aprender'); b.type = 'button'; b.id = 'learn'; b.disabled = !!no; b.onclick = () => { cmd('aprender', g); bagKey = ''; }; d.append(el('div', 'acts', b)); }
     rows.push(d); }
-  for (let r = 0; r < 5; r++) rows.push(head(`Fileira ${r + 1}: nível ${TREE_LVL[r]}, ${TREE_COST[r]} ponto${r ? 's' : ''}`), el('div', 'tree', ...TREE[u.cls].slice(r * 3, r * 3 + 3).map((n, i) => { const k = r * 3 + i; const has = (u.known || []).includes(n.id), no = treeBlock(u, k), b = el('button', 'node' + (has ? ' has' : no && no !== 'Sem pontos. Suba de nível' ? ' lock' : '') + (g === k ? ' on' : ''), iconEl(skillIcon(n.id), 26), el('span', '', n.name), el('small', '', has ? 'nível ' + skLv(u, n.id) : 'nível ' + TREE_LVL[n.row])); b.type = 'button'; b.id = 'node' + k; b.onclick = () => { chosen = 't:' + k; bagKey = ''; hud(); }; return b; })));
+  for (let r = 0; r < 5; r++) rows.push(head(`Fileira ${r + 1}: nível ${TREE_LVL[r]}, ${TREE_COST[r]} ponto${r ? 's' : ''}`), el('div', 'tree', ...TREE[u.cls].slice(r * 3, r * 3 + 3).map((n, i) => { const k = r * 3 + i; const has = (u.known || []).includes(n.id), no = treeBlock(u, k), b = el('button', 'node' + (has ? ' has' : no && no !== 'Sem pontos. Suba de nível' ? ' lock' : '') + (g === k ? ' on' : ''), iconEl(skillIcon(n.id), 26), el('span', '', n.name), el('small', '', has ? 'Aprendida · ' + skLv(u, n.id) : no ? 'Bloqueada · N' + TREE_LVL[n.row] : 'Disponível')); b.type = 'button'; b.id = 'node' + k; b.setAttribute('aria-pressed', g === k); b.title = has ? 'Aprendida' : no || 'Disponível para aprender'; b.onclick = () => { chosen = 't:' + k; bagKey = ''; hud(); }; return b; })));
   rows.push(head('Equipadas (até 4)'), skillList(u));
   return rows;
 }
@@ -548,7 +548,7 @@ const online = Object.assign(document.createElement('button'), { id: 'online', t
 $('cfgpanel').append(online);
 function onlineBar() {
   const mp = !!(window.claude && window.claude.use) || !!(typeof webRoom !== 'undefined' && webRoom);
-  online.hidden = !mp || !comecou || net.guest; online.textContent = net.host ? `Sala ${net.code.toUpperCase()}` : 'Jogar online';
+  online.hidden = !mp || !comecou || net.guest; online.textContent = net.host ? 'Mostrar código da sala' : 'Jogar online';
 }
 online.onclick = async () => {
   if (net.host) return toast(`Código da sala: ${net.code.toUpperCase()}. No outro aparelho: Multiplayer, Entrar em uma`, true);
