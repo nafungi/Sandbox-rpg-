@@ -6,6 +6,7 @@ Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes pri
 - Autor: Claude (pedido de DAS, opção "Tela de aprovar ou recusar"). Branch: claude/aprovar-criacao-convidado, empilhada sobre claude/fix-config-mobs (PR 322). PR a abrir, não mergeado.
 - mundo-cria.js: o pedido de convidado para criar vai para uma fila do anfitrião, em vez de entrar direto. Botão "Pedidos (n)" no Configuração abre a lista com Aprovar e Recusar. Aprovar usa as regras da Aventura; recusar avisa o convidado. Com "Convidados podem criar" desligado, o pedido continua recusado com aviso (como no PR 322). A fila zera ao sair da sala.
 - Testes: node --test tests/*.cjs (11/11); node --check mundo-cria.js; servidor 7sfpta (worktree temporária): monta.mjs gerou 51 arquivos, mundo.gen.mjs com sintaxe OK, tests/server-smoke.mjs OK.
+- Investigação do pedido que não chegava (DAS: com "Convidados podem criar" ligado, nada chega ao anfitrião): o transporte foi testado com o webroom.js real e um relé que imita servidor/sala.js (tests em /tmp, não versionados): a mensagem CG chega ao anfitrião com o id do convidado. Os descartes silenciosos em criaRecebe (convidado sem herói vivo, criação recusada pelo validador, erro de leitura) agora avisam o convidado e o anfitrião com o motivo. Causa exata ainda não reproduzida no jogo.
 - Não testado: a tela de pedidos no navegador, aprovar/recusar com convidado real, celular.
 - Situação: PR a abrir; nenhuma publicação. Versão não alterada.
 
