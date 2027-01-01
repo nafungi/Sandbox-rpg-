@@ -557,8 +557,10 @@ async function subirMundo() {
     for (const k of ['main', 'side', 'trono']) { d.G[k] = { ...d.G[k] }; delete d.G[k].eu; }
   }
   d.G.modo = 'coop'; d.G.round = null;
-  window.salaNova = { novo: 1, envia: 1 }; window.salaMundo = b64(await gz(JSON.stringify(d))); net.criei = true;
-  await openRoom(Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz'[Math.random() * 23 | 0]).join(''), false, { name: (p && p.name) || $('nick').value.trim() || pick(NAMES[0]), race: p ? p.race : 0, style: p ? p.style : 'heroi', cls: p ? p.cls : cls, special: spSkill, god });
+  const code = Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz'[Math.random() * 23 | 0]).join('');
+  if (!(await fetch(cfUrl + '/mundo/' + code, { method: 'POST', body: await gz(JSON.stringify(d)) })).ok) throw Error('envio');
+  net.criei = true;
+  await openRoom(code, false, { name: (p && p.name) || $('nick').value.trim() || pick(NAMES[0]), race: p ? p.race : 0, style: p ? p.style : 'heroi', cls: p ? p.cls : cls, special: spSkill, god });
 }
 online.onclick = async () => {
   if (net.host || net.guest) return toast(`Código da sala: ${net.code.toUpperCase()}. No outro aparelho: Multiplayer, Entrar em uma`, true);

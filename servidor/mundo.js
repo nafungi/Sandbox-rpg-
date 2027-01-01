@@ -4,13 +4,12 @@ import { criarMundo } from './mundo.gen.mjs';
 const PASSO = 50, JOGADORES = 8, SALVAR = 60000;
 const gz = async t => new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
 const ungz = async u => new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-const bytes = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
 const enviar = (ws, o) => { try { ws.send(JSON.stringify(o)); } catch (e) { /* já fechou */ } };
 
 export class Mundo {
   constructor(ctx) { this.ctx = ctx; this.gente = new Map(); this.m = null; this.avisa = () => {}; this.codigo = ''; }
 
-  async preparar(q, enviado) {
+  async preparar(q) {
     const gente = this.gente, self = this;
     const sala = {
       emit: (t, d) => { const s = JSON.stringify({ m: { t, d } }); for (const [id, c] of gente) if (!d.to || d.to === id) try { c.ws.send(s); } catch (e) { /* já fechou */ } return Promise.resolve(); },
@@ -19,12 +18,12 @@ export class Mundo {
       peers: () => [{ peer: 'servidor', sameTab: true, presence: {} }, ...[...gente].map(([peer, c]) => ({ peer, sameTab: false, presence: c.presence }))]
     };
     const salvo = await this.ctx.storage.get('mundo');
-    if (!salvo && (q.get('novo') !== '1' || (q.get('envia') === '1' && !enviado))) return;
+    if (!salvo && q.get('novo') !== '1') return;
     const m = criarMundo({ join: async () => sala });
-    if (salvo || enviado) { if (!m.restore(JSON.parse(await ungz(salvo || bytes(enviado))))) throw Error('save'); } // enviado: o jogo de quem abriu a sala
+    if (salvo) { if (!m.restore(JSON.parse(await ungz(salvo)))) throw Error('save'); }
     else m.criar({ forma: q.get('forma'), semente: q.get('semente'), modo: q.get('modo'), dif: q.get('dif'), eventos: q.get('eventos') !== '0', poder: q.get('poder') !== '0', god: q.get('god') === '1' });
     this.m = m;
-    if (!salvo && !enviado) await this.salvar(); // o mundo enviado é salvo depois (a cada minuto e quando todos saem)
+    if (!salvo) await this.salvar();
   }
 
   async ligar() {
@@ -53,25 +52,24 @@ export class Mundo {
   async fetch(req) {
     const url = new URL(req.url), q = url.searchParams, id = (q.get('id') || '').slice(0, 80);
     this.codigo = url.pathname.split('/').pop();
+    if (req.method === 'POST') { // o jogo de quem abre a sala (dump compactado); o mundo é montado quando entrarem
+      const corpo = new Uint8Array(await req.arrayBuffer());
+      if (!corpo.length || corpo.length > 1900000 || this.m || await this.ctx.storage.get('mundo')) return new Response('recusado', { status: 409 });
+      await this.ctx.storage.put('mundo', corpo); return new Response('ok');
+    }
     const [cliente, ws] = Object.values(new WebSocketPair()); ws.accept();
     const resposta = new Response(null, { status: 101, webSocket: cliente });
     const erro = tipo => { enviar(ws, { erro: tipo }); ws.close(1000, tipo); return resposta; };
     if (!id) return erro('sem-id');
-    const espera = !this.m && q.get('envia') === '1' && !(await this.ctx.storage.get('mundo')); // o mundo chega na primeira mensagem
-    if (!this.m && !espera) { this.pronto = this.pronto || this.preparar(q).finally(() => { this.pronto = null; }); try { await this.pronto; } catch (e) { console.error('criar', e); return erro('network'); } }
-    if (!this.m && !espera) return erro('peer-unavailable');
+    if (!this.m) { this.pronto = this.pronto || this.preparar(q).finally(() => { this.pronto = null; }); try { await this.pronto; } catch (e) { console.error('criar', e); return erro('network'); } }
+    if (!this.m) return erro('peer-unavailable');
     if (this.gente.size >= JOGADORES || this.gente.has(id)) return erro('cheia');
     const c = { ws, presence: {} }; this.gente.set(id, c);
     enviar(ws, { ok: 1 });
     const sinal = setInterval(() => enviar(ws, { m: { hb: 1 } }), 2000);
-    ws.addEventListener('message', async ev => {
-      if (typeof ev.data !== 'string' || ev.data.length > (this.m ? 200000 : 4000000)) return;
+    ws.addEventListener('message', ev => {
+      if (typeof ev.data !== 'string' || ev.data.length > 200000) return;
       let o; try { o = JSON.parse(ev.data); } catch (e) { return; }
-      if (o && typeof o.mundo === 'string' && espera && !this.m && !this.pronto) {
-        this.pronto = this.preparar(q, o.mundo).finally(() => { this.pronto = null; });
-        try { await this.pronto; await this.ligar(); this.avisa(); } catch (e) { console.error('receber', e); enviar(ws, { erro: 'network' }); ws.close(1000, 'network'); }
-        return;
-      }
       const p = o && o.m && o.m.p; if (p && typeof p === 'object') { c.presence = p; try { this.avisa(); } catch (e) { console.error('jogador', e); } }
     });
     let saiu = false;
@@ -79,10 +77,10 @@ export class Mundo {
       if (saiu) return; saiu = true; clearInterval(sinal);
       if (this.gente.get(id) === c) { this.gente.delete(id); this.avisa(); }
       try { ws.close(1000); } catch (e) { /* já fechou */ }
-      if (!this.gente.size && this.m) this.desligar();
+      if (!this.gente.size) this.desligar();
     };
     ws.addEventListener('close', sair); ws.addEventListener('error', sair);
-    if (this.m) await this.ligar();
+    await this.ligar();
     return resposta;
   }
 }

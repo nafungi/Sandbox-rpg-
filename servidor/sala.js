@@ -11,7 +11,7 @@ export default {
     const url = new URL(req.url), origem = req.headers.get('Origin') || '';
     if (url.pathname === '/salas') { const L = ctx.exports.Sala; return L.get(L.idFromName('#lista')).fetch(req); }
     const m = /^\/(sala|mundo)\/([\w-]{4,60})$/.exec(url.pathname);
-    if (!m || req.headers.get('Upgrade') !== 'websocket') return new Response('não encontrado', { status: 404 });
+    if (!m || req.headers.get('Upgrade') !== 'websocket' && !(req.method === 'POST' && m[1] === 'mundo')) return new Response('não encontrado', { status: 404 });
     if (origem !== url.origin && !LOCAL.test(origem)) return new Response('origem não permitida', { status: 403 });
     const D = ctx.exports.Sala;
     return D.get(D.idFromName(m[1] === 'mundo' ? '#' + m[2] : m[2])).fetch(req); // '#' não cabe num nome de sala antiga

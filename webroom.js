@@ -24,7 +24,7 @@ function cfPeer(base) {
       s.onmessage = e => {
         const o = JSON.parse(e.data);
         if (o.erro) return emit(ev.error, Object.assign(Error(o.erro), { type: o.erro }));
-        if (o.ok) { if (hid) { ready = true; emit(ev.open, id); } else { if (mundo && window.salaMundo) { s.send(JSON.stringify({ mundo: window.salaMundo })); window.salaMundo = null; } start(links.get(sala)); } }
+        if (o.ok) { if (hid) { ready = true; emit(ev.open, id); } else start(links.get(sala)); }
         else if (o.in) { const l = link(o.in, o.in); emit(ev.connection, l); start(l); }
         else if (o.out) gone(o.out);
         else if (o.m) { const l = links.get(o.de || sala); if (l) l.emit('data', o.m); }
