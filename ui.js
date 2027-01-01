@@ -342,7 +342,7 @@ let alqOpen = false;
 function potionBox(k, lines, label, fn, off, id) { const d = itemDetail({ t: 'p', i: k }, lines, [[label, fn, off, id]]); d.prepend(iconEl(iconOf('potion', POCOES[k].col), 32)); d.id = 'box-' + id; d.className = 'ivbox'; return d; }
 const mageShop = p => [...tarotPane(p, meUnit()), ...mageLessons(p, meUnit()), head('Poções do mago'), ...POCOES.map((P, k) => potionBox(k, [`${P.price} de ouro`], 'Comprar', () => { cmd('pmago', k); bagKey = ''; }, p.gold < P.price, 'pm' + k))];
 function alchemy(p) { // sessão própria (aba Alquimia): lista de receitas
-  return [head('Alquimia: fabricar poções'), note('Fabrique poções com materiais. Beba pela mochila.'), ...POCOES.map((P, k) => potionBox(k, [`Pede: ${P.rec.map(([m, n]) => `${n} ${MATS[m][0]} (você tem ${countMat(p, m)})`).join(', ')}`], 'Fabricar', () => { cmd('fabricar', k); bagKey = ''; }, !canCraft(p, k), 'fab' + k))];
+  return [head('Alquimia'), note('Converse com o Alquimista perto de uma capital para fabricar poções. Beba as poções pela mochila.')];
 }
 function inventory(p, u, have, near) {
   if (typeof chosen === 'number' && !have[chosen]) chosen = null;
@@ -350,7 +350,7 @@ function inventory(p, u, have, near) {
   const rows = [], who = el('div', 'who', el('b', '', u.n || raceName(u)), el('small', '', `${raceName(u)}${u.cls ? ', ' + CLASSES[u.cls].n.toLowerCase() : ''}, ${roleOf(u).toLowerCase()} nível ${u.lvl}, ${Math.floor(u.age)} anos`), el('small', '', `Personalidade: ${(TRAITS[u.trait] || ['...'])[0].toLowerCase()}`));
   const worn = el('div', 'worn', slot(u.ar ? { t: 'a', i: u.ar } : null, 'eqa', 'a', 'Armadura'), slot(u.wp ? { t: 'w', i: u.wp } : null, 'eqw', 'w', 'Arma'), slot(u.nk ? { t: 'j', i: u.nk - 1 } : null, 'eqn', 'n', 'Colar'), slot(u.rg ? { t: 'j', i: u.rg - 1 } : null, 'eqr', 'r', 'Anel'));
   const stats = el('div', 'ivstats'); STATS.forEach(([, n], i) => { const d = el('div', '', el('span', '', n), el('b', '', String(stat(u, i)))); d.lastChild.id = 'iv' + i; if (u.pts) { const b = el('button', '', '+'); b.type = 'button'; b.id = `st${i}p`; b.setAttribute('aria-label', 'Aumentar ' + n); b.onclick = () => { cmd('ponto', i); bagKey = ''; hud(); }; d.append(b); } stats.append(d); });
-  rows.push(who, el('div', 'doll', worn, figure(u), stats)); if (u.pts) rows.push(note(`${u.pts} pontos para gastar`));
+  rows.push(who, head('Equipamentos e atributos'), el('div', 'doll', worn, figure(u), stats)); if (u.pts) rows.push(note(`${u.pts} pontos para gastar`));
   rows.push(head(`Mochila (${have.length} de ${bagMax(p)})`));
   rows.push(el('div', 'grid', ...Array.from({ length: bagMax(p) }, (_, k) => slot(have[k] || null, 'slot' + k, k))));
   if (['w', 'a', 'n', 'r'].includes(chosen)) rows.push(itemDetail({ w: { t: 'w', i: u.wp || 0 }, a: { t: 'a', i: u.ar || 0 }, n: { t: 'j', i: (u.nk || 1) - 1 }, r: { t: 'j', i: (u.rg || 1) - 1 } }[chosen], ['Vestindo agora'], []));
@@ -380,7 +380,7 @@ function skillTree(u) {
     if ((u.known || []).includes(n.id)) { const L = skLv(u, n.id), ub = el('button', '', L < LVMAX ? `Subir para o nível ${L + 1} (${L} ponto${L > 1 ? 's' : ''})` : 'Nível máximo'); ub.type = 'button'; ub.id = 'upskill'; ub.disabled = L >= LVMAX; ub.onclick = () => { cmd('nivelar', g); bagKey = ''; }; d.append(el('small', '', `Nível ${L} de ${LVMAX}: mais dano e duração, invocações mais fortes`), el('div', 'acts', ub)); }
     else { const b = el('button', '', no || 'Aprender'); b.type = 'button'; b.id = 'learn'; b.disabled = !!no; b.onclick = () => { cmd('aprender', g); bagKey = ''; }; d.append(el('div', 'acts', b)); }
     rows.push(d); }
-  for (let r = 0; r < 5; r++) rows.push(head(`Fileira ${r + 1}: nível ${TREE_LVL[r]}, ${TREE_COST[r]} ponto${r ? 's' : ''}`), el('div', 'tree', ...TREE[u.cls].slice(r * 3, r * 3 + 3).map((n, i) => { const k = r * 3 + i; const has = (u.known || []).includes(n.id), no = treeBlock(u, k), b = el('button', 'node' + (has ? ' has' : no && no !== 'Sem pontos. Suba de nível' ? ' lock' : '') + (g === k ? ' on' : ''), iconEl(skillIcon(n.id), 26), el('span', '', n.name), el('small', '', has ? 'nível ' + skLv(u, n.id) : 'nível ' + TREE_LVL[n.row])); b.type = 'button'; b.id = 'node' + k; b.onclick = () => { chosen = 't:' + k; bagKey = ''; hud(); }; return b; })));
+  for (let r = 0; r < 5; r++) rows.push(head(`Fileira ${r + 1}: nível ${TREE_LVL[r]}, ${TREE_COST[r]} ponto${r ? 's' : ''}`), el('div', 'tree', ...TREE[u.cls].slice(r * 3, r * 3 + 3).map((n, i) => { const k = r * 3 + i; const has = (u.known || []).includes(n.id), no = treeBlock(u, k), b = el('button', 'node' + (has ? ' has' : no && no !== 'Sem pontos. Suba de nível' ? ' lock' : '') + (g === k ? ' on' : ''), iconEl(skillIcon(n.id), 26), el('span', '', n.name), el('small', '', has ? 'Aprendida · ' + skLv(u, n.id) : no ? 'Bloqueada · N' + TREE_LVL[n.row] : 'Disponível')); b.type = 'button'; b.id = 'node' + k; b.setAttribute('aria-pressed', g === k); b.title = has ? 'Aprendida' : no || 'Disponível para aprender'; b.onclick = () => { chosen = 't:' + k; bagKey = ''; hud(); }; return b; })));
   rows.push(head('Equipadas (até 4)'), skillList(u));
   return rows;
 }
@@ -462,6 +462,32 @@ $('cleave').onclick = () => { sel = null; card(); $('leave').onclick(); };
 $('cmenu').onclick = () => { sel = null; card(); $('new').onclick(); };
 $('mecard').onclick = () => { if (!meUnit()) return; if (!$('shop').hidden && pane === 'bag') shop(false); else openPane('bag'); };
 const sheet = (p, u) => ({ [usesMana(u) ? 'Mana' : 'Energia']: `${Math.floor(mpOf(u))} de ${maxMp(u)}`, 'Fome': u.hun > 100 ? 'muita' : u.hun > 55 ? 'um pouco' : 'nenhuma', 'Experiência': `${Math.floor(u.xp)} de ${Math.floor(xpNeed(u.lvl))}`, 'Ouro': Math.floor(p.gold), ...(p.quest ? { 'Missão': questText(p.quest) } : {}), 'Legado': `${Math.floor(p.score)}, vida ${p.lives}` });
+// Grupo compacto: uma linha por aliado. Preserva o estado aberto e a rolagem.
+function renderHudTeam(members) {
+  const box = $('team');
+  if (!members.length) { if (box.firstChild) box.replaceChildren(); return; }
+  let panel = box.firstElementChild;
+  if (!panel) {
+    panel = document.createElement('details'); panel.open = perfilControles().modo !== 'basico';
+    const summary = el('summary', 'team-summary', 'Grupo'), list = el('div', 'team-list');
+    panel.append(summary, list); box.replaceChildren(panel);
+  }
+  const summary = panel.firstElementChild, list = panel.lastElementChild;
+  const title = 'Grupo · ' + members.length;
+  if (summary.textContent !== title) summary.textContent = title;
+  const sig = JSON.stringify(members.map(row => row.slice(0, 3)));
+  if (list.dataset.sig === sig) return;
+  list.dataset.sig = sig;
+  const scroll = list.scrollTop;
+  list.replaceChildren(...members.map(([n, c, hp]) => {
+    const pct = Math.max(0, Math.min(100, Number(hp) || 0));
+    const name = el('span', 'team-name', n), bar = el('span', 'team-hp'), fill = el('i', '');
+    name.title = n + (CLASSES[c] ? ' · ' + CLASSES[c].n : '');
+    bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', 'Vida ' + Math.round(pct) + '%'); fill.style.width = pct + '%'; bar.append(fill);
+    return el('div', 'team-member', name, bar);
+  }));
+  list.scrollTop = scroll;
+}
 function hud() {
   if (mode !== 'aventura') return; const p = meInfo(), u = meUnit(); if (!p) return;
   if (p.n !== msgN) { if (p.msg) toast(p.msg); msgN = p.n; }
@@ -471,7 +497,7 @@ function hud() {
   const w = (i, v) => $(i).style.width = Math.max(0, Math.min(100, v)) + '%'; w('bhp', u ? u.hp / maxHp(u) * 100 : 0); w('bmp', u ? mpOf(u) / maxMp(u) * 100 : 0); w('bxp', u ? u.xp / xpNeed(u.lvl) * 100 : 0); $('nvl').textContent = u ? 'Nível ' + u.lvl : ''; $('xpbar').setAttribute('aria-label', u ? `Experiência, nível ${u.lvl}` : 'Experiência'); $('vida').setAttribute('aria-label', u ? `Vida ${Math.round(u.hp)} de ${Math.round(maxHp(u))}` : 'Vida'); $('mana').setAttribute('aria-label', u && usesMana(u) ? 'Mana' : 'Energia'); $('bmp').className = u && usesMana(u) ? 'mana' : 'energia';
   const pots = potsOf(p, mainPot), pk = mainPot + ':' + pots; if ($('qpot').dataset.k !== pk) { $('qpot').dataset.k = pk; $('qpot').replaceChildren(iconEl(iconOf('potion', POCOES[mainPot].col), 22), ` ×${pots}`); $('qpot').title = POCOES[mainPot].n + ' (segure para escolher)'; }
   $('tool-a-heroica').hidden = !u; const h = $('tool-a-heroica'); h.disabled = p.cd2 > 0; h.lastChild.textContent = p.cd2 > 0 ? Math.ceil(p.cd2 / 20) + ' s' : 'Esquiva'; h.title = `${ESQUIVA[1]} (R)`;
-  { const wp = (u && u.wp) || 0, txt = `${Math.floor(p.gold || 0)} de ouro`, k = wp + txt; if ($('purse').dataset.k !== k) { $('purse').dataset.k = k; $('purse').replaceChildren(iconEl(itemIcon({ t: 'w', i: wp }), 20), txt); $('purse').title = `Arma: ${WEAPONS[wp].n}`; } } diploPanel(u); petsPanel(u); bag(p, u); classBar(u); $('team').replaceChildren(...(p.team || []).map(([n, c, hp]) => { const d = document.createElement('span'), i = document.createElement('i'); d.textContent = `${n}${CLASSES[c] ? ', ' + CLASSES[c].n.toLowerCase() : ''} `; i.style.width = hp * .4 + 'px'; d.append(i); return d; }));
+  { const wp = (u && u.wp) || 0, txt = `${Math.floor(p.gold || 0)} de ouro`, k = wp + txt; if ($('purse').dataset.k !== k) { $('purse').dataset.k = k; $('purse').replaceChildren(iconEl(itemIcon({ t: 'w', i: wp }), 20), txt); $('purse').title = `Arma: ${WEAPONS[wp].n}`; } } diploPanel(u); petsPanel(u); bag(p, u); classBar(u); renderHudTeam(p.team || []);
   skillBar(u); $('tool-a-loja').lastChild.textContent = u && (shopNear(u) || mageNear(u) || mercPerto(u)) ? 'Loja' : 'Mochila';
   const e = $('tool-a-especial'); if (e) { e.disabled = p.cd > 0; e.lastChild.textContent = p.cd > 0 ? Math.ceil(p.cd / 20) + ' s' : 'Especial'; if (u) e.title = `${RACES[u.k].sk}: ${RACES[u.k].skd} (Q)`; }
 }
@@ -549,7 +575,7 @@ $('cfgpanel').append(online);
 function onlineBar() {
   const mp = !!(window.claude && window.claude.use) || !!(typeof webRoom !== 'undefined' && webRoom);
   online.hidden = !mp || !comecou || net.guest || !!net.room; // com sala aberta, #room já mostra o código
-  online.textContent = net.host ? `Sala ${net.code.toUpperCase()}` : 'Jogar online';
+  online.textContent = net.host ? 'Mostrar código da sala' : 'Jogar online';
 }
 online.onclick = async () => {
   if (net.host) return toast(`Código da sala: ${net.code.toUpperCase()}. No outro aparelho: Multiplayer, Entrar em uma`, true);
