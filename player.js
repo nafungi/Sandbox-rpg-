@@ -302,7 +302,7 @@ function command(p, u, v, i, c, x) {
   if (c === 'pet') return petCmd(p, u, x);
   if (c === 'av') return avCmd(p, u, x);
   if (c === 'ordem') { if (ORDENS[x]) p.ordem = x; return; }
-  if (c === 'oficio') return escolheOficio(p, x);
+  if (c === 'oficio') { if (!servicoPerto(u, 'mestre')) return tell(p, 'Converse com o Mestre de ofícios'); return escolheOficio(p, x); }
   if (c === 'magoq') return missaoMago(p, u);
   if (c === 'aprendermago') return aprenderMago(p, u, x);
   if (c === 'tarot') return lerTarot(p, u);

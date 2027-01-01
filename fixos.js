@@ -83,6 +83,7 @@ const CORPOS = {
 };
 CORPOS.tobias = [['..kkkk..', '.sesses.', '..mmmm..', 'sbbbbbbs', 'sbllllbs', '..p..p..', '..k..k..'], { k: '#4a2f22', s: '#e0a070', e: '#241626', m: '#6b4429', b: '#2b4f7e', l: '#8a5a32', p: '#565d68' }];
 CORPOS.marta = [['..wwww..', '.wsessw.', '..ssss..', '.wBwwBw.', '.sBwwBs.', '.BBBBBB.', '..k..k..'], { w: '#f3ead0', r: '#d93a2c', s: '#eab07a', e: '#241626', B: '#3d7fd6', k: '#4a2f22' }];
+for (const [id,[,cor]] of Object.entries(SERVICOS)) CORPOS[id] = [['..hhhh..','.hssssh.','..sese..','..ssss..','.ccYYcc.','.sccccs.','..cccc..','..p..p..'], {h:'#39283a',s:'#eab07a',e:'#241626',c:cor,Y:'#ffe09a',p:'#3f324b'}];
 let npcF = null;
 const npcSprite = id => (npcF || (npcF = Object.fromEntries(Object.entries(CORPOS).map(([k, [l, p]]) => [k, spr(l, p)]))))[id];
 function retratoNpc(id) {
@@ -91,7 +92,7 @@ function retratoNpc(id) {
   g.fillStyle = '#4d3159'; g.fillRect(0, 0, 11, 11); g.drawImage(f, 11 - f.width >> 1, Math.max(0, 11 - f.height)); RETRATOS[k] = c.toDataURL(); return k;
 }
 // eles ficam na superfície, ao lado da capital do seu povo
-const fixosNoMapa = () => [...NPCS.flatMap(n => { const i = npcSpot(n.id); return i < 0 ? [] : [{ fixo: n.id, x: X(i) + .5, y: Y(i) + .8 }]; }), ...ajudantesNoMapa(), ...santosNoMapa(), ...ericNoMapa()];
+const fixosNoMapa = () => [...NPCS.flatMap(n => { const i = npcSpot(n.id); return i < 0 ? [] : [{ fixo: n.id, x: X(i) + .5, y: Y(i) + .8 }]; }), ...ajudantesNoMapa(), ...santosNoMapa(), ...ericNoMapa(), ...servicosNoMapa()];
 // nome de personagem fixo; se bater em outro nome já desenhado neste quadro, some (não fica um em cima do outro)
 function nomeFixo(n, x, y) {
   cx.font = '5px sans-serif'; cx.textAlign = 'center';
@@ -105,7 +106,8 @@ function drawFixo(u) {
   const f = u.fixo === 'luiz' ? fixoSprites().luiz : u.fixo === 'ajudante' ? ajudSprite() : u.fixo === 'santos' ? santosSprite() : u.fixo === 'eric' ? ericSprite() : npcSprite(u.fixo), x = Math.round(u.x * T), y = Math.round(u.y * T);
   cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 3, y, 7, 2); cx.drawImage(f, x - (f.width >> 1), y - f.height + 2);
   nomeFixo(FIXOS[u.fixo].n, x, y - f.height);
-  if (mode === 'aventura' && meUnit() && u.fixo !== 'ajudante' && u.fixo !== 'eric' && u.fixo !== 'santos' && chamaAtencao(u.fixo)) { // exclamação: há missão para aceitar ou receber
+  if (SERVICOS[u.fixo]) { cx.fillStyle = '#ffe09a'; cx.fillRect(x-1,y-f.height-10,3,3); }
+  if (mode === 'aventura' && meUnit() && u.fixo !== 'ajudante' && u.fixo !== 'eric' && u.fixo !== 'santos' && !SERVICOS[u.fixo] && chamaAtencao(u.fixo)) { // exclamação: há missão para aceitar ou receber
     cx.globalAlpha = .85; cx.font = 'bold 10px sans-serif'; const q = y - f.height - 6 + ((frame >> 4) & 1); cx.fillStyle = OUT; cx.fillText('!', x + 1, q + 1); cx.fillStyle = '#ffd23f'; cx.fillText('!', x, q); cx.globalAlpha = 1;
   }
 }
@@ -142,13 +144,14 @@ const chamar = el('button', 'box'); chamar.id = 'talk'; chamar.type = 'button'; 
 let alvo = '', malVisto = false;
 chamar.onclick = () => abrirFixo(alvo);
 function abrirFixo(id) { conversa = id; chave = ''; if (id === 'ajudante') ajudAba = -1; fixoTick(); }
-const npcPerto = (x, y, u) => !u ? '' : (NPCS.find(n => { const i = npcSpot(n.id); return i >= 0 && Math.abs(x - X(i) - .5) < 1 && y > Y(i) - 1.2 && y < Y(i) + 1.2 && npcDist(n.id, u) < GENERAL_R; }) || {}).id || '';
+const npcPerto = (x, y, u) => !u ? '' : (servicosNoMapa().find(a => Math.hypot(u.x-a.x,u.y-a.y)<GENERAL_R && Math.abs(x-a.x)<1 && Math.abs(y-a.y)<1.4)?.fixo || (NPCS.find(n => { const i = npcSpot(n.id); return i >= 0 && Math.abs(x - X(i) - .5) < 1 && y > Y(i) - 1.2 && y < Y(i) + 1.2 && npcDist(n.id, u) < GENERAL_R; }) || {}).id || '');
 // quais fixos o herói alcança, do mais perto ao mais longe
 function alcance(u) {
   const l = [], C = G.central, add = (id, x, y, r) => { const d = Math.hypot(x - u.x, y - u.y); if (d < r) l.push([d, id]); };
   for (const n of NPCS) { const i = npcSpot(n.id); if (i >= 0) add(n.id, X(i) + .5, Y(i) + .8, GENERAL_R); }
   for (const a of ajudantesNoMapa()) add('ajudante', a.x, a.y, GENERAL_R);
   for (const a of santosNoMapa()) add('santos', a.x, a.y, GENERAL_R);
+  for (const a of servicosNoMapa()) add(a.fixo,a.x,a.y,GENERAL_R);
   if (pertoDaPorta(u)) l.push([0, 'eric']);
   for (const [id, q] of [['pedro', C && byId.get(C.king)], ['gabriele', C && byId.get(C.queen)]]) if (q && q.hp > 0 && !(q.hidden > G.t)) add(id, q.x, q.y, GENERAL_R);
   const r = l.sort((a, b) => a[0] - b[0]).map(a => a[1]); menorVila = vilaDoRei(u); const k = menorU(); if (k && !(k.hidden > G.t) && Math.hypot(k.x - u.x, k.y - u.y) < GENERAL_R) { RETRATOS.menor = retratoDe(k); r.push('menor'); }
@@ -164,11 +167,13 @@ function fixoTick() {
   if (conversa === 'mal' ? !viu : conversa === 'tab' ? !(u && (roomOf(u) || {}).k === 'taverna') : conversa && !perto.includes(conversa)) conversa = '';
   const ericJa = perto.includes('eric'); if (ericJa && !ericVisto && !conversa) conversa = 'eric'; ericVisto = ericJa; // Eric avisa sozinho quem chega à porta
   alvo = perto[0] || ''; chamar.hidden = !alvo || !!conversa; if (alvo) chamar.textContent = `Falar com ${FIXOS[alvo].n}`; caixa.hidden = !conversa; if (!conversa) return;
-  const P = FIXOS[conversa], [fala, acoes] = P.fala(), k = [conversa, P.retrato(), fala].join();
+  const P = FIXOS[conversa], [fala, acoes] = P.fala(), k = JSON.stringify([conversa, P.retrato(), fala, acoes.map(([t,,off]) => [t,!!off])]);
   const p = $('powers'); if (p.offsetHeight) caixa.style.bottom = `${$('hud').clientHeight - p.offsetTop + 8}px`;
+  caixa.classList.toggle('servico', !!SERVICOS[conversa]);
   botoes.classList.toggle('lista', conversa === 'ajudante' && ajudAba === -2);
   if (k === chave) return; chave = k; foto.src = RETRATOS[P.retrato()]; quem.textContent = P.n; dito.textContent = fala;
-  botoes.replaceChildren(...[...acoes, ['Fechar', () => { conversa = ''; }]].map(([t, fn]) => { const b = el('button', '', t); b.type = 'button'; b.onclick = () => { fn(); fixoTick(); }; return b; }));
+  const fechar = ['Fechar', () => { conversa = ''; }];
+  botoes.replaceChildren(...(SERVICOS[conversa] ? [fechar,...acoes] : [...acoes,fechar]).map(([t, fn, off]) => { const b = el('button', '', t); b.type = 'button'; b.disabled = !!off; b.onclick = () => { fn(); fixoTick(); }; return b; }));
 }
 setInterval(fixoTick, 250);
 
