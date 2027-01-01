@@ -463,7 +463,9 @@ $('cmenu').onclick = () => { sel = null; card(); $('new').onclick(); };
 $('mecard').onclick = () => { if (!meUnit()) return; if (!$('shop').hidden && pane === 'bag') shop(false); else openPane('bag'); };
 const sheet = (p, u) => ({ [usesMana(u) ? 'Mana' : 'Energia']: `${Math.floor(mpOf(u))} de ${maxMp(u)}`, 'Fome': u.hun > 100 ? 'muita' : u.hun > 55 ? 'um pouco' : 'nenhuma', 'Experiência': `${Math.floor(u.xp)} de ${Math.floor(xpNeed(u.lvl))}`, 'Ouro': Math.floor(p.gold), ...(p.quest ? { 'Missão': questText(p.quest) } : {}), 'Legado': `${Math.floor(p.score)}, vida ${p.lives}` });
 // Grupo compacto: uma linha por aliado. Preserva o estado aberto e a rolagem.
+let hudAlvosGrupo = [];
 function renderHudTeam(members) {
+  hudAlvosGrupo = members.filter(row => row[3] && Number.isFinite(row[4]) && Number.isFinite(row[5])).map(row => [row[4], row[5]]);
   const box = $('team');
   if (!members.length) { if (box.firstChild) box.replaceChildren(); return; }
   let panel = box.firstElementChild;
@@ -527,7 +529,7 @@ let girar = false, turned = false, VW = innerWidth, VH = innerHeight;
 try { girar = localStorage.getItem('sandbox-girar') === '1'; } catch { }
 const pos = e => turned ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
 function screenShape() {
-  turned = girar && (innerHeight > innerWidth || turned && /INPUT/.test(document.activeElement && document.activeElement.tagName)); VW = turned ? innerHeight : innerWidth; VH = turned ? innerWidth : innerHeight;
+  turned = !$('dlg').open && girar && (innerHeight > innerWidth || turned && /INPUT/.test(document.activeElement && document.activeElement.tagName)); VW = turned ? innerHeight : innerWidth; VH = turned ? innerWidth : innerHeight;
   const st = $('app').style; st.width = turned ? VW + 'px' : ''; st.height = turned ? VH + 'px' : ''; st.transform = turned ? `translateX(${innerWidth}px) rotate(90deg)` : '';
   const c = document.documentElement.classList; c.toggle('girado', turned); c.toggle('w860', VW <= 860); c.toggle('w500', VW <= 500); c.toggle('h640', VH <= 640); c.toggle('deitado', VW > VH && VH <= 560);
   $('spin').hidden = !(innerHeight > innerWidth || girar && matchMedia('(pointer: coarse)').matches); $('spin').setAttribute('aria-pressed', turned);
@@ -783,7 +785,7 @@ for (const [id, n] of [['hub-solo-icon','swords'],['hub-multi-icon','pessoa'],['
 $('voltar').replaceChildren(pixIcon('voltar'), ' Início');
 $('voltar').onclick = () => inicioTela(true);
 function inicioTela(on) { $('form').classList.toggle('inicio', on); $('dlg').classList.toggle('capa', on); $('voltar').hidden = on; if (on) atualizarHub(); }
-function openMenu() { viaHub = false; noAtual = false; slots(null); onlyOne('menu'); inicioTela(!comecou && !net.room && !joining); document.body.classList.toggle('semjogo', !comecou && !net.room); $('diff').value = G.diff ?? 1; if (!$('seed').value) $('seed').value = randSeed(); etapaCriacao(1); menu(); if (!$('dlg').open) { $('dlg').show(); $('shade').hidden = false; } $('cont').hidden = !comecou; }
+function openMenu() { viaHub = false; noAtual = false; slots(null); onlyOne('menu'); inicioTela(!comecou && !net.room && !joining); document.body.classList.toggle('semjogo', !comecou && !net.room); $('diff').value = G.diff ?? 1; if (!$('seed').value) $('seed').value = randSeed(); etapaCriacao(1); menu(); if (!$('dlg').open) { $('dlg').show(); $('shade').hidden = false; } $('cont').hidden = !comecou; resize(); }
 bindOptions();
 // o Safari ignora user-scalable=no: barra o zoom da página aqui
 for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
@@ -839,7 +841,7 @@ $('form').onsubmit = async e => {
   } catch (x) { $('pinfo').textContent = x.message === 'codigo' ? 'O código tem 4 letras.' : !webRoom ? 'O modo com amigo precisa que cada um abra o jogo pelo link do Claude, com a própria conta conectada.' : x.message === 'sem-anfitriao' ? 'Sala não encontrada. Confira o código e se o anfitrião está com o jogo aberto.' : 'Não deu para conectar. Confira a internet e tente de novo.'; }
   finally { if (!(net.guest && !net.ready)) $('go').disabled = false; if (!net.guest) $('go').textContent = fr ? 'Criar sala' : 'Jogar'; }
 };
-$('dlg').addEventListener('close', () => { $('go').disabled = false; $('shade').hidden = true; document.body.classList.remove('semjogo'); });
+$('dlg').addEventListener('close', () => { $('go').disabled = false; $('shade').hidden = true; document.body.classList.remove('semjogo'); resize(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('dlg').open && !$('hub-news').open && !$('opts').open) $('cancel').click(); });
 function home() { showLayer(0); paintLand(); paintBorders(); miniDirty = true; const v = [...vils.values()].sort((a, b) => b.pop - a.pop)[0]; cam.x = (v ? v.x : W / 2) * T; cam.y = (v ? v.y : H / 2) * T; panels(); }
 
