@@ -120,8 +120,16 @@ function decidirVitoria(p, x) { // 1 anexa, 2 destrói
 }
 function recolheCofre(p, u) {
   const v = minhaVila(p.id, p.key); if (!v) return; if (dist(u.x, u.y, v.x, v.y) > OBRA_R + 4) return tell(p, 'Fique perto da sua vila');
-  const n = Math.floor(v.cofre || 0); if (!n) return tell(p, 'O cofre está vazio'); v.cofre -= n; p.gold += n; tell(p, `Você recolheu ${n} de ouro`);
+  const n = Math.floor(v.cofre || 0); if (!n) return tell(p, 'O cofre está vazio');
+  const quem = socios(v).map(id => PL.get(id)).filter(Boolean), dividir = quem.length > 1 && n >= quem.length;
+  if (!dividir) { v.cofre -= n; p.gold += n; return tell(p, `Você recolheu ${n} de ouro`); }
+  const parte = Math.floor(n / quem.length); v.cofre -= parte * quem.length;
+  for (const q of quem) { q.gold += parte; if (q !== p) tell(q, `${v.n}: você recebeu ${parte} de ouro do cofre (grupo)`); }
+  tell(p, `Você recolheu ${parte} de ouro (dividido com o grupo)`);
 }
+// ---- vila em grupo: quem está no mesmo grupo (party) que o dono divide a vila e o cofre ----
+const socios = v => { const d = PL.get(v.dono); return d && d.party ? [...PL.values()].filter(q => q.party === d.party).map(q => q.id) : [v.dono]; };
+const souSocio = (v, pid) => { if (v.dono === pid) return true; const d = PL.get(v.dono), q = PL.get(pid); return !!(d && q && d.party && q.party === d.party); };
 // ---- etapa 7: níveis da vila ----
 const NIVEIS = [['Acampamento', 0, 0], ['Povoado', 6, 0], ['Vila', 12, 1], ['Cidade', 20, 3]]; // nome, moradores, ataques defendidos
 const NIVEL_OBRA = { ferraria: 1, hospital: 1, torre: 2 };
@@ -135,13 +143,28 @@ function obraSozinha(v) {
   o.w += 10 + 4 * Math.min(6, moradoresVila(v).length);
   if (o.w >= OBRAS[o.k].trab) { v.obras.splice(0, 1); concluiObra(v, o); }
 }
+// a vila cresce sozinha: o jogador não escolhe nada; uma obra por vez, na ordem AUTO, quando há material e espaço
+const AUTO = ['casa', 'poco', 'roca', 'casa', 'ferraria', 'muralha', 'casa', 'hospital', 'mina', 'torre', 'celeiro', 'casa'];
+function vilaSozinha(v) {
+  if (v.obras.length) return;
+  for (let n = 0; n < AUTO.length; n++) {
+    const k = AUTO[((v.ia || 0) + n) % AUTO.length], [mad, ped] = obraCusto(v, k);
+    const e = obraErro(v, { x: v.x, y: v.y }, k); if (e && e !== 'Ache um espaço livre') continue; // sem material, nível ou já tem: tenta a próxima
+    const pos = find(at(v.x, v.y), v.r % 4, j => !obraErro(v, { x: X(j), y: Y(j) }, k), 600);
+    if (!pos) continue;
+    const i = pos[pos.length - 1]; v.wood -= mad; v.stone -= ped;
+    obj[i] = 0; own[i] = v.id; v.obras.push({ i, k, w: 0, mad, ped }); terrDirty = true;
+    v.ia = ((v.ia || 0) + n + 1) % AUTO.length; const p = PL.get(v.dono); if (p) tell(p, `${v.n} começou a erguer: ${OBRAS[k].n}`);
+    return;
+  }
+}
 function vilaTick(v) {
   if ((G.t + v.id * 7) % 40) return;
-  if (v.minha) obraSozinha(v);
+  if (v.minha) { vilaSozinha(v); obraSozinha(v); }
   contaFuncoes(v); chegaMorador(v); saqueTick(v); rendaTick(v); ataqueTick(v); nivelTick(v);
   v.alvos = alvosSaque(v).map(w => [w.id, w.n, Math.round(chanceSaque(tropaSaque(v), w) * 100), Math.round(chanceGuerra(tropaGuerra(v, v.dono), w) * 100), minGuerra(w)]); v.renda = rendaDia(v);
 }
-const minhaVila = (pid, key) => { for (const v of vils.values()) if (v.minha && (v.dono === pid || key && v.minha === key)) return v; return null; };
+const minhaVila = (pid, key) => { let sociedade = null; for (const v of vils.values()) { if (!v.minha) continue; if (v.dono === pid || key && v.minha === key) return v; if (!sociedade && souSocio(v, pid)) sociedade = v; } return sociedade; };
 const obraCusto = (v, k) => { const t = OBRAS[k], n = k === 'muralha' ? (v.muro || 0) + 1 : 1; return [t.mad * n, t.ped * n]; };
 function fundarErro(u, ouro) {
   const i = at(u.x, u.y);
@@ -186,7 +209,7 @@ function cancelaObra(p, i) {
 // obra da própria vila ao alcance do herói
 function obraPerto(u) {
   if (!u.pl) return null;
-  for (const v of vils.values()) if (v.minha && v.dono === u.pl) return (v.obras || []).find(o => Math.hypot(X(o.i) + .5 - u.x, Y(o.i) + .5 - u.y) <= 1.8) || null;
+  for (const v of vils.values()) if (v.minha && souSocio(v, u.pl)) return (v.obras || []).find(o => Math.hypot(X(o.i) + .5 - u.x, Y(o.i) + .5 - u.y) <= 1.8) || null;
   return null;
 }
 // chamado quando alguém termina um turno de trabalho em cima da obra
@@ -212,7 +235,7 @@ const ajudaObra = (u, v, i) => !!v.obras.length && go(u, find(i, u.k, j => j ===
 // quem tem vila e corta ou minera por perto manda direto para o estoque
 function paraMinhaVila(u, campo, n) {
   if (!u.pl) return false;
-  for (const v of vils.values()) if (v.minha && v.dono === u.pl && dist(u.x, u.y, v.x, v.y) <= 30) { v[campo] += n; u.carry = 0; u.cn = 0; puff(u.x, u.y - .7, '#8fd14f', 3); return true; }
+  for (const v of vils.values()) if (v.minha && souSocio(v, u.pl) && dist(u.x, u.y, v.x, v.y) <= 30) { v[campo] += n; u.carry = 0; u.cn = 0; puff(u.x, u.y - .7, '#8fd14f', 3); return true; }
   return false;
 }
 function vilaCmd(p, u, c, x) {
@@ -313,7 +336,7 @@ function drawBarraca(c, x, y) {
 // com o painel aberto, mostra o terreno da vila antes de fundar
 function drawVilaPrevia() {
   if (typeof document === 'undefined') return; const box = document.getElementById('obras'), u = box && !box.hidden && meUnit();
-  if (!u || u.y >= SH || [...vils.values()].some(v => v.minha && v.dono === u.pl)) return;
+  if (!u || u.y >= SH || [...vils.values()].some(v => v.minha && souSocio(v, u.pl))) return;
   cx.save(); cx.strokeStyle = fundarErro(u, 1e9) ? '#ff6f91' : '#8dff9a'; cx.lineWidth = 1.5; cx.setLineDash([4, 3]);
   cx.beginPath(); cx.arc((u.x | 0) * T + 4, (u.y | 0) * T + 4, 7 * T, 0, 6.29); cx.stroke(); cx.restore();
 }
@@ -327,7 +350,7 @@ if (typeof document !== 'undefined') addEventListener('DOMContentLoaded', () => 
   const linha = (titulo, sub, botao) => el('div', 'obrarow', el('div', '', titulo, el('small', '', sub)), botao);
   function painelObras() {
     const u = mode === 'aventura' && meUnit(), eu = meInfo(); if (box.hidden || !u || !eu) return;
-    const v = [...vils.values()].find(w => w.minha && w.dono === u.pl), itens = [];
+    const v = [...vils.values()].find(w => w.minha && souSocio(w, u.pl)), itens = [];
     itens.push(linha('Barraca de acampamento', `renasce aqui ${CAMP_USES} vezes, ${CAMP_PRICE} de ouro` + ((eu.gold || 0) < CAMP_PRICE ? `. Faltam ${Math.ceil(CAMP_PRICE - (eu.gold || 0))} de ouro` : ''), bt('Montar', () => cmd('acampar'), (eu.gold || 0) < CAMP_PRICE)));
     if (!v) {
       const erro = fundarErro(u, eu.gold || 0);
