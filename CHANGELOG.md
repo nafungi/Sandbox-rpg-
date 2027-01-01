@@ -2,6 +2,14 @@
 
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
+## 2027-01-01 — Medição de desempenho (sem mudança no jogo, sem nova versão)
+- Autor: Claude. Branch: claude/perf-medicao.
+- Novo tests/medir.mjs: mede tempo de tick, funções mais caras e bytes de rede usando o motor do servidor. Rodar onde existir servidor/monta.mjs (hoje a branch claude/project-thread-7sfpta): node servidor/monta.mjs && node tests/medir.mjs.
+- Resultado na nuvem (não é celular), motor da 7sfpta em d7e314c, 1 jogador: 361 unidades 3,0 ms/tick; 563 unidades 7,9 ms; 581 unidades 8,1 ms; 1557 unidades (carga artificial) 32,7 ms, p95 38 ms, máximo 153 ms (orçamento 50 ms). live() é 80 a 85% do tempo do tick; think() menos de 4%. Rede 13 a 15 KB/s por jogador antes de compressão, quase constante.
+- Testes: o script rodado até o fim; tests/server-smoke.mjs aprovado no mesmo motor.
+- Limitações: FPS/desenho no celular, latência real e vários jogadores não medidos.
+- Situação: PR #318 aberto, aguardando aprovação; nada publicado. Versões em /version.json em 2027-01-01: 7sfpta e main-sandbox 1.317; sandbox-rpg e 9dcp2j 1.309.
+
 ## 2027-01-01 — 1.317: correções de comandos e controles
 - Autor: ChatGPT. Branch: chatgpt/fix-controles-comandos-1317.
 - Corrige protocolo multiplayer: IDs textuais de ofício, pet, montaria, ordem e códigos preservados; dados de ofícios selecionados enviados ao cliente, cache da aba passa a considerar seleção; validações de ouro e proximidade permanecem no motor.
