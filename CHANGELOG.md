@@ -2,6 +2,14 @@
 
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
+## 2027-01-01 — Botões da tela inicial e confirmação pixel (sem nova versão)
+- Autor: Claude. Branch: claude/fix-botoes-criacao-icones. Pedido de DAS (PR com captura de celular).
+- index.html: a linha de Continuar/Começar recebe a classe `acoes`; style.css fixa a grade de 6 colunas com essa classe (antes dependia de `:has`, que alguns navegadores móveis não têm). Os seis ícones cabem em uma fileira em 320 e 390 px. Texto de Começar aventura reduzido.
+- ui.js: o confirm() nativo ao começar nova partida virou pixConfirm(), um modal no estilo pixel do jogo (Cancelar / Começar; Esc cancela). Depois de confirmar, o envio é refeito com window.novaOK.
+- Testes: node --test tests/*.cjs 11/11; medição da linha de botões em Chromium (Playwright) a 320 e 390 px; modal aberto e resolvido em Chromium. Fluxo completo de "Começar aventura" com save existente NÃO testado.
+- Versão: não alterada (1.318 continua em index.html e version.json).
+- Situação: PR aberto para revisão; não mergeado, não publicado.
+
 ## 2027-01-01 — 1.318: LOD na simulação (longe dos jogadores)
 - Autor: Claude. Branch: claude/perf-lod.
 - sim.js: unidades em paz a mais de 32x24 casas de todos os heróis (e do Deus convidado) rodam o tick completo 1 vez a cada 6; nos outros, só idade, fome, cura, passo e trabalho. Longe, a busca por briga passa de 0,3 s para 0,6 s. Sem ninguém olhando, nada muda. Nenhum campo novo no save. VERSAO e version.json em 1.318.
