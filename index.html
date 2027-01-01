@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <script>
 // Versão deste arquivo. Ao publicar uma versão nova, mude aqui e em version.json (mesmo número).
-const VERSAO = '1.300';
+const VERSAO = '1.301';
 // Atualização automática: se version.json tiver outro número, recarrega com ?v=número (o celular busca o HTML novo).
 // Sem botão. Quem está numa versão sem esta checagem (ex.: 1.36) não é atualizado por este código.
 (function () {
@@ -63,7 +63,7 @@ const VERSAO = '1.300';
   <p id="pdesc"></p>
   <div id="pfriend"><div class="seg"><button type="button" id="j-new">Criar sala</button><button type="button" id="j-in">Entrar em uma</button></div><label>Seu nome<input id="nick" maxlength="16" autocomplete="off"></label><label id="pcode">Código da sala<input id="code" maxlength="4" autocomplete="off" autocapitalize="characters"></label></div>
   <div id="prole" class="seg" role="group" aria-label="Papel"><button type="button" id="r-hero">Herói (até 8)</button><button type="button" id="r-god">Rei do Mal (1)</button></div>
-  <div id="prace"><div id="rpick"></div><p id="rdesc"></p><div id="cpick" role="group" aria-label="Classe"></div><p id="cdesc"></p><ul id="cskills"></ul><div id="special"><i id="spico"></i><div><span>Habilidade especial</span><b id="spname"></b><small id="spdesc"></small></div><button type="button" id="reroll">Girar (3)</button></div><details id="psaiba" class="avan"><summary>Saiba mais</summary><div id="rstats" class="stats"></div><p id="sdesc"></p></details></div>
+  <div id="prace" data-step="1"><button type="button" id="pnext"></button><div id="rpick"></div><p id="rdesc"></p><div id="cpick" role="group" aria-label="Classe"></div><p id="cdesc"></p><ul id="cskills"></ul><div id="special"><i id="spico"></i><div><span>Habilidade especial</span><b id="spname"></b><small id="spdesc"></small></div><button type="button" id="reroll">Girar (3)</button></div><details id="psaiba" class="avan"><summary>Saiba mais</summary><div id="rstats" class="stats"></div><p id="sdesc"></p></details></div>
   <label id="pmodo">Modo de jogo<select id="modo"></select></label>
   <details id="pworld" class="avan"><summary>Avançado</summary><label>Mundo<select id="shape"><option value="principal">Mapa principal</option><option value="continente">Geração de mundo</option><option value="saga">Saga: O Coração de Brasa</option></select></label>
   <div id="pseed"><div class="row"><label>Semente<input id="seed" maxlength="40" autocomplete="off"></label><button type="button" id="dice">Sortear</button></div><label class="chk"><input type="checkbox" id="peopled" checked>Começar com os quatro povos</label><label class="chk"><input type="checkbox" id="poder" checked>Poder de Criador (torre e criações)</label><p>O mundo atual será substituído.</p></div>

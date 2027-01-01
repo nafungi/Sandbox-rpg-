@@ -506,3 +506,7 @@ html body[data-mode=aventura] #dock button{touch-action:none}
 #tabs button{flex:none;font-size:13px;padding:6px 8px}
 #top{gap:6px}#top button{font-size:14px;padding:4px 7px;min-height:34px}
 }
+/* criação em duas etapas (ui.js): etapa 1 mostra o povo; etapa 2, classe e habilidade */
+#prace[data-step="1"] #cpick,#prace[data-step="1"] #cdesc,#prace[data-step="1"] #cskills,#prace[data-step="1"] #special,#prace[data-step="1"] #psaiba{display:none!important}
+#prace[data-step="2"] #rpick,#prace[data-step="2"] #rdesc{display:none!important}
+#pnext{width:100%;margin-top:8px}
