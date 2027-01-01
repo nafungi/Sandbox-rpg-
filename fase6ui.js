@@ -46,7 +46,7 @@ function montSprites() {
 }
 function drawMontado(u) {
   const esq = u.dir === 2, s = (montArt || (montArt = montSprites()))[u.mt - 1][esq ? 1 : 0], voa = u.mt === 4 || u.mt === 5 || u.mt === 7;
-  const x = Math.round(u.x * T), y = Math.round(u.y * T), passo_ = u.moving ? frame >> 3 & 1 : 0, alto = voa ? 4 + (frame >> 4 & 1) : 0;
+  const x = Math.round(u.x * T), y = Math.round(u.y * T), passo_ = u.moving ? frame >> 3 & 1 : 0, alto = u.mt === 7 ? 16 + (frame >> 4 & 1) * 2 : voa ? 4 + (frame >> 4 & 1) : 0;
   cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 6, y + 1, 13, 2);
   const mt = u.mt; u.mt = 0;
   // balão: envelope acima da cabeça, cordas e cesta na altura da cintura; o herói fica dentro da cesta (a cesta é desenhada por cima das pernas)
