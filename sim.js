@@ -603,6 +603,7 @@ function tick() {
   for (const u of units) if (u.hp > 0) live(u);
   for (const u of units) if (u.hp <= 0 && !u.porPL && !u.pl && u.evil) u.hp = 1;
   for (const u of units) if (u.hp <= 0) { puff(u.x, u.y - .3, u.alma ? '#5dff9a' : '#fff5e4', 6, .8); if (u.alma) { soltaAlma(a => a.aid === u.alma); continue; } luto(u); buried(u); espectro(u); deixaResto(u); }
+  for (const u of units) if (u.hp <= 0 && net.room && net.host) (net.gone = net.gone || []).push(u.id); // convidados tiram o morto já, sem esperar o tempo de sumir
   units = units.filter(u => u.hp > 0);
   for (const v of vils.values()) v.pop = v.a = 0;
   for (const u of units) { const v = vils.get(u.v); if (v) { v.pop++; if (u.age >= ADULT) v.a++; } }
