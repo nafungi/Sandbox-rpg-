@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <script>
 // Versão deste arquivo. Ao publicar uma versão nova, mude aqui e em version.json (mesmo número).
-const VERSAO = '1.315';
+const VERSAO = '1.316';
 // Atualização automática: se version.json tiver outro número, recarrega com ?v=número (o celular busca o HTML novo).
 // Sem botão. Quem está numa versão sem esta checagem (ex.: 1.36) não é atualizado por este código.
 (function () {
@@ -70,12 +70,21 @@ const VERSAO = '1.315';
     <div class="hub-tools"><button type="button" id="s-load">Carregar jogo</button><button type="button" id="s-options">Opções</button><button type="button" id="s-guide">Guia</button><button type="button" id="s-install">Instalar</button></div>
   </section>
   <footer class="hub-footer"><span id="hub-version"></span><button type="button" id="s-news">Novidades</button></footer>
-</div></div><button type="button" id="voltar" hidden>Início</button><h2 id="setup-title">Como você quer jogar?</h2><p id="versao" style="margin:-4px 0 8px;font-size:12px;opacity:.6">Versão 1.315</p>
+</div></div><button type="button" id="voltar" hidden>Início</button><h2 id="setup-title">Como você quer jogar?</h2><p id="versao" style="margin:-4px 0 8px;font-size:12px;opacity:.6">Versão 1.316</p>
   <div id="setup-modes" class="seg" role="group" aria-label="Modo"><button type="button" id="p-aventura">Aventura</button><button type="button" id="p-amigo">Multiplayer</button><button type="button" id="p-criar">Criador</button></div>
   <p id="pdesc"></p>
   <div id="pfriend"><div class="seg"><button type="button" id="j-new">Criar sala</button><button type="button" id="j-in">Entrar em uma</button></div><label>Seu nome<input id="nick" maxlength="16" autocomplete="off"></label><label id="pcode">Código da sala<input id="code" maxlength="4" autocomplete="off" autocapitalize="characters"></label></div>
   <div id="prole" class="seg" role="group" aria-label="Papel"><button type="button" id="r-hero">Herói (até 8)</button><button type="button" id="r-god">Rei do Mal (1)</button></div>
-  <div id="prace" data-step="1"><p id="setup-step"></p><div id="rpick"></div><p id="rdesc"></p><div id="cpick" role="group" aria-label="Classe"></div><p id="cdesc"></p><ul id="cskills"></ul><div id="special"><i id="spico"></i><div><span>Habilidade especial</span><b id="spname"></b><small id="spdesc"></small></div><button type="button" id="reroll">Girar (3)</button></div><details id="psaiba" class="avan"><summary>Saiba mais</summary><div id="rstats" class="stats"></div><p id="sdesc"></p></details><button type="button" id="pnext"></button></div>
+  <div id="prace" data-step="1" aria-label="Criação de personagem">
+    <nav class="forge-steps" aria-label="Etapas da criação"><span id="forge-progress1">1 · Povo</span><span id="forge-progress2">2 · Classe</span><span id="forge-progress3">3 · Herói</span></nav>
+    <h3 id="setup-step" tabindex="-1"></h3>
+    <div class="forge-hero"><div id="forge-portrait" aria-hidden="true"></div><div><strong id="forge-race"></strong><small id="forge-class"></small><p id="forge-trait"></p></div></div>
+    <section id="forge-origin" aria-label="Povos"><div id="rpick" role="group" aria-label="Povo"></div><div class="forge-lore"><p id="rdesc"></p></div></section>
+    <section id="forge-vocation" aria-label="Classes"><div id="cpick" role="group" aria-label="Classe"></div><p id="cdesc"></p><h4>Habilidades da classe</h4><ul id="cskills"></ul></section>
+    <div id="forge-stats"><h4 id="forge-stat-title">Atributos do povo</h4><div id="rstats" class="stats"></div><small id="forge-stat-note">Valores-base do povo; o herói recebe os ajustes do jogo.</small></div>
+    <section id="forge-finish" aria-label="Identidade e habilidade especial"><label id="hero-name-label">Nome do herói <input id="hero-name" maxlength="16" autocomplete="off" placeholder="Deixe vazio para sortear"></label><h4>Habilidade especial</h4><div id="special"><i id="spico"></i><div><b id="spname"></b><small id="spdesc"></small></div><button type="button" id="reroll">Sortear de novo (3)</button></div><p class="forge-hint">Você pode sortear mais três vezes e escolher entre as habilidades descobertas.</p><details id="psaiba" class="avan"><summary>Sobre o herói</summary><p id="sdesc"></p></details></section>
+    <div class="forge-nav"><button type="button" id="pback" hidden>Voltar</button><button type="button" id="pnext"></button></div>
+  </div>
   <label id="pmodo">Modo de jogo<select id="modo"></select></label>
   <details id="pworld" class="avan"><summary>Avançado</summary><label>Mundo<select id="shape"><option value="principal">Mapa principal</option><option value="continente">Geração de mundo</option><option value="saga">Saga: O Coração de Brasa</option></select></label>
   <div id="pseed"><div class="row"><label>Semente<input id="seed" maxlength="40" autocomplete="off"></label><button type="button" id="dice">Sortear</button></div><label class="chk"><input type="checkbox" id="peopled" checked>Começar com os quatro povos</label><label class="chk"><input type="checkbox" id="poder" checked>Poder de Criador (torre e criações)</label><p>O mundo atual será substituído.</p></div>
@@ -84,7 +93,7 @@ const VERSAO = '1.315';
   <div class="row"><button type="button" id="psave">Salvar jogo</button><button type="button" id="pload">Carregar jogo</button></div>
   <div id="slots" hidden></div></details>
   <p id="setup-warning" hidden>Uma nova partida substitui o salvamento automático. Salve antes em Avançado para preservar o mundo.</p><p id="pinfo" role="status"></p><div class="row"><button type="button" id="cont" hidden>Continuar</button><button id="go">Jogar</button><button type="button" id="popt" class="ic" aria-label="Opções" title="Opções"></button><button type="button" id="pguia" class="ic" aria-label="Guia" title="Guia" onclick="location.href='guia.html'"></button><button type="button" id="papp" class="ic" aria-label="Instalar como app" title="Instalar como app" onclick="location.href='app.html'"></button><button type="button" id="atualizar" class="ic" aria-label="Atualizar" title="Atualizar"></button><button type="button" id="cancel" class="ic" aria-label="Fechar" title="Fechar"></button></div></form></dialog>
-<dialog id="hub-news" class="box"><h2>Novidades · 1.315</h2><p>Nova tela inicial, ficha da partida salva e criação de personagem em etapas.</p><p>1.314: correção da inicialização, renderização do mapa e pontos de atributo.</p><button type="button" id="hub-news-close">Fechar</button></dialog><dialog id="opts" class="box"><form method="dialog"><button type="button" id="o-x" aria-label="Fechar">×</button><h2>Opções</h2>
+<dialog id="hub-news" class="box"><h2>Novidades · 1.316</h2><p>Criação de herói em três etapas, retratos em pixel art, atributos e classes detalhados.</p><p>1.315: nova hub inicial, ficha da partida salva e atalhos.</p><p>1.314: correção da inicialização, renderização do mapa e pontos de atributo.</p><button type="button" id="hub-news-close">Fechar</button></dialog><dialog id="opts" class="box"><form method="dialog"><button type="button" id="o-x" aria-label="Fechar">×</button><h2>Opções</h2>
   <div class="row"><input id="o-cod" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" aria-label="Texto"><button type="button" id="o-env">Enviar</button></div>
   <div class="pc"><h3>Teclado e mouse</h3><p><b>Andar</b> W A S D, setas ou clique · <b>Agir</b> Espaço ou J · <b>Mirar</b> T · <b>Classe</b> 1 2 3 · <b>Habilidades</b> Z X V B · <b>Especial</b> Q · <b>Heroica</b> R · <b>Falar</b> E · <b>Poção</b> P · <b>Personagem e mochila</b> I · <b>Construir</b> C · <b>Social</b> G · <b>Fechar</b> Esc · <b>Ao cair</b> Y vive, N fica</p></div>
   <h3>Combate automático</h3>
