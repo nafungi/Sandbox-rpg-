@@ -400,7 +400,11 @@ Minha ideia é: `;
   }, 500);
 
   // botões de entrada: menu inicial e painel da engrenagem
-  const inicio = document.getElementById('stage'), cfg = document.getElementById('cfgmenu');
-  if (inicio) inicio.append(btn('Minhas criações', abrir, { id: 's-cria', className: 'mb' }));
+  const inicio = document.getElementById('hub-modes') || document.getElementById('stage'), cfg = document.getElementById('cfgmenu');
+  if (inicio) {
+    const b = btn('', abrir, { id: 's-cria', className: 'mb' });
+    b.append(el('span', {className:'hub-icon'}, pixIcon('book')), el('span', {}, el('strong', {textContent:'Minhas criações'}), el('small', {textContent:'Abra sua biblioteca de pixel art.'})), el('span', {className:'hub-arrow', textContent:'▶'}));
+    inicio.append(b);
+  }
   if (cfg) cfg.before(btn('Minhas criações', abrir, { id: 'cfgcria' }));
 })();

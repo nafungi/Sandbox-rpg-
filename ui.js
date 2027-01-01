@@ -690,30 +690,65 @@ function showRolls() {
   rollBox.replaceChildren(...(rolls.length < 2 ? [] : rolls.map(id => { const b = document.createElement('button'); b.type = 'button'; b.textContent = `${SKILLS[id][0]} (${TIER[SKILLS[id][1]].toLowerCase()})`; b.setAttribute('aria-pressed', id === spSkill); b.onclick = () => { spSkill = id; showSpecial(); }; return b; })));
 }
 $('reroll').onclick = () => { if (!spins) return; spins--; let next, n = 0; do next = npcSkill(); while (rolls.includes(next) && n++ < 50); if (!rolls.includes(next)) rolls.push(next); spSkill = next; showSpecial(); };
-let noAtual = false; // veio de "Continuar": joga no mundo salvo, sem escolher mapa
+let noAtual = false, viaHub = false;
 let play = 'aventura', cls = 'guerreiro', race = 0, joining = false, role = 'heroi', style = 'heroi';
 const DESC = { criar: 'Você é o criador: molda a terra, solta povos e monstros e muda os atributos de qualquer um.', aventura: 'Você vive na pele de um personagem do seu povo: evolui, junta ouro, explora masmorras e pode morrer.', amigo: 'RPG no mesmo mundo: até 4 heróis contra 1 Rei do Mal, que ganha pontos, cria monstros e tenta atrasar os heróis. Quem cria a sala precisa ficar com o jogo aberto.' };
 function menu() {
+  $('setup-modes').hidden = viaHub;
+  $('setup-title').textContent = viaHub ? ({ aventura: 'Nova aventura', amigo: 'Multiplayer', criar: 'Modo criador' }[play]) : 'Como você quer jogar?';
   
   for (const k of ['criar', 'aventura', 'amigo']) $('p-' + k).setAttribute('aria-pressed', k === play); $('pdesc').textContent = play === 'aventura' && role === 'deus' ? 'Você é o vilão: espalhe a corrupção e crie monstros contra as civilizações. Cada povo tem um campeão com poderes que vem atrás de você.' : DESC[play]; const fr = play === 'amigo', jn = fr && joining;
   $('prace').hidden = play === 'criar' || role === 'deus'; $('prole').hidden = play === 'criar'; $('r-hero').textContent = fr ? 'Herói (até 8)' : 'Herói'; $('r-god').textContent = fr ? 'Rei do Mal (1)' : 'Rei do Mal'; $('r-hero').setAttribute('aria-pressed', role === 'heroi'); $('r-god').setAttribute('aria-pressed', role === 'deus'); 
   $('sdesc').textContent = `Um personagem só, mais forte, que renasce. Todo personagem pode esquivar.`;
   $('pfriend').hidden = !fr; $('pmodo').hidden = !fr || jn; $('j-new').setAttribute('aria-pressed', !joining); $('j-in').setAttribute('aria-pressed', joining); $('pcode').hidden = !jn; $('pworld').hidden = jn || noAtual; $('pseed').hidden = noAtual || $('shape').value !== 'continente'; $('pinfo').textContent = '';
-  $('go').textContent = jn ? 'Entrar na sala' : fr ? 'Criar sala' : 'Jogar'; $('rpick').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', k === race)); $('cpick').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.id === 'pick-' + cls)); showSpecial(); $('cdesc').textContent = `${CLASSES[cls].d}. Uma das três habilidades é sorteada como principal.`; $('cskills').replaceChildren(...CLASSES[cls].sk.map(([n, d], k) => { const li = document.createElement('li'), t = document.createElement('span'); t.textContent = `${n}: ${d.toLowerCase()}`; li.append(iconEl(skillIcon(cls + k), 24), t); return li; })); const R = RACES[race]; $('rdesc').textContent = `${R.trait}. ${R.sk}: ${R.skd.toLowerCase()}.`; $('rstats').innerHTML = STATS.map(([, n], i) => `<div><span>${n}</span><div class="bar"><div style="width:${(R.st[i] + CLASSES[cls].mod[i]) * 6}%;background:${R.col}"></div></div><b>${R.st[i] + CLASSES[cls].mod[i]}</b></div>`).join('');
+  $('go').textContent = jn ? 'Entrar na sala' : fr ? 'Criar sala' : 'Jogar'; $('setup-warning').hidden = !comecou || jn || noAtual; etapaCriacao(); $('rpick').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', k === race)); $('cpick').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.id === 'pick-' + cls)); showSpecial(); $('cdesc').textContent = `${CLASSES[cls].d}. Uma das três habilidades é sorteada como principal.`; $('cskills').replaceChildren(...CLASSES[cls].sk.map(([n, d], k) => { const li = document.createElement('li'), t = document.createElement('span'); t.textContent = `${n}: ${d.toLowerCase()}`; li.append(iconEl(skillIcon(cls + k), 24), t); return li; })); const R = RACES[race]; $('rdesc').textContent = `${R.trait}. ${R.sk}: ${R.skd.toLowerCase()}.`; $('rstats').innerHTML = STATS.map(([, n], i) => `<div><span>${n}</span><div class="bar"><div style="width:${(R.st[i] + CLASSES[cls].mod[i]) * 6}%;background:${R.col}"></div></div><b>${R.st[i] + CLASSES[cls].mod[i]}</b></div>`).join('');
 }
 $('rpick').replaceChildren(...RACES.map((R, k) => { const b = toolBtn({ id: 'race' + k, n: R.n, i: U(k) }); b.className = 'act'; b.type = 'button'; b.onclick = () => { race = k; menu(); }; return b; }));
 $('cpick').replaceChildren(...Object.entries(CLASSES).map(([k, C]) => { const b = document.createElement('button'); b.type = 'button'; b.id = 'pick-' + k; b.textContent = C.n; b.onclick = () => { cls = k; menu(); }; return b; }));
 for (const k of ['criar', 'aventura', 'amigo']) $('p-' + k).onclick = () => { play = k; menu(); }; $('r-hero').onclick = () => { role = 'heroi'; menu(); }; $('r-god').onclick = () => { role = 'deus'; menu(); }; 
 $('modo').replaceChildren(...Object.entries(MODES).map(([k, M]) => new Option(M[1] ? `${M[0]} (${M[1]} anos)` : M[0], k)));
 $('j-new').onclick = () => { joining = false; menu(); }; $('j-in').onclick = () => { joining = true; menu(); }; $('shape').onchange = menu;
-$('s-solo').onclick = () => { inicioTela(false); noAtual = false; play = 'aventura'; menu(); };
-$('s-multi').onclick = () => { inicioTela(false); noAtual = false; play = 'amigo'; menu(); };
-$('s-criar').onclick = () => { inicioTela(false); noAtual = false; play = 'criar'; menu(); };
-$('s-cont').onclick = () => { inicioTela(false); play = 'aventura'; noAtual = temSalvo; menu(); };
+// A hub usa o estado restaurado em memória, não reabre nem sobrescreve o save.
+function dadosHub(p, u, vilas, mundo, ativo) {
+  if (!ativo) return null;
+  if (!p) return { nome: mundo.dark ? 'Continuar como Rei do Mal' : 'Continuar mundo', info: mundo.saga ? 'Saga: O Coração de Brasa' : 'Mundo salvo', race: -1 };
+  const vila = u && vilas.get(u.v);
+  const nivel = u?.lvl ?? p.hero?.lvl;
+  return { nome: u?.n || p.name || 'Continuar aventura', info: [CLASSES[u?.cls || p.cls]?.n, nivel ? 'Nível ' + nivel : '', vila?.n || 'Mundo salvo'].filter(Boolean).join(' · '), race: u?.k ?? p.race };
+}
+function atualizarHub() {
+  const d = dadosHub(PL.get('eu'), meUnit(), vils, G, comecou && !net.room);
+  $('s-cont').hidden = !d && !net.room;
+  if (net.room) {
+    $('hub-save-name').textContent = 'Voltar à sala';
+    $('hub-save-info').textContent = 'Multiplayer em andamento';
+    $('hub-avatar').replaceChildren(pixIcon('signal'));
+  } else if (d) {
+    $('hub-save-name').textContent = 'Continuar · ' + d.nome;
+    $('hub-save-info').textContent = d.info;
+    $('hub-avatar').replaceChildren(d.race >= 0 && d.race <= 3 ? iconEl(U(d.race), 28) : pixIcon('book'));
+  }
+}
+function entradaHub(modo) {
+  viaHub = true; noAtual = false; joining = false; play = modo; role = 'heroi'; slots(null);
+  etapaCriacao(1); inicioTela(false); menu();
+}
+$('s-solo').onclick = () => entradaHub('aventura');
+$('s-multi').onclick = () => entradaHub('amigo');
+$('s-criar').onclick = () => entradaHub('criar');
+$('s-cont').onclick = () => { if (comecou || net.room) $('dlg').close(); };
+$('s-load').onclick = () => { entradaHub('aventura'); $('pworld').open = true; $('pload').click(); };
+$('s-options').onclick = () => $('popt').click();
+$('s-guide').onclick = () => $('pguia').click();
+$('s-install').onclick = () => $('papp').click();
+$('s-news').onclick = () => $('hub-news').showModal();
+$('hub-news-close').onclick = () => $('hub-news').close();
+$('hub-version').textContent = 'Versão ' + VERSAO;
+for (const [id, n] of [['hub-solo-icon','swords'],['hub-multi-icon','pessoa'],['hub-create-icon','brilho']]) $(id).append(pixIcon(n));
 $('voltar').replaceChildren(pixIcon('voltar'), ' Início');
 $('voltar').onclick = () => inicioTela(true);
-function inicioTela(on) { $('form').classList.toggle('inicio', on); $('dlg').classList.toggle('capa', on); $('voltar').hidden = on; }
-function openMenu() { noAtual = false; slots(null); onlyOne('menu'); inicioTela(!comecou && !net.room && !joining); document.body.classList.toggle('semjogo', !comecou && !net.room); $('diff').value = G.diff ?? 1; if (!$('seed').value) $('seed').value = randSeed(); menu(); if (!$('dlg').open) { $('dlg').show(); $('shade').hidden = false; } $('cont').hidden = !comecou; }
+function inicioTela(on) { $('form').classList.toggle('inicio', on); $('dlg').classList.toggle('capa', on); $('voltar').hidden = on; if (on) atualizarHub(); }
+function openMenu() { viaHub = false; noAtual = false; slots(null); onlyOne('menu'); inicioTela(!comecou && !net.room && !joining); document.body.classList.toggle('semjogo', !comecou && !net.room); $('diff').value = G.diff ?? 1; if (!$('seed').value) $('seed').value = randSeed(); etapaCriacao(1); menu(); if (!$('dlg').open) { $('dlg').show(); $('shade').hidden = false; } $('cont').hidden = !comecou; }
 bindOptions();
 // o Safari ignora user-scalable=no: barra o zoom da página aqui
 for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
@@ -739,7 +774,7 @@ async function confereVersao() {
 document.addEventListener('visibilitychange', confereVersao); addEventListener('pageshow', confereVersao);
 $('new').onclick = () => { $('seed').value = randSeed(); openMenu(); }; $('dice').onclick = () => $('seed').value = randSeed(); $('cont').onclick = () => $('dlg').close(); $('cancel').onclick = () => { if (net.guest && !net.ready) { leaveRoom(); } $('go').disabled = false; if (comecou || net.guest) $('dlg').close(); };
 $('form').onsubmit = async e => {
-  e.preventDefault(); if ($('go').disabled) return; const fr = play === 'amigo', god = play !== 'criar' && role === 'deus', name = (fr && $('nick').value.trim()) || pick(NAMES[race]); try { localStorage.setItem('sandbox-nome', $('nick').value.trim()); } catch { }
+  e.preventDefault(); if ($('go').disabled || $('go').hidden || $('form').classList.contains('inicio')) return; const fr = play === 'amigo', god = play !== 'criar' && role === 'deus', name = (fr && $('nick').value.trim()) || pick(NAMES[race]); if (comecou && !(fr && joining) && !noAtual && !confirm('Começar uma nova partida? Isso substitui o salvamento automático do mundo atual.')) return; try { localStorage.setItem('sandbox-nome', $('nick').value.trim()); } catch { }
   $('go').disabled = true; $('go').textContent = fr ? 'Conectando…' : 'Criando…'; $('pinfo').textContent = ''; await new Promise(r => setTimeout(r, 30));
   try {
     if (fr && joining) { const c = $('code').value.trim().toLowerCase(); if (!/^[a-z0-9]{4}$/.test(c)) throw Error('codigo'); save(); net.criei = false; await openRoom(c, false, { name, race, style, god, cls, special: spSkill }); $('pinfo').textContent = 'Procurando a sala…'; return; }
@@ -758,7 +793,7 @@ $('form').onsubmit = async e => {
   finally { if (!(net.guest && !net.ready)) $('go').disabled = false; if (!net.guest) $('go').textContent = fr ? 'Criar sala' : 'Jogar'; }
 };
 $('dlg').addEventListener('close', () => { $('go').disabled = false; $('shade').hidden = true; document.body.classList.remove('semjogo'); });
-addEventListener('keydown', e => { if (e.key === 'Escape' && $('dlg').open) $('cancel').click(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('dlg').open && !$('hub-news').open && !$('opts').open) $('cancel').click(); });
 function home() { showLayer(0); paintLand(); paintBorders(); miniDirty = true; const v = [...vils.values()].sort((a, b) => b.pop - a.pop)[0]; cam.x = (v ? v.x : W / 2) * T; cam.y = (v ? v.y : H / 2) * T; panels(); }
 
 // ---- salvar, tamanho e laço ----
@@ -840,7 +875,7 @@ function loop(t) {
 function start(d) {
   let ok = false; try { ok = restore(d && d.v ? d : JSON.parse(localStorage.getItem(KEY))); } catch { ok = false; }
   try { comecou = ok && (localStorage.getItem('sandbox-comecou') === '1' || PL.has('eu') || !!G.dark); } catch { comecou = ok; } temSalvo = ok; if (!comecou) $('shape').value = 'principal'; if (!ok) newWorld('ipê-2026', 'principal'); evN = G.ev ? G.ev.n : 0; try { $('nick').value = localStorage.getItem('sandbox-nome') || ''; } catch { }
-  resize(); cam.s = Math.max(ZMIN(), Math.round(2.6 * dpr)); setTab('povos'); setTool(LOOK); setSpeed(1); home(); const back = PL.has('eu'); setMode(back ? 'aventura' : G.dark ? 'deus' : 'criar'); $('load').remove(); requestAnimationFrame(loop); const mp = !!(window.claude && window.claude.use) || !!(typeof webRoom !== 'undefined' && webRoom); $('p-amigo').hidden = !mp; $('s-multi').hidden = !mp; const h = mp ? /^#sala-([a-z0-9]{4})$/.exec(location.hash) : null; if (h) { play = 'amigo'; joining = true; $('code').value = h[1].toUpperCase(); openMenu(); } else if (!comecou || !back && !G.dark || location.hash === '#menu') { openMenu(); if (location.hash) history.replaceState(null, '', location.pathname); }
+  resize(); cam.s = Math.max(ZMIN(), Math.round(2.6 * dpr)); setTab('povos'); setTool(LOOK); setSpeed(1); home(); const back = PL.has('eu'); setMode(back ? 'aventura' : G.dark ? 'deus' : 'criar'); $('load').remove(); requestAnimationFrame(loop); const mp = !!(window.claude && window.claude.use) || !!(typeof webRoom !== 'undefined' && webRoom); $('p-amigo').hidden = !mp; $('s-multi').hidden = !mp; const h = mp ? /^#sala-([a-z0-9]{4})$/.exec(location.hash) : null; if (h) { play = 'amigo'; joining = true; $('code').value = h[1].toUpperCase(); openMenu(); } else { openMenu(); inicioTela(true); if (location.hash) history.replaceState(null, '', location.pathname); }
 }
 const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => net.guest ? {} : dump());
 // ui.js é carregado antes de módulos de desenho e conteúdo; não comece o laço durante o parsing.
@@ -887,10 +922,14 @@ try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMe
     });
   }
 })();
-// criação em duas etapas: 1 = povo (e papel); 2 = classe, habilidade especial e detalhes
-(function () {
+// Etapas da criação: a seleção do povo vem antes da classe; o modo escolhido na hub não se repete.
+function etapaCriacao(n) {
   const pr = $('prace'), nx = $('pnext'); if (!pr || !nx) return;
-  const etapa = n => { pr.dataset.step = n; nx.textContent = n === 1 ? 'Próximo: classe e habilidade' : 'Voltar: escolher o povo'; };
-  nx.onclick = () => etapa(pr.dataset.step === '1' ? 2 : 1);
-  etapa(1);
-})();
+  if (n) pr.dataset.step = String(n);
+  const primeiro = pr.dataset.step === '1', heroi = play !== 'criar' && role !== 'deus';
+  $('setup-step').textContent = primeiro ? '1 de 2 · Escolha seu povo' : '2 de 2 · Classe e habilidade';
+  nx.textContent = primeiro ? 'Próximo: classe e habilidade' : 'Voltar: escolher o povo';
+  $('go').hidden = viaHub && heroi && primeiro;
+}
+$('pnext').onclick = () => etapaCriacao($('prace').dataset.step === '1' ? 2 : 1);
+etapaCriacao(1);
