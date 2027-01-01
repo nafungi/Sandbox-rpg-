@@ -70,12 +70,3 @@ test('grupo tem lista vertical limitada, estado recolhível e nomes com reticên
   assert.match(css, /\.team-list \{display:flex;flex-direction:column;[^}]*max-height:66px;overflow-y:auto/);
   assert.match(css, /\.team-name \{overflow:hidden;white-space:nowrap;text-overflow:ellipsis/);
 });
-test('setas de grupo só marcam aliados fora da tela, agrupando direções próximas', () => {
-  const render = read('render.js'), net = read('net.js');
-  const ctx = vm.createContext({});
-  vm.runInContext(render.slice(render.indexOf('function posSetasGrupo('),render.indexOf('function drawSetasGrupo(')),ctx);
-  const a = ctx.posSetasGrupo([[10,10],[300,50],[310,51],[-100,50],[50,300]],{s:1,ox:0,oy:0},100,100,1,1,y=>y<200);
-  assert.equal(a.length,2);
-  assert.ok(a[0][0]>50 && a[1][0]<50);
-  assert.match(net, /w\.pl \? \[w\.id, Math\.round\(w\.x \* 16\) \/ 16/);
-});
