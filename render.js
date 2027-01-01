@@ -859,15 +859,16 @@ function drawGuarda(u) {
 // o Rei do Mal: um personagem como o herói, maior e cheio de detalhes
 let kingFrames = null;
 function kingSprites() {
-  const top = ['.....eeee.....', '.....emem.....', '..y...yy...y..', '..yy.yyyy.yy..', '..yyryyryyry..', '..hhhhhhhhhh..', '..hhssssssh...', '.HhsmmssmmsH..', '.H.srwsswrs.H.', '....ssSSss....', '....sbbbbs....', '.aa..bbbb..aa.', 'aAAakkbbkkaAAa', 'aaaakkggkkaaaa', 'cc.skkgGkks.cc', 'ccsskkkkkkssc.', 'cc.ttyyyytt.cc', 'ccckkkkkkkkccc', 'cccpp....ppccc'];
-  const legs = [['.cpp......pp.c', '..dd......dd..', '.ddd......ddd.'], ['.c.pp....pp.c.', '....dd..dd....', '...ddd..ddd...']];
-  const pal = { y: '#ffd23f', r: '#e8402a', h: '#1f1430', H: '#4a3a64', s: '#c9b6d9', S: '#9a86b0', m: '#1f1430', w: '#ff4a5e', b: '#2a1d3b', a: '#6f6a85', A: '#b9b4cc', k: '#3b2d54', e: '#e8e2d0', g: '#c04dff', G: '#f2a8ff', t: '#8a2f6b', c: '#8a1f3d', p: '#241a38', d: '#12091c' };
-  return legs.map(l => spr([...top, ...l], pal));
+  // arte nova do Rei (31x27 px, 1 px por pixel da arte); os dois quadros são iguais
+  const art = ['.....................A..B......', '..................A..C.AB......', '..................DAABAAEB.....', '..................ACDCAEAB.....', '........FF........CDGGGGHF.....', '....ECIIHHFF......GGGGGGGF.....', '...DCGIAAHHFF.....GJJGGJJH.....', '...DIIHIIIIIKF...GGGGGGGGHF....', '.EDC...IH...IH....GGGLLGGH.....', '..IC...IH....IF...GGLJJLGF.....', 'E..C...HIHMDCIF.HMGLLLLLLGCC.CK', '...C...HHMMHCMCMHHHLLLLLLFFFIIK', '.......HMMMCMCMMHHHLLLLLLFCFIIK', '.......HMMMCMMCMHHHGLLLLLFFFIIK', '.......I...C..C..HHGLLLLLFFIIIK', '.......I...C..C.HHHGHLLLFFFFIIK', '.......I........HHHGHLLLFFFFIII', '.......D........HHHGHHLFIFFFIIK', '.......I.......HGGGGGILFIGIFGGG', '.......I........IIAIIAAIIAIIIIK', '.......I........GHGGGIIGIIF.IIK', '.......I........GINGOOGGGIFF...', '.......D........HGGGPOOOIII....', '.......I........GGIGPJJQGNIK...', '.......I........GGGGPJJQGGII...', '.......I........GGCGOJRQCGNK...', '...............NCNCNOJRQINCNC..'];
+  const pal = { A: '#cea336', B: '#b18105', C: '#0c3000', D: '#1b6e00', E: '#ababab', F: '#252525', G: '#979797', H: '#353535', I: '#686868', J: '#181818', K: '#4a4a4a', L: '#d2d2d2', M: '#878787', N: '#175e00', O: '#471f1f', P: '#513030', Q: '#1e0b0b', R: '#000000' };
+  const f = spr(art, pal, false);
+  return [f, f];
 }
 // a vida do Rei do Mal só aparece para o herói que chega perto
 const pertoDoRei = u => { const m = mode === 'aventura' && meUnit(); return !!m && Math.hypot(m.x - u.x, m.y - u.y) < 10; };
 function drawKing(u) {
-  const f = (kingFrames || (kingFrames = kingSprites()))[u.moving ? (G.t >> 2) % 2 : 0], x = Math.round(u.x * T), y = Math.round(u.y * T) + 2, w = f.width * 2, h = f.height * 2, r = Math.max(0, u.hp / maxHp(u));
+  const f = (kingFrames || (kingFrames = kingSprites()))[u.moving ? (G.t >> 2) % 2 : 0], x = Math.round(u.x * T), y = Math.round(u.y * T) + 2, w = Math.round(f.width * 1.5), h = Math.round(f.height * 1.5), r = Math.max(0, u.hp / maxHp(u)); // 1,5x (antes 2x) = 10% menor que o sprite anterior (44 px de altura)
   cx.fillStyle = 'rgba(30,20,60,.35)'; cx.fillRect(x - 11, y - 3, 22, 5);
   cx.fillStyle = '#c04dff'; cx.globalAlpha = .16 + .08 * Math.sin(frame / 8); cx.fillRect(x - (w >> 1) - 2, y - h, w + 4, h); cx.globalAlpha = 1;
   cx.save(); cx.translate(x, 0); if (u.dir === 2) cx.scale(-1, 1); cx.drawImage(f, -(w >> 1), y - h, w, h);
