@@ -36,6 +36,7 @@ function find(start, k, test, max = 900) {
 // chefes ganham nível matando NPCs (u.nv): +8% de vida e de dano por nível, até o 20
 const forcaNv = u => u.nv > 1 && !u.evil ? 1 + .08 * (u.nv - 1) : 1; // o Rei do Mal não sobe de nível
 const ehChefe = u => !!(u.boss || u.wb || u.mini || u.myth);
+const ehFera = u => u.k > 3 && ehChefe(u) && !u.mal && !u.evil && !u.ally && !u.pl;
 // monstros comuns do Rei do Mal: +10% de vida e de ataque
 const malForte = u => u.mal && u.k > 3 && !u.wb && !u.escolta && !u.totem && !u.abis && !u.almas ? 1.1 : 1;
 const maxHp = u => (u.nv > 1 ? forcaNv(u) * vidaBase(u) : vidaBase(u)) * malForte(u);
@@ -103,6 +104,8 @@ function hostile(u, w) {
   if (u.reg === 2 && w.k < 4 && !u.bruxa && !(u.k === K.COGUMELO && G.mapas && G.mapas.irritou)) return false;
   if ((u.y >= SH && u.y < UY) !== (w.y >= SH && w.y < UY)) return false; // dentro dos prédios ninguém de fora alcança
   if (u.party && u.party === w.party) return false;
+  if (w.mal && !w.evil && ehFera(u) || u.mal && !u.evil && ehFera(w)) return true; // chefes e feras grandes brigam com os monstros do Rei
+  if (ehFera(u) && (isPrey(w.k) || isPred(w.k))) return false; // e não atacam animais
   if (u.raiva && u.raiva[0] === w.id && G.t < u.raiva[1]) return true; // memória curta de quem atacou
   if (u.sombrio && (w.mal || w.evil) || w.sombrio && (u.mal || u.evil)) return false; // recrutado pelo exército do mal
   if (u.ex && (w.ex === u.ex || w.pl === u.ex) || w.ex && u.pl === w.ex) return false;
