@@ -39,7 +39,7 @@ const MONTARIAS = [ // id, nome, velocidade, resistência, preço, habilidade
   ['lobo', 'Lobo de sela', 1.5, .1, 900, 'Morde inimigos por perto'],
   ['urso', 'Urso', 1.3, .3, 1200, 'Rugido que atordoa em volta'],
   ['grifo', 'Grifo', 1.8, .1, 1500, 'Voa sobre água e montanhas. Cumpra a missão do Reino Alto'],
-  ['dragao', 'Dragão', 1.9, .25, 0, 'Voa e cospe fogo. Crie o filhote de dragão até o nível 3'],
+  ['dragao', 'Dragão', 1.9, .25, 2500, 'Voa e cospe fogo. Derrote um dragão para comprar ou crie o filhote até o nível 3 para ganhar'],
   ['cervo', 'Cervo lunar', 1.7, .1, 0, 'Anda sobre a água e cura você. Prêmio de masmorra lendária'],
   ['balao', 'Balão', 1.4, 0, 3000, 'Voa devagar sobre água e montanhas. Compre com Santos Dumont na cidade central']
 ];
@@ -314,7 +314,7 @@ function fase6Tick() {
     if (u.mt) montTick(p, u); else { a.px = u.x; a.py = u.y; }
     pet6(p, u);
     if (ter[at(u.x, u.y)] <= 2 && u.y < SH && !u.boat && !u.mt) conta6(p, 'nado');
-    if (p.alto >= 6 && !temMont(p, 'grifo') && !a.grifo) { a.grifo = 1; tell(p, 'Os grifos agora aceitam sela: compre em Aventuras'); }
+    if (p.alto >= 6 && !temMont(p, 'grifo') && !a.grifo) { a.grifo = 1; tell(p, 'Os grifos agora aceitam sela: procure o Mestre de estábulo'); }
     if (p.pets && p.pets.dragao !== undefined && petNv(p, 'dragao') >= 3) ganhaMont(p, 'dragao');
     if (isKing(u) && !n6(p, 'rei')) conta6(p, 'rei');
     if (!n6(p, 'elfos') && G.rep && G.rep[p.id] && G.rep[p.id][1].c >= 60) conta6(p, 'elfos');
@@ -325,14 +325,15 @@ function avCmd(p, u, x) {
   if (c === 'montar') return montar(p, u, id);
   if (c === 'comprar') {
     const m = MONTARIAS[montaria(id)]; if (!m || !m[4] || temMont(p, id)) return;
+    if (id === 'dragao' && !n6(p, 'dragao')) return tell(p, 'Derrote um dragão primeiro ou evolua seu filhote até o nível 3');
     if (id === 'grifo' && !(p.alto >= 6)) return tell(p, 'Antes, cumpra a missão do Reino Alto');
     if (id === 'balao' && !santosPerto(u)) return tell(p, 'Procure Santos Dumont na cidade central');
-    if (id !== 'grifo' && id !== 'balao' && !oficialPerto(u, 'cacador')) return tell(p, 'Compre montarias com um caçador');
+    if (id !== 'balao' && !servicoPerto(u, 'estabulo')) return tell(p, 'Compre montarias com o Mestre de estábulo');
     if (p.gold < m[4]) return tell(p, `Faltam ${Math.ceil(m[4] - p.gold)} de ouro`); p.gold -= m[4]; if (id === 'balao') a.balV = Math.max(0, Math.min(3, vv | 0)); ganhaMont(p, id); return;
   }
   if (c === 'rel') { if (!listaDe(p, 'rel').includes(id)) return; const e = listaDe(p, 'eq'), k = e.indexOf(id); if (k >= 0) e.splice(k, 1); else { if (e.length >= REL_MAX) e.shift(); e.push(id); } return; }
   if (c === 'forjar') {
-    const r = RECEITAS[id]; if (!r || listaDe(p, 'rel').includes(id)) return; if (!ferreiroPerto(u)) return tell(p, 'Chegue perto de um construtor ou entre numa ferraria');
+    const r = RECEITAS[id]; if (!r || listaDe(p, 'rel').includes(id)) return; if (!servicoPerto(u, 'ferreiro')) return tell(p, 'Procure o Mestre ferreiro');
     if (p.gold < r.ouro || r.m.some(([n, q]) => temMat(p, matId(n)) < q)) return tell(p, 'Faltam materiais ou ouro');
     p.gold -= r.ouro; for (const [n, q] of r.m) gastaMat(p, matId(n), q); ofGanha(p, 'ferreiro', 5); ganhaRel(p, id); return;
   }

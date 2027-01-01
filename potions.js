@@ -22,6 +22,7 @@ function buyMage(p, u, k) {
   p.gold -= P.price; tell(p, `Comprado: ${P.n}`);
 }
 function fabricar(p, u, k) {
+  if (!servicoPerto(u, 'alquimista')) return tell(p, 'Procure o Alquimista perto de uma capital');
   bagOf(p); if (!canCraft(p, k)) return tell(p, 'Faltam ingredientes');
   if (!p.bag.some(it => it.t === 'p' && it.i === k) && p.bag.length >= bagMax(p)) return tell(p, 'Mochila cheia. Venda algo antes');
   for (const [m, n] of POCOES[k].rec) for (let q = 0; q < n; q++) takeOne(p, p.bag.findIndex(it => it.t === 'm' && it.i === m));

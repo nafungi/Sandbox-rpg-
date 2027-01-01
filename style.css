@@ -602,3 +602,119 @@ html.w500:not(.deitado) [data-mode=aventura] #hud>#team{top:210px}
 #movebar .mv-more summary{cursor:pointer;color:#ddbd90;padding:4px}
 #movebar .mv-more[open]{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
 #movebar .mv-more[open] summary{width:100%}
+
+/* Interface da aventura — a mesma paleta da hub, sem novos recursos gráficos. */
+html body[data-mode=aventura] :is(#hud button,#gopt,#spin,#layer,#chatbtn,#enter,#talk,#zoom button) {
+  background:linear-gradient(180deg,#503853,#382842);
+  color:#fff5e4;border:1px solid #9b7958;
+  box-shadow:inset 0 1px #eed09930,inset 0 -3px #20152c,0 2px #231530b0;
+  border-radius:3px;text-shadow:1px 1px #231530;
+}
+html body[data-mode=aventura] :is(#hud button,#gopt,#spin,#layer,#chatbtn,#enter,#talk)[aria-pressed=true] {
+  background:#684b31;border-color:#f5c878;color:#ffe7b1;
+}
+html body[data-mode=aventura] #hud button:disabled {background:#30233f;color:#b9a6bd;border-color:#6b536e}
+html body[data-mode=aventura] #hud #tool-a-agir {background:linear-gradient(#755234,#513827);border:2px solid #e8b66c;color:#ffe7b1;font-size:15px}
+html body[data-mode=aventura] #hud #mecard,html body[data-mode=aventura] #chatbtn {color:#ffe09a}
+html body[data-mode=aventura] #hud .vit {background:#231530d9;border:1px solid #79597a;padding:5px;gap:5px}
+html body[data-mode=aventura] #hud .bar {outline:0;border:1px solid #a88a69;height:10px;background:#1d1428}
+html body[data-mode=aventura] #hud>#team {top:174px;background:#30233fe8;padding:4px 7px;max-height:48px;overflow-y:auto;touch-action:pan-y}
+html.w500:not(.deitado) body[data-mode=aventura] #hud>#team {top:222px}
+html body[data-mode=aventura] #hud #powers button:not(.up) {min-height:46px}
+#chatbtn {top:8px;bottom:auto;zoom:var(--bz,1);left:50%;right:auto;transform:translateX(-50%);min-width:72px;min-height:44px;opacity:1}
+#chatbox {top:60px;bottom:auto;left:50%;right:auto;max-height:calc(100% - 70px);touch-action:pan-y;overscroll-behavior:contain}
+html.w500:not(.deitado) body[data-mode=aventura] #hudcam {right:96px}
+html.w500:not(.deitado) body[data-mode=aventura] #chatbtn {top:56px;left:auto;right:8px;transform:none;min-width:80px}
+html.w500:not(.deitado) body[data-mode=aventura] #chatbox {top:106px;max-height:calc(100% - 116px);left:auto;right:8px;transform:none}
+html body[data-mode=aventura] #chatbtn.novo {background:#7b4638;border-color:#ffaf75;color:#fff}
+body.movendo #chatbtn[hidden] {display:block!important}
+body.movendo :is(#gopt,#chatbtn,#spin,#zoom,#hud button) {outline:2px dashed #f5c878;touch-action:none!important}
+#cfgpanel.box {top:8px;right:8px;left:auto;width:min(290px,calc(100% - 16px));min-width:0;max-height:calc(100% - 16px);padding:8px;gap:6px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;cursor:default}
+html.w500:not(.deitado) body[data-mode=aventura] #top #cfgpanel {padding:8px}
+#cfgpanel>* {flex:0 0 auto;touch-action:pan-y}
+#cfgpanel #cfgx {position:sticky;top:0;right:auto;align-self:flex-end;min-height:40px;z-index:1;border-color:#ac8058;background:#49324f}
+#cfgpanel #room {color:#ffe09a;background:#261a32;border:1px solid #79597a;box-shadow:none}
+#movebar {touch-action:pan-y;max-height:55%;z-index:20}
+#movebar .mv-main b {cursor:move;touch-action:none}
+#movebar .mv-main button,#movebar .mv-more button {min-height:40px;border:1px solid #ac8058}
+#movebar .mv-main button {background:#684b31;color:#ffe7b1}
+#movebar input[type=range] {touch-action:pan-x;width:90px}
+
+/* Ficha e mochila: hierarquia clara entre equipamento, atributos e itens. */
+#shop.box {width:min(420px,calc(100% - 16px));padding:10px;touch-action:pan-y;overscroll-behavior:contain}
+#shop header {position:sticky;top:-10px;z-index:2;background:#30233f;padding:8px 0;border-bottom:1px solid #79597a}
+#shop header .seg {gap:4px}
+#shop header .seg button {font-size:14px;min-height:44px;border-radius:3px}
+#wares h3 {color:#ffe09a;font-size:20px;padding:7px 0 5px;border-bottom:1px solid #79597a}
+#wares .who {border:1px solid #9b7958;background:#3e2e47;padding:9px;gap:3px}
+#wares .who b {color:#ffe09a}
+#wares .doll {display:grid;grid-template-columns:116px 80px minmax(0,1fr);align-items:center;background:#291c36;border:1px solid #79597a;padding:7px;gap:5px}
+#wares .worn {grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#wares .worn .slot {width:100%;height:auto;min-height:50px;aspect-ratio:1}
+#wares #ivfig {width:80px;height:87px;background:radial-gradient(#614762,#231530 80%);border:1px solid #79597a}
+#wares .ivstats {font-size:14px;gap:2px}
+#wares .ivstats b {color:#ffe09a}
+#wares .grid {grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#wares button.slot {background:#261a32;border:1px solid #79597a;box-shadow:inset 0 1px #b29a9a33;border-radius:3px;min-height:44px}
+#wares button.slot.legend {border-color:#d4a767}
+#wares button.slot.on {box-shadow:inset 0 0 0 2px #f5c878;background:#4b393f}
+#wares button.slot:disabled {opacity:.65}
+#wares .slot em {background:#231530d9;padding:1px 3px;color:#ffe09a;font-size:13px}
+#ivdet,.ivbox {border:1px solid #9b7958;background:#291c36;padding:10px;gap:5px}
+#ivdet>b,.ivbox>b {color:#ffe09a;font-size:20px}
+#ivdet .acts {flex-wrap:wrap}
+#ivdet button,#wares .wide {min-height:44px;border:1px solid #79597a}
+
+/* Habilidades: aprendida/disponível/bloqueada + seleção, sem mudar a progressão. */
+#wares .tree {gap:6px;margin-bottom:6px}
+#wares .tree .node {position:relative;display:flex;min-height:78px;background:#3a2b46;border:1px solid #ac8058;box-shadow:inset 0 -3px #231530;white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+#wares .tree .node small {font-size:11px;color:#f5d4a0;opacity:1}
+#wares .tree .node.has {border-color:#72b7a0;background:#31453f;box-shadow:inset 0 -3px #20352f}
+#wares .tree .node.has small {color:#c2efda}
+#wares .tree .node.lock {opacity:1;background:#292034;border-color:#67576d;color:#c4b5c9}
+#wares .tree .node.lock canvas {filter:grayscale(.75)}
+#wares .tree .node.lock small {color:#c4b5c9}
+#wares .tree .node.on {outline:2px solid #ffe09a;outline-offset:-2px;filter:none}
+#wares .skchip {min-height:44px;border:1px solid #79597a}
+#wares .skchip.on {border-color:#e8b66c;color:#ffe09a}
+html.w500:not(.deitado) #wares .doll {grid-template-columns:108px minmax(0,1fr)}
+html.w500:not(.deitado) #wares #ivfig {justify-self:center}
+html.w500:not(.deitado) #wares .ivstats {grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px}
+html.w500:not(.deitado) #wares .grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+
+/* HUD básico: comandos de combate permanecem no lugar, utilidades abrem com Mais. */
+#hud-more {display:none}
+html.hud-basico body[data-mode=aventura]:not(.movendo) #hud-more {display:block;grid-column:1/-1;order:5;min-height:44px}
+html.hud-basico body[data-mode=aventura]:not(.movendo) #acts {grid-template-columns:repeat(2,62px)}
+html.hud-basico body[data-mode=aventura]:not(.movendo) #acts #tool-a-agir {order:2;grid-column:1/-1}
+html.hud-basico body[data-mode=aventura]:not(.movendo) #acts #tool-a-heroica {order:3}
+html.hud-basico body[data-mode=aventura]:not(.movendo) #acts #qpot {position:static;order:4;width:62px}
+html.hud-basico body[data-mode=aventura]:not(.movendo):not(.hud-expanded) #acts > .act:not(#tool-a-agir):not(#tool-a-heroica):not(#tool-a-especial) {display:none!important}
+html.hud-basico body[data-mode=aventura]:not(.movendo):not(.hud-expanded) #social {display:none!important}
+html.hud-basico body[data-mode=aventura]:not(.movendo) #acts #tool-a-especial {order:1}
+html.hud-basico body[data-mode=aventura]:not(.movendo) #acts #qmenu {right:0;bottom:calc(100% + 4px)}
+html.ctl-lado.hud-basico body[data-mode=aventura]:not(.movendo) #acts #qmenu {left:0;right:auto}
+#cfgpanel #cfg-hudmode {order:2}
+#cfgpanel #cfg-hudmode[aria-pressed=true] {background:#684b31;color:#ffe7b1;border-color:#f5c878}
+#movebar #mv-modo {min-height:36px;max-width:106px;background:#382842;border:1px solid #ac8058}
+
+/* Grupo: nomes sempre um abaixo do outro, sem crescer horizontalmente. */
+html body[data-mode=aventura] #hud>#team {width:min(158px,42%);max-height:none;overflow:visible;padding:3px 6px}
+#team details {width:100%;min-width:0}
+#team .team-summary {min-height:28px;cursor:pointer;line-height:28px;color:#ffe09a}
+#team .team-list {display:flex;flex-direction:column;gap:4px;max-height:66px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#team .team-member {display:grid;grid-template-columns:minmax(0,1fr) 37px;align-items:center;gap:6px;flex:0 0 19px}
+#team .team-name {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#c8f1de}
+#team .team-hp {display:block;height:5px;background:#1d1428;border:1px solid #79597a}
+#team .team-hp i {display:block;height:100%;background:#df656c}
+
+/* Diálogos de serviço: lista rolável e ação de fechar sempre alcançável. */
+#npc.servico{left:50%;bottom:auto!important;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 24px));max-height:calc(100% - 32px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;z-index:24;background:#30233f;border:1px solid #9b7958;box-shadow:0 0 0 2px #231530}
+#npc.servico>div{min-width:0;flex:1}
+#npc.servico img{width:48px;height:48px}
+#npc.servico div div{display:grid;gap:6px}
+#npc.servico button{text-align:left;white-space:normal;line-height:1.3;padding:8px;color:#ffe09a}
+#npc.servico button:disabled{opacity:.6}
+#shop #tab-alq[hidden]{display:none!important}
+
+#npc.servico button:first-child{position:sticky;top:0;z-index:1;background:#493052;text-align:center}

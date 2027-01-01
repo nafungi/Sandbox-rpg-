@@ -2,6 +2,22 @@
 
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
+## 2027-01-01 — 1.320 (proposta integrada): interface, HUD e grupo
+- Autor: ChatGPT. Branch chatgpt/feat-visual-controles-1320, PR #326, integra também os NPCs do PR #325 (1.319), preservando ambos os históricos. Versão final integrada 1.320.
+- HUD completo (padrão) ou básico: Agir, Esquiva, poção e poderes de combate permanecem; botão Mais/Menos revela utilidades. Preferências por orientação sem apagar ajustes de posição, escala, opacidade ou visibilidade. Chat editável no topo, menu rolável e código da sala sem duplicação.
+- Grupo: nomes um abaixo do outro, barra de vida e área vertical rolável de até 66px, com seção recolhível. No modo básico começa recolhida ao formar grupo; mantém a escolha enquanto o grupo existir. Indicadores de direção do grupo ficam em branch separada para aprovação, sem alterar o protocolo nesta publicação.
+- Inventário/equipamentos e árvore de habilidades com a paleta da hub, estados legíveis, sem alterar progressão. Mantidos controles e atalhos existentes.
+- Testes: 20/20 Node (perfis, modo básico, chat, menu, grupo, NPCs); sintaxe JS, geração e sintaxe do servidor; motor gerado testado em mundo novo com 20 mestres, cinco serviços, compras válidas e bloqueadas, profissão, poções, save/restauração e 20 ticks. Não testado em iPhone físico, gestos ou multiplayer real; não alterados saves de produção.
+- Situação: PRs #325 e #326 abertos em rascunho; Pedro aprovou NPCs e visual. Setas novas permanecem na branch chatgpt/feat-setas-grupo-1321 aguardando aprovação. Main e servidor declaram 1.318. Última verificação direta em 2027-01-01, na etapa anterior: principal e main-sandbox 1.318; sandbox-rpg e 9dcp2j 1.309. Deploy autorizado, pendente nesta revisão.
+
+## 2027-01-01 — 1.319 (proposta): mestres de serviços
+- Autor: ChatGPT. Branch: chatgpt/feat-mestres-1319.
+- Estábulo, domador, ferreiro, alquimista e mestre de ofícios: NPCs fixos próximos às capitais, com catálogos, custos e requisitos; sem novas unidades simuladas ou campos no save. Montarias, pets e ofícios já possuídos permanecem acessíveis pelo inventário; compras, aprendizado, forja, encantamento e fabricação de poções passam pelos NPCs. Santo mantém o balão.
+- Mantidos preços, receitas existentes e recompensa de pet por nível. Proposta de desbloqueio alternativo: pet dragão após derrotar dragão e pagar 2500 ouro. Sem alteração de saves existentes.
+- Revisão da interface 1.318: chat ainda fora do editor; perfis por orientação incompletos; nome da sala duplicado e rolagem do menu a revisar. Essas correções foram encaminhadas ao Claude; não duplicadas nesta branch. Visualização de grupo em celular pendente.
+- Testes: 14/14 Node; sintaxe JS e geração/sintaxe do servidor aprovadas. Motor gerado testado com mundo novo (18 mestres, cinco serviços): bloqueio de compra distante, compras válidas, desbloqueio de dragão, aprendizado, fabricação, restauração de save e 20 ticks. Navegador local indisponível; validação visual no celular e multiplayer real pendentes. Nenhum save de produção alterado.
+- Situação: PR #325 aberto em rascunho; aprovado por Pedro e incorporado na proposta de integração do PR #326, sem merge em main ou publicação nesta etapa. Main e branch do servidor declaravam 1.318 na revisão. Última verificação dos links consta na entrada 1.318; não reconsultados nesta etapa.
+
 ## 2027-01-01 — 1.318: LOD na simulação (longe dos jogadores)
 - Autor: Claude. Branch: claude/perf-lod.
 - sim.js: unidades em paz a mais de 32x24 casas de todos os heróis (e do Deus convidado) rodam o tick completo 1 vez a cada 6; nos outros, só idade, fome, cura, passo e trabalho. Longe, a busca por briga passa de 0,3 s para 0,6 s. Sem ninguém olhando, nada muda. Nenhum campo novo no save. VERSAO e version.json em 1.318.
