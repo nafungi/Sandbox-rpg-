@@ -2,13 +2,19 @@
 
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
-## 2027-01-01 — 1.326 (antes 1.324, em PR): unidades sumindo no multiplayer e menos dados enviados
+## 2027-01-01 — 1.327 (antes 1.324, em PR): unidades sumindo no multiplayer e menos dados enviados
 - Autor: Claude. Branch: claude/perf-rede.
 - Erro corrigido (net.js): com muita gente, o convidado deixava de receber unidades por mais de 9 s e as apagava da tela (quem passava do limite de 160 perto nunca era enviado, e a fila dos distantes era longa demais).
 - Quem está perto e não mudou nada só é repetido a cada 2 s; o resto dá a volta em cerca de 7 s. Formato do pacote igual (clientes antigos funcionam), saves não mudam. VERSAO e version.json em 1.324. Novo tests/rede.mjs.
 - Testes: node --test tests/*.cjs (20/20); tests/server-smoke.mjs; teste com wrangler dev e dois navegadores (os dois entraram, um andou e o outro viu, sem erros; feito sobre a base 1.318). Medição em tests/rede.mjs, mesma partida antes e depois, motor do servidor 1.320, 1 convidado: unidades sumidas (média) 568 un 4 para 0, 1511 un 180 para 6, 2751 un 1315 para 11; total 568 un 20,1 para 17,7 KB/s, 1511 un 30,7 para 32,4, 2751 un 30,3 para 36,0 (antes o tráfego era menor porque unidades ficavam sem envio).
 - Limitações: vários convidados ao mesmo tempo, celular e rede ruim não testados; ping e picos de latência não medidos no link publicado.
 - Situação: PR aberto, aguardando aprovação; nada publicado. Juntado com o main em 1.323 (ChatGPT), sem conflito em net.js.
+
+## 2027-01-01 — 1.326: correções de multiplayer e aprovação de criações
+- Autor: Claude (pedido de DAS: "só sobe"). Branch: claude/versao-1-326.
+- Inclui: PR 322 (Configuração, mobs, aviso de criação desligada, morte de mob direto), já no main. Versão sobe de 1.325 para 1.326 em index.html (VERSAO e texto do menu) e version.json.
+- Testes: node --test tests/*.cjs (29/29) na branch do servidor; servidor gera e smoke OK.
+- Situação: PR com a versão; publicação conferida depois do merge pelos links (version.json).
 
 ## 2027-01-01 — Correções de Configuração, mobs e criação de convidados (sem mudança de versão)
 - Autor: Claude (pedido de DAS). Branch: claude/fix-config-mobs. PR: a abrir para main, não mergeado.
