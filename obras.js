@@ -321,7 +321,7 @@ if (typeof document !== 'undefined') addEventListener('DOMContentLoaded', () => 
   function painelObras() {
     const u = mode === 'aventura' && meUnit(), eu = meInfo(); if (box.hidden || !u || !eu) return;
     const v = [...vils.values()].find(w => w.minha && w.dono === u.pl), itens = [];
-    itens.push(linha('Barraca de acampamento', `renasce aqui ${CAMP_USES} vezes, ${CAMP_PRICE} de ouro`, bt('Montar', () => cmd('acampar'), (eu.gold || 0) < CAMP_PRICE)));
+    itens.push(linha('Barraca de acampamento', `renasce aqui ${CAMP_USES} vezes, ${CAMP_PRICE} de ouro` + ((eu.gold || 0) < CAMP_PRICE ? `. Faltam ${Math.ceil(CAMP_PRICE - (eu.gold || 0))} de ouro` : ''), bt('Montar', () => cmd('acampar'), (eu.gold || 0) < CAMP_PRICE)));
     if (!v) {
       const erro = fundarErro(u, eu.gold || 0);
       itens.push(el('p', '', `Fundar sua vila aqui custa ${VILA_PRECO} de ouro. O círculo mostra o terreno. Três moradores vêm com você.`), nome,
