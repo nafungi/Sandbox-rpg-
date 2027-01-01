@@ -14,13 +14,21 @@ Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes pri
 - Situação da publicação: nenhuma. Nenhum link publicado foi alterado.
 ## 2027-01-01 — 1.320 (proposta integrada): interface, HUD e grupo
 ## 2027-01-01 — 1.323 (integração autorizada): orientação, áudio e indicadores de aliados
+## 2027-01-01 — Rei do Mal: mais invocados e mais pontos (sem nova versão)
+- Autor: Claude. Branch: claude/equilibrio-rei-invocados. Pedido de DAS.
+- eventos.js: limite de invocados do rei (callMax) × 1,5; ganho de pontos do Rei do Mal (ganho()) × 1,7, arredondado; bônus por campeão derrotado de +40 para +68 (mesma regra de pontos).
+- Não alterado: tamanho de cada horda (5 × nível de domínio), custos de criaturas e teto de pontos.
+- Testes: node --test tests/*.cjs 24/24. Sem simulação de ritmo do domínio depois da mudança (não medido).
+- Versão: não alterada.
+- Situação: PR aberto para revisão; não mergeado, não publicado.
+
 ## 2027-01-01 — Botões da tela inicial e confirmação pixel (sem nova versão)
 - Autor: Claude. Branch: claude/fix-botoes-criacao-icones. Pedido de DAS (PR com captura de celular).
 - index.html: a linha de Continuar/Começar recebe a classe `acoes`; style.css fixa a grade de 6 colunas com essa classe (antes dependia de `:has`, que alguns navegadores móveis não têm). Os seis ícones cabem em uma fileira em 320 e 390 px. Texto de Começar aventura reduzido.
 - ui.js: o confirm() nativo ao começar nova partida virou pixConfirm(), um modal no estilo pixel do jogo (Cancelar / Começar; Esc cancela). Depois de confirmar, o envio é refeito com window.novaOK.
 - Testes: node --test tests/*.cjs 11/11; medição da linha de botões em Chromium (Playwright) a 320 e 390 px; modal aberto e resolvido em Chromium. Fluxo completo de "Começar aventura" com save existente NÃO testado.
-- Versão: não alterada (1.318 continua em index.html e version.json).
-- Situação: PR aberto para revisão; não mergeado, não publicado.
+- Versão: não alterada (1.323 em index.html e version.json da main).
+- Situação (verificação de 2027-01-01, 21:10 UTC): PR 321 mergeado na main em 073aabe por aprovação de DAS. Links conferidos com version.json sem cache: main-sandbox-rpg 1.323, claude-project-thread-7sfpta 1.323, sandbox-rpg 1.309 e claude-project-thread-9dcp2j 1.309 (esses dois ainda não receberam o fast-forward da main; pendente de autorização de DAS). Workflows de Pages e de Atualizar link do servidor concluídos com sucesso.
 
 ## 2027-01-01 — 1.323 (integração autorizada): orientação, áudio e indicadores de aliados
 
