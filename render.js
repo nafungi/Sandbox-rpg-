@@ -577,7 +577,14 @@ function stepFx() { for (const f of [...fx]) { if (f.k === 'v') { f.t--; stepSpe
 function drawTarget() {
   // alvo: seta pequena na borda da tela, na direção do inimigo (não cobre o personagem)
   const p = mode === 'aventura' && (net.guest ? net.p : PL.get('eu')), t = p && p.target && byId.get(p.target); if (!t || t.hp <= 0) return;
-  const v = view(), W = cv.width / dpr, H = cv.height / dpr, m = 28, dx = t.x * T * v.s / dpr + v.ox / dpr - W / 2, dy = t.y * T * v.s / dpr + v.oy / dpr - H / 2; if (!dx && !dy) return;
+  const v = view(), W = cv.width / dpr, H = cv.height / dpr, m = 28, sx = t.x * T * v.s / dpr + v.ox / dpr, sy = t.y * T * v.s / dpr + v.oy / dpr, dx = sx - W / 2, dy = sy - H / 2;
+  if (sx > 0 && sx < W && sy > 0 && sy < H) { // alvo na tela: marca vermelha de cantos em volta dele (volta do sinalizador antigo)
+    const x = Math.round(sx), y = Math.round(sy) - 4, r = 7 + (frame >> 4 & 1);
+    cx.save(); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = '#ff2f4a';
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { cx.fillRect(x + a * r - (a > 0 ? 3 : 0), y + b * r, 4, 1); cx.fillRect(x + a * r, y + b * r - (b > 0 ? 3 : 0), 1, 4); }
+    cx.restore(); return;
+  }
+  if (!dx && !dy) return; // alvo fora da tela: seta na borda
   const k = Math.min((W / 2 - m) / Math.abs(dx || 1e-6), (H / 2 - m) / Math.abs(dy || 1e-6));
   cx.save(); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.translate(W / 2 + dx * k, H / 2 + dy * k); cx.rotate(Math.atan2(dy, dx)); cx.globalAlpha = .75;
   cx.beginPath(); cx.moveTo(7, 0); cx.lineTo(-4, -5); cx.lineTo(-1, 0); cx.lineTo(-4, 5); cx.closePath(); cx.fillStyle = '#ff2f4a'; cx.fill(); cx.restore();

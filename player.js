@@ -233,7 +233,8 @@ function use1(p, u, v, i) {
   if (cavaFerramenta(p, u, i)) return;
   if (escavar(p, u)) return;
   const chest = around(u, i, j => obj[j] === OB.CHEST); if (chest >= 0) return openChest(p, u, chest);
-  const f = near(u, Math.max(1.7, rangeOf(u)), w => hostile(u, w) && !(isPrey(w.k))) || near(u, Math.max(1.6, u.k === 1 ? 3 : 0), w => isPrey(w.k));
+  const tg = p.target && byId.get(p.target), alvo = tg && tg.hp > 0 && (hostile(u, tg) || isPrey(tg.k)) && dist(u.x, u.y, tg.x, tg.y) <= Math.max(1.7, rangeOf(u)) + .5 ? tg : null; // o alvo marcado tem prioridade
+  const f = alvo || near(u, Math.max(1.7, rangeOf(u)), w => hostile(u, w) && !(isPrey(w.k))) || near(u, Math.max(1.6, u.k === 1 ? 3 : 0), w => isPrey(w.k));
   if (f) {
     return golpear(u, f, isPrey(f.k) ? 1.5 : 1);
   }
