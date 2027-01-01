@@ -1,0 +1,1 @@
+{ "name": "sandbox-rpg-servidor", "private": true, "type": "module", "scripts": { "start": "node node.mjs" }, "dependencies": { "ws": "^8.18.0" } }
