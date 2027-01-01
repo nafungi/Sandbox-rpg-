@@ -687,10 +687,33 @@ function menu() {
   $('prace').hidden = play === 'criar' || role === 'deus'; $('prole').hidden = play === 'criar'; $('r-hero').textContent = fr ? 'Herói (até 8)' : 'Herói'; $('r-god').textContent = fr ? 'Rei do Mal (1)' : 'Rei do Mal'; $('r-hero').setAttribute('aria-pressed', role === 'heroi'); $('r-god').setAttribute('aria-pressed', role === 'deus'); 
   $('sdesc').textContent = `Um personagem só, mais forte, que renasce. Todo personagem pode esquivar.`;
   $('pfriend').hidden = !fr; $('pmodo').hidden = !fr || jn; $('j-new').setAttribute('aria-pressed', !joining); $('j-in').setAttribute('aria-pressed', joining); $('pcode').hidden = !jn; $('pworld').hidden = jn || noAtual; $('pseed').hidden = noAtual || $('shape').value !== 'continente'; $('pinfo').textContent = '';
-  $('go').textContent = jn ? 'Entrar na sala' : fr ? 'Criar sala' : 'Jogar'; $('setup-warning').hidden = !comecou || jn || noAtual; etapaCriacao(); $('rpick').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', k === race)); $('cpick').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.id === 'pick-' + cls)); showSpecial(); $('cdesc').textContent = `${CLASSES[cls].d}. Uma das três habilidades é sorteada como principal.`; $('cskills').replaceChildren(...CLASSES[cls].sk.map(([n, d], k) => { const li = document.createElement('li'), t = document.createElement('span'); t.textContent = `${n}: ${d.toLowerCase()}`; li.append(iconEl(skillIcon(cls + k), 24), t); return li; })); const R = RACES[race]; $('rdesc').textContent = `${R.trait}. ${R.sk}: ${R.skd.toLowerCase()}.`; $('rstats').innerHTML = STATS.map(([, n], i) => `<div><span>${n}</span><div class="bar"><div style="width:${(R.st[i] + CLASSES[cls].mod[i]) * 6}%;background:${R.col}"></div></div><b>${R.st[i] + CLASSES[cls].mod[i]}</b></div>`).join('');
+  $('go').textContent = jn ? 'Entrar na sala' : fr ? 'Criar sala' : 'Jogar'; $('setup-warning').hidden = !comecou || jn || noAtual; etapaCriacao(); $('rpick').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', k === race)); $('cpick').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.id === 'pick-' + cls)); showSpecial(); $('cdesc').textContent = `${CLASSES[cls].d}. Uma das três habilidades é sorteada como principal.`; $('cskills').replaceChildren(...CLASSES[cls].sk.map(([n, d], k) => el('li', '', iconEl(skillIcon(cls + k), 28), el('div', '', el('b', '', n), el('span', '', d))))); const R = RACES[race]; $('rdesc').textContent = `${R.trait}. ${R.sk}: ${R.skd.toLowerCase()}.`; atualizarForja();
 }
-$('rpick').replaceChildren(...RACES.map((R, k) => { const b = toolBtn({ id: 'race' + k, n: R.n, i: U(k) }); b.className = 'act'; b.type = 'button'; b.onclick = () => { race = k; menu(); }; return b; }));
-$('cpick').replaceChildren(...Object.entries(CLASSES).map(([k, C]) => { const b = document.createElement('button'); b.type = 'button'; b.id = 'pick-' + k; b.textContent = C.n; b.onclick = () => { cls = k; menu(); }; return b; }));
+const RACE_TAGS = ['Colheita e comércio', 'Agilidade e longevidade', 'Defesa e forja', 'Força e fúria'];
+const CLASS_TAGS = { guerreiro: 'Corpo a corpo', arqueiro: 'Ataque à distância', mago: 'Magia ofensiva', clerigo: 'Cura e proteção', necromante: 'Dreno e mortos', invocador: 'Aliados invocados', assassino: 'Furtividade' };
+function forgeButton(id, name, tag, sprite, select) {
+  const b = el('button', 'forge-choice', iconEl(sprite, 34), el('span', '', el('b', '', name), el('small', '', tag)));
+  b.type = 'button'; b.id = id; b.onclick = select; return b;
+}
+$('rpick').replaceChildren(...RACES.map((R, k) => forgeButton('tool-race' + k, R.n, RACE_TAGS[k], U(k), () => { race = k; menu(); })));
+$('cpick').replaceChildren(...Object.entries(CLASSES).map(([k,C]) => forgeButton('pick-' + k, C.n, CLASS_TAGS[k] || C.d, itemIcon({t:'w', i:C.wp}), () => { cls = k; menu(); })));
+function atributosForja(r, c, etapa) {
+  return r.st.map((v,i)=>v + (etapa === 1 ? 0 : c.mod[i]));
+}
+function atualizarForja() {
+  const R = RACES[race], C = CLASSES[cls], n = Number($('prace').dataset.step);
+  $('forge-portrait').replaceChildren(iconEl(U(race), 64));
+  $('forge-race').textContent = R.sg;
+  $('forge-class').textContent = n === 1 ? R.sk : C.n;
+  $('forge-trait').textContent = n === 1 ? R.trait : C.d;
+  $('forge-stat-title').textContent = n === 1 ? 'Atributos-base do povo' : 'Atributos-base: povo + classe';
+  $('forge-stat-note').textContent = n === 1 ? 'A classe acrescenta seus próprios ajustes.' : 'Referência de atributos-base; valores finais do herói incluem os ajustes do jogo.';
+  $('hero-name-label').hidden = play !== 'aventura';
+  $('rstats').replaceChildren(...atributosForja(R,C,n).map((v,i)=>{
+    const inner = el('div'); inner.style.width = Math.max(0,Math.min(100,v/20*100))+'%'; inner.style.background = R.col;
+    return el('div','',el('span','',STATS[i][1]),el('div','bar',inner),el('b','',String(v)));
+  }));
+}
 for (const k of ['criar', 'aventura', 'amigo']) $('p-' + k).onclick = () => { play = k; menu(); }; $('r-hero').onclick = () => { role = 'heroi'; menu(); }; $('r-god').onclick = () => { role = 'deus'; menu(); }; 
 $('modo').replaceChildren(...Object.entries(MODES).map(([k, M]) => new Option(M[1] ? `${M[0]} (${M[1]} anos)` : M[0], k)));
 $('j-new').onclick = () => { joining = false; menu(); }; $('j-in').onclick = () => { joining = true; menu(); }; $('shape').onchange = menu;
@@ -760,7 +783,7 @@ async function confereVersao() {
 document.addEventListener('visibilitychange', confereVersao); addEventListener('pageshow', confereVersao);
 $('new').onclick = () => { $('seed').value = randSeed(); openMenu(); }; $('dice').onclick = () => $('seed').value = randSeed(); $('cont').onclick = () => $('dlg').close(); $('cancel').onclick = () => { if (net.guest && !net.ready) { leaveRoom(); } $('go').disabled = false; if (comecou || net.guest) $('dlg').close(); };
 $('form').onsubmit = async e => {
-  e.preventDefault(); if ($('go').disabled || $('go').hidden || $('form').classList.contains('inicio')) return; const fr = play === 'amigo', god = play !== 'criar' && role === 'deus', name = (fr && $('nick').value.trim()) || pick(NAMES[race]); if (comecou && !(fr && joining) && !noAtual && !confirm('Começar uma nova partida? Isso substitui o salvamento automático do mundo atual.')) return; try { localStorage.setItem('sandbox-nome', $('nick').value.trim()); } catch { }
+  e.preventDefault(); if ($('go').disabled || $('go').hidden || $('form').classList.contains('inicio')) return; const fr = play === 'amigo', god = play !== 'criar' && role === 'deus', name = (fr ? $('nick').value.trim() : play === 'aventura' && !god ? $('hero-name').value.trim() : '') || pick(NAMES[race]); if (comecou && !(fr && joining) && !noAtual && !confirm('Começar uma nova partida? Isso substitui o salvamento automático do mundo atual.')) return; try { localStorage.setItem('sandbox-nome', $('nick').value.trim()); } catch { }
   $('go').disabled = true; $('go').textContent = fr ? 'Conectando…' : 'Criando…'; $('pinfo').textContent = ''; await new Promise(r => setTimeout(r, 30));
   try {
     if (fr && joining) { const c = $('code').value.trim().toLowerCase(); if (!/^[a-z0-9]{4}$/.test(c)) throw Error('codigo'); save(); await openRoom(c, false, { name, race, style, god, cls, special: spSkill }); $('pinfo').textContent = 'Procurando a sala…'; return; }
@@ -904,14 +927,29 @@ try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMe
     });
   }
 })();
-// Etapas da criação: a seleção do povo vem antes da classe; o modo escolhido na hub não se repete.
+// Forja do herói: povo, classe, identidade/especial; as escolhas são mantidas ao voltar.
 function etapaCriacao(n) {
   const pr = $('prace'), nx = $('pnext'); if (!pr || !nx) return;
-  if (n) pr.dataset.step = String(n);
-  const primeiro = pr.dataset.step === '1', heroi = play !== 'criar' && role !== 'deus';
-  $('setup-step').textContent = primeiro ? '1 de 2 · Escolha seu povo' : '2 de 2 · Classe e habilidade';
-  nx.textContent = primeiro ? 'Próximo: classe e habilidade' : 'Voltar: escolher o povo';
-  $('go').hidden = viaHub && heroi && primeiro;
+  if (n) pr.dataset.step = String(Math.max(1,Math.min(3,n)));
+  const etapa = Number(pr.dataset.step), heroi = play !== 'criar' && role !== 'deus';
+  $('setup-step').textContent = ['Escolha seu povo', 'Escolha sua classe', 'Finalize seu herói'][etapa-1];
+  for(let i=1;i<=3;i++){
+    const e = $('forge-progress'+i);
+    if(i===etapa)e.setAttribute('aria-current','step');else e.removeAttribute('aria-current');
+    e.classList.toggle('done',i<etapa);
+  }
+  $('pback').hidden = etapa === 1;
+  nx.hidden = etapa === 3;
+  nx.textContent = etapa === 1 ? 'Próximo: classe' : 'Próximo: finalizar herói';
+  $('go').hidden = heroi && etapa < 3;
+  if(heroi && etapa===3 && play==='aventura') $('go').textContent = 'Começar aventura';
 }
-$('pnext').onclick = () => etapaCriacao($('prace').dataset.step === '1' ? 2 : 1);
+function navegaForja(delta){
+  etapaCriacao(Number($('prace').dataset.step)+delta);
+  atualizarForja();
+  $('setup-step').focus({preventScroll:true});
+  $('setup-step').scrollIntoView({block:'start'});
+}
+$('pnext').onclick = () => navegaForja(1);
+$('pback').onclick = () => navegaForja(-1);
 etapaCriacao(1);

@@ -528,7 +528,63 @@ html body[data-mode=aventura] #dock button{touch-action:none}
 #tabs button{flex:none;font-size:13px;padding:6px 8px}
 #top{gap:6px}#top button{font-size:14px;padding:4px 7px;min-height:34px}
 }
-/* criação em duas etapas (ui.js): etapa 1 mostra o povo; etapa 2, classe e habilidade */
-#prace[data-step="1"] #cpick,#prace[data-step="1"] #cdesc,#prace[data-step="1"] #cskills,#prace[data-step="1"] #special,#prace[data-step="1"] #psaiba{display:none!important}
-#prace[data-step="2"] #rpick,#prace[data-step="2"] #rdesc{display:none!important}
-#pnext{width:100%;margin-top:8px}
+/* Forja do herói: a mesma linguagem visual da hub, sem modificar a lógica do RPG. */
+#dlg:not(.capa){width:min(620px,calc(100% - 24px));border:2px solid #ac8058;background:#291c36;box-shadow:0 0 0 3px #231530,0 10px 0 #23153080;padding:18px}
+#setup-title{color:#ffe09a;font-size:34px;margin:0 0 5px;text-shadow:2px 3px #231530}
+#dlg:not(.capa) #voltar{border:1px solid #79597a;background:#382842;font-size:17px}
+#dlg:not(.capa) #form>.row:last-child{background:#291c36}
+#dlg:not(.capa) .seg{gap:5px}
+#dlg:not(.capa) .seg button{background:#49324f;border:1px solid #79597a;color:#fff5e4}
+#dlg:not(.capa) .seg button[aria-pressed=true]{background:#684b31;border-color:#f5c878;color:#ffe7b1}
+#prace{margin:14px 0}
+.forge-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.forge-steps span{font-size:16px;color:#c3adca;border-bottom:3px solid #5b415e;padding:8px 4px;text-align:center}
+.forge-steps span[aria-current=step]{color:#ffe09a;border-color:#e8b66c;background:#413047}
+.forge-steps span.done{color:#ffe4bc;border-color:#9a754b}
+#setup-step{font-weight:400;font-size:25px;color:#ffe09a;margin:13px 0 9px}
+.forge-hero{display:flex;gap:14px;align-items:center;padding:12px;background:linear-gradient(100deg,#48314d,#31233d);border:1px solid #9b7958}
+#forge-portrait{flex:0 0 84px;width:84px;height:84px;display:grid;place-items:center;background:radial-gradient(circle,#78617a,#24182f 73%);border:1px solid #9b7958}
+#forge-portrait canvas{image-rendering:pixelated}
+.forge-hero strong{display:block;font-size:26px;font-weight:400;color:#ffe09a}
+.forge-hero small{display:block;color:#f6d5a2;font-size:17px}
+#forge-trait{font-size:15px;margin:3px 0 0}
+#rpick,#cpick{display:grid;gap:6px;margin-top:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#rpick button,#cpick button{display:flex;text-align:left;align-items:center;gap:9px;min-height:60px;height:auto;padding:8px;background:#49324f;border:1px solid #79597a;color:#fff5e4;font-size:19px;box-shadow:inset 0 -3px #23153080}
+#rpick button[aria-pressed=true],#cpick button[aria-pressed=true]{background:#684b31;border:2px solid #f5c878;color:#ffe7b1;padding:7px}
+#rpick button canvas,#cpick button canvas{flex:none;image-rendering:pixelated}
+#rpick button small,#cpick button small{display:block;color:#e8d3df;font-size:13px;line-height:1.15;margin-top:3px}
+#prace h4{margin:12px 0 6px;font-weight:400;font-size:20px;color:#eed099}
+.forge-lore,#forge-stats{border:1px solid #664b68;background:#30233f;padding:9px 11px;margin-top:8px}
+.forge-lore p{margin:0}
+#forge-stats h4{margin:0 0 5px}
+#forge-stats .stats{display:grid;gap:3px}
+#forge-stats .stats>div{min-height:20px;margin:0}
+#forge-stats .stats span{font-size:15px;width:89px}
+#forge-stats .stats b{color:#ffe09a;font-size:17px}
+#forge-stats .bar{background:#20152c;height:9px}
+#forge-stat-note{display:block;color:#cdb8ce;font-size:13px;margin-top:5px}
+#cskills{gap:5px}
+#cskills li{background:#30233f;border:1px solid #664b68;padding:7px;font-size:15px}
+#cskills li b{display:block;color:#ffe09a;font-size:17px}
+#cskills li span{display:block}
+#special{background:#3e2e47;border:1px solid #ac8058;flex-wrap:wrap}
+#special #reroll{border:1px solid #ac8058;background:#684b31;color:#ffe7b1;min-height:44px}
+.forge-hint{font-size:14px;color:#d3bdd2}
+.forge-nav{display:flex;gap:8px;margin-top:12px}
+#pnext,#pback{min-height:44px;margin:0;border:1px solid #ac8058}
+#pnext{flex:1;background:#684b31;color:#ffe7b1}
+#pback{background:#382842}
+#dlg:not(.capa) #go{background:#e4ac69;color:#231530;border:1px solid #ffe09a;font-size:20px}
+#prace[data-step="1"] #forge-vocation,#prace[data-step="1"] #forge-finish,#prace[data-step="2"] #forge-origin,#prace[data-step="2"] #forge-finish,#prace[data-step="3"] #forge-origin,#prace[data-step="3"] #forge-vocation,#prace[data-step="3"] #pnext{display:none!important}
+#prace[data-step="3"] #forge-portrait{border-color:#e8b66c}
+@media(max-width:520px){#dlg:not(.capa){padding:12px;width:calc(100% - 16px)}#setup-title{font-size:29px}#rpick button,#cpick button{gap:5px;font-size:17px;padding:6px}#rpick button[aria-pressed=true],#cpick button[aria-pressed=true]{padding:5px}#rpick button small,#cpick button small{font-size:12px}#rpick button canvas,#cpick button canvas{max-width:24px;max-height:24px}.forge-hero{padding:8px;gap:10px}#forge-portrait{flex-basis:64px;width:64px;height:64px}#forge-portrait canvas{max-width:52px;max-height:52px}}
+/* Moldura partilhada dos painéis: não altera a posição nem o tamanho dos controles. */
+#shop.box,#card.box,#cfgpanel.box,#opts.box,#criadlg.box,#hub-news.box{background:#30233f;border:1px solid #9b7958;box-shadow:0 0 0 2px #231530,0 7px 0 #23153080}
+#shop h2,#card h2,#opts h2,#criadlg h2,#hub-news h2{color:#ffe09a;text-shadow:1px 2px #231530}
+#shop .seg button,#cfgpanel>button,#opts button,#criadlg button{border:1px solid #79597a}
+#shop .seg button[aria-pressed=true],#criadlg button[aria-pressed=true]{background:#684b31;color:#ffe7b1;border-color:#f5c878}
+/* HUD: pequenas molduras, sem encobrir o cenário nem mudar a área de toque. */
+#hud #mecard,#hud #hudcam,#hud #acts button,#hud #powers button:not(.up),#hud #qpot,#gopt,#enter,#talk{border:1px solid #79597a;box-shadow:inset 0 -3px #23153080,inset 0 1px #be9d9c33}
+#hud #mecard{color:#ffe09a}
+#hud #mecard em{background:#f0c77f;color:#231530}
+#hud .bar{outline:1px solid #79597a}

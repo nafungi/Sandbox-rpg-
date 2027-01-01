@@ -2,6 +2,15 @@
 
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
+## 2027-01-01 — 1.316: Forja do herói e padrão visual
+- Autor: ChatGPT. Branch: chatgpt/feat-forja-1316.
+- Criação de personagem em três etapas (povo, classe, identidade/especial), cards de quatro povos e sete classes com sprites e ícones existentes, comparação dos atributos-base, descrição das habilidades, nome opcional na aventura solo e sorteios preservados. Rei do Mal e Criador não são obrigados a passar pelas etapas do herói.
+- Identidade visual da hub estendida à criação, molduras do HUD e painéis principais (personagem/mochila, opções, configurações, criações); sem alterar mapa, valores de combate, saves, controles ou infraestrutura.
+- Testes locais: 9/9 testes Node, sintaxe de ui.js e geração/sintaxe do servidor aprovadas.
+- Verificação de prévia (01/01/2027): Cloudflare publicou `https://00260dd1-sandbox-rpg.microsftpedro18.workers.dev/` para o commit 97d19f6. Teste no navegador desktop: hub exibiu 1.316; Nova aventura abriu Povo → Classe → Herói; selecionar Elfo e Mago atualizou atributos e habilidades; sorteio especial reduziu contador de 3 para 2 e permitiu voltar à habilidade anterior; nome "Teste Forja" foi aceito e a aventura iniciou, com o personagem dos Elfos, HUD, habilidade especial Barreira e habilidade principal de mago. Sem alteração de saves de Pedro.
+- Limitações: não testado em viewport móvel, iPhone físico ou multiplayer real; refinamento detalhado de inventário, combate e demais painéis será feito em fases.
+- Publicação (verificação de 01/01/2027): PR #313 aberto, não mergeado e aguardando aprovação específica de Pedro; a prévia 1.316 está isolada. Link principal `claude-project-thread-7sfpta-sandbox-rpg.microsftpedro18.workers.dev` e preview `main-sandbox-rpg.microsftpedro18.workers.dev` confirmados em 1.315. Os endereços `sandbox-rpg.microsftpedro18.workers.dev` e `claude-project-thread-9dcp2j-sandbox-rpg.microsftpedro18.workers.dev` confirmados em 1.309. Nenhuma integração à main ou publicação nova no link principal.
+
 ## 2027-01-01 — 1.315: nova hub inicial
 - Autor: ChatGPT. Branch: chatgpt/feat-hub-1315.
 - Hub: identidade pixel art original preservada; logotipo e contraste refinados; botões com ícones e descrições; cartão do personagem salvo (classe, nível, vila); atalhos de carregar, opções, guia, instalação e novidades.
