@@ -13,20 +13,23 @@ Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes pri
 - Pendências: (1) o pedido de criação do convidado ainda não aparece para o anfitrião aprovar: hoje só é aceito se "Convidados podem criar" estiver ligado; falta decidir se deve haver tela de aprovar/recusar. (2) A causa exata do painel que não abria após girar não foi reproduzida; a correção é defensiva. (3) Versão não alterada; subir quando for publicar.
 - Situação da publicação: nenhuma. Nenhum link publicado foi alterado.
 ## 2027-01-01 — 1.320 (proposta integrada): interface, HUD e grupo
+## 2027-01-01 — 1.320 (publicada): interface, HUD e grupo
 - Autor: ChatGPT. Branch chatgpt/feat-visual-controles-1320, PR #326, integra também os NPCs do PR #325 (1.319), preservando ambos os históricos. Versão final integrada 1.320.
 - HUD completo (padrão) ou básico: Agir, Esquiva, poção e poderes de combate permanecem; botão Mais/Menos revela utilidades. Preferências por orientação sem apagar ajustes de posição, escala, opacidade ou visibilidade. Chat editável no topo, menu rolável e código da sala sem duplicação.
 - Grupo: nomes um abaixo do outro, barra de vida e área vertical rolável de até 66px, com seção recolhível. No modo básico começa recolhida ao formar grupo; mantém a escolha enquanto o grupo existir. Indicadores de direção do grupo ficam em branch separada para aprovação, sem alterar o protocolo nesta publicação.
 - Inventário/equipamentos e árvore de habilidades com a paleta da hub, estados legíveis, sem alterar progressão. Mantidos controles e atalhos existentes.
 - Testes: 20/20 Node (perfis, modo básico, chat, menu, grupo, NPCs); sintaxe JS, geração e sintaxe do servidor; motor gerado testado em mundo novo com 20 mestres, cinco serviços, compras válidas e bloqueadas, profissão, poções, save/restauração e 20 ticks. Não testado em iPhone físico, gestos ou multiplayer real; não alterados saves de produção.
-- Situação: PRs #325 e #326 abertos em rascunho; Pedro aprovou NPCs e visual. Setas novas permanecem na branch chatgpt/feat-setas-grupo-1321 aguardando aprovação. Main e servidor declaram 1.318. Última verificação direta em 2027-01-01, na etapa anterior: principal e main-sandbox 1.318; sandbox-rpg e 9dcp2j 1.309. Deploy autorizado, pendente nesta revisão.
+- Situação em 2027-01-01: PR #326 mergeado em main (20f95f5), PR #325 integrado (8830bbe), com aprovação de Pedro. Sincronização automática inicialmente falhou por conflito em ui.js; PR #327 mergeado na branch claude/project-thread-7sfpta (614e8e7), preservando subirMundo e comportamento host/guest. Testes do servidor 20/20 e smoke aprovados.
+- Verificação direta dos links em 2027-01-01: principal `claude-project-thread-7sfpta-sandbox-rpg.microsftpedro18.workers.dev` e `main-sandbox-rpg.microsftpedro18.workers.dev` retornaram 1.320 em /version.json; `sandbox-rpg.microsftpedro18.workers.dev` e `claude-project-thread-9dcp2j-sandbox-rpg.microsftpedro18.workers.dev` retornaram 1.309. Hub principal aberta com save Noel intacto. Partida solo de teste em main-sandbox: alternância de HUD básico e expansão de Mais verificadas no navegador. Não validado multiplayer real nem iPhone físico.
+- Próximas propostas, não publicadas: PR #328 (1.321, setas de aliados fora da tela, 21/21 testes) e PR #329 (1.322, trilha original e efeitos, 22/22 testes). Ambos em rascunho aguardando autorização; qualidade sonora ainda não avaliada por audição.
 
-## 2027-01-01 — 1.319 (proposta): mestres de serviços
+## 2027-01-01 — 1.319 (integrada na 1.320): mestres de serviços
 - Autor: ChatGPT. Branch: chatgpt/feat-mestres-1319.
 - Estábulo, domador, ferreiro, alquimista e mestre de ofícios: NPCs fixos próximos às capitais, com catálogos, custos e requisitos; sem novas unidades simuladas ou campos no save. Montarias, pets e ofícios já possuídos permanecem acessíveis pelo inventário; compras, aprendizado, forja, encantamento e fabricação de poções passam pelos NPCs. Santo mantém o balão.
 - Mantidos preços, receitas existentes e recompensa de pet por nível. Proposta de desbloqueio alternativo: pet dragão após derrotar dragão e pagar 2500 ouro. Sem alteração de saves existentes.
 - Revisão da interface 1.318: chat ainda fora do editor; perfis por orientação incompletos; nome da sala duplicado e rolagem do menu a revisar. Essas correções foram encaminhadas ao Claude; não duplicadas nesta branch. Visualização de grupo em celular pendente.
 - Testes: 14/14 Node; sintaxe JS e geração/sintaxe do servidor aprovadas. Motor gerado testado com mundo novo (18 mestres, cinco serviços): bloqueio de compra distante, compras válidas, desbloqueio de dragão, aprendizado, fabricação, restauração de save e 20 ticks. Navegador local indisponível; validação visual no celular e multiplayer real pendentes. Nenhum save de produção alterado.
-- Situação: PR #325 aberto em rascunho; aprovado por Pedro e incorporado na proposta de integração do PR #326, sem merge em main ou publicação nesta etapa. Main e branch do servidor declaravam 1.318 na revisão. Última verificação dos links consta na entrada 1.318; não reconsultados nesta etapa.
+- Situação: PR #325 mergeado por integração do PR #326, publicado na 1.320; ver status e links na entrada 1.320.
 
 ## 2027-01-01 — 1.318: LOD na simulação (longe dos jogadores)
 - Autor: Claude. Branch: claude/perf-lod.

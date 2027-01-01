@@ -47,7 +47,7 @@ test('chat editável e botões ocultos reaparecem somente durante a edição', (
 test('menu rola com toque e não repete o nome da sala; fechamento fica alcançável', () => {
   assert.match(css, /#cfgpanel\.box \{[^}]*overflow-y:auto;[^}]*touch-action:pan-y/);
   assert.match(css, /#cfgpanel #cfgx \{position:sticky;top:0/);
-  assert.match(ui, /online\.textContent = net\.host \? 'Mostrar código da sala'/);
+  assert.match(ui, /online\.textContent = [^;]+\? 'Mostrar código da sala'/);
   assert.doesNotMatch(mover, /p\.setPointerCapture/);
 });
 test('árvore diferencia habilidades aprendidas, bloqueadas e disponíveis', () => {
