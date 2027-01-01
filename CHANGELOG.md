@@ -2,6 +2,14 @@
 
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
+## 2027-01-01 — 1.321: unidades sumindo no multiplayer e menos dados enviados
+- Autor: Claude. Branch: claude/perf-rede.
+- Erro corrigido (net.js): com muita gente, o convidado deixava de receber unidades por mais de 9 s e as apagava da tela (quem passava do limite de 160 perto nunca era enviado, e a fila dos distantes era longa demais).
+- Quem está perto e não mudou nada só é repetido a cada 2 s; o resto dá a volta em cerca de 7 s. Formato do pacote igual (clientes antigos funcionam), saves não mudam. VERSAO e version.json em 1.321. Novo tests/rede.mjs.
+- Testes: node --test tests/*.cjs (20/20); tests/server-smoke.mjs; teste com wrangler dev e dois navegadores (os dois entraram, um andou e o outro viu, sem erros; feito sobre a base 1.318). Medição em tests/rede.mjs, mesma partida antes e depois, motor do servidor 1.320, 1 convidado: unidades sumidas (média) 568 un 4 para 0, 1511 un 180 para 6, 2751 un 1315 para 11; total 568 un 20,1 para 17,7 KB/s, 1511 un 30,7 para 32,4, 2751 un 30,3 para 36,0 (antes o tráfego era menor porque unidades ficavam sem envio).
+- Limitações: vários convidados ao mesmo tempo, celular e rede ruim não testados; ping e picos de latência não medidos no link publicado.
+- Situação: PR aberto, aguardando aprovação; nada publicado. O PR #322 também altera net.js e pode exigir ajuste na junção.
+
 ## 2027-01-01 — 1.320 (publicada): interface, HUD e grupo
 - Autor: ChatGPT. Branch chatgpt/feat-visual-controles-1320, PR #326, integra também os NPCs do PR #325 (1.319), preservando ambos os históricos. Versão final integrada 1.320.
 - HUD completo (padrão) ou básico: Agir, Esquiva, poção e poderes de combate permanecem; botão Mais/Menos revela utilidades. Preferências por orientação sem apagar ajustes de posição, escala, opacidade ou visibilidade. Chat editável no topo, menu rolável e código da sala sem duplicação.

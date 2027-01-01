@@ -63,7 +63,7 @@ function hostPeers(peers) {
   for (const p of [...PL.values()]) if (p.peer && !seen.has(p.id)) { say(`${p.name} saiu do mundo`, '#c9bfd6'); dropPlayer(p.id); }
 }
 const sig = i => ter[i] | obj[i] << 4 | (obj[i] === OB.ORE ? od[i] & 3 : obj[i] === OB.FARM ? od[i] / 67 | 0 : obj[i] === OB.BUSH ? +!!od[i] : obj[i] === OB.DECO || obj[i] === OB.PORTAL || obj[i] === OB.HOSPITAL ? od[i] & 31 : obj[i] < OB.FARM ? od[i] % 3 : obj[i] >= OB.WALL ? 0 : od[i] & 31) << 9 | (fire[i] ? 1 : 0) << 14;
-function snapshot(to) { net.shadow = net.shadow || new Uint32Array(N); for (let i = 0; i < N; i++) net.shadow[i] = sig(i) | own[i] << 15; sendBig('S', { ter: pack(ter), obj: pack(obj), od: pack(od), own: pack(own), name: G.name, soc: social(1) }, to); }
+function snapshot(to) { net.ja = null; net.shadow = net.shadow || new Uint32Array(N); for (let i = 0; i < N; i++) net.shadow[i] = sig(i) | own[i] << 15; sendBig('S', { ter: pack(ter), obj: pack(obj), od: pack(od), own: pack(own), name: G.name, soc: social(1) }, to); }
 const VK = ['id', 'r', 'n', 'x', 'y', 'pop', 'food', 'wood', 'stone', 'gold', 'houses', 'arms', 'born', 'rei', 'raio', 'muro', 'ig', 'sn', 'volta', 'minha', 'dono', 'obras', 'func', 'mina', 'quartel', 'celeiro', 'cofre', 'renda', 'alvos', 'saqueT', 'saqueN', 'vitoria', 'nivel', 'prox', 'modelos', 'forte', 'cat', 'bx', 'by'];
 const social = (tudo) => ({ v: [...vils.values()].map(v => VK.map(k => typeof v[k] === 'number' ? Math.floor(v[k]) : v[k])), g: { t: G.t, vulcoes: G.vulcoes, fis: G.fis, rel: G.rel, ally: G.ally, war: G.war, realms: G.realms, trades: G.trades, mixed: G.mixed, ev: G.ev, dens: G.dens, lairs: G.lairs, cool: G.cool, mis: G.mis, mer: G.mer, evil: G.evil, marcos: G.marcos, modo: G.modo, round: G.round, saga: G.saga, dark: G.dark, central: G.central, corpos: (G.corpos || []).map(({ u, ...c }) => c), hot: G.hot, restos: tudo || net.t % 80 === 3 ? decPacote() : undefined, apod: G.apod, colhidas: G.colhidas, coveiros: G.coveiros, log: G.log.slice(0, 6) } });
 function detail(u) { const v = vils.get(u.v); return { id: u.id, k: u.k, n: u.n, age: u.age, st: u.st, trait: u.trait, lvl: u.lvl, xp: u.xp, pts: u.pts, hp: u.hp, hun: u.hun, v: u.v, mix: u.mix, job: u.job, story: u.story, like: u.like, anger: u.anger, act: u.act, foe: u.foe ? 1 : 0, kills: u.kills, av: u.av, mate: u.mate, sick: u.sick, mp: u.mp, ar: u.ar, cls: u.cls, main: u.main, rank: u.rank, cp: u.cp, ccd: u.ccd, party: u.party, hero: u.hero, skills: u.skills, known: u.known, cds: u.cds, sk: u.sk, wp: u.wp, carry: u.carry, cn: u.cn, x: u.x, y: u.y }; }
@@ -71,12 +71,34 @@ function packUnits(list) { const b = new Uint8Array(list.length * 17); list.forE
 const team = p => !p.party ? [] : members(p.party).filter(w => w.id !== p.uid).slice(0, 9).map(w => [w.n, w.cls || '', Math.round(w.hp / maxHp(w) * 100)]);
 const leve = () => typeof webRoom !== 'undefined' && !!webRoom;
 const spare = () => 3 - Math.min(3, net.queue.length / 4 | 0);
+// rede: até PERTO unidades próximas por envio (as mais perto primeiro). Quem não mudou nada só é repetido a cada ~2 s
+// (o convidado tira quem fica 9 s sem notícia). O resto, inclusive o que passa de PERTO, dá a volta em até VOLTA envios (~7 s).
+const PERTO = 160, VOLTA = 35, REPETE = 20;
+function escolhe(shown, olhos) {
+  const ja = net.ja || (net.ja = new Map()); if (net.t % 600 === 0) for (const id of ja.keys()) if (!byId.has(id)) ja.delete(id);
+  let perto = [...shown];
+  if (perto.length > PERTO) { const d = new Map(perto.map(u => [u, Math.min(...olhos.map(([x, y]) => Math.max(Math.abs(u.x - x), Math.abs(u.y - y))))])); perto.sort((a, b) => d.get(a) - d.get(b)); }
+  const l = [], feitos = new Set();
+  for (const u of perto) {
+    if (l.length >= PERTO) break;
+    feitos.add(u);
+    const s = packUnits([u]), a = ja.get(u.id); // efeitos duram poucos décimos no convidado: parado com efeito é mandado sempre
+    if (a && a.s === s && net.t - a.t < REPETE && !u.pl && !(u.frozen > G.t) && !(u.hidden > G.t)) continue;
+    ja.set(u.id, { s, t: net.t }); l.push(u);
+  }
+  return { l, feitos };
+}
 function hostPump() {
   net.t++; const guests = [...PL.values()].filter(p => p.peer); if (!guests.length && !net.godPeer) { for (let n = 0; n < 3 && net.queue.length; n++) net.room.emit(TOPIC, net.queue.shift()).catch(() => {}); return; }
   if (net.t % 2 === 0 && spare()) {
     const shown = new Set(); for (const p of guests) { const u = byId.get(p.uid); if (u) for (const w of units) if (Math.abs(w.x - u.x) < 26 && Math.abs(w.y - u.y) < 19) shown.add(w); }
     if (net.godPeer && net.godView) for (const w of units) if (Math.abs(w.x - net.godView[0]) < 30 && Math.abs(w.y - net.godView[1]) < 20) shown.add(w);
-    const l = [...shown].slice(0, 160), rest = units.filter(u => !shown.has(u)), n = Math.max(30, 90 - l.length); net.roll = (net.roll || 0) % Math.max(1, rest.length); l.push(...rest.slice(net.roll, net.roll + n)); net.roll += n; send({ k: 'U', t: G.t, d: packUnits(l) });
+    const olhos = [...guests.map(p => byId.get(p.uid)).filter(Boolean).map(u => [u.x, u.y]), ...(net.godPeer && net.godView ? [net.godView] : [])];
+    const { l, feitos } = escolhe(shown, olhos);
+    // a fila anda sobre a lista inteira (que quase não muda de ordem), para ninguém ser pulado quando quem está perto muda
+    const n = Math.max(30, 90 - feitos.size, Math.ceil(units.length / VOLTA)); let i = (net.roll || 0) % Math.max(1, units.length);
+    for (let k = 0, q = 0; k < units.length && q < n; k++, i = (i + 1) % units.length) if (!feitos.has(units[i])) { l.push(units[i]); q++; }
+    net.roll = i; send({ k: 'U', t: G.t, d: packUnits(l) });
     const f = bigFx.splice(0).slice(0, 16).map(f => ({ ...f, x: +f.x.toFixed(2), y: +f.y.toFixed(2) })); if (f.length || haz.length || net.hz) send({ k: 'F', f, h: haz.slice(0, 8).map(h => ({ k: h.k, x: +h.x.toFixed(2), y: +h.y.toFixed(2), t: h.t })) }); net.hz = haz.length;
     if (net.t % 4 === 0) for (const p of guests) { const u = byId.get(p.uid), s = p.sel && byId.get(p.sel); const msg = { k: 'P', rk: rankLista(), to: p.peer, u: u ? detail(u) : null, s: s ? detail(s) : null, p: { bag: p.uid ? bagOf(p) : p.bag, target: p.target | 0, blood: p.blood, rep: G.rep && G.rep[p.id], team: team(p), sp: p.sp, race: p.race, gold: p.gold, cd2: p.cd2, mago: p.mago, magoQ: p.magoQ, tarot: p.tarot, prof: p.prof, ofs: p.ofs || [], forja: p.forja, encanto: p.encanto, pets: p.pets, pet: p.pet, ad: p.ad, alto: p.alto, ordem: p.ordem, style: p.style, score: p.score | 0, lives: p.lives, dead: p.dead, out: p.out, troca: p.dead ? racasPara(p) : [], quest: p.quest, main: G.main && G.main[p.id], side: G.side && G.side[p.id], trono: G.trono && G.trono[p.id], done: p.done || 0, diario: p.diario, best: p.best, titulo: p.titulo, n: p.n, msg: p.msg, room: roomState(p), up: p.up, ask: p.ask && p.ask.t > G.t ? p.ask : null, cd: p.cd, wait: p.wait } }; const j = JSON.stringify(msg, (k, v) => k === 'x' || k === 'y' ? undefined : v); if (j !== p.lastP || net.t % 20 === 0) { p.lastP = j; send(msg); } }
     if (net.godPeer && net.t % 4 === 0) { const s = net.godSel && byId.get(net.godSel); send({ k: 'P', rk: rankLista(), to: net.godPeer, u: null, s: s ? detail(s) : null, p: null }); }
