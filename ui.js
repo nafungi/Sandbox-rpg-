@@ -843,7 +843,10 @@ function start(d) {
   resize(); cam.s = Math.max(ZMIN(), Math.round(2.6 * dpr)); setTab('povos'); setTool(LOOK); setSpeed(1); home(); const back = PL.has('eu'); setMode(back ? 'aventura' : G.dark ? 'deus' : 'criar'); $('load').remove(); requestAnimationFrame(loop); const mp = !!(window.claude && window.claude.use) || !!(typeof webRoom !== 'undefined' && webRoom); $('p-amigo').hidden = !mp; $('s-multi').hidden = !mp; const h = mp ? /^#sala-([a-z0-9]{4})$/.exec(location.hash) : null; if (h) { play = 'amigo'; joining = true; $('code').value = h[1].toUpperCase(); openMenu(); } else if (!comecou || !back && !G.dark || location.hash === '#menu') { openMenu(); if (location.hash) history.replaceState(null, '', location.pathname); }
 }
 const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => net.guest ? {} : dump());
-setTimeout(() => hot && hot.ready ? hot.ready(start) : start(hot && hot.data), 0);
+// ui.js é carregado antes de módulos de desenho e conteúdo; não comece o laço durante o parsing.
+const iniciarAposScripts = () => hot && hot.ready ? hot.ready(start) : start(hot && hot.data);
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciarAposScripts, { once: true });
+else setTimeout(iniciarAposScripts, 0);
 // com amigos conectados, o mundo não pode parar quando a aba do anfitrião fica escondida
 try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),100)'], { type: 'text/javascript' }))); w.onmessage = () => { if (document.hidden && net.host) { tick(); tick(); stepFx(); hostPump(); } }; } catch { }
 
