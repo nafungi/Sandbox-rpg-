@@ -5,6 +5,7 @@
   "main": "servidor/sala.js",
   "compatibility_date": "2026-12-01",
   "build": { "command": "node servidor/monta.mjs" },
+  "observability": { "enabled": true },
   "assets": { "directory": "." },
   "workers_dev": true,
   "previews": {},

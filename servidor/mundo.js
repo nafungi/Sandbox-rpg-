@@ -42,7 +42,6 @@ export class Mundo {
     clearInterval(this.relogio); this.relogio = null;
     this.m.leaveRoom(); this.listar(0);
     await this.salvar();
-    if (!this.gente.size && !this.relogio) this.m = null; // sala vazia: libera a memória (volta do salvo)
   }
 
   async salvar() { try { await this.ctx.storage.put('mundo', await gz(JSON.stringify(this.m.dump()))); } catch (e) { console.error('salvar', e); } }
