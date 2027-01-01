@@ -453,7 +453,7 @@ const portaArt = {};
 function estrutura(k) {
   if (portaArt[k]) return portaArt[k];
   if (!k) return portaArt[k] = casteloRuina(true);
-  if (k === 2) return portaArt[k] = portaoAnao();
+  if (k === 2) return portaArt[k] = estatuaAnao();
   const c = document.createElement('canvas'); c.width = 24; c.height = 28; const g = c.getContext('2d'), b = (col, x, y, w, h) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
   const bloco = (col, x, y, w, h) => { b(OUT, x - 1, y - 1, w + 2, h + 2); b(col, x, y, w, h); b('rgba(255,255,255,.25)', x, y, w, 1); };
   if (k === 10) { // portão de pedra (saída no mapa dos anões)
@@ -469,21 +469,48 @@ function estrutura(k) {
   }
   return portaArt[k] = c;
 }
-// entrada do subsolo dos anões: rosto de um rei anão talhado na rocha sobre portas de bronze
-function portaoAnao() {
-  return tela(48, 44, b => {
-    const faixa = (cor, y, l, a = 1) => { b(OUT, 23 - (l >> 1), y - 1, l + 2, a + 2); b(cor, 24 - (l >> 1), y, l, a); };
-    for (const [y, l, a] of [[4, 14, 4], [8, 24, 5], [13, 34, 7], [20, 40, 10], [30, 44, 13]]) faixa('#6e6a7e', y, l, a);
-    for (const [y, l, a] of [[4, 14, 4], [8, 24, 5], [13, 34, 7], [20, 40, 10], [30, 44, 13]]) { b('#6e6a7e', 24 - (l >> 1), y, l, a); b('#8a8598', 24 - (l >> 1), y, l, 1); }
-    b(OUT, 17, 3, 14, 7); b('#c99a3a', 18, 4, 12, 5); b('#ffd23f', 18, 4, 12, 1); b('#ffd23f', 23, 2, 2, 7); // elmo
-    b(OUT, 14, 3, 3, 5); b('#e8dcc0', 15, 4, 1, 3); b(OUT, 31, 3, 3, 5); b('#e8dcc0', 32, 4, 1, 3); // chifres
-    b('#b8b2c6', 19, 9, 10, 4); b(OUT, 20, 10, 2, 2); b(OUT, 26, 10, 2, 2); b('#ffb02e', 21, 10, 1, 1); b('#ffb02e', 26, 10, 1, 1); b('#8a8598', 23, 11, 2, 3);
-    b(OUT, 16, 13, 16, 6); b('#d6d2e0', 17, 13, 14, 4); b('#d6d2e0', 19, 17, 10, 2); for (const x of [20, 23, 26]) b('#8a8598', x, 14, 1, 5); // barba
-    b(OUT, 14, 24, 20, 20); b(OUT, 17, 21, 14, 3); b('#c99a3a', 15, 25, 18, 18); b('#c99a3a', 18, 22, 12, 3); // arco dourado
-    b('#1c1018', 17, 27, 14, 17); b('#1c1018', 19, 25, 10, 2); b('#ff8a2a', 21, 36, 6, 8); b('#ffd23f', 23, 39, 2, 5); // luz da forja
-    for (const x of [17, 27]) { b('#8a5a30', x, 27, 4, 17); b('#b5763f', x, 27, 1, 17); for (const y of [30, 39]) b('#ffd23f', x, y, 4, 1); } // portas de bronze
-    for (const x of [7, 37]) { b(OUT, x - 1, 30, 6, 14); b('#aaa3bd', x, 31, 4, 12); b(OUT, x - 2, 27, 8, 4); b('#c99a3a', x - 1, 28, 6, 2); b('#ff8a2a', x, 24, 4, 4); b('#ffd23f', x + 1, 22, 2, 5); } // braseiros
-  });
+// entrada do subsolo dos anões: estátua gigante de um anão (pixel art de 35x35, desenhada em 2x)
+const ANAO_ROWS = [
+  '...................................',
+  '...................................',
+  '...................................',
+  '...................................',
+  '......................a..b.........',
+  '...................a..c.ab.........',
+  '...................daabaaeb........',
+  '...................acdcaeab........',
+  '.........ff........cdgggghf........',
+  '.....eciihhff.........gg..f........',
+  '....dc.iaahhff......jjggjjh........',
+  '....diihiiiiikf...gggggggghf.......',
+  '..edc...ih...ih....gggllggh........',
+  '...ic...ih....if...ggljjlgf........',
+  '.e..c...hihmdcifmhmgllllllgccick...',
+  '....c...hhmmhcmcmhhhllllllfffiik...',
+  '........hmmmcmcmmhhhllllllfcfiik...',
+  '........hmmmcmmcmhhhglllllfffiik...',
+  '........i...c..c.hhhglllllffiiik...',
+  '........i...c..c.hhhghlllffffiik...',
+  '........i........hhhghlllffffiii...',
+  '........d........hhhghhlfifffiik...',
+  '........i.......hgggggilfigifggg...',
+  '........i........iiaiiaaiiaiiiik...',
+  '........i........ghgggiigiifgiik...',
+  '........i........gingoogggiff......',
+  '........d........hgggpoooiiik......',
+  '........i........ggigpjjqgnik......',
+  '........i........ggggpjjqggii......',
+  '........i........ggcgojrqcgnk......',
+  '................ncncnojrqincnc.....',
+  '...................................',
+  '...................................',
+  '...................................',
+  '...................................'
+];
+const ANAO_PAL = { a: '#cea336', b: '#b18105', c: '#0c3000', d: '#1b6e00', e: '#ababab', f: '#252525', g: '#979797', h: '#353535', i: '#686868', j: '#181818', k: '#4a4a4a', l: '#d2d2d2', m: '#878787', n: '#175e00', o: '#471f1f', p: '#513030', q: '#1e0b0b', r: '#000000' };
+function estatuaAnao() {
+  const s = spr(ANAO_ROWS, ANAO_PAL, false), c = document.createElement('canvas'); c.width = s.width * 2; c.height = s.height * 2;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(s, 0, 0, c.width, c.height); return c;
 }
 // casinha da bruxa no meio da mata: marca onde fica o acesso ao mapa dela
 let casaBruxa_ = null;
