@@ -451,7 +451,7 @@ function criaTick() {
 }
 
 // ---- conquistas do perfil (guardadas no aparelho): o modo Criador só cria o que já foi liberado jogando ----
-const PERFIL = 'sandbox-poder', SEM_PERFIL = 'No modo Criador, desbloqueie isto antes jogando na Aventura ou no Multiplayer';
+const PERFIL = 'sandbox-poder', SEM_PERFIL = 'Ainda bloqueado: entre na Aventura ou no Multiplayer para liberar. Itens pedem o tutorial da Torre, nível 20 e o ofício de ferreiro.';
 function perfilLe() { try { const l = JSON.parse(localStorage.getItem(PERFIL)); return new Set(Array.isArray(l) ? l : []); } catch { return new Set(); } }
 function perfilGuarda(l) { if (!Array.isArray(l)) return; const s = perfilLe(), n = s.size; for (const k of l) if (typeof k === 'string' && k.length < 40) s.add(k); if (s.size > n) try { localStorage.setItem(PERFIL, JSON.stringify([...s])); } catch { } }
 const perfilTem = k => { const s = perfilLe(); return s.has('god') || s.has(k); };

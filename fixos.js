@@ -92,7 +92,15 @@ function retratoNpc(id) {
 }
 // eles ficam na superfície, ao lado da capital do seu povo
 const fixosNoMapa = () => [...NPCS.flatMap(n => { const i = npcSpot(n.id); return i < 0 ? [] : [{ fixo: n.id, x: X(i) + .5, y: Y(i) + .8 }]; }), ...ajudantesNoMapa(), ...santosNoMapa(), ...ericNoMapa()];
-function nomeFixo(n, x, y) { cx.font = '5px sans-serif'; cx.textAlign = 'center'; cx.fillStyle = OUT; cx.fillText(n, x + 1, y + 1); cx.fillStyle = '#ffe98a'; cx.fillText(n, x, y); }
+// nome de personagem fixo; se bater em outro nome já desenhado neste quadro, some (não fica um em cima do outro)
+function nomeFixo(n, x, y) {
+  cx.font = '5px sans-serif'; cx.textAlign = 'center';
+  const w = cx.measureText(n).width + 4, box = { x: x - w / 2, y: y - 7, w, h: 8 };
+  if (nomeFixo.f !== frame) { nomeFixo.f = frame; nomeFixo.boxes = []; }
+  if (nomeFixo.boxes.some(o => box.x < o.x + o.w && box.x + box.w > o.x && box.y < o.y + o.h && box.y + box.h > o.y)) return;
+  nomeFixo.boxes.push(box);
+  cx.fillStyle = OUT; cx.fillText(n, x + 1, y + 1); cx.fillStyle = '#ffe98a'; cx.fillText(n, x, y);
+}
 function drawFixo(u) {
   const f = u.fixo === 'luiz' ? fixoSprites().luiz : u.fixo === 'ajudante' ? ajudSprite() : u.fixo === 'santos' ? santosSprite() : u.fixo === 'eric' ? ericSprite() : npcSprite(u.fixo), x = Math.round(u.x * T), y = Math.round(u.y * T);
   cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 3, y, 7, 2); cx.drawImage(f, x - (f.width >> 1), y - f.height + 2);

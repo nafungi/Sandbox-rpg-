@@ -101,17 +101,17 @@
         el('div', { className: 'lin' }, btn('Editar', () => editar(x.c, x.id)), ...usar(x), btn('Duplicar', () => lista(gravar([...todos, { id: novoId(), c: { ...x.c, nome: (x.c.nome + ' 2').slice(0, 24) } }]) || 'Duplicado.')),
           btn('Copiar código', () => copiar(Cria.paraTexto(x.c))), apagar)));
     });
-    dlg.replaceChildren(
+    dlg.replaceChildren(...[
       el('div', { className: 'lin' }, el('h2', { textContent: 'Minhas criações' }), btn('Fechar', () => dlg.close(), { style: 'margin-left:auto' })),
       el('div', { className: 'lin' }, ...Cria.TIPOS.map(t => btn(NOMES[t], () => { aba = t; lista(); }, { ariaPressed: String(t === aba) }))),
       el('div', { className: 'lin' }, btn('Adicionar código', colar)),
-      el('p', { id: 'criaaviso', textContent: msg || trava(aba, aba === 'ser' ? 'animal' : aba) }),
+      el('p', { id: 'criaaviso', textContent: msg || trava(aba, aba === 'ser' ? 'animal' : aba) || '' }),
       mode === 'aventura' && typeof torreRumo === 'function' && el('p', { textContent: torreRumo(typeof meUnit === 'function' && meUnit()) }),
       ...(cartoes.length ? cartoes : [el('p', { textContent: 'Nada aqui ainda. Toque em "+" para desenhar.' })]),
       btn('+', abrirNova, { className: 'cria-mais', ariaLabel: 'Criar nova', title: 'Criar nova' }),
       aba === 'construcao' && el('div', { className: 'lin' }, btn('Demolir a construção aqui perto', () => avisar(criaDemolir()))),
       !!net.room && !net.guest && el('label', { className: 'campo' }, 'Convidados podem criar', el('input', { type: 'checkbox', checked: !!G.convCria, onchange: e => G.convCria = e.target.checked })),
-      el('p', { textContent: 'As criações ficam salvas neste aparelho. O mundo guarda uma cópia das que você usa.' }));
+      el('p', { textContent: 'As criações ficam salvas neste aparelho. O mundo guarda uma cópia das que você usa.' })].filter(Boolean));
     let n = 0; relogio = setInterval(() => { n++; for (const [cv, c] of anim) if (c.quadros.length > 1) pintar(cv, c.quadros[Math.floor(n * c.fps / 12) % c.quadros.length].camadas, c.cores, c.tam, 1); }, 1000 / 12);
   }
 
