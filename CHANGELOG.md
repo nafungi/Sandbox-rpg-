@@ -9,6 +9,11 @@ Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes pri
 - Investigação do pedido que não chegava (DAS: com "Convidados podem criar" ligado, nada chega ao anfitrião): o transporte foi testado com o webroom.js real e um relé que imita servidor/sala.js (tests em /tmp, não versionados): a mensagem CG chega ao anfitrião com o id do convidado. Os descartes silenciosos em criaRecebe (convidado sem herói vivo, criação recusada pelo validador, erro de leitura) agora avisam o convidado e o anfitrião com o motivo. Causa exata ainda não reproduzida no jogo.
 - Não testado: a tela de pedidos no navegador, aprovar/recusar com convidado real, celular.
 - Situação: PR a abrir; nenhuma publicação. Versão não alterada.
+## 2027-01-01 — 1.326: correções de multiplayer e aprovação de criações
+- Autor: Claude (pedido de DAS: "só sobe"). Branch: claude/versao-1-326.
+- Inclui: PR 322 (Configuração, mobs, aviso de criação desligada, morte de mob direto), já no main. Versão sobe de 1.325 para 1.326 em index.html (VERSAO e texto do menu) e version.json.
+- Testes: node --test tests/*.cjs (29/29) na branch do servidor; servidor gera e smoke OK.
+- Situação: PR com a versão; publicação conferida depois do merge pelos links (version.json).
 
 ## 2027-01-01 — Correções de Configuração, mobs e criação de convidados (sem mudança de versão)
 - Autor: Claude (pedido de DAS). Branch: claude/fix-config-mobs. PR: a abrir para main, não mergeado.
@@ -18,15 +23,71 @@ Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes pri
 - mundo-cria.js: convidado que tenta criar com "Convidados podem criar" desligado recebe aviso do anfitrião; o anfitrião vê um aviso. Antes, o pedido era descartado em silêncio.
 - Testes executados: node --test tests/*.cjs (11/11 passaram); node --check em ui.js, net.js, sim.js, mundo-cria.js; na branch de servidor 7sfpta (worktree temporária com estes arquivos): servidor/monta.mjs gerou 51 arquivos, mundo.gen.mjs com sintaxe OK, tests/server-smoke.mjs OK. Smoke de simulação (t2.js) falha com "perigosTick is not defined" também sem as mudanças (harness desatualizado), não executado como teste válido.
 - Não testado: celular (girar a tela, toque no painel, morte de mob com vários jogadores) e multiplayer real entre duas contas.
+- Segunda rodada (DAS: mobs ainda demoram a sumir após morrer): o aviso de morte ('D') ia pela fila de pacotes, atrás de atualizações antigas. Agora sai direto, e o convidado ignora pacotes antigos de um bicho que acabou de morrer (3 s). Testes: node --test (24/24); servidor 7sfpta gera e smoke OK. Não testado no navegador.
 - Pendências: (1) o pedido de criação do convidado ainda não aparece para o anfitrião aprovar: hoje só é aceito se "Convidados podem criar" estiver ligado; falta decidir se deve haver tela de aprovar/recusar. (2) A causa exata do painel que não abria após girar não foi reproduzida; a correção é defensiva. (3) Versão não alterada; subir quando for publicar.
 - Situação da publicação: nenhuma. Nenhum link publicado foi alterado.
+## 2027-01-01 — 1.320 (proposta integrada): interface, HUD e grupo
+## 2027-01-01 — 1.323 (integração autorizada): orientação, áudio e indicadores de aliados
+## 2027-01-01 — 1.325 (em PR): meu herói não volta mais para trás no online
+- Autor: Claude. Branch: claude/fix-heroi-volta. Pedido de DAS: no online o herói anda e volta; no solo está bom.
+- Causa: o convidado anda antes do servidor confirmar e era puxado para a posição antiga quando a rede travava, quando o servidor ficava mais lento ou quando o jogo no servidor era mais lento que o previsto (ou havia parede lá).
+- net.js (guestSmooth): posição do servidor que está no caminho recente do herói é tratada como atraso; o ritmo previsto se ajusta ao medido no servidor; quem se adiantou demais anda mais devagar em vez de voltar; parado, só corrige depois que o servidor também parou. Servidor, protocolo e saves não mudam.
+- Simulação (tests/heroi.test.cjs, 10 s andando), casas voltadas antes → depois: travadas de 0,8 s 2,5 → 0; travadas de 1,5 s 6,3 → 3,7 (agora num puxão só); servidor 20% mais lento 5,0 → 0,6; 40% mais lento 9,9 → 0,6; bloqueio no servidor 22 → 5,5. Rede estável: 0 antes e depois.
+- Testes: node --test tests/*.cjs 29/29; server-smoke OK com o módulo gerado na branch do servidor; wrangler dev com 2 navegadores (andando em 3 direções voltou 0 a 0,18 casa, sem erros).
+- Pendente: travada de rede acima de ~1 s ainda pode dar um puxão; NÃO testado em celular real. Versão 1.324 está reservada pelo PR #331.
+- Situação: aprovado por DAS ("Pode subir") para merge e publicação em 2027-01-01 (PR #336).
+
+## 2027-01-01 — Rei do Mal: mais invocados e mais pontos (sem nova versão)
+- Autor: Claude. Branch: claude/equilibrio-rei-invocados. Pedido de DAS.
+- eventos.js: limite de invocados do rei (callMax) × 1,5; ganho de pontos do Rei do Mal (ganho()) × 1,7, arredondado; bônus por campeão derrotado de +40 para +68 (mesma regra de pontos).
+- Não alterado: tamanho de cada horda (5 × nível de domínio), custos de criaturas e teto de pontos.
+- Testes: node --test tests/*.cjs 24/24. Sem simulação de ritmo do domínio depois da mudança (não medido).
+- Versão: não alterada.
+- Situação: PR aberto para revisão; não mergeado, não publicado.
+
+## 2027-01-01 — Botões da tela inicial e confirmação pixel (sem nova versão)
+- Autor: Claude. Branch: claude/fix-botoes-criacao-icones. Pedido de DAS (PR com captura de celular).
+- index.html: a linha de Continuar/Começar recebe a classe `acoes`; style.css fixa a grade de 6 colunas com essa classe (antes dependia de `:has`, que alguns navegadores móveis não têm). Os seis ícones cabem em uma fileira em 320 e 390 px. Texto de Começar aventura reduzido.
+- ui.js: o confirm() nativo ao começar nova partida virou pixConfirm(), um modal no estilo pixel do jogo (Cancelar / Começar; Esc cancela). Depois de confirmar, o envio é refeito com window.novaOK.
+- Testes: node --test tests/*.cjs 11/11; medição da linha de botões em Chromium (Playwright) a 320 e 390 px; modal aberto e resolvido em Chromium. Fluxo completo de "Começar aventura" com save existente NÃO testado.
+- Versão: não alterada (1.323 em index.html e version.json da main).
+- Situação (verificação de 2027-01-01, 21:10 UTC): PR 321 mergeado na main em 073aabe por aprovação de DAS. Links conferidos com version.json sem cache: main-sandbox-rpg 1.323, claude-project-thread-7sfpta 1.323, sandbox-rpg 1.309 e claude-project-thread-9dcp2j 1.309 (esses dois ainda não receberam o fast-forward da main; pendente de autorização de DAS). Workflows de Pages e de Atualizar link do servidor concluídos com sucesso.
+
+## 2027-01-01 — 1.323 (integração autorizada): orientação, áudio e indicadores de aliados
+
+## 2027-01-01 — 1.323 (publicada): orientação, áudio e indicadores de aliados
+- Autor: ChatGPT. Pedro aprovou publicação dos PRs #328 (1.321) e #329 (1.322); integração conjunta com correção do bug da hub mostrado no iPhone. A hub e criação seguem orientação física, independentemente da rotação manual de jogo; a preferência de rotação é mantida na partida. Hub preenche o app sem recorte e oculta controles por trás.
+- Setas verde-água nas bordas da tela para jogadores aliados fora da vista, agrupa direções próximas e mantém os três campos originais do protocolo de grupo; não marca NPCs nem outras camadas.
+- Trilha instrumental acústica original em loop e efeitos de moedas, compras, poções, fabricação/forja e espada. Dois MP3 gerados com Sound (~344 KB), carregamento sob demanda, volumes/grupos existentes e fallback sintetizado. Sem alterações nos saves, dependências ou serviços.
+- Validação: 24/24 Node nas duas variantes, geração e sintaxe do servidor; teste automatizado da orientação e restauração de preferência. Smoke do servidor aprovado (restauração e comando). Chromium local indisponível; audição, iPhone físico e multiplayer real não testados.
+- Situação em 2027-01-01: PR #332 mergeado na main (76dbb39), #328 e #329 fechados como mergeados. Workflow de sincronização do servidor concluído com sucesso, ambas as branches declaram 1.323. PR #331 do Claude sobre multiplayer permanece separado, aberto na verificação.
+- Links verificados diretamente: principal `claude-project-thread-7sfpta-sandbox-rpg.microsftpedro18.workers.dev` e `main-sandbox-rpg.microsftpedro18.workers.dev` 1.323; `sandbox-rpg.microsftpedro18.workers.dev` e `claude-project-thread-9dcp2j-sandbox-rpg.microsftpedro18.workers.dev` 1.309. Hub principal aberta no navegador: 1.323, dialog preenche app, mundo oculto, save Noel preservado. Teste de orientação automatizado, ainda sem teste de Safari em iPhone físico.
+
+## 2027-01-01 — 1.320 (publicada): interface, HUD e grupo
+- Autor: ChatGPT. Branch chatgpt/feat-visual-controles-1320, PR #326, integra também os NPCs do PR #325 (1.319), preservando ambos os históricos. Versão final integrada 1.320.
+- HUD completo (padrão) ou básico: Agir, Esquiva, poção e poderes de combate permanecem; botão Mais/Menos revela utilidades. Preferências por orientação sem apagar ajustes de posição, escala, opacidade ou visibilidade. Chat editável no topo, menu rolável e código da sala sem duplicação.
+- Grupo: nomes um abaixo do outro, barra de vida e área vertical rolável de até 66px, com seção recolhível. No modo básico começa recolhida ao formar grupo; mantém a escolha enquanto o grupo existir. Indicadores de direção do grupo ficam em branch separada para aprovação, sem alterar o protocolo nesta publicação.
+- Inventário/equipamentos e árvore de habilidades com a paleta da hub, estados legíveis, sem alterar progressão. Mantidos controles e atalhos existentes.
+- Testes: 20/20 Node (perfis, modo básico, chat, menu, grupo, NPCs); sintaxe JS, geração e sintaxe do servidor; motor gerado testado em mundo novo com 20 mestres, cinco serviços, compras válidas e bloqueadas, profissão, poções, save/restauração e 20 ticks. Não testado em iPhone físico, gestos ou multiplayer real; não alterados saves de produção.
+- Situação em 2027-01-01: PR #326 mergeado em main (20f95f5), PR #325 integrado (8830bbe), com aprovação de Pedro. Sincronização automática inicialmente falhou por conflito em ui.js; PR #327 mergeado na branch claude/project-thread-7sfpta (614e8e7), preservando subirMundo e comportamento host/guest. Testes do servidor 20/20 e smoke aprovados.
+- Verificação direta dos links em 2027-01-01: principal `claude-project-thread-7sfpta-sandbox-rpg.microsftpedro18.workers.dev` e `main-sandbox-rpg.microsftpedro18.workers.dev` retornaram 1.320 em /version.json; `sandbox-rpg.microsftpedro18.workers.dev` e `claude-project-thread-9dcp2j-sandbox-rpg.microsftpedro18.workers.dev` retornaram 1.309. Hub principal aberta com save Noel intacto. Partida solo de teste em main-sandbox: alternância de HUD básico e expansão de Mais verificadas no navegador. Não validado multiplayer real nem iPhone físico.
+- PRs #328 e #329 aprovados posteriormente por Pedro; ver integração 1.323.
+
+## 2027-01-01 — 1.319 (integrada na 1.320): mestres de serviços
+- Autor: ChatGPT. Branch: chatgpt/feat-mestres-1319.
+- Estábulo, domador, ferreiro, alquimista e mestre de ofícios: NPCs fixos próximos às capitais, com catálogos, custos e requisitos; sem novas unidades simuladas ou campos no save. Montarias, pets e ofícios já possuídos permanecem acessíveis pelo inventário; compras, aprendizado, forja, encantamento e fabricação de poções passam pelos NPCs. Santo mantém o balão.
+- Mantidos preços, receitas existentes e recompensa de pet por nível. Proposta de desbloqueio alternativo: pet dragão após derrotar dragão e pagar 2500 ouro. Sem alteração de saves existentes.
+- Revisão da interface 1.318: chat ainda fora do editor; perfis por orientação incompletos; nome da sala duplicado e rolagem do menu a revisar. Essas correções foram encaminhadas ao Claude; não duplicadas nesta branch. Visualização de grupo em celular pendente.
+- Testes: 14/14 Node; sintaxe JS e geração/sintaxe do servidor aprovadas. Motor gerado testado com mundo novo (18 mestres, cinco serviços): bloqueio de compra distante, compras válidas, desbloqueio de dragão, aprendizado, fabricação, restauração de save e 20 ticks. Navegador local indisponível; validação visual no celular e multiplayer real pendentes. Nenhum save de produção alterado.
+- Situação: PR #325 mergeado por integração do PR #326, publicado na 1.320; ver status e links na entrada 1.320.
 
 ## 2027-01-01 — 1.318: LOD na simulação (longe dos jogadores)
 - Autor: Claude. Branch: claude/perf-lod.
 - sim.js: unidades em paz a mais de 32x24 casas de todos os heróis (e do Deus convidado) rodam o tick completo 1 vez a cada 6; nos outros, só idade, fome, cura, passo e trabalho. Longe, a busca por briga passa de 0,3 s para 0,6 s. Sem ninguém olhando, nada muda. Nenhum campo novo no save. VERSAO e version.json em 1.318.
 - Testes: node --test tests/*.cjs (11/11); geração do módulo com o motor da claude/project-thread-7sfpta e tests/server-smoke.mjs aprovados. Mesmo estado salvo, com e sem LOD, na nuvem: 378-388 un 4,22 para 3,76 ms/tick; 546 un 6,74 para 6,54; 569 un 7,93 para 7,40; 1549 un 38,6 para 29,6. Após 4000 ticks, 554-567 unidades sem LOD e 567-594 com LOD (4 execuções cada): um pouco mais de sobreviventes.
 - Limitações: ganho pequeno em mundos normais; celular (FPS), multiplayer real com vários jogadores e jogo manual não testados.
-- Situação: PR #319, merge aprovado pelo DAS em 2027-01-01; publicação a conferir depois do merge. Versões em /version.json em 2027-01-01 (antes do merge): 7sfpta e main-sandbox 1.317; sandbox-rpg e 9dcp2j 1.309.
+- Situação: PR #319 mergeado em main em 2027-01-01 (4b74ef0); workflow Atualizar link do servidor concluído com sucesso; main e claude/project-thread-7sfpta declaram 1.318.
+- Verificação independente de ChatGPT em 2027-01-01: consulta direta aos quatro /version.json confirmou 1.318 no link principal `claude-project-thread-7sfpta-sandbox-rpg.microsftpedro18.workers.dev` e em `main-sandbox-rpg.microsftpedro18.workers.dev`; os antigos `sandbox-rpg.microsftpedro18.workers.dev` e `claude-project-thread-9dcp2j-sandbox-rpg.microsftpedro18.workers.dev` continuam 1.309. Revisados os diffs dos PRs #318 e #319; não repetidos os benchmarks nem testados FPS, saves ou partidas reais nesta verificação. Redução observada no benchmark de Claude: cerca de 3% a 11% na carga normal, 23% na carga artificial de 1549 unidades; não equivale à redução de ping nem garante fluidez no celular. Nenhuma mudança de código ou infraestrutura por ChatGPT nesta conferência.
 
 ## 2027-01-01 — Medição de desempenho (sem mudança no jogo, sem nova versão)
 - Autor: Claude. Branch: claude/perf-medicao.

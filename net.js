@@ -68,11 +68,11 @@ const VK = ['id', 'r', 'n', 'x', 'y', 'pop', 'food', 'wood', 'stone', 'gold', 'h
 const social = (tudo) => ({ v: [...vils.values()].map(v => VK.map(k => typeof v[k] === 'number' ? Math.floor(v[k]) : v[k])), g: { t: G.t, vulcoes: G.vulcoes, fis: G.fis, rel: G.rel, ally: G.ally, war: G.war, realms: G.realms, trades: G.trades, mixed: G.mixed, ev: G.ev, dens: G.dens, lairs: G.lairs, cool: G.cool, mis: G.mis, mer: G.mer, evil: G.evil, marcos: G.marcos, modo: G.modo, round: G.round, saga: G.saga, dark: G.dark, central: G.central, corpos: (G.corpos || []).map(({ u, ...c }) => c), hot: G.hot, restos: tudo || net.t % 80 === 3 ? decPacote() : undefined, apod: G.apod, colhidas: G.colhidas, coveiros: G.coveiros, log: G.log.slice(0, 6) } });
 function detail(u) { const v = vils.get(u.v); return { id: u.id, k: u.k, n: u.n, age: u.age, st: u.st, trait: u.trait, lvl: u.lvl, xp: u.xp, pts: u.pts, hp: u.hp, hun: u.hun, v: u.v, mix: u.mix, job: u.job, story: u.story, like: u.like, anger: u.anger, act: u.act, foe: u.foe ? 1 : 0, kills: u.kills, av: u.av, mate: u.mate, sick: u.sick, mp: u.mp, ar: u.ar, cls: u.cls, main: u.main, rank: u.rank, cp: u.cp, ccd: u.ccd, party: u.party, hero: u.hero, skills: u.skills, known: u.known, cds: u.cds, sk: u.sk, wp: u.wp, carry: u.carry, cn: u.cn, x: u.x, y: u.y }; }
 function packUnits(list) { const b = new Uint8Array(list.length * 17); list.forEach((u, n) => { const o = n * 17, x = u.x * 128 | 0, y = u.y * 128 | 0; b.set([u.id & 255, u.id >> 8 & 255, u.id >> 16 & 255, u.k, x & 255, x >> 8, y & 255, y >> 8, u.dir | (u.moving ? 1 : 0) | (u.carry || 0) << 2 | (u.raid ? 16 : 0) | (u.boat ? 32 : 0) | (u.age < (u.k < 4 ? 9 : 1.5) ? 64 : 0) | (u.hit && G.t - u.hit < 5 ? 128 : 0), Math.max(0, Math.min(255, u.hp / maxHp(u) * 255)), (u.pl ? 1 : 0) | (u.av ? 2 : 0) | (u.feit ? 4 : 0) | (u.voa ? 8 : 0) | (u.totem ? 16 : 0) | (u.mini ? 32 : 0) | (u.boss ? 64 : 0) | (u.alma ? 128 : 0), u.mix >= 0 ? u.mix + 1 : 0, (u.sick ? 1 : 0) | (u.frozen > G.t ? 2 : 0) | (u.swim ? 4 : 0) | (u.hidden > G.t ? 8 : 0) | Math.max(0, JOBS.indexOf(u.job || '')) << 4 | (u.wb ? 128 : 0), u.almas ? 255 : u.ar || 0, u.wp || 0, (u.mt || 0) | ((u.balV | 0) & 3) << 3, Math.min(127, (u.k < 4 ? u.lvl : u.nv) || 1) | (u.cacou ? 128 : 0)], o); }); return b64(b); }
-const team = p => !p.party ? [] : members(p.party).filter(w => w.id !== p.uid).slice(0, 9).map(w => [w.n, w.cls || '', Math.round(w.hp / maxHp(w) * 100)]);
+const team = p => !p.party ? [] : members(p.party).filter(w => w.id !== p.uid).slice(0, 9).map(w => [w.n, w.cls || '', Math.round(w.hp / maxHp(w) * 100), ...(w.pl ? [w.id, Math.round(w.x * 16) / 16, Math.round(w.y * 16) / 16] : [])]);
 const leve = () => typeof webRoom !== 'undefined' && !!webRoom;
 const spare = () => 3 - Math.min(3, net.queue.length / 4 | 0);
 function hostPump() {
-  net.t++; const guests = [...PL.values()].filter(p => p.peer); if (!guests.length) net.gone = []; else if (net.gone && net.gone.length) send({ k: 'D', ids: net.gone.splice(0, 80) }); if (!guests.length && !net.godPeer) { for (let n = 0; n < 3 && net.queue.length; n++) net.room.emit(TOPIC, net.queue.shift()).catch(() => {}); return; }
+  net.t++; const guests = [...PL.values()].filter(p => p.peer); if (!guests.length) net.gone = []; else if (net.gone && net.gone.length) net.room.emit(TOPIC, { k: 'D', ids: net.gone.splice(0, 80) }).catch(() => { }); // direto, sem esperar a fila de pacotes if (!guests.length && !net.godPeer) { for (let n = 0; n < 3 && net.queue.length; n++) net.room.emit(TOPIC, net.queue.shift()).catch(() => {}); return; }
   if (net.t % 2 === 0 && spare()) {
     const shown = new Set(); for (const p of guests) { const u = byId.get(p.uid); if (u) for (const w of units) if (Math.abs(w.x - u.x) < 26 && Math.abs(w.y - u.y) < 19) shown.add(w); }
     if (net.godPeer && net.godView) for (const w of units) if (Math.abs(w.x - net.godView[0]) < 30 && Math.abs(w.y - net.godView[1]) < 20) shown.add(w);
@@ -105,9 +105,10 @@ const myPeer = () => { const a = net.room.peers().find(p => p.sameTab); return a
 function guestWorld(o) { unpack(o.ter, ter); unpack(o.obj, obj); unpack(o.od, od); unpack(o.own, own); fire.fill(0); Object.assign(G, society(), { name: o.name }); units = []; vils = new Map(); fx = []; haz = []; PL.clear(); index(); applySocial(o.soc); net.ready = true; pushInput(true); guestReady(); }
 function applySocial(o) { vils = new Map(o.v.map(a => { const v = Object.fromEntries(VK.map((k, i) => [k, a[i]])); return [v.id, v]; })); const t = G.t; const rr = G.restos; Object.assign(G, o.g); G.restos = o.g.restos ? decAbre(o.g.restos) : rr; if (Math.abs(t - G.t) < 40) G.t = t; terrDirty = true; }
 function applyUnits(m) {
-  const b = un64(m.d), now = performance.now(); if (Math.abs(G.t - m.t) > 12) G.t = m.t;
+  const b = un64(m.d), now = performance.now(), now0 = now; net.ultimaU = now; if (Math.abs(G.t - m.t) > 12) G.t = m.t;
   for (let o = 0; o + 17 <= b.length; o += 17) {
-    const id = b[o] | b[o + 1] << 8 | b[o + 2] << 16, x = (b[o + 4] | b[o + 5] << 8) / 128, y = (b[o + 6] | b[o + 7] << 8) / 128, f = b[o + 8]; if (b[o + 3] >= 4 + BEASTS.length || !inside(x, y)) continue; let u = byId.get(id);
+    const id = b[o] | b[o + 1] << 8 | b[o + 2] << 16, x = (b[o + 4] | b[o + 5] << 8) / 128, y = (b[o + 6] | b[o + 7] << 8) / 128, f = b[o + 8]; if (b[o + 3] >= 4 + BEASTS.length || !inside(x, y)) continue; if (net.dead && now0 - (net.dead.get(id) ?? -1e9) < 3000) continue; // pacote antigo de um bicho que já morreu
+    let u = byId.get(id);
     if (!u) { u = { id, x, y, st: [10, 10, 5, 5, 5, 5], n: '', lvl: 1, xp: 0 }; byId.set(id, u); units.push(u); } if (Math.abs(u.x - x) + Math.abs(u.y - y) > 5) { u.x = x; u.y = y; }
     u[b[o + 3] < 4 ? 'lvl' : 'nv'] = b[o + 16] & 127; u.cacou = b[o + 16] & 128 ? 1 : 0;
     u.evil = b[o + 12] & 128 && WBOSS[b[o + 3]] && WBOSS[b[o + 3]].evil ? 1 : 0; // o pacote não leva o flag evil: o Rei do Mal (Malakar) sai daqui
@@ -116,7 +117,8 @@ function applyUnits(m) {
 }
 // o anfitrião avisa quem morreu: o convidado tira o bicho na hora (antes, só sumia após ~9 s sem notícia)
 function dropGone(ids) {
-  if (!Array.isArray(ids)) return; for (const id of ids) { const u = byId.get(id); if (u) u.hp = 0; }
+  if (!Array.isArray(ids)) return; const now = performance.now(); net.dead = net.dead || new Map(); if (net.dead.size > 300) for (const [k, t] of net.dead) if (now - t > 5000) net.dead.delete(k);
+  for (const id of ids) { net.dead.set(id, now); const u = byId.get(id); if (u) u.hp = 0; }
   units = units.filter(u => u.hp > 0); index();
 }
 function applyTiles(b) {
@@ -130,12 +132,33 @@ function guestSmooth(dt) {
   const a = 1 - Math.exp(-dt / 130), me = net.me && !net.opts.god && byId.get(net.me.id), now = performance.now();
   for (const u of units) if (u !== me && u.tx !== undefined) { u.x += (u.tx - u.x) * a; u.y += (u.ty - u.y) * a; }
   if (!me || me.tx === undefined) return;
-  const m = Math.hypot(input.x, input.y), ex = me.tx - me.x, ey = me.ty - me.y;
+  // O servidor está sempre um pouco atrás (rede). Se ele está em algum ponto por onde acabei de passar, é só atraso: não puxo o herói.
+  const m = Math.hypot(input.x, input.y), tr = net.trilha || (net.trilha = []), chegou = me.tx !== net.sx || me.ty !== net.sy;
+  if (chegou) { net.sx = me.tx; net.sy = me.ty; net.mudou = now; }
+  while (tr.length && now - tr[0][0] > 2500) tr.shift();
+  let fora = Math.hypot(me.tx - me.x, me.ty - me.y); for (const p of tr) fora = Math.min(fora, Math.hypot(me.tx - p[1], me.ty - p[2]));
+  const puxa = f => { me.x += (me.tx - me.x) * f; me.y += (me.ty - me.y) * f; };
+  if (fora > 6) { puxa(1); tr.length = 0; return; } // teleporte, renascimento, porta
   if (m > .15 && !me.frozen && me.hp > .02) {
-    const dry = walk(at(me.x, me.y), me.k), v = speedOf(me) * 1.7 * (me.carry ? .9 : 1) * (me.mt ? MONTARIAS[me.mt - 1][2] : 1) * (dry ? 1 : me.boat ? 1.3 : .55), s = v * dt / 50 / Math.max(1, m), dx = input.x * s, dy = input.y * s;
+    const dry = walk(at(me.x, me.y), me.k), v = speedOf(me) * 1.7 * (me.carry ? .9 : 1) * (me.mt ? MONTARIAS[me.mt - 1][2] : 1) * (dry ? 1 : me.boat ? 1.3 : .55), folga = v * (net.ritmo || 1) * ((net.ping || 100) + 300) / 50, freio = Math.hypot(me.tx - me.x, me.ty - me.y) > folga * 1.3 + .4 && now - net.mudou < 500 ? .7 : 1; // fui longe demais à frente: ando mais devagar em vez de voltar
+    const s = v * (net.ritmo || 1) * freio * dt / 50 / Math.max(1, m), dx = input.x * s, dy = input.y * s;
     const ok = (x, y) => inside(x, y) && y < SH === me.y < SH && (walk(at(x, y), me.k) || !dry || y < SH && ter[at(x, y)] <= 2);
     if (ok(me.x + dx, me.y)) me.x += dx; if (ok(me.x, me.y + dy)) me.y += dy;
     me.moving = true; if (Math.abs(input.x) > .05) me.dir = input.x < 0 ? 2 : 0; net.andou = now;
-    if (Math.hypot(ex, ey) > v * 14 + .6) { me.x += ex * a * .5; me.y += ey * a * .5; } // o anfitrião discorda (parede, empurrão): volta aos poucos
-  } else if (now - (net.andou || 0) > (net.ping || 100) + 350) { me.x += ex * a; me.y += ey * a; }
+    if (!net.desde || Math.hypot(input.x - net.ix, input.y - net.iy) > .5) { net.desde = now; net.ix = input.x; net.iy = input.y; net.amostras = []; }
+    // acerta o meu ritmo com o do servidor (bônus que só ele conhece, ou servidor mais lento)
+    if (chegou && now - net.desde > 600 + (net.ping || 100)) {
+      const am = net.amostras; am.push([now, me.tx, me.ty]); while (am.length > 2 && now - am[1][0] > 1500) am.shift();
+      const [t0, x0, y0] = am[0], andado = Math.hypot(me.tx - x0, me.ty - y0);
+      if (now - t0 > 1000 && andado > .2) net.ritmo = (net.ritmo || 1) + (Math.max(.5, Math.min(1.5, andado / (v * Math.min(1, m) * (now - t0) / 50))) - (net.ritmo || 1)) * .25;
+    }
+    tr.push([now, me.x, me.y]);
+    const preso = now - Math.max(net.mudou, net.desde) > 1200 + (net.ping || 100) && now - (net.ultimaU || 0) < 400; // chegam notícias, mas o servidor não anda: parede ou outro bloqueio
+    if (preso) { tr.length = 0; puxa(a * .5); } else if (fora > 1) puxa(a * .3);
+  } else {
+    net.desde = 0;
+    const parado = now - (net.andou || 0) - (net.ping || 100); // há quanto tempo larguei o controle
+    if (parado > 1500 || parado > 350 && now - net.mudou > 500 && now - (net.ultimaU || 0) < 500) puxa(a); // andar tocando no mapa, ou o servidor já parou também
+    else if (fora > 1) puxa(a * .3);
+  }
 }
