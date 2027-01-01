@@ -7,8 +7,8 @@ Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes pri
 - index.html: a linha de Continuar/Começar recebe a classe `acoes`; style.css fixa a grade de 6 colunas com essa classe (antes dependia de `:has`, que alguns navegadores móveis não têm). Os seis ícones cabem em uma fileira em 320 e 390 px. Texto de Começar aventura reduzido.
 - ui.js: o confirm() nativo ao começar nova partida virou pixConfirm(), um modal no estilo pixel do jogo (Cancelar / Começar; Esc cancela). Depois de confirmar, o envio é refeito com window.novaOK.
 - Testes: node --test tests/*.cjs 11/11; medição da linha de botões em Chromium (Playwright) a 320 e 390 px; modal aberto e resolvido em Chromium. Fluxo completo de "Começar aventura" com save existente NÃO testado.
-- Versão: não alterada (1.318 continua em index.html e version.json).
-- Situação: PR aberto para revisão; não mergeado, não publicado.
+- Versão: não alterada (1.323 em index.html e version.json da main).
+- Situação (verificação de 2027-01-01, 21:10 UTC): PR 321 mergeado na main em 073aabe por aprovação de DAS. Links conferidos com version.json sem cache: main-sandbox-rpg 1.323, claude-project-thread-7sfpta 1.323, sandbox-rpg 1.309 e claude-project-thread-9dcp2j 1.309 (esses dois ainda não receberam o fast-forward da main; pendente de autorização de DAS). Workflows de Pages e de Atualizar link do servidor concluídos com sucesso.
 
 ## 2027-01-01 — 1.323 (integração autorizada): orientação, áudio e indicadores de aliados
 
