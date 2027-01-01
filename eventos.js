@@ -514,11 +514,11 @@ const reiMenos = id => 1 - .15 * (id in POWERS ? reiLv(id) : 0);
 const evilCost = id => Math.round(EVIL_COST[id] * reiMenos(id));
 const takenCount = () => G.dark ? Object.keys(G.dark.taken).length : 0;
 // nível de domínio: sobe a cada 10% do mapa e aumenta quantas invocações cabem
-const ganho = () => 1 + takenCount() + reiLv('colheita'), ptsMax = () => 400 + 150 * reiLv('cofre');
+const ganho = () => Math.round((1 + takenCount() + reiLv('colheita')) * 1.7), ptsMax = () => 400 + 150 * reiLv('cofre');
 const domLevel = () => 1 + Math.floor((G.dark && G.dark.pc || 0) / 10);
 // cada invocação ocupa espaço da tropa: 5 esqueletos = 5, aranha = 5, ogro = 8, demônio = 12, dragão = 40
 const SUMMONS = { totem: 0, horda: 5, aranha: 5, feiticeiro: 6, voador: 10, ogro: 8, demonio: 12, dragao: 40 };
-const callMax = () => { const n = domLevel() - 1; return Math.round((20 + 20 * n + 2 * n * n + 20 * reiLv('exercito')) * bonusTropa()); }, bonusTropa = () => 1 + .015 * (G.dark && G.dark.pc || G.evil && G.evil.pc || 0), callCount = () => units.reduce((n, u) => n + (u.call && u.hp > 0 ? u.call : 0), 0);
+const callMax = () => { const n = domLevel() - 1; return Math.round((20 + 20 * n + 2 * n * n + 20 * reiLv('exercito')) * bonusTropa() * 1.5); }, bonusTropa = () => 1 + .015 * (G.dark && G.dark.pc || G.evil && G.evil.pc || 0), callCount = () => units.reduce((n, u) => n + (u.call && u.hp > 0 ? u.call : 0), 0);
 // por que o rei não pode usar o poder aqui ('' = pode)
 function evilBlock(id, x, y) {
   if (!G.dark || !(id in EVIL_COST)) return 'x'; if (!G.evil) return 'O Rei do Mal caiu e não volta';
@@ -590,7 +590,7 @@ function champTick(now) {
   for (let r = 0; r < 4; r++) {
     const u = C.id[r] && byId.get(C.id[r]);
     if (u && u.hp > 0) { u.trade = 0; continue; }
-    if (C.id[r]) { C.id[r] = 0; C.falls[r]++; C.next[r] = G.t + 900; G.dark.pts = Math.min(ptsMax(), G.dark.pts + 40); event(`Um campeão dos ${RACES[r].n} caiu (+40 pontos)`, '#c04dff'); }
+    if (C.id[r]) { C.id[r] = 0; C.falls[r]++; C.next[r] = G.t + 900; G.dark.pts = Math.min(ptsMax(), G.dark.pts + 68); event(`Um campeão dos ${RACES[r].n} caiu (+68 pontos)`, '#c04dff'); }
     else if (G.t >= C.next[r]) spawnChamp(C, r);
   }
 }
