@@ -824,8 +824,24 @@ async function confereVersao() {
 }
 document.addEventListener('visibilitychange', confereVersao); addEventListener('pageshow', confereVersao);
 $('new').onclick = () => { $('seed').value = randSeed(); openMenu(); }; $('dice').onclick = () => $('seed').value = randSeed(); $('cont').onclick = () => $('dlg').close(); $('cancel').onclick = () => { if (net.guest && !net.ready) { leaveRoom(); } $('go').disabled = false; if (comecou || net.guest) $('dlg').close(); };
+// Confirmação no estilo pixel do jogo (substitui o confirm() nativo do navegador).
+function pixConfirm(msg){
+  return new Promise(res => {
+    const bg = document.createElement('div'); bg.id = 'pixconf';
+    const box = document.createElement('div'); box.id = 'pixconf-box'; box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-modal', 'true');
+    const txt = document.createElement('p'); txt.textContent = msg;
+    const btns = document.createElement('div'); btns.className = 'pixconf-btns';
+    const mk = (label, cls, v) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (cls) b.className = cls; b.onclick = () => done(v); return b; };
+    const no = mk('Cancelar', '', false), yes = mk('Começar', 'hot', true);
+    function done(v){ bg.remove(); document.removeEventListener('keydown', key); res(v); }
+    function key(k){ if (k.key === 'Escape') done(false); }
+    document.addEventListener('keydown', key);
+    btns.append(no, yes); box.append(txt, btns); bg.append(box); document.body.append(bg);
+    yes.focus();
+  });
+}
 $('form').onsubmit = async e => {
-  e.preventDefault(); if ($('go').disabled || $('go').hidden || $('form').classList.contains('inicio')) return; const fr = play === 'amigo', god = play !== 'criar' && role === 'deus', name = (fr ? $('nick').value.trim() : play === 'aventura' && !god ? $('hero-name').value.trim() : '') || pick(NAMES[race]); if (comecou && !(fr && joining) && !noAtual && !confirm('Começar uma nova partida? Isso substitui o salvamento automático do mundo atual.')) return; try { localStorage.setItem('sandbox-nome', $('nick').value.trim()); } catch { }
+  e.preventDefault(); if ($('go').disabled || $('go').hidden || $('form').classList.contains('inicio')) return; const fr = play === 'amigo', god = play !== 'criar' && role === 'deus', name = (fr ? $('nick').value.trim() : play === 'aventura' && !god ? $('hero-name').value.trim() : '') || pick(NAMES[race]); if (comecou && !(fr && joining) && !noAtual && !window.novaOK) { pixConfirm('Começar uma nova partida? Isso substitui o salvamento automático do mundo atual.').then(ok => { if (ok) { window.novaOK = true; try { $('form').requestSubmit(); } finally { window.novaOK = false; } } }); return; }try { localStorage.setItem('sandbox-nome', $('nick').value.trim()); } catch { }
   $('go').disabled = true; $('go').textContent = fr ? 'Conectando…' : 'Criando…'; $('pinfo').textContent = ''; await new Promise(r => setTimeout(r, 30));
   try {
     if (fr && joining) { const c = $('code').value.trim().toLowerCase(); if (!/^[a-z0-9]{4}$/.test(c)) throw Error('codigo'); save(); net.criei = false; await openRoom(c, false, { name, race, style, god, cls, special: spSkill }); $('pinfo').textContent = 'Procurando a sala…'; return; }
