@@ -8,7 +8,7 @@ Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes pri
 - Resultado na nuvem (não é celular), motor da 7sfpta em d7e314c, 1 jogador: 361 unidades 3,0 ms/tick; 563 unidades 7,9 ms; 581 unidades 8,1 ms; 1557 unidades (carga artificial) 32,7 ms, p95 38 ms, máximo 153 ms (orçamento 50 ms). live() é 80 a 85% do tempo do tick; think() menos de 4%. Rede 13 a 15 KB/s por jogador antes de compressão, quase constante.
 - Testes: o script rodado até o fim; tests/server-smoke.mjs aprovado no mesmo motor.
 - Limitações: FPS/desenho no celular, latência real e vários jogadores não medidos.
-- Situação: PR aberto, não mergeado, nada publicado.
+- Situação: PR #318 aberto, aguardando aprovação; nada publicado. Versões em /version.json em 2027-01-01: 7sfpta e main-sandbox 1.317; sandbox-rpg e 9dcp2j 1.309.
 
 ## 2027-01-01 — 1.317: correções de comandos e controles
 - Autor: ChatGPT. Branch: chatgpt/fix-controles-comandos-1317.
