@@ -352,3 +352,14 @@ function fase6Sprites() {
   const insc = spr(['.aaaaaa.', 'aayyyyaa', 'aaaaaaaa', 'aayyayaa', 'aaaaaaaa', 'bbbbbbbb'], { a: '#9aa0b2', y: '#ffe98a', b: '#5b5f74' });
   return [esp, alav(1), alav(2), alav(3), lig, selo, insc];
 }
+// Santos Dumont (lógica): fica no motor, para o servidor também vender balões (fase6ui.js não vai ao servidor)
+function santosPos(v) {
+  if (v._santos !== undefined && free(v._santos)) return v._santos;
+  for (let r = 4; r < 12; r++) for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, r], [r, -r], [-r, -r]]) {
+    const x = (v.x | 0) + a, y = (v.y | 0) + b;
+    if (inside(x, y) && free(at(x, y)) && at(x, y) !== v._ajud) return v._santos = at(x, y);
+  }
+  return -1;
+}
+const santosNoMapa = () => typeof vils === 'undefined' || typeof ehCentral !== 'function' ? [] : [...vils.values()].filter(v => cidade(v) && ehCentral(v)).flatMap(v => { const i = santosPos(v); return i < 0 ? [] : [{ fixo: 'santos', x: X(i) + .5, y: Y(i) + .8 }]; });
+function santosPerto(u) { return santosNoMapa().some(a => Math.hypot(a.x - u.x, a.y - u.y) < GENERAL_R); }

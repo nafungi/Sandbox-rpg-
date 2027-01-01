@@ -129,15 +129,5 @@ function balaoLinhas(v = 0) {
 // Santos Dumont: fica numa cidade (como o Ajudante), vende balões de 3000 de ouro
 let santosF = null;
 const santosSprite = () => santosF || (santosF = spr(['..kkkk..', '..kkkk..', '..kkkk..', 'kkkkkkkk', '..sese..', '..mmmm..', '..ssss..', '.wwrrww.', '.wwwwww.', '.cccccc.', '.cc..cc.', '.bb..bb.', '.kk..kk.'], { k: '#1d1d24', s: '#e0a070', e: '#241626', m: '#3d2414', w: '#f3ead0', r: '#c0392b', c: '#2c3e5a', b: '#4a2f22' }));
-function santosPos(v) {
-  if (v._santos !== undefined && free(v._santos)) return v._santos;
-  for (let r = 4; r < 12; r++) for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, r], [r, -r], [-r, -r]]) {
-    const x = (v.x | 0) + a, y = (v.y | 0) + b;
-    if (inside(x, y) && free(at(x, y)) && at(x, y) !== v._ajud) return v._santos = at(x, y);
-  }
-  return -1;
-}
-const santosNoMapa = () => typeof vils === 'undefined' || typeof ehCentral !== 'function' ? [] : [...vils.values()].filter(v => cidade(v) && ehCentral(v)).flatMap(v => { const i = santosPos(v); return i < 0 ? [] : [{ fixo: 'santos', x: X(i) + .5, y: Y(i) + .8 }]; });
-function santosPerto(u) { return santosNoMapa().some(a => Math.hypot(a.x - u.x, a.y - u.y) < GENERAL_R); }
 FIXOS.santos = { n: 'Santos Dumont', retrato: () => { const k = 'santos'; if (!RETRATOS[k]) { const f = santosSprite(), c = document.createElement('canvas'); c.width = c.height = 11; const g = c.getContext('2d'); g.fillStyle = '#4d3159'; g.fillRect(0, 0, 11, 11); g.drawImage(f, 11 - f.width >> 1, Math.max(0, 11 - f.height)); RETRATOS[k] = c.toDataURL(); } return k; },
   fala: () => ['Bom dia! Eu voo de balão desde jovem. Ele anda devagar, mas passa por cima de água e de montanhas. Custa 3000 de ouro. Escolha a cor:', BALAO_NOMES.map((cor, k) => [`Balão ${cor}`, () => cmd('av', 'comprar:balao:' + k)])] };
