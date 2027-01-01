@@ -2,6 +2,15 @@
 
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
+## 2027-01-01 — 1.317: correções de comandos e controles
+- Autor: ChatGPT. Branch: chatgpt/fix-controles-comandos-1317.
+- Corrige protocolo multiplayer: IDs textuais de ofício, pet, montaria, ordem e códigos preservados; dados de ofícios selecionados enviados ao cliente, cache da aba passa a considerar seleção; validações de ouro e proximidade permanecem no motor.
+- Compra de balão: corrige apenas envio do ID textual. A transferência da função Santos para o motor foi bloqueada na revisão de segurança do conector; permanece pendente e a compra no servidor não está resolvida.
+- Editor de controles compacto com ajuste explícito de tamanho individual, opções secundárias recolhíveis e nomes legíveis; layout do grupo deslocado para baixo das barras, chat central inferior. Estética roxa/dourada preservada.
+- Testes locais: 11/11 Node para as mudanças enviadas; testes de processamento de comandos convidados (inclusive duplicidade), escolha/soltura de ofício e compra de pet; sintaxe JS e geração/sintaxe do servidor aprovadas. Teste visual móvel, multiplayer simultâneo real e carga de late game pendentes.
+- Publicação: PR #314 aberto, não mergeado; prévia 1.317 confirmada em `https://7aca7d21-sandbox-rpg.microsftpedro18.workers.dev/` (96860de). Teste no navegador desktop: partida isolada criada, editor compacto abriu, Agir selecionado e tamanho de 100 para 105, Pronto fechou, Ferreiro escolhido e contador 0/3 → 1/3; console sem erros. Principal e main 1.316, dois links antigos 1.309 (verificados 01/01/2027). Registro de 1.316 integrado por PR #315. Multiplayer real e testes físicos móveis pendentes antes do merge do #314.
+- Próximas fases: mestres de ofício com diálogo (nova funcionalidade); reproduzir e medir dash; medir FPS e tempo de tick, bytes por segundo/latência, trocar difusão global de unidades por interesse por jogador (chunks), reduzir frequência de simulação distante sem descarregar saves, priorizar combate e comandos. Nenhuma mudança de infraestrutura/custos.
+
 ## 2027-01-01 — 1.316: Forja do herói e padrão visual
 - Autor: ChatGPT. Branch: chatgpt/feat-forja-1316.
 - Criação de personagem em três etapas (povo, classe, identidade/especial), cards de quatro povos e sete classes com sprites e ícones existentes, comparação dos atributos-base, descrição das habilidades, nome opcional na aventura solo e sorteios preservados. Rei do Mal e Criador não são obrigados a passar pelas etapas do herói.
