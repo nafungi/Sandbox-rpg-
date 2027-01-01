@@ -2,13 +2,22 @@
 
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
-## 2027-01-01 — 1.314 proposta: correção da inicialização
+## 2027-01-01 — 1.315: nova hub inicial
+- Autor: ChatGPT. Branch: chatgpt/feat-hub-1315.
+- Hub: identidade pixel art original preservada; logotipo e contraste refinados; botões com ícones e descrições; cartão do personagem salvo (classe, nível, vila); atalhos de carregar, opções, guia, instalação e novidades.
+- Fluxo: continuar retorna à partida restaurada sem criar um personagem novo; seleção do modo não se repete; criação em duas etapas; aviso e confirmação antes de substituir o autosave. Sem novos serviços, dependências ou mudanças no servidor.
+- Testes locais: 8/8 testes Node (incluindo inicialização, cartão de save, continuar e etapas); geração e sintaxe do módulo de servidor aprovadas.
+- Verificação visual de prévia (01/01/2027): Cloudflare gerou `https://fdc586b4-sandbox-rpg.microsftpedro18.workers.dev/` para o commit c6a151c; hub carregou e mostrou os modos, novos atalhos e versão 1.315. Partida principal e iPhone físico ainda não testados nesta atualização; multiplayer simultâneo pendente.
+- Publicação (verificação de 01/01/2027): PR #311 aberto, sem merge, aguardando autorização explícita de Pedro para publicar a funcionalidade. A versão 1.315 está na branch de trabalho e na prévia isolada mencionada acima; nenhuma integração em main ou publicação no link principal foi realizada.
+- Versões verificadas em /version.json: `claude-project-thread-7sfpta-sandbox-rpg.microsftpedro18.workers.dev` (principal) e `main-sandbox-rpg.microsftpedro18.workers.dev` — 1.314; `sandbox-rpg.microsftpedro18.workers.dev` e `claude-project-thread-9dcp2j-sandbox-rpg.microsftpedro18.workers.dev` — 1.309.
+
+## 2027-01-01 — 1.314: correção da inicialização
 - Autor: ChatGPT. Branch: chatgpt/fix-inicializacao-1314.
 - Confirmado na versão 1.313 do link principal: `ReferenceError: moradorBalao is not defined` interrompe o laço; mapa e minimapa vazios, comando de atributo não processado.
 - Correções: aguardar DOMContentLoaded antes de iniciar; mover a regra do balão para fase6.js; proteger a chamada de desenho; corrigir endereço principal no AGENTS.md.
 - Testes: `node --test tests/boot.test.cjs` (3 falhas antes, 4/4 testes passam depois); geração e sintaxe do módulo do servidor; simulação local com inteligência 19 → 20, pontos 2 → 1, restauração JSON do mundo bem-sucedida.
-- Limitações: navegador local indisponível; o jogo corrigido ainda precisa de teste visual em preview e no iPhone. WebSocket real e deploy não testados nesta mudança.
-- Publicação: proposta em branch de revisão; sem merge/deploy por ChatGPT.
+- Teste publicado: em 01/01/2027, mapa visível e inteligência 19 → 20, pontos 6 → 5 no preview principal; sem erros do jogo no console. iPhone físico e WebSocket real não testados.
+- Publicação: PR #309 mergeado em main (964f6920), sincronização do servidor concluída, build da Cloudflare concluído e preview principal confirmado em 1.314. O endereço sem prefixo ainda retornava 1.309 naquela verificação.
 
 ## 2027-01-01 — Coordenação entre IAs
 - Autor: ChatGPT.
