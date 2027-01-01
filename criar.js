@@ -28,7 +28,7 @@ const Cria = (() => {
     if (d.v !== 1) falha('"v" deve ser 1');
     const tipo = TIPOS.includes(d.tipo) ? d.tipo : falha(`"tipo" deve ser um destes: ${TIPOS.join(', ')}`);
     for (const t of TIPOS) if (t !== tipo && d[t] !== undefined) falha(`O bloco "${t}" não combina com o tipo "${tipo}"`);
-    const nome = frase(d.nome, 24, '"nome"');
+    const nome = frase(d.nome, 24, 'O nome');
     const tam = TAMS.includes(d.tam) ? d.tam : falha('"tam" deve ser 8, 16 ou 32');
     const cores = {}, c0 = objeto(d.cores, '"cores"'), letras = Object.keys(c0);
     if (!letras.length || letras.length > 16) falha('"cores" precisa de 1 a 16 cores');
