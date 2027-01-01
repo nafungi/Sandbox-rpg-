@@ -9,6 +9,7 @@ Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes pri
 - Limitações: ganho pequeno em mundos normais; celular (FPS), multiplayer real com vários jogadores e jogo manual não testados.
 - Situação: PR aberto, aguardando aprovação; nada publicado. Versões em /version.json em 2027-01-01 (antes deste PR): 7sfpta e main-sandbox 1.317; sandbox-rpg e 9dcp2j 1.309.
 
+
 ## 2027-01-01 — 1.317: correções de comandos e controles
 - Autor: ChatGPT. Branch: chatgpt/fix-controles-comandos-1317.
 - Corrige protocolo multiplayer: IDs textuais de ofício, pet, montaria, ordem e códigos preservados; dados de ofícios selecionados enviados ao cliente, cache da aba passa a considerar seleção; validações de ouro e proximidade permanecem no motor.
