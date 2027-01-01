@@ -469,7 +469,7 @@ function estrutura(k) {
   }
   return portaArt[k] = c;
 }
-// entrada do subsolo dos anões: estátua gigante de um anão (pixel art de 35x35, desenhada em 2x)
+// entrada do subsolo dos anões: estátua gigante de um anão (pixel art de 35x35, desenhada em 1,8x)
 const ANAO_ROWS = [
   '...................................',
   '...................................',
@@ -480,24 +480,24 @@ const ANAO_ROWS = [
   '...................daabaaeb........',
   '...................acdcaeab........',
   '.........ff........cdgggghf........',
-  '.....eciihhff.........gg..f........',
-  '....dc.iaahhff......jjggjjh........',
+  '.....eciihhff......gggggggf........',
+  '....dcgiaahhff.....gjjggjjh........',
   '....diihiiiiikf...gggggggghf.......',
   '..edc...ih...ih....gggllggh........',
   '...ic...ih....if...ggljjlgf........',
-  '.e..c...hihmdcifmhmgllllllgccick...',
+  '.e..c...hihmdcif.hmgllllllgcc.ck...',
   '....c...hhmmhcmcmhhhllllllfffiik...',
   '........hmmmcmcmmhhhllllllfcfiik...',
   '........hmmmcmmcmhhhglllllfffiik...',
-  '........i...c..c.hhhglllllffiiik...',
+  '........i...c..c..hhglllllffiiik...',
   '........i...c..c.hhhghlllffffiik...',
   '........i........hhhghlllffffiii...',
   '........d........hhhghhlfifffiik...',
   '........i.......hgggggilfigifggg...',
   '........i........iiaiiaaiiaiiiik...',
-  '........i........ghgggiigiifgiik...',
+  '........i........ghgggiigiif.iik...',
   '........i........gingoogggiff......',
-  '........d........hgggpoooiiik......',
+  '........d........hgggpoooiii.......',
   '........i........ggigpjjqgnik......',
   '........i........ggggpjjqggii......',
   '........i........ggcgojrqcgnk......',
@@ -509,7 +509,7 @@ const ANAO_ROWS = [
 ];
 const ANAO_PAL = { a: '#cea336', b: '#b18105', c: '#0c3000', d: '#1b6e00', e: '#ababab', f: '#252525', g: '#979797', h: '#353535', i: '#686868', j: '#181818', k: '#4a4a4a', l: '#d2d2d2', m: '#878787', n: '#175e00', o: '#471f1f', p: '#513030', q: '#1e0b0b', r: '#000000' };
 function estatuaAnao() {
-  const s = spr(ANAO_ROWS, ANAO_PAL, false), c = document.createElement('canvas'); c.width = s.width * 2; c.height = s.height * 2;
+  const s = spr(ANAO_ROWS, ANAO_PAL, false), c = document.createElement('canvas'); c.width = Math.round(s.width * 1.8); c.height = Math.round(s.height * 1.8);
   const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(s, 0, 0, c.width, c.height); return c;
 }
 // casinha da bruxa no meio da mata: marca onde fica o acesso ao mapa dela
