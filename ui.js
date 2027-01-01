@@ -342,7 +342,7 @@ let alqOpen = false;
 function potionBox(k, lines, label, fn, off, id) { const d = itemDetail({ t: 'p', i: k }, lines, [[label, fn, off, id]]); d.prepend(iconEl(iconOf('potion', POCOES[k].col), 32)); d.id = 'box-' + id; d.className = 'ivbox'; return d; }
 const mageShop = p => [...tarotPane(p, meUnit()), ...mageLessons(p, meUnit()), head('Poções do mago'), ...POCOES.map((P, k) => potionBox(k, [`${P.price} de ouro`], 'Comprar', () => { cmd('pmago', k); bagKey = ''; }, p.gold < P.price, 'pm' + k))];
 function alchemy(p) { // sessão própria (aba Alquimia): lista de receitas
-  return [head('Alquimia: fabricar poções'), note('Fabrique poções com materiais. Beba pela mochila.'), ...POCOES.map((P, k) => potionBox(k, [`Pede: ${P.rec.map(([m, n]) => `${n} ${MATS[m][0]} (você tem ${countMat(p, m)})`).join(', ')}`], 'Fabricar', () => { cmd('fabricar', k); bagKey = ''; }, !canCraft(p, k), 'fab' + k))];
+  return [head('Alquimia'), note('Converse com o Alquimista perto de uma capital para fabricar poções. Beba as poções pela mochila.')];
 }
 function inventory(p, u, have, near) {
   if (typeof chosen === 'number' && !have[chosen]) chosen = null;
