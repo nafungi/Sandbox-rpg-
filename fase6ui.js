@@ -44,6 +44,8 @@ function montSprites() {
     q(BALAO_PAL, balaoLinhas())
   ];
 }
+// morador raro (1 em cada 40) que anda de balão: só visual e sem montaria
+function moradorBalao(u) { return !u.pl && !!u.job && u.k < 4 && u.id % 40 === 7; }
 function drawMontado(u) {
   const esq = u.dir === 2, s = (montArt || (montArt = montSprites()))[u.mt - 1][esq ? 1 : 0], voa = u.mt === 4 || u.mt === 5 || u.mt === 7;
   const x = Math.round(u.x * T), y = Math.round(u.y * T), passo_ = u.moving ? frame >> 3 & 1 : 0, alto = u.mt === 7 ? 16 + (frame >> 4 & 1) * 2 : voa ? 4 + (frame >> 4 & 1) : 0;
@@ -60,7 +62,7 @@ function drawMontado(u) {
 }
 // marcas por cima dos bonecos: relíquias brilham, terra sombria corrompe os monstros
 function fase6Marcas(u, x, y, h) {
-  if (!u.pl && u.job && u.k < 4 && u.id % 40 === 7 && !u.mt) { const s = (montArt || (montArt = montSprites()))[6][0], bob = Math.round(Math.sin(frame / 25 + u.id) * 1.5); cx.drawImage(s, Math.round(x - (s.width >> 1)), Math.round(y - h - s.height + 4 + bob)); } // morador raro que anda de balão
+  // (o morador com balão é desenhado em drawUnit, como montado: ver moradorBalao)
   if (u.rel) u.rel.forEach((id, n) => { const q = (frame / 50 + n / 2) % 1; cx.globalAlpha = 1 - q; cx.fillStyle = RELIQUIAS[id][1]; cx.fillRect(Math.round(x + Math.sin(frame / 20 + n * 3) * 6), Math.round(y - q * h - 2), 1, 1); cx.globalAlpha = 1; });
   if (u.k > 3 && isMon(u.k) && ter[at(u.x, u.y)] === TER.DARK && u.y < SH) { cx.fillStyle = '#c04dff'; const q = (frame / 30 + u.id * .37) % 1; cx.globalAlpha = 1 - q; cx.fillRect(x - 4 + (u.id % 8), Math.round(y - q * h), 2, 2); cx.globalAlpha = 1; cx.fillStyle = '#ff4a5e'; cx.fillRect(x - 2, y - h + 4, 1, 1); cx.fillRect(x + 1, y - h + 4, 1, 1); }
 }

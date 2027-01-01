@@ -437,6 +437,8 @@ function drawUnit(u) {
   if (u.k > 3 && BEASTS[u.k - 4] && BEASTS[u.k - 4].cria) return drawCriatura(u);
   if (u.pet && G.vest && G.vest[u.id] && G.vest[u.id].pet) return criaDesenhaDados(G.vest[u.id].pet, u.x * T, u.y * T, u.dir === 2);
   if (u.mt && !u.fixo && !u.corpo && typeof drawMontado === 'function') return drawMontado(u);
+  // morador com balão: desenhado como montado (herói dentro da cesta, balão acima); drawUnit.morBal evita repetir a chamada
+  if (!u.mt && drawUnit.morBal !== u && !u.fixo && !u.corpo && moradorBalao(u) && typeof drawMontado === 'function') { drawUnit.morBal = u; u.mt = 7; try { drawMontado(u); } finally { u.mt = 0; drawUnit.morBal = null; } return; }
   if (u.resto) return drawResto(u.resto);
   if (u.corpo) return drawCorpo(u.corpo);
   if (u.fixo) return drawFixo(u);
