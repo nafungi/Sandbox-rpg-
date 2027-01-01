@@ -8,7 +8,8 @@ Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes pri
 - Fluxo: continuar retorna à partida restaurada sem criar um personagem novo; seleção do modo não se repete; criação em duas etapas; aviso e confirmação antes de substituir o autosave. Sem novos serviços, dependências ou mudanças no servidor.
 - Testes locais: 8/8 testes Node (incluindo inicialização, cartão de save, continuar e etapas); geração e sintaxe do módulo de servidor aprovadas.
 - Limitações: Chromium local indisponível; teste visual no endereço público e iPhone físico ainda pendentes; não testado multiplayer simultâneo.
-- Publicação: proposta em branch; PR e verificação de cada endereço serão atualizados após a integração.
+- Publicação (verificação de 01/01/2027): PR #311 aberto, sem merge, aguardando autorização explícita de Pedro para publicar a funcionalidade. A versão 1.315 está apenas na branch de trabalho; nenhuma publicação nova foi realizada.
+- Versões verificadas em /version.json: `claude-project-thread-7sfpta-sandbox-rpg.microsftpedro18.workers.dev` (principal) e `main-sandbox-rpg.microsftpedro18.workers.dev` — 1.314; `sandbox-rpg.microsftpedro18.workers.dev` e `claude-project-thread-9dcp2j-sandbox-rpg.microsftpedro18.workers.dev` — 1.309.
 
 ## 2027-01-01 — 1.314: correção da inicialização
 - Autor: ChatGPT. Branch: chatgpt/fix-inicializacao-1314.
