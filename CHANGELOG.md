@@ -2,6 +2,15 @@
 
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
+## 2027-01-01 — 1.325 (em PR): meu herói não volta mais para trás no online
+- Autor: Claude. Branch: claude/fix-heroi-volta. Pedido de DAS: no online o herói anda e volta; no solo está bom.
+- Causa: o convidado anda antes do servidor confirmar e era puxado para a posição antiga quando a rede travava, quando o servidor ficava mais lento ou quando o jogo no servidor era mais lento que o previsto (ou havia parede lá).
+- net.js (guestSmooth): posição do servidor que está no caminho recente do herói é tratada como atraso; o ritmo previsto se ajusta ao medido no servidor; quem se adiantou demais anda mais devagar em vez de voltar; parado, só corrige depois que o servidor também parou. Servidor, protocolo e saves não mudam.
+- Simulação (tests/heroi.test.cjs, 10 s andando), casas voltadas antes → depois: travadas de 0,8 s 2,5 → 0; travadas de 1,5 s 6,3 → 3,7 (agora num puxão só); servidor 20% mais lento 5,0 → 0,6; 40% mais lento 9,9 → 0,6; bloqueio no servidor 22 → 5,5. Rede estável: 0 antes e depois.
+- Testes: node --test tests/*.cjs 29/29; server-smoke OK com o módulo gerado na branch do servidor; wrangler dev com 2 navegadores (andando em 3 direções voltou 0 a 0,18 casa, sem erros).
+- Pendente: travada de rede acima de ~1 s ainda pode dar um puxão; NÃO testado em celular real. Versão 1.324 está reservada pelo PR #331.
+- Situação: aprovado por DAS ("Pode subir") para merge e publicação em 2027-01-01 (PR #336).
+
 ## 2027-01-01 — Rei do Mal: mais invocados e mais pontos (sem nova versão)
 - Autor: Claude. Branch: claude/equilibrio-rei-invocados. Pedido de DAS.
 - eventos.js: limite de invocados do rei (callMax) × 1,5; ganho de pontos do Rei do Mal (ganho()) × 1,7, arredondado; bônus por campeão derrotado de +40 para +68 (mesma regra de pontos).
