@@ -7,7 +7,7 @@ Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes pri
 - sim.js: unidades em paz a mais de 32x24 casas de todos os heróis (e do Deus convidado) rodam o tick completo 1 vez a cada 6; nos outros, só idade, fome, cura, passo e trabalho. Longe, a busca por briga passa de 0,3 s para 0,6 s. Sem ninguém olhando, nada muda. Nenhum campo novo no save. VERSAO e version.json em 1.318.
 - Testes: node --test tests/*.cjs (11/11); geração do módulo com o motor da claude/project-thread-7sfpta e tests/server-smoke.mjs aprovados. Mesmo estado salvo, com e sem LOD, na nuvem: 378-388 un 4,22 para 3,76 ms/tick; 546 un 6,74 para 6,54; 569 un 7,93 para 7,40; 1549 un 38,6 para 29,6. Após 4000 ticks, 554-567 unidades sem LOD e 567-594 com LOD (4 execuções cada): um pouco mais de sobreviventes.
 - Limitações: ganho pequeno em mundos normais; celular (FPS), multiplayer real com vários jogadores e jogo manual não testados.
-- Situação: PR #319, merge aprovado pelo DAS em 2027-01-01; publicação a conferir depois do merge. Versões em /version.json em 2027-01-01 (antes do merge): 7sfpta e main-sandbox 1.317; sandbox-rpg e 9dcp2j 1.309.
+- Situação: PRs #318 e #319 mergeados em main (4b74ef0) com aprovação do DAS. Publicação verificada em 2027-01-01: /version.json do link do servidor (7sfpta, 301527b) e do main-sandbox 1.318; sandbox-rpg e 9dcp2j seguem em 1.309. Jogo na publicação, celular e multiplayer real não testados.
 
 ## 2027-01-01 — Medição de desempenho (sem mudança no jogo, sem nova versão)
 - Autor: Claude. Branch: claude/perf-medicao.
