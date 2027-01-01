@@ -47,6 +47,8 @@ const montaria = id => MONTARIAS.findIndex(m => m[0] === id);
 const afinMont = (p, id) => Math.min(5, Math.sqrt((((p.ad || {}).mt || {})[id] || 0) / 150) | 0);
 const temMont = (p, id) => (((p.ad || {}).mt || {})[id]) !== undefined;
 function ganhaMont(p, id) { const mt = adDe(p).mt || (p.ad.mt = {}); if (mt[id] !== undefined) return false; mt[id] = 0; tell(p, `Nova montaria: ${MONTARIAS[montaria(id)][1]}`); conta6(p, 'montarias'); return true; }
+// Morador raro com balão: mesma regra no motor do cliente e no servidor, sem depender da UI.
+function moradorBalao(u) { return !u.pl && !!u.job && u.k < 4 && u.id % 40 === 7; }
 const voaMont = u => u.mt === 4 || u.mt === 5 || u.mt === 7;
 const terraOk = (u, x, y) => walk(at(x, y), u.k);
 function montar(p, u, id) {

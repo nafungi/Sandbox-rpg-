@@ -44,8 +44,6 @@ function montSprites() {
     q(BALAO_PAL, balaoLinhas())
   ];
 }
-// morador raro (1 em cada 40) que anda de balão: só visual e sem montaria
-function moradorBalao(u) { return !u.pl && !!u.job && u.k < 4 && u.id % 40 === 7; }
 function drawMontado(u) {
   const esq = u.dir === 2, s = (montArt || (montArt = montSprites()))[u.mt - 1][esq ? 1 : 0], voa = u.mt === 4 || u.mt === 5 || u.mt === 7;
   const x = Math.round(u.x * T), y = Math.round(u.y * T), passo_ = u.moving ? frame >> 3 & 1 : 0, alto = u.mt === 7 ? 16 + (frame >> 4 & 1) * 2 : voa ? 4 + (frame >> 4 & 1) : 0;

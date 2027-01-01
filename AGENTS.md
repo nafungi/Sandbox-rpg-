@@ -5,7 +5,7 @@ Estas regras servem para Pedro, ChatGPT, Claude e demais colaboradores. O GitHub
 ## Antes de trabalhar
 - Leia este arquivo e CHANGELOG.md; confira o HEAD, commits recentes e PRs abertos, incluindo alterações da outra IA.
 - Confira `main` e a branch de servidor `claude/project-thread-7sfpta` enquanto ela existir. Não suponha que uma branch representa a produção.
-- Compare `version.json` e a versão em `index.html` com https://sandbox-rpg.microsftpedro18.workers.dev/version.json. Se não for possível acessar a publicação, registre essa limitação.
+- Compare `version.json` e a versão em `index.html` com https://claude-project-thread-7sfpta-sandbox-rpg.microsftpedro18.workers.dev/version.json (link principal informado por Pedro); o domínio sem prefixo é outra publicação. Se não for possível acessar a publicação, registre essa limitação.
 - Trabalhe sob demanda, sem monitoramento periódico pago. Se houver alterações concorrentes ou conflito, preserve o trabalho existente e peça orientação quando necessário.
 
 ## Durante a implementação
