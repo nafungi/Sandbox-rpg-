@@ -2,6 +2,12 @@
 
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
+## 2027-01-01 — 1.326: correções de multiplayer e aprovação de criações
+- Autor: Claude (pedido de DAS: "só sobe"). Branch: claude/versao-1-326.
+- Inclui: PR 322 (Configuração, mobs, aviso de criação desligada, morte de mob direto), já no main. Versão sobe de 1.325 para 1.326 em index.html (VERSAO e texto do menu) e version.json.
+- Testes: node --test tests/*.cjs (29/29) na branch do servidor; servidor gera e smoke OK.
+- Situação: PR com a versão; publicação conferida depois do merge pelos links (version.json).
+
 ## 2027-01-01 — Correções de Configuração, mobs e criação de convidados (sem mudança de versão)
 - Autor: Claude (pedido de DAS). Branch: claude/fix-config-mobs. PR: a abrir para main, não mergeado.
 - ui.js: com sala aberta, o botão "Jogar online" some (o código já aparece na linha da sala), o que evitava o "Sala CCRU" duplicado. Configuração gira sem travar: ao girar, o painel fecha e volta ao canto. Card da unidade mostra o botão de ataque/foco também para monstros (ele sumia).
