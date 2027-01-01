@@ -9,7 +9,7 @@ Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes pri
 - Simulação (tests/heroi.test.cjs, 10 s andando), casas voltadas antes → depois: travadas de 0,8 s 2,5 → 0; travadas de 1,5 s 6,3 → 3,7 (agora num puxão só); servidor 20% mais lento 5,0 → 0,6; 40% mais lento 9,9 → 0,6; bloqueio no servidor 22 → 5,5. Rede estável: 0 antes e depois.
 - Testes: node --test tests/*.cjs 29/29; server-smoke OK com o módulo gerado na branch do servidor; wrangler dev com 2 navegadores (andando em 3 direções voltou 0 a 0,18 casa, sem erros).
 - Pendente: travada de rede acima de ~1 s ainda pode dar um puxão; NÃO testado em celular real. Versão 1.324 está reservada pelo PR #331.
-- Situação: PR aberto; não mergeado, não publicado.
+- Situação: aprovado por DAS ("Pode subir") para merge e publicação em 2027-01-01 (PR #336).
 
 ## 2027-01-01 — Rei do Mal: mais invocados e mais pontos (sem nova versão)
 - Autor: Claude. Branch: claude/equilibrio-rei-invocados. Pedido de DAS.
