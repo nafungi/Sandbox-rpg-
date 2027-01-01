@@ -2,6 +2,19 @@
 
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
+## 2027-01-01 — Correções de Configuração, mobs e criação de convidados (sem mudança de versão)
+- Autor: Claude (pedido de DAS). Branch: claude/fix-config-mobs. PR: a abrir para main, não mergeado.
+- ui.js: com sala aberta, o botão "Jogar online" some (o código já aparece na linha da sala), o que evitava o "Sala CCRU" duplicado. Configuração gira sem travar: ao girar, o painel fecha e volta ao canto. Card da unidade mostra o botão de ataque/foco também para monstros (ele sumia).
+- style.css: o painel Configuração deixa de bloquear a rolagem no toque (touch-action), para alcançar Ranking e Controles da tela.
+- sim.js / net.js: o anfitrião avisa quando um bicho morre (mensagem 'D'); o convidado o remove na hora, em vez de esperar ~9 s.
+- mundo-cria.js: convidado que tenta criar com "Convidados podem criar" desligado recebe aviso do anfitrião; o anfitrião vê um aviso. Antes, o pedido era descartado em silêncio.
+- Testes executados: node --test tests/*.cjs (11/11 passaram); node --check em ui.js, net.js, sim.js, mundo-cria.js; na branch de servidor 7sfpta (worktree temporária com estes arquivos): servidor/monta.mjs gerou 51 arquivos, mundo.gen.mjs com sintaxe OK, tests/server-smoke.mjs OK. Smoke de simulação (t2.js) falha com "perigosTick is not defined" também sem as mudanças (harness desatualizado), não executado como teste válido.
+- Não testado: celular (girar a tela, toque no painel, morte de mob com vários jogadores) e multiplayer real entre duas contas.
+- Segunda rodada (DAS: mobs ainda demoram a sumir após morrer): o aviso de morte ('D') ia pela fila de pacotes, atrás de atualizações antigas. Agora sai direto, e o convidado ignora pacotes antigos de um bicho que acabou de morrer (3 s). Testes: node --test (24/24); servidor 7sfpta gera e smoke OK. Não testado no navegador.
+- Pendências: (1) o pedido de criação do convidado ainda não aparece para o anfitrião aprovar: hoje só é aceito se "Convidados podem criar" estiver ligado; falta decidir se deve haver tela de aprovar/recusar. (2) A causa exata do painel que não abria após girar não foi reproduzida; a correção é defensiva. (3) Versão não alterada; subir quando for publicar.
+- Situação da publicação: nenhuma. Nenhum link publicado foi alterado.
+## 2027-01-01 — 1.320 (proposta integrada): interface, HUD e grupo
+## 2027-01-01 — 1.323 (integração autorizada): orientação, áudio e indicadores de aliados
 ## 2027-01-01 — 1.325 (em PR): meu herói não volta mais para trás no online
 - Autor: Claude. Branch: claude/fix-heroi-volta. Pedido de DAS: no online o herói anda e volta; no solo está bom.
 - Causa: o convidado anda antes do servidor confirmar e era puxado para a posição antiga quando a rede travava, quando o servidor ficava mais lento ou quando o jogo no servidor era mais lento que o previsto (ou havia parede lá).
