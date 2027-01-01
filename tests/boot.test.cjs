@@ -79,10 +79,10 @@ test('multiplayer conserva os IDs textuais de ofício, pet, montaria e comandos 
 
 test('ofício e pet mantêm as regras de seleção e compra', () => {
   const source=read('oficios.js');
-  const chunks=source.slice(source.indexOf('const OFICIOS'),source.indexOf('// ícones'))+
+  const chunks=source.slice(source.indexOf('const OFICIOS'),source.indexOf('// Mestres de serviço'))+
     source.slice(source.indexOf('const ofNv'),source.indexOf('function ofColeta'))+
     source.slice(source.indexOf('const PET_TIPOS'),source.indexOf('function petTick'));
-  let perto=false;const ctx={tell:(p,msg)=>p.msg=msg,oficialPerto:()=>perto};
+  let perto=false;const ctx={tell:(p,msg)=>p.msg=msg,servicoPerto:()=>perto};
   vm.runInNewContext(chunks,ctx);
   const p={gold:700};
   ctx.escolheOficio(p,'ferreiro'); assert.equal(p.ofs[0],'ferreiro');
