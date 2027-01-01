@@ -2,6 +2,14 @@
 
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
+## 2027-01-01 — Rei do Mal: mais invocados e mais pontos (sem nova versão)
+- Autor: Claude. Branch: claude/equilibrio-rei-invocados. Pedido de DAS.
+- eventos.js: limite de invocados do rei (callMax) × 1,5; ganho de pontos do Rei do Mal (ganho()) × 1,7, arredondado; bônus por campeão derrotado de +40 para +68 (mesma regra de pontos).
+- Não alterado: tamanho de cada horda (5 × nível de domínio), custos de criaturas e teto de pontos.
+- Testes: node --test tests/*.cjs 24/24. Sem simulação de ritmo do domínio depois da mudança (não medido).
+- Versão: não alterada.
+- Situação: PR aberto para revisão; não mergeado, não publicado.
+
 ## 2027-01-01 — Botões da tela inicial e confirmação pixel (sem nova versão)
 - Autor: Claude. Branch: claude/fix-botoes-criacao-icones. Pedido de DAS (PR com captura de celular).
 - index.html: a linha de Continuar/Começar recebe a classe `acoes`; style.css fixa a grade de 6 colunas com essa classe (antes dependia de `:has`, que alguns navegadores móveis não têm). Os seis ícones cabem em uma fileira em 320 e 390 px. Texto de Começar aventura reduzido.
