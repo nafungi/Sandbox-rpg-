@@ -195,7 +195,7 @@ function card() {
   box.hidden = !sel; if (!sel) { cardKey = null; return; }
   const u = sel.u, v = sel.v || vils.get(u.v), me = u && u.pl === 'eu', god = mode === 'criar', kk = (u ? 'u' + u.id : 'v' + v.id) + mode + me;
   if (kk !== cardKey) { // os botões só são criados ao trocar de alvo, para não sumirem no meio de um clique
-    cardKey = kk; $('cpic').replaceChildren(pic(u ? (u.job === 'mago' ? mageIcon() : u.mix >= 0 && S.mix[u.k][u.mix] ? S.mix[u.k][u.mix][0] : U(u.k)) : v.r === FREE ? S.square : S.build[v.r][G.realms[v.r].lvl])); const st = u && u.k < 4; $('cstats').hidden = !st || npcFicha(u); { const me_ = mode === 'aventura' && meUnit(); $('cattack').hidden = !(st && me_ && !me && !(me_.party && u.party === me_.party)); $('ctalk').hidden = !(st && me_ && !me && !u.pl); $('cattack').replaceChildren(pixIcon('swords')); $('cattack').title = st && me_ && u.k !== me_.k && !atWar(me_.k, u.k) ? `Atacar (${KILL_WAR} mortes geram guerra)` : 'Atacar'; } $('ctrait').hidden = !(st && god); $('cbody').hidden = $('cpower').hidden = !(st && god);
+    cardKey = kk; $('cpic').replaceChildren(pic(u ? (u.job === 'mago' ? mageIcon() : u.mix >= 0 && S.mix[u.k][u.mix] ? S.mix[u.k][u.mix][0] : U(u.k)) : v.r === FREE ? S.square : S.build[v.r][G.realms[v.r].lvl])); const st = u && u.k < 4; $('cstats').hidden = !st || npcFicha(u); { const me_ = mode === 'aventura' && meUnit(); $('cattack').hidden = !(u && me_ && !me && !(me_.party && u.party === me_.party)); $('ctalk').hidden = !(st && me_ && !me && !u.pl); $('cattack').replaceChildren(pixIcon('swords')); $('cattack').title = st && me_ && u.k !== me_.k && !atWar(me_.k, u.k) ? `Atacar (${KILL_WAR} mortes geram guerra)` : 'Atacar'; } $('ctrait').hidden = !(st && god); $('cbody').hidden = $('cpower').hidden = !(st && god);
     if (st) $('cstats').replaceChildren(...STATS.map(([, n], i) => { const d = document.createElement('div'); d.innerHTML = `<span>${n}</span><div class="bar"><div id="sb${i}"></div></div><b id="sv${i}"></b>`; for (const q of god ? [-1, 1] : me ? [1] : []) { const b = document.createElement('button'); b.textContent = q < 0 ? '−' : '+'; b.id = `st${i}${q < 0 ? 'm' : 'p'}`; b.setAttribute('aria-label', (q < 0 ? 'Diminuir ' : 'Aumentar ') + n); b.onclick = () => { if (god) { const w = sel.u; w.st[i] = Math.max(1, Math.min(40, w.st[i] + q)); w.hp = Math.min(maxHp(w), w.hp + (i ? 0 : 1.6)); } else cmd('ponto', i); card(); }; d.append(b); } return d; }));
   }
   if (u) {
@@ -548,7 +548,8 @@ const online = Object.assign(document.createElement('button'), { id: 'online', t
 $('cfgpanel').append(online);
 function onlineBar() {
   const mp = !!(window.claude && window.claude.use) || !!(typeof webRoom !== 'undefined' && webRoom);
-  online.hidden = !mp || !comecou || net.guest; online.textContent = net.host ? `Sala ${net.code.toUpperCase()}` : 'Jogar online';
+  online.hidden = !mp || !comecou || net.guest || !!net.room; // com sala aberta, #room já mostra o código
+  online.textContent = net.host ? `Sala ${net.code.toUpperCase()}` : 'Jogar online';
 }
 online.onclick = async () => {
   if (net.host) return toast(`Código da sala: ${net.code.toUpperCase()}. No outro aparelho: Multiplayer, Entrar em uma`, true);
@@ -854,6 +855,8 @@ function resize() { screenShape(); dpr = Math.min(OPT.leve ? 2 : 3, devicePixelR
 addEventListener('resize', resize);
 // o iPhone às vezes avisa antes de terminar de girar, e o teclado pode deixar a página rolada
 const reshape = () => { if (/INPUT/.test(document.activeElement && document.activeElement.tagName)) return; scrollTo(0, 0); resize(); };
+// ao girar, o painel Configuração volta para o canto (sem posição arrastada) e fecha, para o botão ficar livre
+addEventListener('orientationchange', () => { const cp = $('cfgpanel'); cp.hidden = true; cp.style.left = cp.style.top = ''; cp.style.right = ''; $('gopt').setAttribute('aria-expanded', false); });
 addEventListener('orientationchange', () => setTimeout(reshape, 350)); addEventListener('focusout', () => setTimeout(reshape, 100)); if (window.visualViewport) visualViewport.addEventListener('resize', reshape); document.addEventListener('visibilitychange', () => document.hidden && save()); addEventListener('pagehide', save); setInterval(save, 20000);
 let acc = 0, prev = 0, n = 0;
 function loop(t) {
