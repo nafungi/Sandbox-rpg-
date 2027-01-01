@@ -2,13 +2,20 @@
 
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
-## 2027-01-01 — 1.321: unidades sumindo no multiplayer e menos dados enviados
+## 2027-01-01 — 1.324: unidades sumindo no multiplayer e menos dados enviados
 - Autor: Claude. Branch: claude/perf-rede.
 - Erro corrigido (net.js): com muita gente, o convidado deixava de receber unidades por mais de 9 s e as apagava da tela (quem passava do limite de 160 perto nunca era enviado, e a fila dos distantes era longa demais).
-- Quem está perto e não mudou nada só é repetido a cada 2 s; o resto dá a volta em cerca de 7 s. Formato do pacote igual (clientes antigos funcionam), saves não mudam. VERSAO e version.json em 1.321. Novo tests/rede.mjs.
+- Quem está perto e não mudou nada só é repetido a cada 2 s; o resto dá a volta em cerca de 7 s. Formato do pacote igual (clientes antigos funcionam), saves não mudam. VERSAO e version.json em 1.324. Novo tests/rede.mjs.
 - Testes: node --test tests/*.cjs (20/20); tests/server-smoke.mjs; teste com wrangler dev e dois navegadores (os dois entraram, um andou e o outro viu, sem erros; feito sobre a base 1.318). Medição em tests/rede.mjs, mesma partida antes e depois, motor do servidor 1.320, 1 convidado: unidades sumidas (média) 568 un 4 para 0, 1511 un 180 para 6, 2751 un 1315 para 11; total 568 un 20,1 para 17,7 KB/s, 1511 un 30,7 para 32,4, 2751 un 30,3 para 36,0 (antes o tráfego era menor porque unidades ficavam sem envio).
 - Limitações: vários convidados ao mesmo tempo, celular e rede ruim não testados; ping e picos de latência não medidos no link publicado.
-- Situação: PR aberto, aguardando aprovação; nada publicado. O PR #322 também altera net.js e pode exigir ajuste na junção.
+- Situação: PR aberto, aguardando aprovação; nada publicado. Juntado com o main em 1.323 (ChatGPT), sem conflito em net.js.
+
+## 2027-01-01 — 1.323 (integração autorizada): orientação, áudio e indicadores de aliados
+- Autor: ChatGPT. Pedro aprovou publicação dos PRs #328 (1.321) e #329 (1.322); integração conjunta com correção do bug da hub mostrado no iPhone. A hub e criação seguem orientação física, independentemente da rotação manual de jogo; a preferência de rotação é mantida na partida. Hub preenche o app sem recorte e oculta controles por trás.
+- Setas verde-água nas bordas da tela para jogadores aliados fora da vista, agrupa direções próximas e mantém os três campos originais do protocolo de grupo; não marca NPCs nem outras camadas.
+- Trilha instrumental acústica original em loop e efeitos de moedas, compras, poções, fabricação/forja e espada. Dois MP3 gerados com Sound (~344 KB), carregamento sob demanda, volumes/grupos existentes e fallback sintetizado. Sem alterações nos saves, dependências ou serviços.
+- Validação: 24/24 Node nas duas variantes, geração e sintaxe do servidor; teste automatizado da orientação e restauração de preferência. Smoke do servidor validou restauração e comando na integração anterior. Chromium local indisponível; audição, iPhone físico e multiplayer real não testados.
+- Situação: publicação autorizada, pendente de integração e verificação direta. Última verificação de links na 1.320.
 
 ## 2027-01-01 — 1.320 (publicada): interface, HUD e grupo
 - Autor: ChatGPT. Branch chatgpt/feat-visual-controles-1320, PR #326, integra também os NPCs do PR #325 (1.319), preservando ambos os históricos. Versão final integrada 1.320.
@@ -18,7 +25,7 @@ Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes pri
 - Testes: 20/20 Node (perfis, modo básico, chat, menu, grupo, NPCs); sintaxe JS, geração e sintaxe do servidor; motor gerado testado em mundo novo com 20 mestres, cinco serviços, compras válidas e bloqueadas, profissão, poções, save/restauração e 20 ticks. Não testado em iPhone físico, gestos ou multiplayer real; não alterados saves de produção.
 - Situação em 2027-01-01: PR #326 mergeado em main (20f95f5), PR #325 integrado (8830bbe), com aprovação de Pedro. Sincronização automática inicialmente falhou por conflito em ui.js; PR #327 mergeado na branch claude/project-thread-7sfpta (614e8e7), preservando subirMundo e comportamento host/guest. Testes do servidor 20/20 e smoke aprovados.
 - Verificação direta dos links em 2027-01-01: principal `claude-project-thread-7sfpta-sandbox-rpg.microsftpedro18.workers.dev` e `main-sandbox-rpg.microsftpedro18.workers.dev` retornaram 1.320 em /version.json; `sandbox-rpg.microsftpedro18.workers.dev` e `claude-project-thread-9dcp2j-sandbox-rpg.microsftpedro18.workers.dev` retornaram 1.309. Hub principal aberta com save Noel intacto. Partida solo de teste em main-sandbox: alternância de HUD básico e expansão de Mais verificadas no navegador. Não validado multiplayer real nem iPhone físico.
-- Próximas propostas, não publicadas: PR #328 (1.321, setas de aliados fora da tela, 21/21 testes) e PR #329 (1.322, trilha original e efeitos, 22/22 testes). Ambos em rascunho aguardando autorização; qualidade sonora ainda não avaliada por audição.
+- PRs #328 e #329 aprovados posteriormente por Pedro; ver integração 1.323.
 
 ## 2027-01-01 — 1.319 (integrada na 1.320): mestres de serviços
 - Autor: ChatGPT. Branch: chatgpt/feat-mestres-1319.

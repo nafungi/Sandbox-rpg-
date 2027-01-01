@@ -51,3 +51,14 @@ test('hub markup uses non-submitting buttons, unique IDs and consistent version'
   }
   assert.equal(html.match(/const VERSAO = '([^']+)'/)[1],JSON.parse(read('version.json')).v);
 });
+test('hub e seleção ignoram rotação manual; partida mantém a preferência', () => {
+  const fn=ui.slice(ui.indexOf('function screenShape()'),ui.indexOf("$('spin').onclick"));
+  const dialog={open:true}, app={style:{}}, spin={setAttribute(){}};
+  const c={girar:true,turned:true,innerHeight:844,innerWidth:390,document:{activeElement:null,documentElement:{classList:{toggle(){}}}},matchMedia:()=>({matches:true}),$:id=>({dlg:dialog,app,spin})[id]};
+  vm.runInNewContext(fn,c); c.screenShape(); assert.equal(c.turned,false); assert.equal(app.style.transform,''); assert.equal(c.VW,390); assert.equal(c.VH,844);
+  dialog.open=false; c.screenShape(); assert.equal(c.turned,true); assert.equal(c.VW,844); assert.match(app.style.transform,/rotate\(90deg\)/);
+  c.innerWidth=844;c.innerHeight=390;c.screenShape();assert.equal(c.turned,false);
+  assert.match(ui,/hidden = !comecou; resize\(\);/);
+  assert.match(ui,/classList.remove\('semjogo'\); resize\(\);/);
+  assert.match(read('style.css'),/#dlg\.capa\{[^}]*width:100%;max-width:100%;height:100%;max-height:100%/);
+});
