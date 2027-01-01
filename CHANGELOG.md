@@ -7,8 +7,8 @@ Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes pri
 - Hub: identidade pixel art original preservada; logotipo e contraste refinados; botões com ícones e descrições; cartão do personagem salvo (classe, nível, vila); atalhos de carregar, opções, guia, instalação e novidades.
 - Fluxo: continuar retorna à partida restaurada sem criar um personagem novo; seleção do modo não se repete; criação em duas etapas; aviso e confirmação antes de substituir o autosave. Sem novos serviços, dependências ou mudanças no servidor.
 - Testes locais: 8/8 testes Node (incluindo inicialização, cartão de save, continuar e etapas); geração e sintaxe do módulo de servidor aprovadas.
-- Limitações: Chromium local indisponível; teste visual no endereço público e iPhone físico ainda pendentes; não testado multiplayer simultâneo.
-- Publicação (verificação de 01/01/2027): PR #311 aberto, sem merge, aguardando autorização explícita de Pedro para publicar a funcionalidade. A versão 1.315 está apenas na branch de trabalho; nenhuma publicação nova foi realizada.
+- Verificação visual de prévia (01/01/2027): Cloudflare gerou `https://fdc586b4-sandbox-rpg.microsftpedro18.workers.dev/` para o commit c6a151c; hub carregou e mostrou os modos, novos atalhos e versão 1.315. Partida principal e iPhone físico ainda não testados nesta atualização; multiplayer simultâneo pendente.
+- Publicação (verificação de 01/01/2027): PR #311 aberto, sem merge, aguardando autorização explícita de Pedro para publicar a funcionalidade. A versão 1.315 está na branch de trabalho e na prévia isolada mencionada acima; nenhuma integração em main ou publicação no link principal foi realizada.
 - Versões verificadas em /version.json: `claude-project-thread-7sfpta-sandbox-rpg.microsftpedro18.workers.dev` (principal) e `main-sandbox-rpg.microsftpedro18.workers.dev` — 1.314; `sandbox-rpg.microsftpedro18.workers.dev` e `claude-project-thread-9dcp2j-sandbox-rpg.microsftpedro18.workers.dev` — 1.309.
 
 ## 2027-01-01 — 1.314: correção da inicialização
