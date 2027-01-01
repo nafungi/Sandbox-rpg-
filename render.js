@@ -300,7 +300,7 @@ function draw() {
   for (const q of net.guest ? [net.p] : PL.values()) if (q && q.dead === 2 && q.sp && andar(q.sp.y) === under) { const f = S.unit[q.race || 0][0], x = Math.round(q.sp.x * T), y = Math.round(q.sp.y * T) - (frame >> 4) % 2; cx.globalAlpha = .55; cx.drawImage(f, x - (f.width >> 1), y - f.height + 1); cx.globalAlpha = 1; }
   for (const u of units) if (u.bencao > G.t) { cx.fillStyle = '#ff4a5e'; const x = u.x * T | 0, y = (u.y * T | 0) - 15 - (frame >> 3) % 2; cx.fillRect(x - 1, y - 2, 2, 6); cx.fillRect(x - 3, y, 6, 2); }
   if (typeof drawVilaPrevia === 'function') drawVilaPrevia();
-  drawTarget(); drawSeta(); if (typeof setaMissao === 'function') setaMissao(); if (typeof setaTesouro === 'function') setaTesouro();
+  drawTarget(); drawSeta(); drawSetasGrupo(); if (typeof setaMissao === 'function') setaMissao(); if (typeof setaTesouro === 'function') setaTesouro();
   nightTint(); if (!under) luzCasas(x0, y0, x1, y1); labels(v); bubbles(v);
 }
 const JOB_HAT = j => ({ campones: 'straw', mago: 'hat', soldado: 'soldier', mineiro: 'miner', artesao: 'cap', cacador: 'straw' })[j];
@@ -592,6 +592,33 @@ function drawSeta() {
   cx.save(); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.translate(ax, ay); cx.rotate(ang); cx.translate(bob, 0);
   const tri = (g, w) => { cx.beginPath(); cx.moveTo(14 + w, 0); cx.lineTo(-6 - w, -9 - w); cx.lineTo(-2, 0); cx.lineTo(-6 - w, 9 + w); cx.closePath(); cx.fillStyle = g; cx.fill(); };
   tri('#1b1024', 3); tri('#ffe14a', 0); cx.restore();
+}
+// Marcadores de aliados: somente jogadores do grupo fora da tela, na mesma camada.
+function posSetasGrupo(alvos, v, W, H, dpr, tile, camada) {
+  const margin = Math.min(32, W / 4, H / 4), saida = [];
+  for (const [x, y] of alvos) {
+    if (!camada(y)) continue;
+    const tx = (x * tile * v.s + v.ox) / dpr, ty = (y * tile * v.s + v.oy) / dpr;
+    if (tx >= 0 && tx <= W && ty >= 0 && ty <= H) continue;
+    const dx = tx - W / 2, dy = ty - H / 2;
+    const k = Math.min((W / 2 - margin) / Math.abs(dx || 1e-6), (H / 2 - margin) / Math.abs(dy || 1e-6));
+    const ax = W / 2 + dx * k, ay = H / 2 + dy * k;
+    if (saida.some(a => Math.hypot(a[0] - ax, a[1] - ay) < 22)) continue;
+    saida.push([ax, ay, Math.atan2(dy, dx)]);
+  }
+  return saida;
+}
+function drawSetasGrupo() {
+  if (mode !== 'aventura' || typeof hudAlvosGrupo === 'undefined' || !hudAlvosGrupo.length) return;
+  const arrows = posSetasGrupo(hudAlvosGrupo, view(), cv.width / dpr, cv.height / dpr, dpr, T, y => andar(y) === under);
+  if (!arrows.length) return;
+  cx.save(); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.globalAlpha = .78;
+  for (const [x, y, ang] of arrows) {
+    cx.save(); cx.translate(x, y); cx.rotate(ang);
+    cx.beginPath(); cx.moveTo(8, 0); cx.lineTo(-5, -5); cx.lineTo(-2, 0); cx.lineTo(-5, 5); cx.closePath();
+    cx.fillStyle = '#8df0d0'; cx.strokeStyle = '#231530'; cx.lineWidth = 2; cx.stroke(); cx.fill(); cx.restore();
+  }
+  cx.restore();
 }
 let boxes = [];
 // a noite escurece um pouco o mapa

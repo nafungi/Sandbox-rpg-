@@ -463,7 +463,9 @@ $('cmenu').onclick = () => { sel = null; card(); $('new').onclick(); };
 $('mecard').onclick = () => { if (!meUnit()) return; if (!$('shop').hidden && pane === 'bag') shop(false); else openPane('bag'); };
 const sheet = (p, u) => ({ [usesMana(u) ? 'Mana' : 'Energia']: `${Math.floor(mpOf(u))} de ${maxMp(u)}`, 'Fome': u.hun > 100 ? 'muita' : u.hun > 55 ? 'um pouco' : 'nenhuma', 'Experiência': `${Math.floor(u.xp)} de ${Math.floor(xpNeed(u.lvl))}`, 'Ouro': Math.floor(p.gold), ...(p.quest ? { 'Missão': questText(p.quest) } : {}), 'Legado': `${Math.floor(p.score)}, vida ${p.lives}` });
 // Grupo compacto: uma linha por aliado. Preserva o estado aberto e a rolagem.
+let hudAlvosGrupo = [];
 function renderHudTeam(members) {
+  hudAlvosGrupo = members.filter(row => row[3] && Number.isFinite(row[4]) && Number.isFinite(row[5])).map(row => [row[4], row[5]]);
   const box = $('team');
   if (!members.length) { if (box.firstChild) box.replaceChildren(); return; }
   let panel = box.firstElementChild;
