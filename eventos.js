@@ -415,6 +415,12 @@ function evilTick() {
 // o guarda anda com o rei e enfrenta quem vem atrás dele; enquanto vive, o rei só sai do lugar com 80% de domínio
 const guardaVivo = () => !!(G.evil && G.evil.guarda && units.some(u => u.id === G.evil.guarda && u.hp > 0));
 const reiAnda = () => !guardaVivo() || (G.evil.pc || 0) >= 80;
+const REI_RAIO = 30; // abaixo de 80% de domínio o rei não se afasta mais que isso de onde nasceu
+function reiPreso(k, x, y) { // traz o destino para dentro do raio
+  if ((G.evil.pc || 0) >= 80 || !k.home) return [x, y];
+  const [hx, hy] = k.home, d = dist(x, y, hx, hy), r = REI_RAIO - 3;
+  return d <= r ? [x, y] : [hx + (x - hx) * r / d, hy + (y - hy) * r / d];
+}
 function guardaTick(E) {
   const k = villain(); if (!k) return; E.rx = k.x; E.ry = k.y;
   if (E.guarda === undefined) {
@@ -539,7 +545,7 @@ function reiMatar(id) {
 }
 function evilCast(id, x, y, area) {
   if (evilBlock(id, x, y)) return false;
-  if (id === 'andar') { const k = villain(); if (k) { const t = at(x, y), tx = X(t), ty = Y(t); let best = 1e9; const far = j => (X(j) - tx) ** 2 + (Y(j) - ty) ** 2, from = at(k.x, k.y); find(from, k.k, j => { const d = far(j); if (d < best) best = d; return !d; }, 12000); k.foe = 0; go(k, find(from, k.k, j => far(j) <= best, 12000), 'andar', 1); } }
+  if (id === 'andar') { const k = villain(); if (k) { const [ax, ay] = reiPreso(k, x, y), t = at(ax | 0, ay | 0), tx = X(t), ty = Y(t); let best = 1e9; const far = j => (X(j) - tx) ** 2 + (Y(j) - ty) ** 2, from = at(k.x, k.y); find(from, k.k, j => { const d = far(j); if (d < best) best = d; return !d; }, 12000); k.foe = 0; go(k, find(from, k.k, j => far(j) <= best, 12000), 'andar', 1); } }
   else if (id === 'marchar') { const R = { x, y, t: G.t + 3600 }, dentro = u => !area || (area.length === 1 ? u.id === area[0] : dist(u.x, u.y, area[0] + .5, area[1] + .5) <= area[2]); if (!area || area.length > 1) G.evil.rally = R; for (const u of units) if (dentro(u) && u.k > 3 && !u.mal && !u.wb && !u.ally && !u.den && !u.lair && u.y < SH && (kind(u.k).g === 'monstro' || kind(u.k).g === 'pred') && (ter[at(u.x, u.y)] === TER.DARK || dist(u.x, u.y, G.evil.x, G.evil.y) < 16)) u.mal = 1; for (const u of units) if (u.mal && !u.wb && !u.escolta && !u.totem && dentro(u)) { u.rally = R; u.path = null; u.act = ''; u.w = 0; u.cw = 0; u.foe = 0; } }
   else if (id === 'horda') { for (let n = Math.min(5 * domLevel(), callMax() - callCount()); n > 0; n--) { const a = x + (rnd() * 5 - 2 | 0), b = y + (rnd() * 5 - 2 | 0), ok = inside(a, b) && walk(at(a, b), K.SKEL); const u = spawn(K.SKEL, ok ? a : x, ok ? b : y, { mal: 1, call: 1 }); u.pow = .6; u.hp = maxHp(u); } }
   else if (id === 'totem') totem(x, y);
