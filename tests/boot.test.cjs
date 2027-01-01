@@ -59,3 +59,35 @@ test('regra de balão pertence ao motor e é igual para cliente e servidor', () 
   assert.equal(ctx.moradorBalao({ ...u, pl: 'eu' }), false);
   assert.equal(ctx.moradorBalao({ ...u, id: 8 }), false);
 });
+
+test('multiplayer conserva os IDs textuais de ofício, pet, montaria e comandos numéricos', () => {
+  const source = read('net.js');
+  const code = source.slice(source.indexOf('const TEXT_CMDS'), source.indexOf('const sig ='));
+  const p = { id: 'pguest', peer: 'guest', q: [], seqIn: 0 };
+  const ctx = { net: { godPeer: '', velhos: new Set() }, PL: new Map([[p.id,p]]), performance:{now:()=>0} };
+  vm.runInNewContext(code,ctx);
+  const q = [[1,'oficio','ferreiro'],[2,'pet','lobo'],[3,'av','comprar:balao:2'],[4,'ordem','lutar'],[5,'ponto','3'],[6,'codigo','TPA']];
+  const peer={peer:'guest',presence:{g:{q}}};
+  ctx.hostPeers([peer]);
+  assert.deepEqual(JSON.parse(JSON.stringify(p.q)), q.map(([,c,x])=>[c,c==='ponto'?3:x]));
+  ctx.hostPeers([peer]); assert.equal(p.q.length,6,'não executa comando repetido');
+  assert.equal(ctx.netCmdArg('av','x'.repeat(150)).length,80);
+  assert.equal(ctx.netCmdArg('ponto','abc'),0);
+  assert.match(source,/ofs: p\.ofs \|\| \[\]/);
+  assert.match(ui,/p\.prof, p\.ofs, p\.forja/);
+});
+
+test('ofício e pet mantêm as regras de seleção e compra', () => {
+  const source=read('oficios.js');
+  const chunks=source.slice(source.indexOf('const OFICIOS'),source.indexOf('// ícones'))+
+    source.slice(source.indexOf('const ofNv'),source.indexOf('function ofColeta'))+
+    source.slice(source.indexOf('const PET_TIPOS'),source.indexOf('function petTick'));
+  let perto=false;const ctx={tell:(p,msg)=>p.msg=msg,oficialPerto:()=>perto};
+  vm.runInNewContext(chunks,ctx);
+  const p={gold:700};
+  ctx.escolheOficio(p,'ferreiro'); assert.equal(p.ofs[0],'ferreiro');
+  ctx.escolheOficio(p,'ferreiro'); assert.equal(p.ofs.length,0);
+  ctx.petCmd(p,{},'lobo'); assert.equal(p.gold,700);
+  perto=true; ctx.petCmd(p,{},'lobo'); assert.equal(p.gold,100);assert.equal(p.pet,'lobo');
+  ctx.petCmd(p,{},'lobo'); assert.equal(p.gold,100);assert.equal(p.pet,'');
+});

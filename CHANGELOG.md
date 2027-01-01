@@ -2,6 +2,15 @@
 
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
+## 2027-01-01 — 1.317: correções de comandos e controles
+- Autor: ChatGPT. Branch: chatgpt/fix-controles-comandos-1317.
+- Corrige protocolo multiplayer: IDs textuais de ofício, pet, montaria, ordem e códigos preservados; dados de ofícios selecionados enviados ao cliente, cache da aba passa a considerar seleção; validações de ouro e proximidade permanecem no motor.
+- Compra de balão: corrige apenas envio do ID textual. A transferência da função Santos para o motor foi bloqueada na revisão de segurança do conector; permanece pendente e a compra no servidor não está resolvida.
+- Editor de controles compacto com ajuste explícito de tamanho individual, opções secundárias recolhíveis e nomes legíveis; layout do grupo deslocado para baixo das barras, chat central inferior. Estética roxa/dourada preservada.
+- Testes locais: 11/11 Node para as mudanças enviadas; testes de processamento de comandos convidados (inclusive duplicidade), escolha/soltura de ofício e compra de pet; sintaxe JS e geração/sintaxe do servidor aprovadas. Teste visual móvel, multiplayer simultâneo real e carga de late game pendentes.
+- Publicação: branch de correções em revisão, sem merge; 1.316 no link principal e main, 1.309 nos dois links antigos (verificados 01/01/2027). Prévia 1.317 ainda não confirmada.
+- Próximas fases: mestres de ofício com diálogo (nova funcionalidade); reproduzir e medir dash; medir FPS e tempo de tick, bytes por segundo/latência, trocar difusão global de unidades por interesse por jogador (chunks), reduzir frequência de simulação distante sem descarregar saves, priorizar combate e comandos. Nenhuma mudança de infraestrutura/custos.
+
 ## 2027-01-01 — 1.316: Forja do herói e padrão visual
 - Autor: ChatGPT. Branch: chatgpt/feat-forja-1316.
 - Criação de personagem em três etapas (povo, classe, identidade/especial), cards de quatro povos e sete classes com sprites e ícones existentes, comparação dos atributos-base, descrição das habilidades, nome opcional na aventura solo e sorteios preservados. Rei do Mal e Criador não são obrigados a passar pelas etapas do herói.
@@ -9,7 +18,7 @@ Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes pri
 - Testes locais: 9/9 testes Node, sintaxe de ui.js e geração/sintaxe do servidor aprovadas.
 - Verificação de prévia (01/01/2027): Cloudflare publicou `https://00260dd1-sandbox-rpg.microsftpedro18.workers.dev/` para o commit 97d19f6. Teste no navegador desktop: hub exibiu 1.316; Nova aventura abriu Povo → Classe → Herói; selecionar Elfo e Mago atualizou atributos e habilidades; sorteio especial reduziu contador de 3 para 2 e permitiu voltar à habilidade anterior; nome "Teste Forja" foi aceito e a aventura iniciou, com o personagem dos Elfos, HUD, habilidade especial Barreira e habilidade principal de mago. Sem alteração de saves de Pedro.
 - Limitações: não testado em viewport móvel, iPhone físico ou multiplayer real; refinamento detalhado de inventário, combate e demais painéis será feito em fases.
-- Publicação (verificação de 01/01/2027): PR #313 aberto, não mergeado e aguardando aprovação específica de Pedro; a prévia 1.316 está isolada. Link principal `claude-project-thread-7sfpta-sandbox-rpg.microsftpedro18.workers.dev` e preview `main-sandbox-rpg.microsftpedro18.workers.dev` confirmados em 1.315. Os endereços `sandbox-rpg.microsftpedro18.workers.dev` e `claude-project-thread-9dcp2j-sandbox-rpg.microsftpedro18.workers.dev` confirmados em 1.309. Nenhuma integração à main ou publicação nova no link principal.
+- Publicação (verificação de 01/01/2027): PR #313 mergeado em main (0d62044d), com aprovação explícita de Pedro. Workflow de sincronização do link de servidor concluído com sucesso. Navegador confirmou 1.316 no link principal `claude-project-thread-7sfpta-sandbox-rpg.microsftpedro18.workers.dev` e em `main-sandbox-rpg.microsftpedro18.workers.dev`; hub principal mostrou Continuar Noel, nível 6. Os links `sandbox-rpg.microsftpedro18.workers.dev` e `claude-project-thread-9dcp2j-sandbox-rpg.microsftpedro18.workers.dev` confirmados em 1.309.
 
 ## 2027-01-01 — 1.315: nova hub inicial
 - Autor: ChatGPT. Branch: chatgpt/feat-hub-1315.
