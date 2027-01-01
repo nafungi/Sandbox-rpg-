@@ -358,7 +358,7 @@ function inventory(p, u, have, near) {
   else rows.push(note(have.length ? 'Toque num item para ver o que ele faz e depois escolher Vestir, Beber ou Vender. "N3" quer dizer que o item pede nível 3.' : 'Vazio. Monstros deixam materiais, baús dão equipamentos, veios dão minérios e a loja vende o resto.'));
   if (typeof chosen === 'number' && have[chosen] && otherNear(u)) {
     const k = chosen, it = have[k], give = (label, mode) => { const b = el('button', 'wide', label); b.type = 'button'; b.id = 'of' + mode; b.onclick = () => { cmd('oferta', k + 100 * mode); chosen = null; bagKey = ''; }; return b; };
-    rows.push(head('Outro jogador por perto'), give('Dar de presente', 0), give(`Vender por ${sellPrice(it)} de ouro`, 1), give(`Vender por ${sellPrice(it) * 2} de ouro`, 2), give('Propor troca', 3));
+    rows.push(head('Jogador ou aventureiro por perto'), give('Dar de presente', 0), give(`Vender por ${sellPrice(it)} de ouro`, 1), give(`Vender por ${sellPrice(it) * 2} de ouro`, 2), give('Propor troca', 3));
     if (p.ask && p.ask.kind === 'troca') { const b = el('button', 'wide', `Dar em troca de ${itemName(p.ask.it)}`); b.type = 'button'; b.id = 'swap'; b.onclick = () => { cmd('trocar', k); chosen = null; bagKey = ''; }; rows.push(b); }
   }
   const sm = compraMais(u), vende = have.filter(it => it.t === 'm' && it.i !== PERG && (near || sm.has(it.i)));
@@ -883,4 +883,11 @@ try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMe
       setTimeout(() => document.body.append(box), 2500);
     });
   }
+})();
+// criação em duas etapas: 1 = povo (e papel); 2 = classe, habilidade especial e detalhes
+(function () {
+  const pr = $('prace'), nx = $('pnext'); if (!pr || !nx) return;
+  const etapa = n => { pr.dataset.step = n; nx.textContent = n === 1 ? 'Próximo: classe e habilidade' : 'Voltar: escolher o povo'; };
+  nx.onclick = () => etapa(pr.dataset.step === '1' ? 2 : 1);
+  etapa(1);
 })();
