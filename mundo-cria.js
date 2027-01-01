@@ -300,11 +300,15 @@ function criaDoConvidado(h, id, c) {
 async function criaRecebe(m) { // no anfitrião
   const d = m && m.data; if (!d || d.k !== 'CG') return;
   const p = PL.get('p' + m.peer), u = p && byId.get(p.uid);
-  if (!u || !G.convCria || !Number.isInteger(d.n) || d.n < 1 || d.n > 30 || !(d.i >= 0 && d.i < d.n) || typeof d.d !== 'string' || d.d.length > LIM + 10) return;
+  if (!u || !Number.isInteger(d.n) || d.n < 1 || d.n > 30 || !(d.i >= 0 && d.i < d.n) || typeof d.d !== 'string' || d.d.length > LIM + 10) return;
   const chave = m.peer + ':' + d.seq, partes = criaConv.get(chave) || []; criaConv.set(chave, partes); partes[d.i] = d.d;
   if (criaConv.size > 20) criaConv.delete(criaConv.keys().next().value);
   if (partes.filter(x => x !== undefined).length < d.n) return;
   criaConv.delete(chave);
+  if (u && !G.convCria) { // avisa o convidado e o anfitrião, em vez de descartar sem resposta
+    net.room.emit(TOPIC, { k: 'C', n: 'Anfitrião', t: 'O anfitrião não aceita criações agora (ligue "Convidados podem criar")', to: m.peer }).catch(() => { });
+    toast('Um convidado tentou criar algo, mas "Convidados podem criar" está desligado', true); return;
+  }
   try {
     const texto = await ungz(un64(partes.join(''))); if (texto.length > 70000) return;
     const o = JSON.parse(texto), r = Cria.conferir(o.c); if (!r.ok || !/^c[a-z0-9]{4,30}$/.test(o.id)) return;

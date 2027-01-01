@@ -72,7 +72,7 @@ const team = p => !p.party ? [] : members(p.party).filter(w => w.id !== p.uid).s
 const leve = () => typeof webRoom !== 'undefined' && !!webRoom;
 const spare = () => 3 - Math.min(3, net.queue.length / 4 | 0);
 function hostPump() {
-  net.t++; const guests = [...PL.values()].filter(p => p.peer); if (!guests.length && !net.godPeer) { for (let n = 0; n < 3 && net.queue.length; n++) net.room.emit(TOPIC, net.queue.shift()).catch(() => {}); return; }
+  net.t++; const guests = [...PL.values()].filter(p => p.peer); if (!guests.length) net.gone = []; else if (net.gone && net.gone.length) net.room.emit(TOPIC, { k: 'D', ids: net.gone.splice(0, 80) }).catch(() => { }); // direto, sem esperar a fila de pacotes if (!guests.length && !net.godPeer) { for (let n = 0; n < 3 && net.queue.length; n++) net.room.emit(TOPIC, net.queue.shift()).catch(() => {}); return; }
   if (net.t % 2 === 0 && spare()) {
     const shown = new Set(); for (const p of guests) { const u = byId.get(p.uid); if (u) for (const w of units) if (Math.abs(w.x - u.x) < 26 && Math.abs(w.y - u.y) < 19) shown.add(w); }
     if (net.godPeer && net.godView) for (const w of units) if (Math.abs(w.x - net.godView[0]) < 30 && Math.abs(w.y - net.godView[1]) < 20) shown.add(w);
@@ -98,21 +98,28 @@ async function hear(m) {
   try {
     if (d.k === 'S' || d.k === 'V' || d.k === 'CR') { const q = net.parts[d.k + d.id] = net.parts[d.k + d.id] || []; q[d.i] = d.d; if (q.filter(x => x !== undefined).length < d.n) return; delete net.parts[d.k + d.id]; for (const k in net.parts) if (+k.slice(1) < d.id - 6) delete net.parts[k]; const o = JSON.parse(await ungz(un64(q.join('')))); net.heard = performance.now(); if (d.k === 'CR') return criaRecebeMundo(o); if (d.k === 'S') { net.hostPeer = m.peer; guestWorld(o); } else if (net.ready) applySocial(o); return; }
     if (d.k === 'C') return chatShow(d.n, d.t); if (d.k === 'X') return netLost(d.why); if (d.k === 'U') net.heard = performance.now(); if (!net.ready) { net.heard = performance.now(); return; }
-    if (d.k === 'U') applyUnits(d); else if (d.k === 'T') applyTiles(un64(d.d)); else if (d.k === 'F') { for (const f of d.f) fx.push({ ...f }); haz = d.h; } else if (d.k === 'P') applyMe(d);
+    if (d.k === 'U') applyUnits(d); else if (d.k === 'D') dropGone(d.ids); else if (d.k === 'T') applyTiles(un64(d.d)); else if (d.k === 'F') { for (const f of d.f) fx.push({ ...f }); haz = d.h; } else if (d.k === 'P') applyMe(d);
   } catch (e) { console.warn('rede', e); }
 }
 const myPeer = () => { const a = net.room.peers().find(p => p.sameTab); return a ? a.peer : ''; };
 function guestWorld(o) { unpack(o.ter, ter); unpack(o.obj, obj); unpack(o.od, od); unpack(o.own, own); fire.fill(0); Object.assign(G, society(), { name: o.name }); units = []; vils = new Map(); fx = []; haz = []; PL.clear(); index(); applySocial(o.soc); net.ready = true; pushInput(true); guestReady(); }
 function applySocial(o) { vils = new Map(o.v.map(a => { const v = Object.fromEntries(VK.map((k, i) => [k, a[i]])); return [v.id, v]; })); const t = G.t; const rr = G.restos; Object.assign(G, o.g); G.restos = o.g.restos ? decAbre(o.g.restos) : rr; if (Math.abs(t - G.t) < 40) G.t = t; terrDirty = true; }
 function applyUnits(m) {
-  const b = un64(m.d), now = performance.now(); net.ultimaU = now; if (Math.abs(G.t - m.t) > 12) G.t = m.t;
+  const b = un64(m.d), now = performance.now(), now0 = now; net.ultimaU = now; if (Math.abs(G.t - m.t) > 12) G.t = m.t;
   for (let o = 0; o + 17 <= b.length; o += 17) {
-    const id = b[o] | b[o + 1] << 8 | b[o + 2] << 16, x = (b[o + 4] | b[o + 5] << 8) / 128, y = (b[o + 6] | b[o + 7] << 8) / 128, f = b[o + 8]; if (b[o + 3] >= 4 + BEASTS.length || !inside(x, y)) continue; let u = byId.get(id);
+    const id = b[o] | b[o + 1] << 8 | b[o + 2] << 16, x = (b[o + 4] | b[o + 5] << 8) / 128, y = (b[o + 6] | b[o + 7] << 8) / 128, f = b[o + 8]; if (b[o + 3] >= 4 + BEASTS.length || !inside(x, y)) continue; if (net.dead && now0 - (net.dead.get(id) ?? -1e9) < 3000) continue; // pacote antigo de um bicho que já morreu
+    let u = byId.get(id);
     if (!u) { u = { id, x, y, st: [10, 10, 5, 5, 5, 5], n: '', lvl: 1, xp: 0 }; byId.set(id, u); units.push(u); } if (Math.abs(u.x - x) + Math.abs(u.y - y) > 5) { u.x = x; u.y = y; }
     u[b[o + 3] < 4 ? 'lvl' : 'nv'] = b[o + 16] & 127; u.cacou = b[o + 16] & 128 ? 1 : 0;
     u.evil = b[o + 12] & 128 && WBOSS[b[o + 3]] && WBOSS[b[o + 3]].evil ? 1 : 0; // o pacote não leva o flag evil: o Rei do Mal (Malakar) sai daqui
     Object.assign(u, { mt: b[o + 15] & 7, balV: b[o + 15] >> 3, k: b[o + 3], tx: x, ty: y, dir: f & 2, moving: !!(f & 1), carry: f >> 2 & 3, raid: f & 16, boat: f & 32 ? 1 : 0, job: JOBS[b[o + 12] >> 4 & 7] || '', age: f & 64 ? 1 : Math.max(u.age || 0, 20), av: b[o + 10] & 2 ? 1 : 0, feit: b[o + 10] & 4 ? 1 : 0, voa: b[o + 10] & 8 ? 1 : 0, totem: b[o + 10] & 16 ? 1 : 0, mini: b[o + 10] & 32 ? 1 : 0, boss: b[o + 10] & 64 ? 1 : 0, alma: b[o + 10] & 128 ? 1 : 0, abis: b[o + 10] & 64 && b[o + 3] === K.DEMON && camadaDe(x, y) === 5 ? 1 : 0, pl: b[o + 10] & 1 ? (net.me && net.me.id === id ? 'eu' : 'amigo') : 0, mix: b[o + 11] - 1, sick: b[o + 12] & 1, frozen: b[o + 12] & 2 ? G.t + 8 : 0, swim: b[o + 12] & 4, hidden: b[o + 12] & 8 ? G.t + 8 : 0, wb: b[o + 12] & 128 ? 1 : 0, ar: b[o + 13] < ARMORS.length ? b[o + 13] : 0, wp: b[o + 14] < WEAPONS.length ? b[o + 14] : 0, seen: now }); if (f & 128) u.hit = G.t; u.hp = Math.max(.01, b[o + 9] / 255 * maxHp(u));
   }
+}
+// o anfitrião avisa quem morreu: o convidado tira o bicho na hora (antes, só sumia após ~9 s sem notícia)
+function dropGone(ids) {
+  if (!Array.isArray(ids)) return; const now = performance.now(); net.dead = net.dead || new Map(); if (net.dead.size > 300) for (const [k, t] of net.dead) if (now - t > 5000) net.dead.delete(k);
+  for (const id of ids) { net.dead.set(id, now); const u = byId.get(id); if (u) u.hp = 0; }
+  units = units.filter(u => u.hp > 0); index();
 }
 function applyTiles(b) {
   let r = null; for (let o = 0; o + 7 <= b.length; o += 7) { const i = b[o] | b[o + 1] << 8 | b[o + 2] << 16, s = (b[o + 3] | b[o + 4] << 8 | b[o + 5] << 16 | b[o + 6] << 24) >>> 0; if (i >= N) continue; const t = s & 15, q = s >> 4 & 31, e = s >> 9 & 31, w = s >>> 15; if (t > 15 || q > 31) continue; if (ter[i] !== t) { ter[i] = t; const x = X(i), y = Y(i); r = r ? [Math.min(r[0], x), Math.min(r[1], y), Math.max(r[2], x), Math.max(r[3], y)] : [x, y, x, y]; } if (own[i] !== w) { own[i] = w; terrDirty = true; } obj[i] = q; od[i] = q === OB.FARM ? e * 67 : e; fire[i] = s >> 14 & 1 ? 40 : 0; }
