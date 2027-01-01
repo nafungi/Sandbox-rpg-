@@ -30,6 +30,14 @@ Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes pri
 - Pendente: travada de rede acima de ~1 s ainda pode dar um puxão; NÃO testado em celular real. Versão 1.324 está reservada pelo PR #331.
 - Situação: aprovado por DAS ("Pode subir") para merge e publicação em 2027-01-01 (PR #336).
 
+## 2027-01-01 — Monstros do Rei voltam a fazer o domínio crescer (sem nova versão)
+- Autor: Claude. Branch: claude/monstros-dominio. Pedido de DAS.
+- Causa: o LOD (perf-lod, PR 319) fazia os monstros do Rei longe dos heróis pensarem só a cada 6 ticks, e a conquista de terra (society.js, u.mal) só roda no pensamento completo. Com isso o domínio quase parou.
+- sim.js lodLeve(): unidades com u.mal (monstros do Rei) voltam ao tick completo, como chefes e lendários.
+- Testes: node --test tests/*.cjs 29/29. Não medi a velocidade do domínio antes e depois.
+- Versão: não alterada.
+- Situação: PR aberto para revisão; não mergeado, não publicado.
+
 ## 2027-01-01 — Rei do Mal: mais invocados e mais pontos (sem nova versão)
 - Autor: Claude. Branch: claude/equilibrio-rei-invocados. Pedido de DAS.
 - eventos.js: limite de invocados do rei (callMax) × 1,5; ganho de pontos do Rei do Mal (ganho()) × 1,7, arredondado; bônus por campeão derrotado de +40 para +68 (mesma regra de pontos).
