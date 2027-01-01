@@ -3,12 +3,12 @@
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
 ## 2027-01-01 — Marca do alvo de volta e ataque pelo alvo marcado
-- Autor: Claude (pedido de DAS). Branch: claude/alvo-visual. PR a abrir, não mergeado.
+- Autor: Claude (pedido de DAS). Branch: claude/alvo-visual. PR 339, não mergeado.
 - render.js: alvo visível na tela ganha de volta a marca vermelha de cantos (sinalizador antigo). A seta na borda continua para alvo fora da tela.
 - player.js: o golpe ('Agir', Espaço/J e o botão) ataca primeiro o alvo marcado, se estiver ao alcance. Antes atacava sempre o mais próximo, o que podia não ser o marcado.
 - Testes: node --test tests/*.cjs (29/29); servidor 7sfpta (worktree temporária): monta.mjs gera 51 arquivos, mundo.gen.mjs com sintaxe OK, server-smoke OK.
 - Não testado: no navegador (PC e celular), atacar animal e monstro com o alvo marcado.
-- Situação: PR a abrir, sem publicação.
+- Situação: PR 339 aberto, sem publicação.
 
 ## 2027-01-01 — 1.326: correções de multiplayer e aprovação de criações
 - Autor: Claude (pedido de DAS: "só sobe"). Branch: claude/versao-1-326.
