@@ -2,13 +2,20 @@
 
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
+## 2027-01-01 — 1.318: LOD na simulação (longe dos jogadores)
+- Autor: Claude. Branch: claude/perf-lod.
+- sim.js: unidades em paz a mais de 32x24 casas de todos os heróis (e do Deus convidado) rodam o tick completo 1 vez a cada 6; nos outros, só idade, fome, cura, passo e trabalho. Longe, a busca por briga passa de 0,3 s para 0,6 s. Sem ninguém olhando, nada muda. Nenhum campo novo no save. VERSAO e version.json em 1.318.
+- Testes: node --test tests/*.cjs (11/11); geração do módulo com o motor da claude/project-thread-7sfpta e tests/server-smoke.mjs aprovados. Mesmo estado salvo, com e sem LOD, na nuvem: 378-388 un 4,22 para 3,76 ms/tick; 546 un 6,74 para 6,54; 569 un 7,93 para 7,40; 1549 un 38,6 para 29,6. Após 4000 ticks, 554-567 unidades sem LOD e 567-594 com LOD (4 execuções cada): um pouco mais de sobreviventes.
+- Limitações: ganho pequeno em mundos normais; celular (FPS), multiplayer real com vários jogadores e jogo manual não testados.
+- Situação: PR #319, merge aprovado pelo DAS em 2027-01-01; publicação a conferir depois do merge. Versões em /version.json em 2027-01-01 (antes do merge): 7sfpta e main-sandbox 1.317; sandbox-rpg e 9dcp2j 1.309.
+
 ## 2027-01-01 — Medição de desempenho (sem mudança no jogo, sem nova versão)
 - Autor: Claude. Branch: claude/perf-medicao.
 - Novo tests/medir.mjs: mede tempo de tick, funções mais caras e bytes de rede usando o motor do servidor. Rodar onde existir servidor/monta.mjs (hoje a branch claude/project-thread-7sfpta): node servidor/monta.mjs && node tests/medir.mjs.
 - Resultado na nuvem (não é celular), motor da 7sfpta em d7e314c, 1 jogador: 361 unidades 3,0 ms/tick; 563 unidades 7,9 ms; 581 unidades 8,1 ms; 1557 unidades (carga artificial) 32,7 ms, p95 38 ms, máximo 153 ms (orçamento 50 ms). live() é 80 a 85% do tempo do tick; think() menos de 4%. Rede 13 a 15 KB/s por jogador antes de compressão, quase constante.
 - Testes: o script rodado até o fim; tests/server-smoke.mjs aprovado no mesmo motor.
 - Limitações: FPS/desenho no celular, latência real e vários jogadores não medidos.
-- Situação: PR #318 aberto, aguardando aprovação; nada publicado. Versões em /version.json em 2027-01-01: 7sfpta e main-sandbox 1.317; sandbox-rpg e 9dcp2j 1.309.
+- Situação: PR #318 mergeado em main com aprovação do DAS em 2027-01-01. Antes do merge: Versões em /version.json em 2027-01-01: 7sfpta e main-sandbox 1.317; sandbox-rpg e 9dcp2j 1.309.
 
 ## 2027-01-01 — 1.317: correções de comandos e controles
 - Autor: ChatGPT. Branch: chatgpt/fix-controles-comandos-1317.

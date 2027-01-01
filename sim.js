@@ -445,8 +445,40 @@ function voar(u, sp) {
   if (typeof barraMuro === 'function' && barraMuro(u, u.x + dx / n * v, u.y + dy / n * v)) return;
   u.x = Math.max(1, Math.min(W - 2, u.x + dx / n * v)); u.y = Math.max(1, Math.min(SH - 2, u.y + dy / n * v)); u.dir = dx < 0 ? 2 : 0;
 }
+// ---- LOD: longe de todos os jogadores, a unidade em paz só "pensa" em 1 de cada LOD_K ticks; idade, fome e passos continuam a cada tick ----
+let LOD_K = 6, olhos = []; const LOD_X = 32, LOD_Y = 24, lodVel = new WeakMap(); // lodVel fica fora da unidade: nada novo no save
+function olhosTick() { // onde há alguém olhando: heróis e o Deus convidado; sem ninguém, tudo roda completo
+  olhos = [];
+  if (typeof PL !== 'undefined') for (const p of PL.values()) { const u = byId.get(p.uid); if (u) olhos.push(u.x, u.y); }
+  if (typeof net !== 'undefined' && net.godPeer && net.godView) olhos.push(net.godView[0], net.godView[1]);
+}
+function lodLonge(u) {
+  if (!olhos.length || LOD_K < 2) return false;
+  for (let n = 0; n < olhos.length; n += 2) if (Math.abs(u.x - olhos[n]) < LOD_X && Math.abs(u.y - olhos[n + 1]) < LOD_Y) return false;
+  return true;
+}
+function lodLeve(u, i) { // dá para fazer só o passo barato neste tick?
+  if (!olhos.length || (G.t + u.id) % LOD_K === 0 || !lodVel.has(u)) return false; // os múltiplos de 6 e 12 (procurar briga) caem sempre no tick completo
+  if (u.pl || u.foe || u.flee > 0 || u.sick || u.ef || u.rg || u.hidden > G.t || u.frozen > G.t || u.apanhou > G.t || u.hero || u.deus || u.av || u.party || u.fol || u.ally || u.raid || u.marcha || u.escolta || u.coveiro || u.almas || u.totem || u.voa || u.boat || u.boss || u.wb || u.champ || u.bardo || u.hp <= 0 || u.hun > 150 || fire[i] || !walk(i, u.k)) return false;
+  return lodLonge(u);
+}
+function lodPasso(u, i) {
+  u.age += 1 / YEAR; u.hun += .22; if (u.cd > 0) u.cd--;
+  if (u.den || u.lair || u.reg || kind(u.k).water) u.hun = 0;
+  if (u.ttl && G.t > u.ttl) { u.hp = 0; return; }
+  if (u.k >= 4) { if (G.evil && ter[i] === TER.DARK && u.hp < maxHp(u)) u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .00075); cura(u); }
+  if (G.t % 20 === 0 && u.hp < maxHp(u)) u.hp = Math.min(maxHp(u), u.hp + .3);
+  if ((G.t + u.id) % 10 === 0 && typeof expulsaMuro === 'function') expulsaMuro(u);
+  u.moving = false;
+  if (u.path && u.pi < u.path.length) {
+    u.moving = true; const t = u.path[u.pi], jx = .3 + (u.id * 7 % 10) * .04, jy = .3 + (u.id * 3 % 10) * .04;
+    const r = stepTo(u, X(t) + jx, Y(t) + jy, lodVel.get(u) * (u.carry ? .85 : u.act === 'brincar' ? 1.5 : 1)); if (r) u.pi++; else if (r === null) u.act = '';
+  } else if (u.act && u.w > 0) u.w -= u.st ? (.7 + u.st[3] * .035) * (u.trait === 'trabalhador' ? 1.35 : 1) : 1;
+}
 function live(u) {
-  const Q = kind(u.k), sp = speedOf(u) * passo(u), i = at(u.x, u.y);
+  const i = at(u.x, u.y);
+  if (lodLeve(u, i)) return lodPasso(u, i);
+  const Q = kind(u.k), sp = speedOf(u) * passo(u); lodVel.set(u, sp);
   if (u.k < 4 && u.rg) { const R_ = JEWELRY[u.rg - 1]; if (R_.sumir && !u.foe) u.hidden = G.t + 2; if (R_.cura && u.hp > 0) u.hp = Math.min(maxHp(u), u.hp + maxHp(u) * .002 * R_.cura); if (R_.idade) u.age -= (1 - R_.idade) / YEAR; if (R_.cansaco) u.hun = Math.max(0, u.hun - .2); }
   u.age += 1 / YEAR; u.hun += .22; if (u.cd > 0) u.cd--; if (u.deus || u.marcha || u.escolta) u.sick = u.hun = 0;
   if (!u.hero && !u.den && !u.reg && !u.lair && !u.wb && !u.escolta && !u.totem && !u.mal && !u.coveiro && !u.almas && !Q.water && u.age > Q.life * (.85 + (u.id % 10) * .04)) { u.hp = 0; u.old = 1; return; }
@@ -486,7 +518,7 @@ function live(u) {
   if (u.coveiro) covReage(u);
   if (u.k < 4 && !u.alma && reage(u, i, sp)) return;
   // briga
-  if ((G.t + u.id) % 6 === 0 && !u.bardo && !isPrey(u.k) && (u.age >= ADULT || u.k > 3)) {
+  if ((G.t + u.id) % 6 === 0 && ((G.t + u.id) % 12 === 0 || u.foe || !lodLonge(u)) && !u.bardo && !isPrey(u.k) && (u.age >= ADULT || u.k > 3)) {
     const f = escolheAlvo(u, u.alma ? 7 : u.raid || u.fol ? 6 : u.k === K.SPIDER && !u.foe ? 3.5 : u.k > 3 ? 7 : arcane(u) ? 6 : 4);
     if (f) { if (u.k === K.SPIDER && !u.foe) u.haste = G.t + 30; u.foe = f.id; u.hunt = 40; chama(u, f); } else if (u.act !== 'caçar' && !(u.chamadoT > G.t)) u.foe = 0;
     if (arcane(u)) curaAliado(u);
@@ -567,7 +599,7 @@ function census() { // conta casas e vagas de cada vila
 }
 function index() { if (cells.length) for (const c of cells) c.length = 0; else cells = Array.from({ length: CW * CH }, () => []); byId.clear(); for (const u of units) { cells[(u.y / CS | 0) * CW + (u.x / CS | 0)].push(u); byId.set(u.id, u); } }
 function tick() {
-  G.t++; index(); perigosTick(); tronos(); if (G.t % 30 === 0) census();
+  G.t++; index(); olhosTick(); perigosTick(); tronos(); if (G.t % 30 === 0) census();
   for (const u of units) if (u.hp > 0) live(u);
   for (const u of units) if (u.hp <= 0 && !u.porPL && !u.pl && u.evil) u.hp = 1;
   for (const u of units) if (u.hp <= 0) { puff(u.x, u.y - .3, u.alma ? '#5dff9a' : '#fff5e4', 6, .8); if (u.alma) { soltaAlma(a => a.aid === u.alma); continue; } luto(u); buried(u); espectro(u); deixaResto(u); }
