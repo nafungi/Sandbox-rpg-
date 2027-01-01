@@ -6,7 +6,7 @@ const path = require('node:path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const ui = read('ui.js'), html = read('index.html');
 const card = ui.slice(ui.indexOf('function dadosHub('), ui.indexOf('function atualizarHub('));
-const step = ui.slice(ui.indexOf('function etapaCriacao('), ui.indexOf("$('pnext').onclick = () => etapaCriacao"));
+const step = ui.slice(ui.indexOf('function etapaCriacao('), ui.indexOf('function navegaForja('));
 test('hub displays character, class, level and village without mutating save', () => {
   const c = { CLASSES: { mago: { n: 'Mago' } } }; vm.runInNewContext(card, c);
   const p = Object.freeze({ name:'Noel', cls:'mago', race:0 }), u = Object.freeze({n:'Noel', cls:'mago',lvl:3,k:0,v:1});
@@ -23,14 +23,25 @@ test('continue resumes active world without submitting a new game', () => {
   c.comecou=false;nodes['s-cont'].onclick();assert.equal(closed,1);
   c.net.room=true;nodes['s-cont'].onclick();assert.equal(closed,2);
 });
-test('creation follows two steps only for hero chosen in hub', () => {
-  const nodes={prace:{dataset:{step:'1'}},pnext:{},'setup-step':{},go:{}};
+test('creation requires three steps for heroes; creator and villain bypass', () => {
+  const fake = () => ({setAttribute(){},removeAttribute(){},classList:{toggle(){}}});
+  const nodes={prace:{dataset:{step:'1'}},pnext:{},pback:{},'setup-step':{},go:{},'forge-progress1':fake(),'forge-progress2':fake(),'forge-progress3':fake()};
   const c={$:id=>nodes[id],play:'aventura',role:'heroi',viaHub:true};
-  vm.runInNewContext(step,c);c.etapaCriacao(1);assert.equal(nodes.go.hidden,true);
-  c.etapaCriacao(2);assert.equal(nodes.go.hidden,false);
+  vm.runInNewContext(step,c);c.etapaCriacao(1);assert.equal(nodes.go.hidden,true);assert.equal(nodes.pback.hidden,true);
+  c.etapaCriacao(2);assert.equal(nodes.go.hidden,true);assert.equal(nodes.pback.hidden,false);
+  c.etapaCriacao(3);assert.equal(nodes.go.hidden,false);assert.equal(nodes.pnext.hidden,true);
+  c.etapaCriacao(2);assert.equal(nodes.go.hidden,true);assert.equal(nodes.pnext.hidden,false);
   c.play='criar';c.etapaCriacao(1);assert.equal(nodes.go.hidden,false);
   c.play='amigo';c.role='deus';c.etapaCriacao(1);assert.equal(nodes.go.hidden,false);
-  c.role='heroi';c.viaHub=false;c.etapaCriacao(1);assert.equal(nodes.go.hidden,false);
+  c.role='heroi';c.viaHub=false;c.etapaCriacao(1);assert.equal(nodes.go.hidden,true);
+});
+test('attribute comparison reflects actual base race and class modifiers without mutation', () => {
+  const f=ui.slice(ui.indexOf('function atributosForja('),ui.indexOf('function atualizarForja('));
+  const ctx={};vm.runInNewContext(f,ctx);
+  const race={st:Object.freeze([8,7,6,9,7,10])}, cls={mod:Object.freeze([-1,-2,0,6,0,0])};
+  assert.deepEqual(Array.from(ctx.atributosForja(race,cls,1)),[8,7,6,9,7,10]);
+  assert.deepEqual(Array.from(ctx.atributosForja(race,cls,2)),[7,5,6,15,7,10]);
+  assert.deepEqual(Array.from(ctx.atributosForja(race,cls,3)),[7,5,6,15,7,10]);
 });
 test('hub markup uses non-submitting buttons, unique IDs and consistent version', () => {
   const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
