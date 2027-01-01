@@ -192,7 +192,7 @@ function monster(u, i) {
   }
   if (u.evil) { // o rei do jogador só anda quando mandado; o da IA, só com 80% de domínio ou depois que o guarda cai
     u.path = null; u.act = ''; if (G.dark || G.reiVencido || !reiAnda() || !u.home) return;
-    const f = near(u, 20, w => w.k < 4 && !w.mal), x = f ? f.x : u.home[0], y = f ? f.y : u.home[1];
+    const f = near(u, 20, w => w.k < 4 && !w.mal), [x, y] = reiPreso(u, f ? f.x : u.home[0], f ? f.y : u.home[1]);
     if (dist(u.x, u.y, x, y) > 3) go(u, find(i, u.k, j => ter[j] === TER.DARK && dist(X(j), Y(j), x, y) < 3, 4000), 'andar', 1); return;
   }
   if (u.mal) { // marcham até a fronteira e conquistam a terra aos poucos
