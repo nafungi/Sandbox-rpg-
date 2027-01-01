@@ -96,7 +96,7 @@ const reihud = document.createElement('div'); reihud.id = 'reihud'; $('habbtn').
 let reiSig = '';
 setInterval(() => { if (mode !== 'deus' || !G.dark) return;
   const sig = JSON.stringify(G.dark.tree || {}); if (sig !== reiSig) { reiSig = sig; for (const t of TABS.mal[1]) { t.n = `${t.n.replace(/ \d+$/, '')} ${evilCost(t.id) || ''}`.trim(); t.tip = t.tip.replace(/Custa \d+/, `Custa ${evilCost(t.id)}`); TOOL_NAMES[t.id] = t.n; const s = document.querySelector(`#tool-${t.id} span`); if (s) s.textContent = t.n; } cooldowns(); }
-  const st = $('kingbtn').lastChild, f = reiFree(), rot = f > 0 ? ` Status (${f})` : ' Status'; if (st.textContent !== rot) st.textContent = rot; const k = villain(), v = k ? Math.max(1, Math.round(k.hp / maxHp(k) * 100)) : 0; reihud.textContent = `Vida ${G.dark.vida ?? v}% · Invocações ${net.guest ? G.dark.tropa || 0 : callCount()}/${callMax()} · Pontos ${Math.floor(G.dark.pts)} · Mapa ${G.dark.pc || 0}%`; }, 250); $('top').append($('godleave'));
+  const st = $('kingbtn').lastChild, f = reiFree(), rot = f > 0 ? ` Status (${f})` : ' Status'; if (st.textContent !== rot) st.textContent = rot; const k = villain(), v = k ? Math.max(1, Math.round(k.hp / maxHp(k) * 100)) : 0; reihud.textContent = `Vida ${G.dark.vida ?? v}% · Monstros criados ${net.guest ? G.dark.tropa || 0 : callCount()}/${callMax()} · Pontos de poder ${Math.floor(G.dark.pts)} · Mapa dominado ${G.dark.pc || 0}% (vence com 95%)`; }, 250); $('top').append($('godleave'));
 for (const [id, n] of [['popt', 'gear'], ['pguia', 'book'], ['papp', 'phone'], ['atualizar', 'refresh'], ['cancel', 'close'], ['cpower', 'brilho'], ['cbody', 'pessoa'], ['ctalk', 'fala'], ['cattack', 'swords']]) $(id) && $(id).replaceChildren(pixIcon(n));
 $('kclose').onclick = () => { $('kingcard').hidden = true; };
 let autoEnviado = '';
@@ -162,7 +162,8 @@ setInterval(() => { clearSeta(); if (!$('missoes').hidden) renderMissoes(); }, 3
 function panels() {
   autoSync();
   kingCard();
-  const mt = misText(), shown = missOn ? (mt || 'Nenhuma missão ativa agora.') : mt; $('missao').textContent = shown; $('missao').hidden = !shown;
+  const dp = meUnit() && (net.guest ? net.p : PL.get('eu')), da = dp && diarioAtual(dp), dia = da ? `Diário: ${da.t} (${Math.floor(da.c)} de ${da.m})` : '';
+  const mt = [misText(), dia].filter(Boolean).join(' | '), shown = missOn ? (mt || 'Nenhuma missão ativa agora.') : mt; $('missao').textContent = shown; $('missao').hidden = !shown;
   { const cur = $('tool-a-agir'), u0 = meUnit(); if (cur && u0) { const k = ctxIcon(u0); if (cur.dataset.ic !== k) { cur.dataset.ic = k; cur.firstChild.replaceWith(pic(CTX_ICON[k] ? CTX_ICON[k]() : S.icon.act || S.act)); } } }
   $('wname').textContent = G.name; $('year').textContent = anoTxt();
   const c = Array(16).fill(0), vc = [0, 0, 0, 0]; for (const u of units) c[u.k]++; for (const v of vils.values()) if (v.r < 4) vc[v.r]++; const m = Math.max(1, ...c.slice(0, 4));
@@ -353,8 +354,8 @@ function inventory(p, u, have, near) {
   rows.push(head(`Mochila (${have.length} de ${bagMax(p)})`));
   rows.push(el('div', 'grid', ...Array.from({ length: bagMax(p) }, (_, k) => slot(have[k] || null, 'slot' + k, k))));
   if (['w', 'a', 'n', 'r'].includes(chosen)) rows.push(itemDetail({ w: { t: 'w', i: u.wp || 0 }, a: { t: 'a', i: u.ar || 0 }, n: { t: 'j', i: (u.nk || 1) - 1 }, r: { t: 'j', i: (u.rg || 1) - 1 } }[chosen], ['Vestindo agora'], []));
-  else if (chosen !== null) { const k = chosen, it = have[k], acts = []; if (it.t === 'w' || it.t === 'a' || it.t === 'j') acts.push(['Vestir', () => { cmd('equipar', k); chosen = null; }, it.req > u.lvl, 'eq' + k]); if (it.t === 'p') acts.push(['Beber', () => cmd('usar', k), !it.i && u.hp >= maxHp(u) * .95, 'use' + k]); const s = compraMais(u); if (near || it.t === 'm' && s.has(it.i)) acts.push([`Vender por ${precoVenda(s, it)}`, () => cmd('vender', k), false, 'sell' + k]); rows.push(itemDetail(it, [compare(u, it), near || it.t === 'm' && s.has(it.i) ? (it.t === 'm' && s.has(it.i) ? 'Comprador certo: paga mais.' : '') : 'Para vender, chegue perto da barraca de uma vila.'], acts)); }
-  else rows.push(note(have.length ? 'Toque num item para ver, vestir, beber ou vender.' : 'Vazio. Monstros deixam materiais, baús dão equipamentos, veios dão minérios e a loja vende o resto.'));
+  else if (chosen !== null) { const k = chosen, it = have[k], acts = []; if (it.t === 'w' || it.t === 'a' || it.t === 'j') acts.push([it.req > u.lvl ? `Vestir (precisa de nível ${it.req})` : 'Vestir', () => { cmd('equipar', k); chosen = null; }, it.req > u.lvl, 'eq' + k]); if (it.t === 'p') acts.push([u.hp >= maxHp(u) * .95 ? 'Beber (vida cheia)' : 'Beber', () => cmd('usar', k), !it.i && u.hp >= maxHp(u) * .95, 'use' + k]); const s = compraMais(u); if (near || it.t === 'm' && s.has(it.i)) acts.push([`Vender por ${precoVenda(s, it)}`, () => cmd('vender', k), false, 'sell' + k]); rows.push(itemDetail(it, [compare(u, it), near || it.t === 'm' && s.has(it.i) ? (it.t === 'm' && s.has(it.i) ? 'Comprador certo: paga mais.' : '') : 'Para vender, chegue perto da barraca de uma vila.'], acts)); }
+  else rows.push(note(have.length ? 'Toque num item para ver o que ele faz e depois escolher Vestir, Beber ou Vender. "N3" quer dizer que o item pede nível 3.' : 'Vazio. Monstros deixam materiais, baús dão equipamentos, veios dão minérios e a loja vende o resto.'));
   if (typeof chosen === 'number' && have[chosen] && otherNear(u)) {
     const k = chosen, it = have[k], give = (label, mode) => { const b = el('button', 'wide', label); b.type = 'button'; b.id = 'of' + mode; b.onclick = () => { cmd('oferta', k + 100 * mode); chosen = null; bagKey = ''; }; return b; };
     rows.push(head('Outro jogador por perto'), give('Dar de presente', 0), give(`Vender por ${sellPrice(it)} de ouro`, 1), give(`Vender por ${sellPrice(it) * 2} de ouro`, 2), give('Propor troca', 3));
@@ -460,13 +461,13 @@ addEventListener('pointerdown', e => { if (!qmenu.hidden && !e.target.closest('#
 $('cleave').onclick = () => { sel = null; card(); $('leave').onclick(); };
 $('cmenu').onclick = () => { sel = null; card(); $('new').onclick(); };
 $('mecard').onclick = () => { if (!meUnit()) return; if (!$('shop').hidden && pane === 'bag') shop(false); else openPane('bag'); };
-const sheet = (p, u) => ({ [usesMana(u) ? 'Mana' : 'Energia']: `${Math.floor(mpOf(u))} de ${maxMp(u)}`, 'Fome': u.hun > 100 ? 'muita' : u.hun > 55 ? 'um pouco' : 'não', 'Experiência': `${Math.floor(u.xp)} de ${Math.floor(xpNeed(u.lvl))}`, 'Ouro': Math.floor(p.gold), ...(p.quest ? { 'Missão': questText(p.quest) } : {}), 'Legado': `${Math.floor(p.score)}, vida ${p.lives}` });
+const sheet = (p, u) => ({ [usesMana(u) ? 'Mana' : 'Energia']: `${Math.floor(mpOf(u))} de ${maxMp(u)}`, 'Fome': u.hun > 100 ? 'muita' : u.hun > 55 ? 'um pouco' : 'nenhuma', 'Experiência': `${Math.floor(u.xp)} de ${Math.floor(xpNeed(u.lvl))}`, 'Ouro': Math.floor(p.gold), ...(p.quest ? { 'Missão': questText(p.quest) } : {}), 'Legado': `${Math.floor(p.score)}, vida ${p.lives}` });
 function hud() {
   if (mode !== 'aventura') return; const p = meInfo(), u = meUnit(); if (!p) return;
   if (p.n !== msgN) { if (p.msg) toast(p.msg); msgN = p.n; }
   const a = p.ask && p.ask.t > G.t ? p.ask : null; $('ask').hidden = !a; if (a) $('asktext').textContent = a.kind === 'item' ? `${a.name} oferece ${itemName(a.it)} ${a.price ? `por ${a.price} de ouro` : 'de graça'}` : a.kind === 'bebe' ? `${a.name} quer ter um bebê com você` : a.kind === 'troca' ? `${a.name} quer trocar ${itemName(a.it)}. Abra o Inventário, toque num item e use "Dar em troca"` : `${a.name} ${a.kind === 'casar' ? 'quer casar com você' : 'convidou você para o grupo'}`;
   $('askyes').hidden = !!a && a.kind === 'troca';
-  $('mename').textContent = u ? 'Personagem' : p.dead ? 'Caído' : 'Renascendo…'; $('cleave').textContent = net.room ? 'Sair da sala' : 'Sair do corpo'; $('mepts').hidden = !(u && u.pts); if (u && u.pts) $('mepts').textContent = `+${u.pts}`;
+  $('mename').textContent = u ? 'Personagem' : p.dead ? 'Caído' : 'Renascendo…'; $('cleave').textContent = net.room ? 'Sair da sala' : 'Deixar o herói'; $('mepts').hidden = !(u && u.pts); if (u && u.pts) $('mepts').textContent = `+${u.pts}`;
   const w = (i, v) => $(i).style.width = Math.max(0, Math.min(100, v)) + '%'; w('bhp', u ? u.hp / maxHp(u) * 100 : 0); w('bmp', u ? mpOf(u) / maxMp(u) * 100 : 0); w('bxp', u ? u.xp / xpNeed(u.lvl) * 100 : 0); $('nvl').textContent = u ? 'Nível ' + u.lvl : ''; $('xpbar').setAttribute('aria-label', u ? `Experiência, nível ${u.lvl}` : 'Experiência'); $('vida').setAttribute('aria-label', u ? `Vida ${Math.round(u.hp)} de ${Math.round(maxHp(u))}` : 'Vida'); $('mana').setAttribute('aria-label', u && usesMana(u) ? 'Mana' : 'Energia'); $('bmp').className = u && usesMana(u) ? 'mana' : 'energia';
   const pots = potsOf(p, mainPot), pk = mainPot + ':' + pots; if ($('qpot').dataset.k !== pk) { $('qpot').dataset.k = pk; $('qpot').replaceChildren(iconEl(iconOf('potion', POCOES[mainPot].col), 22), ` ×${pots}`); $('qpot').title = POCOES[mainPot].n + ' (segure para escolher)'; }
   $('tool-a-heroica').hidden = !u; const h = $('tool-a-heroica'); h.disabled = p.cd2 > 0; h.lastChild.textContent = p.cd2 > 0 ? Math.ceil(p.cd2 / 20) + ' s' : 'Esquiva'; h.title = `${ESQUIVA[1]} (R)`;
@@ -667,7 +668,7 @@ const keys = new Set(); addEventListener('keydown', e => {
 const randSeed = () => pick(['ipê', 'jacaré', 'névoa', 'trovão', 'caju', 'brasa', 'maré', 'coruja', 'granito', 'aurora']) + '-' + (rnd() * 9000 + 1000 | 0);
 // habilidade especial: sorteada ao criar, e dá para girar mais 3 vezes
 let spSkill = npcSkill(), spins = 3;
-const showSpecial = () => { const [n, t, , d] = SKILLS[spSkill]; $('spname').textContent = `${n} (${TIER[t].toLowerCase()})`; $('spdesc').textContent = d; setIcon($('spico'), spSkill, skillIcon(spSkill), 34); $('reroll').textContent = `Girar (${spins})`; $('reroll').disabled = !spins; showRolls(); };
+const showSpecial = () => { const [n, t, , d] = SKILLS[spSkill]; $('spname').textContent = `${n} (${TIER[t].toLowerCase()})`; $('spdesc').textContent = d; setIcon($('spico'), spSkill, skillIcon(spSkill), 34); $('reroll').textContent = `Sortear de novo (${spins})`; $('reroll').disabled = !spins; showRolls(); };
 let rolls = [], rollBox = null;
 function showRolls() {
   if (spins === 3 || !rolls.includes(spSkill)) rolls = [spSkill];
