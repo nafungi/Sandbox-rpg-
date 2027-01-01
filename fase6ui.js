@@ -7,14 +7,8 @@ function aventurasPane(p, u) {
   const rel = a.rel || [];
   if (!rel.length) rows.push(note('Nenhuma ainda. Vêm de masmorras lendárias, chefes, tesouros e ruínas.'));
   for (const id of rel) { const on = (a.eq || []).includes(id); rows.push(bot(`${RELIQUIAS[id][0]}: ${RELIQUIAS[id][2]}`, 'rel:' + id, false, on)); }
-  for (const [id, r] of Object.entries(RECEITAS)) if (!rel.includes(id)) rows.push(bot(`Forjar ${RELIQUIAS[id][0]}: ${r.ouro} ouro, ${r.m.map(([n, q]) => `${q} ${n}`).join(', ')}`, 'forjar:' + id, !ferreiroPerto(u)));
-  rows.push(head('Montarias'));
-  for (const [id, nome, , res, preco, desc] of MONTARIAS) {
-    const tem = temMont(p, id), pode = preco && (id !== 'grifo' || p.alto >= 6);
-    if (id === 'balao' && !tem) { BALAO_NOMES.forEach((cor, k) => rows.push(bot(`Balão ${cor}: ${preco} ouro. ${desc}`, `comprar:balao:${k}`, !pode))); continue; }
-    rows.push(comIcone(tem ? bot(`${a.ride === id ? 'Desmontar' : 'Montar'} ${nome} (afinidade ${afinMont(p, id)}, resistência ${Math.round(res * 100)}%). ${desc}`, 'montar:' + id, false, a.ride === id)
-      : bot(`${nome}${pode ? `: ${preco} ouro` : ''}. ${desc}`, 'comprar:' + id, !pode), id));
-  }
+  rows.push(head('Minhas montarias'), note('Compre montarias com o Mestre de estábulo ou balões com Santos Dumont. Montarias conquistadas aparecem aqui.'));
+  for (const [id, nome, , res, , desc] of MONTARIAS) if (temMont(p,id)) rows.push(comIcone(bot(`${a.ride === id ? 'Desmontar' : 'Montar'} ${nome} (afinidade ${afinMont(p,id)}, resistência ${Math.round(res*100)}%). ${desc}`, 'montar:' + id,false,a.ride === id),id));
   rows.push(head('Tesouros e arqueologia'), note(a.mapa !== undefined ? 'Você tem um mapa: siga a seta vermelha.' : 'Sem mapa do tesouro.'));
   rows.push(a.mapa !== undefined ? bot('Cavar', 'cavar', !noX(p, u)) : bot('Comprar mapa do tesouro (250)', 'mapa'), bot('Entregar artefatos a um mago', 'artefatos', !mageNear(u)));
   const cr = a.cron || [];
@@ -131,3 +125,53 @@ let santosF = null;
 const santosSprite = () => santosF || (santosF = spr(['..kkkk..', '..kkkk..', '..kkkk..', 'kkkkkkkk', '..sese..', '..mmmm..', '..ssss..', '.wwrrww.', '.wwwwww.', '.cccccc.', '.cc..cc.', '.bb..bb.', '.kk..kk.'], { k: '#1d1d24', s: '#e0a070', e: '#241626', m: '#3d2414', w: '#f3ead0', r: '#c0392b', c: '#2c3e5a', b: '#4a2f22' }));
 FIXOS.santos = { n: 'Santos Dumont', retrato: () => { const k = 'santos'; if (!RETRATOS[k]) { const f = santosSprite(), c = document.createElement('canvas'); c.width = c.height = 11; const g = c.getContext('2d'); g.fillStyle = '#4d3159'; g.fillRect(0, 0, 11, 11); g.drawImage(f, 11 - f.width >> 1, Math.max(0, 11 - f.height)); RETRATOS[k] = c.toDataURL(); } return k; },
   fala: () => ['Bom dia! Eu voo de balão desde jovem. Ele anda devagar, mas passa por cima de água e de montanhas. Custa 3000 de ouro. Escolha a cor:', BALAO_NOMES.map((cor, k) => [`Balão ${cor}`, () => cmd('av', 'comprar:balao:' + k)])] };
+
+// Catálogos dos mestres: o diálogo abre somente quando o herói está perto.
+// O motor valida localização, ouro, materiais e desbloqueios novamente.
+function falaServico(id) {
+  const p = meInfo(), u = meUnit();
+  if (!p || !u || !servicoPerto(u,id)) return ['Aproxime-se para conversar.', []];
+  const a = [], add = (t,c,x,off=false) => a.push([t,() => cmd(c,x),off]);
+  const dinheiro = `Você tem ${Math.floor(p.gold)} de ouro.`;
+  if (id === 'estabulo') {
+    for (const [k,n,,res,preco,d] of MONTARIAS) {
+      if (k === 'balao') continue;
+      const tem = temMont(p,k), bloqueado = (k === 'grifo' && !(p.alto >= 6)) || (k === 'dragao' && !n6(p,'dragao'));
+      if (tem) add(`${n} · adquirido`, 'av','montar:'+k,true);
+      else add(`${n}${preco ? ' · '+preco+' ouro' : ' · conquista'} — ${d}`,'av','comprar:'+k,!preco || bloqueado || p.gold < preco);
+    }
+    return [`Aqui você compra montarias e conhece as conquistas que as liberam. ${dinheiro} As suas montarias ficam em Aventuras.`,a];
+  }
+  if (id === 'domador') {
+    for (const [k,[n,,preco,d]] of Object.entries(PET_TIPOS)) {
+      const tem = (p.pets || {})[k] !== undefined;
+      add(`${n} · ${tem ? 'adquirido' : preco ? preco+' ouro' : 'conquista'} — ${d}`,'pet',k,tem || !preco || p.gold < preco);
+    }
+    return [`Escolha um companheiro. Pets evoluem com seus abates; os adquiridos podem ser chamados em Ofícios. ${dinheiro}`,a];
+  }
+  if (id === 'mestre') {
+    for (const [k,[n,d]] of Object.entries(OFICIOS)) {
+      const tem = ofEscolhido(p,k);
+      add(`${tem?'Soltar':'Aprender'} ${n} · nv. ${ofNv(p,k)} — ${d}`,'oficio',k,!tem && (p.ofs || []).length >= 3);
+    }
+    return [`Escolha até três ofícios (${(p.ofs || []).length}/3). Seu progresso fica guardado ao trocar de profissão.`,a];
+  }
+  if (id === 'alquimista') {
+    for (const [k,P] of POCOES.entries()) {
+      const rec = P.rec.map(([m,n]) => `${MATS[m][0]} ${countMat(p,m)}/${n}`).join(', ');
+      add(`${P.n} — ${rec} · ${P.d}`,'fabricar',k,!canCraft(p,k));
+    }
+    return ['Traga ingredientes para fabricar poções e ensopados. Cada receita mostra quanto você possui e quanto precisa.',a];
+  }
+  if (id === 'ferreiro') {
+    for (const [x,t,i] of [[0,'w',u.wp||0],[1,'a',u.ar||0]]) if (i) {
+      const n = forjaNv(p,t,i), c = forjaCusto(n+1), limite = 2 + (ofNv(p,'ferreiro') >> 1);
+      add(`${itemName({t,i})} +${n}${n >= FORJA_MAX ? ' · máximo' : ` → +${n+1} · ${c.ouro} ouro · ferro ${countMat(p,ORE0)}/${c.ferro}${c.mithril ? ' · mithril '+countMat(p,ORE0+3)+'/1' : ''}${n+1>limite ? ' · treine Ferreiro' : ''}`}`,'forjar',x,n>=FORJA_MAX || n+1>limite || p.gold<c.ouro || countMat(p,ORE0)<c.ferro || countMat(p,ORE0+3)<c.mithril);
+    }
+    for (const [k,r] of Object.entries(RECEITAS)) if (!(p.ad?.rel || []).includes(k)) add(`${RELIQUIAS[k][0]} · ${r.ouro} ouro · ${r.m.map(([n,q])=>`${n} ${temMat(p,matId(n))}/${q}`).join(', ')}`,'av','forjar:'+k,p.gold<r.ouro || r.m.some(([n,q])=>temMat(p,matId(n))<q));
+    for (const [k,[v,n]] of ENCANTOS.entries()) add(`Encantar: ${n} · 150 ouro · essências ${countMat(p,4)}/2`,'encantar',k,p.gold<150 || countMat(p,4)<2 || p.encanto===v);
+    return [`Melhore equipamentos vestidos, fabrique relíquias ou encante sua arma. ${dinheiro}`,a];
+  }
+  return ['Olá!',[]];
+}
+for (const [id,[n]] of Object.entries(SERVICOS)) FIXOS[id] = { n, retrato: () => retratoNpc(id), fala: () => falaServico(id) };

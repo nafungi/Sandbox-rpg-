@@ -11,6 +11,22 @@
   // marca cada botão com a sua chave e aplica a posição salva; roda ao girar, ao mudar a tela e a cada segundo (botões novos)
   const mark = () => { if (drag) return; const s = load(); document.querySelectorAll(SEL).forEach(e => { const k = ctlOf(e); if (e.dataset.ed !== k) e.dataset.ed = k; put(e, s[k] || [0, 0]); }); };
   const ctl = perfilControles;
+  const hudMais = document.createElement('button');
+  hudMais.id = 'hud-more'; hudMais.type = 'button'; hudMais.textContent = 'Mais ▾';
+  hudMais.setAttribute('aria-expanded', 'false');
+  hudMais.setAttribute('aria-label', 'Mais controles');
+  document.getElementById('acts').append(hudMais);
+  const fechaMais = () => { document.body.classList.remove('hud-expanded'); hudMais.setAttribute('aria-expanded', 'false'); hudMais.textContent = 'Mais ▾'; };
+  hudMais.onclick = () => {
+    const abrir = document.body.classList.toggle('hud-expanded');
+    hudMais.setAttribute('aria-expanded', abrir); hudMais.textContent = abrir ? 'Menos ▴' : 'Mais ▾';
+    if (!abrir) document.getElementById('social').hidden = true;
+  };
+  const modoBtn = document.createElement('button');
+  modoBtn.id = 'cfg-hudmode'; modoBtn.type = 'button';
+  document.getElementById('cfgpanel').append(modoBtn);
+  modoBtn.onclick = () => { ctl().modo = ctl().modo === 'basico' ? 'completo' : 'basico'; fechaMais(); salva(); syncBar(); };
+
   const salva = () => { aplicaControles(); try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } };
   const nomeDe = id => (CTL.find(c => c[0] === id) || [0, sel?.title || sel?.textContent?.trim() || id])[1];
   const bar = document.createElement('div'); bar.id = 'movebar'; bar.className = 'box'; bar.hidden = true; 
@@ -19,24 +35,28 @@
   const inp = (type, id, min, max, step) => { const i = document.createElement('input'); i.type = type; i.id = id; if (type === 'range') Object.assign(i, { min, max, step }); return i; };
   const info = Object.assign(document.createElement('b'), { textContent: 'Toque num botão' });
   const size = inp('range', 'mv-size', 50, 150, 5), opac = inp('range', 'mv-op', 0, 100, 10), mostra = inp('checkbox', 'mv-mostra'), geral = inp('range', 'o-botoes', 70, 120, 5), lado = inp('checkbox', 'c-lado');
+  const modo = document.createElement('select');
+  modo.id = 'mv-modo'; modo.setAttribute('aria-label', 'Modo da HUD');
+  for (const [value, textContent] of [['completo','Completo'], ['basico','Básico']]) modo.append(Object.assign(document.createElement('option'), {value, textContent}));
+  modo.onchange = () => { ctl().modo = modo.value; fechaMais(); salva(); };
   const syncBar = () => {
     const id = sel && ctlOf(sel), c = ctl();
     info.textContent = (id ? nomeDe(id) : 'Escolha um botão') + (orientacaoControles() === 'l' ? ' · Deitado' : ' · Em pé');
     size.disabled = opac.disabled = mostra.disabled = !id;
     if (id) { size.value = c.z[id] ?? 100; opac.value = c.o[id] ?? 100; mostra.checked = !c.h[id]; }
-    geral.value = c.botoes; lado.checked = !!c.lado;
+    modo.value = c.modo === 'basico' ? 'basico' : 'completo'; geral.value = c.botoes; lado.checked = !!c.lado;
   };
-  const restaurar = () => { try { localStorage.removeItem(key()); } catch { } OPT.perfisHud[orientacaoControles()] = { h: {}, z: {}, o: {}, lado: false, botoes: 100 }; escalaBotoes(); mark(); salva(); syncBar(); };
+  const restaurar = () => { try { localStorage.removeItem(key()); } catch { } OPT.perfisHud[orientacaoControles()] = { h: {}, z: {}, o: {}, lado: false, botoes: 100, modo: 'completo' }; escalaBotoes(); mark(); salva(); syncBar(); };
   size.oninput = () => { const id = sel && ctlOf(sel); if (id) { ctl().z[id] = +size.value; salva(); } };
   opac.oninput = () => { const id = sel && ctlOf(sel); if (id) { ctl().o[id] = +opac.value; salva(); } };
   mostra.onchange = () => { const id = sel && ctlOf(sel); if (id) { ctl().h[id] = !mostra.checked; salva(); } };
   geral.oninput = () => { ctl().botoes = +geral.value; escalaBotoes(); try { localStorage.setItem('sandbox-opt', JSON.stringify(OPT)); } catch { } };
   lado.onchange = () => { ctl().lado = lado.checked; salva(); };
-  const toggle = v => { on = v; drag = null; pinch = null; pts.clear(); sel = null; bar.hidden = !v; document.body.classList.toggle('movendo', v); aplicaControles(); enquadra(); if (v) { bar.style.left = ''; bar.style.top = ''; bar.style.transform = ''; more.open = false; syncBar(); } };
+  const toggle = v => { fechaMais(); on = v; drag = null; pinch = null; pts.clear(); sel = null; bar.hidden = !v; document.body.classList.toggle('movendo', v); aplicaControles(); enquadra(); if (v) { bar.style.left = ''; bar.style.top = ''; bar.style.transform = ''; more.open = false; syncBar(); } };
   const main = document.createElement('div'); main.className = 'mv-main';
   const more = document.createElement('details'); more.className = 'mv-more';
   const summary = document.createElement('summary'); summary.textContent = 'Mais opções';
-  main.append(info, lab('Tamanho ', size), btn('Pronto', () => toggle(false)));
+  main.append(info, lab('HUD ', modo), lab('Tamanho ', size), btn('Pronto', () => toggle(false)));
   more.append(summary, lab('Opacidade ', opac), lab('Mostrar ', mostra), lab('Tamanho geral ', geral), lab('Lado trocado ', lado), btn('Restaurar', restaurar));
   bar.append(main, more);
   const A = document.getElementById('app'); A.append(bar);
@@ -109,7 +129,7 @@
   const turnou = () => {
     const k = orientacaoControles();
     if (perfilAtual !== k) {
-      perfilAtual = k; drag = pinch = bd = null; pts.clear();
+      perfilAtual = k; fechaMais(); drag = pinch = bd = null; pts.clear();
       bar.style.left = bar.style.top = bar.style.transform = ''; sel = null;
       aplicaControles(); if (on) syncBar();
     }
@@ -117,7 +137,7 @@
   };
   addEventListener('resize', turnou); addEventListener('orientationchange', turnou);
   new MutationObserver(turnou).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-  new MutationObserver(() => { if (document.body.dataset.mode !== 'aventura') toggle(false); mark(); }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
+  new MutationObserver(() => { if (document.body.dataset.mode !== 'aventura') { fechaMais(); toggle(false); } mark(); }).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
   setInterval(() => { const s = load(); document.querySelectorAll(SEL).forEach(e => { const k = ctlOf(e); if (e.dataset.ed !== k) { e.dataset.ed = k; put(e, s[k] || [0, 0]); } }); }, 1000);
   mark(); aplicaControles();
 })();

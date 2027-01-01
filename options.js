@@ -49,17 +49,21 @@ function perfilControles() {
   // Migração não destrutiva: a configuração anterior é copiada uma vez para cada orientação.
   if (!OPT.perfisHud) {
     const antigo = OPT.ctl || {};
-    const copia = () => ({ h: { ...antigo.h }, z: { ...antigo.z }, o: { ...antigo.o }, lado: !!antigo.lado, botoes: OPT.botoes || 100 });
+    const copia = () => ({ h: { ...antigo.h }, z: { ...antigo.z }, o: { ...antigo.o }, lado: !!antigo.lado, botoes: OPT.botoes || 100, modo: 'completo' });
     OPT.perfisHud = { p: copia(), l: copia() };
   }
   const k = orientacaoControles();
-  return OPT.perfisHud[k] ||= { h: {}, z: {}, o: {}, lado: false, botoes: 100 };
+  return OPT.perfisHud[k] ||= { h: {}, z: {}, o: {}, lado: false, botoes: 100, modo: 'completo' };
 }
 function escalaBotoes() { document.documentElement.style.setProperty('--bz', perfilControles().botoes / 100); }
 // Controles da tela: perfis por orientação, com migração dos ajustes anteriores.
 const CTL = [['chatbtn', 'Chat', '#chatbtn'], ['zoom', 'Zoom (+ −)', '#zoom', 1], ['hudcam', 'Câmera livre', '#hudcam'], ['hudcfg', 'Configuração', '#hudcfg'], ['mecard', 'Ficha do personagem', '#mecard'], ['purse', 'Moedas', '#purse', 1], ['qpot', 'Poção', '#qpot'], ['powers', 'Habilidades e classe', '#powers', 1], ['a-agir', 'Agir', '#tool-a-agir'], ['a-especial', 'Especial', '#tool-a-especial'], ['a-heroica', 'Heroica', '#tool-a-heroica'], ['a-loja', 'Inventário / Loja', '#tool-a-loja'], ['a-construir', 'Construir', '#tool-a-construir'], ['a-social', 'Social', '#tool-a-social']];
 function aplicaControles() {
   const c = perfilControles(); let css = ''; escalaBotoes();
+  const basico = c.modo === 'basico', root = document.documentElement;
+  root.classList.toggle('hud-basico', basico);
+  const modeBtn = document.getElementById('cfg-hudmode');
+  if (modeBtn) { modeBtn.textContent = basico ? 'HUD: Básico' : 'HUD: Completo'; modeBtn.setAttribute('aria-pressed', basico); }
   // botões da lista CTL usam o seletor dela; os demais (Diário, Árvore, Girar, habilidades...) usam o data-ed marcado por hudmove.js
   for (const id of new Set([...Object.keys(c.h), ...Object.keys(c.z), ...Object.keys(c.o)])) {
     const e = CTL.find(x => x[0] === id), sel = e ? e[2] : `[data-ed="${id}"]`, cont = e && e[3];

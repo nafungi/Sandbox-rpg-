@@ -11,7 +11,7 @@ function context() {
     innerWidth: 390, innerHeight: 844, OPT: { botoes: 90, ctl: { h: { 'a-agir': true }, z: { 'a-agir': 110 }, o: {}, lado: true } },
     document: {
       documentElement: { classList: { contains: k => cls.has(k), toggle: (k, v) => v ? cls.add(k) : cls.delete(k) }, style: { setProperty: (k, v) => vars[k] = v } },
-      getElementById: () => style
+      getElementById: id => id === 'ctl-css' ? style : null
     }
   });
   vm.runInContext(options.slice(options.indexOf('function orientacaoControles'), options.indexOf('function bindControles')), ctx);
@@ -54,4 +54,28 @@ test('árvore diferencia habilidades aprendidas, bloqueadas e disponíveis', () 
   for (const label of ['Aprendida', 'Bloqueada', 'Disponível']) assert.ok(ui.includes(label));
   assert.match(css, /#wares \.tree \.node\.has/);
   assert.match(css, /#wares \.tree \.node\.lock/);
+});
+test('modo básico é independente por orientação e não destrói ajustes individuais', () => {
+  const {ctx, cls} = context(), p = ctx.perfilControles();
+  p.modo = 'basico'; ctx.aplicaControles(); assert.ok(cls.has('hud-basico'));
+  ctx.innerWidth = 844; ctx.innerHeight = 390; assert.equal(ctx.perfilControles().modo, 'completo');
+  ctx.aplicaControles(); assert.ok(!cls.has('hud-basico'));
+  ctx.innerWidth = 390; ctx.innerHeight = 844;
+  assert.equal(ctx.perfilControles().modo, 'basico'); assert.equal(p.z['a-agir'], 110);
+  assert.match(css, /not\(\.hud-expanded\) #acts > \.act:not\(#tool-a-agir\):not\(#tool-a-heroica\):not\(#tool-a-especial\)/);
+});
+test('grupo tem lista vertical limitada, estado recolhível e nomes com reticências', () => {
+  assert.match(ui, /document\.createElement\('details'\); panel\.open = perfilControles\(\)\.modo !== 'basico'/);
+  assert.match(ui, /if \(list\.dataset\.sig === sig\) return/);
+  assert.match(css, /\.team-list \{display:flex;flex-direction:column;[^}]*max-height:66px;overflow-y:auto/);
+  assert.match(css, /\.team-name \{overflow:hidden;white-space:nowrap;text-overflow:ellipsis/);
+});
+test('setas de grupo só marcam aliados fora da tela, agrupando direções próximas', () => {
+  const render = read('render.js'), net = read('net.js');
+  const ctx = vm.createContext({});
+  vm.runInContext(render.slice(render.indexOf('function posSetasGrupo('),render.indexOf('function drawSetasGrupo(')),ctx);
+  const a = ctx.posSetasGrupo([[10,10],[300,50],[310,51],[-100,50],[50,300]],{s:1,ox:0,oy:0},100,100,1,1,y=>y<200);
+  assert.equal(a.length,2);
+  assert.ok(a[0][0]>50 && a[1][0]<50);
+  assert.match(net, /w\.pl \? \[w\.id, Math\.round\(w\.x \* 16\) \/ 16/);
 });
