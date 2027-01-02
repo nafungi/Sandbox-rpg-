@@ -10,7 +10,7 @@
 
   document.head.append(el('style', { textContent: `
 #criadlg{width:min(96vw,560px);max-width:96vw;max-height:94dvh;padding:10px;overflow:auto;color:var(--ink);overscroll-behavior:contain}
-#criadlg h2,#criadlg h3{margin:4px 0}#criadlg p{margin:4px 0;font-size:13px;color:var(--soft)}
+#criadlg h2,#criadlg h3{margin:4px 0}.cria-ajuda{margin:7px 0;border:1px solid var(--lift);border-radius:7px;padding:6px}.cria-ajuda summary{cursor:pointer;font-weight:bold}.cria-ajuda p{line-height:1.35}#criadlg p{margin:4px 0;font-size:13px;color:var(--soft)}
 #criadlg button{padding:6px 9px;font-size:13px}#criadlg button[aria-pressed=true]{outline:2px solid #ffd23f;outline-offset:-2px}
 #criadlg .lin{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:6px 0}
 #criadlg input[type=text],#criadlg input[type=number],#criadlg select,#criadlg textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--deep);border:1px solid var(--lift);border-radius:6px;padding:4px 6px}
@@ -33,7 +33,16 @@
 ` }));
 
   const dlg = el('dialog', { id: 'criadlg', className: 'box' });
-  dlg.addEventListener('keydown', e => e.stopPropagation());
+  dlg.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (tela !== 'editor' || !ed || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '')) return;
+    const k = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); return e.shiftKey ? refazerAcao() : desfazerAcao(); }
+    if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); return refazerAcao(); }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const tools = { b:'lapis', e:'borracha', g:'balde', i:'conta' };
+    if (tools[k]) { ed.ferr = tools[k]; editor(); }
+  });
   dlg.addEventListener('cancel', e => { if (tela !== 'lista') { e.preventDefault(); voltar(); } });
   dlg.addEventListener('close', () => parar());
   document.body.append(dlg);
@@ -168,6 +177,8 @@ Minha ideia é: `;
   const foto = () => JSON.stringify([ed.tam, ed.quadros, ed.q, ed.cam]);
   const volta = f => { [ed.tam, ed.quadros, ed.q, ed.cam] = JSON.parse(f); ed.sujo = true; };
   const marcar = () => { ed.desf.push(foto()); if (ed.desf.length > 40) ed.desf.shift(); ed.refaz = []; ed.sujo = true; };
+  const desfazerAcao = () => { if (!ed.desf.length) return; ed.refaz.push(foto()); volta(ed.desf.pop()); editor(); };
+  const refazerAcao = () => { if (!ed.refaz.length) return; ed.desf.push(foto()); volta(ed.refaz.pop()); editor(); };
 
   function voltar() {
     if (tela === 'editor' && ed.sujo && !ed.sair) { ed.sair = true; return avisar('Há mudanças sem salvar. Toque em Voltar de novo para descartar.'); }
@@ -232,11 +243,14 @@ Minha ideia é: `;
     dlg.replaceChildren(
       el('div', { className: 'lin' }, btn('Voltar', voltar), nome, sel(ed.tam, (ed.tipo === 'enfeite' ? [16] : Cria.TAMS).map(t => [t, `${t}x${t}`]), v => mudarTamanho(+v)), btn('Salvar', salvar, { style: 'margin-left:auto' })),
       el('p', { id: 'criaaviso' }),
+      el('details', { className: 'cria-ajuda' }, el('summary', { textContent:'Como usar o editor' }),
+        el('p', { textContent:'Lápis desenha, Borracha apaga, Balde preenche e Conta-gotas copia uma cor. Espelho desenha dos dois lados. Arraste com o dedo para pintar.' }),
+        el('p', { textContent:'Atalhos: B lápis · E borracha · G balde · I conta-gotas · Ctrl+Z desfazer · Ctrl+Shift+Z refazer.' })),
       el('div', { className: 'cria-tela' + (ed.ferr === 'mover' ? ' mover' : '') }, grade),
       el('div', { className: 'lin' }, ferr('lapis', '', 'Lápis'), ferr('borracha', '', 'Borracha'), ferr('balde', '', 'Balde'), ferr('conta', '', 'Conta-gotas'),
         btn('Espelho', () => { ed.espelho = !ed.espelho; editor(); }, { ariaPressed: String(ed.espelho), title: 'Espelho', ariaLabel: 'Espelho' }),
         btn(`Zoom ${ed.zoom}x`, () => { ed.zoom = ed.zoom % 3 + 1; if (ed.zoom === 1 && ed.ferr === 'mover') ed.ferr = 'lapis'; editor(); }), ed.zoom > 1 && ferr('mover', '', 'Mover'),
-        btn('Desfazer', () => { if (!ed.desf.length) return; ed.refaz.push(foto()); volta(ed.desf.pop()); editor(); }, { title: 'Desfazer', ariaLabel: 'Desfazer' }), btn('Refazer', () => { if (!ed.refaz.length) return; ed.desf.push(foto()); volta(ed.refaz.pop()); editor(); }, { title: 'Refazer', ariaLabel: 'Refazer' })),
+        btn('Desfazer', desfazerAcao, { title: 'Desfazer (Ctrl+Z)', ariaLabel: 'Desfazer' }), btn('Refazer', refazerAcao, { title: 'Refazer (Ctrl+Shift+Z)', ariaLabel: 'Refazer' })),
       paleta, el('div', { className: 'lin' }, 'Mudar a cor escolhida:', corSel), linhaRecentes,
       el('div', { className: 'lin' }, 'Degradê do animal (de → até):', degradeA, '→', degradeB, btn('Aplicar', () => degrade(degradeA.value, degradeB.value))),
       ...(item ? [el('p', { textContent: ed.tipo === 'enfeite' ? 'Desenhe por cima do boneco claro: é assim que vai ficar no seu personagem.' : 'Item usa só 1 ícone.' })] : [el('h3', { textContent: 'Ícones (movimento)' }), quadros,
