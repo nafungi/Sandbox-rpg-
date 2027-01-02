@@ -14,12 +14,12 @@ try {
  assert.equal(await page.locator('.hero-figure.principal').count(),1);
  await page.locator('.hero-turn').last().click();
  await page.locator('.hero-edit').click();
- assert.equal(await page.locator('#hero-editor canvas').count(),1);
+ assert.equal(await page.locator('#hero-editor .hero-editor-canvas').count(),1);
  await page.locator('.hero-fields input[type=text]').fill('Pixel Hero');
  await page.locator('.hero-fields select').nth(0).selectOption('2');
  await page.locator('.hero-fields select').nth(1).selectOption('mago');
  await page.locator('.hero-colors button').nth(2).click();
- await page.locator('#hero-editor canvas').click({position:{x:110,y:50}});
+ await page.locator('#hero-editor .hero-editor-canvas').click({position:{x:110,y:50}});
  await page.locator('.hero-editor-nav button').last().click();
  assert.equal(await page.locator('#hero-editor').count(),0);
  assert.match(await page.locator('.hero-figure.principal').innerText(),/Pixel Hero/);
