@@ -80,9 +80,9 @@ function criaBate(a, b, ef) { // o efeito do atacante no alvo
 }
 // Habilidade declarativa limitada: efeito apenas uma vez, no servidor, ao morrer.
 function criaAoMorrer(u) {
-  if (net.guest || !u || !u.cri || u.expFeita) return;
+  if (net.guest || !u || !u.cri || u.expFeita) return false;
   const c = criaPorId(u.cri)?.c?.ser;
-  if (!c || c.aoMorrer !== 'explodir') return;
+  if (!c || c.aoMorrer !== 'explodir') return false;
   u.expFeita = 1;
   const r = Math.max(1, Math.min(4, c.raioExplosao | 0));
   const dano = Math.max(1, Math.min(30, c.danoExplosao | 0));
@@ -92,6 +92,7 @@ function criaAoMorrer(u) {
     const dist = Math.max(Math.abs(alvo.x - u.x), Math.abs(alvo.y - u.y));
     if (dist <= r) hurt(alvo, dano * (1 - dist / (r + 1)));
   }
+  return true;
 }
 function criaGolpe(a, b) { // chamado a cada golpe do jogo
   if (a.cri && BEASTS[a.k - 4]) criaBate(a, b, BEASTS[a.k - 4].dados.ser.efeito);
