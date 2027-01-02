@@ -2,6 +2,13 @@
 
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
+## 2027-01-02 — desenvolvimento: personagens permanentes e seleção visual (sem publicação)
+- Autor: ChatGPT, autorizado por Pedro. Branch chatgpt/hero-creation-unified-1330, PR a abrir; ainda não integrado/publicado.
+- Substitui a forja antiga nas telas Nova aventura e Multiplayer para heróis por seletor visual de três personagens de corpo inteiro, com anterior/próximo, destaque central e slots vazios. Exige criar um perfil antes de iniciar, sem criar personagem automaticamente por mundo.
+- Editor: modelo de corpo inteiro com cabeça, braços, pernas, cabelo, barba, cores, altura, raça, classe, habilidade inicial e desenho manual com desfazer/modelo base/espelho. Persistência em sandbox-herois-v1 sem alterar chaves de saves de mundo.
+- Corrige o risco de atualização de um perfil com identidade diferente; progressão solo existente e autoridade de salas multiplayer mantidas. Alterar nome/raça/classe redefine progressão do perfil para impedir importação indevida.
+- Testes: novos testes Node de modelo e integridade de identidade e teste Chromium móvel atualizado; execução pendente. Limitações: o jogo ainda não sincroniza sprites entre convidados nem transfere equipamentos/progressão entre servidores; não há teste Safari físico. Sem deploy até CI e revisão.
+
 ## 2027-01-02 — 1.330 (em PR): cerca de 20% menos árvores
 - Autor: Claude (pedido de DAS). Branch: claude/feat-menos-arvores.
 - society.js (ralearMata): tira árvores uma vez por mundo, inclusive dos já salvos (42% das casas sorteadas perto de vilas e construções, 21% no resto). sim.js: nessas casas a mata não volta a nascer sozinha. Não dá para desfazer num mundo já aberto.

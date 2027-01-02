@@ -726,7 +726,10 @@ function menu() {
   $('setup-title').textContent = viaHub ? ({ aventura: 'Nova aventura', amigo: 'Multiplayer', criar: 'Modo criador' }[play]) : 'Como você quer jogar?';
   
   for (const k of ['criar', 'aventura', 'amigo']) $('p-' + k).setAttribute('aria-pressed', k === play); $('pdesc').textContent = play === 'aventura' && role === 'deus' ? 'Você é o vilão: espalhe a corrupção e crie monstros contra as civilizações. Cada povo tem um campeão com poderes que vem atrás de você.' : DESC[play]; const fr = play === 'amigo', jn = fr && joining;
-  $('prace').hidden = play === 'criar' || role === 'deus'; $('prole').hidden = play === 'criar'; $('r-hero').textContent = fr ? 'Herói (até 8)' : 'Herói'; $('r-god').textContent = fr ? 'Rei do Mal (1)' : 'Rei do Mal'; $('r-hero').setAttribute('aria-pressed', role === 'heroi'); $('r-god').setAttribute('aria-pressed', role === 'deus'); 
+  const heroMode = play !== 'criar' && role === 'heroi';
+  $('prace').hidden = heroMode || play === 'criar' || role === 'deus';
+  $('hero-game-select').hidden = !heroMode;
+  if(heroMode){Herois.mostrar();const p=Herois.atual();if(p){race=p.race;cls=p.cls;if(p.especial&&SKILLS[p.especial])spSkill=p.especial;}} $('prole').hidden = play === 'criar'; $('r-hero').textContent = fr ? 'Herói (até 8)' : 'Herói'; $('r-god').textContent = fr ? 'Rei do Mal (1)' : 'Rei do Mal'; $('r-hero').setAttribute('aria-pressed', role === 'heroi'); $('r-god').setAttribute('aria-pressed', role === 'deus'); 
   $('sdesc').textContent = `Um personagem só, mais forte, que renasce. Todo personagem pode esquivar.`;
   $('pfriend').hidden = !fr; $('pmodo').hidden = !fr || jn; $('j-new').setAttribute('aria-pressed', !joining); $('j-in').setAttribute('aria-pressed', joining); $('pcode').hidden = !jn; $('pworld').hidden = jn || noAtual; $('pseed').hidden = noAtual || $('shape').value !== 'continente'; $('pinfo').textContent = '';
   $('go').textContent = jn ? 'Entrar na sala' : fr ? 'Criar sala' : 'Jogar'; $('setup-warning').hidden = !comecou || jn || noAtual; etapaCriacao(); $('rpick').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', k === race)); $('cpick').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.id === 'pick-' + cls)); showSpecial(); $('cdesc').textContent = `${CLASSES[cls].d}. Uma das três habilidades é sorteada como principal.`; $('cskills').replaceChildren(...CLASSES[cls].sk.map(([n, d], k) => el('li', '', iconEl(skillIcon(cls + k), 28), el('div', '', el('b', '', n), el('span', '', d))))); const R = RACES[race]; $('rdesc').textContent = `${R.trait}. ${R.sk}: ${R.skd.toLowerCase()}.`; atualizarForja();
@@ -783,7 +786,7 @@ function atualizarHub() {
 }
 function entradaHub(modo) {
   viaHub = true; noAtual = false; joining = false; play = modo; role = 'heroi'; slots(null);
-  etapaCriacao(1); inicioTela(false); menu(); Herois.preencher();
+  etapaCriacao(1); inicioTela(false); Herois.preencher(); menu();
 }
 $('s-solo').onclick = () => entradaHub('aventura');
 $('s-multi').onclick = () => entradaHub('amigo');
@@ -842,7 +845,10 @@ function pixConfirm(msg){
   });
 }
 $('form').onsubmit = async e => {
-  e.preventDefault(); if ($('go').disabled || $('go').hidden || $('form').classList.contains('inicio')) return; const fr = play === 'amigo', god = play !== 'criar' && role === 'deus', name = (fr ? $('nick').value.trim() : play === 'aventura' && !god ? $('hero-name').value.trim() : '') || pick(NAMES[race]); if (comecou && !(fr && joining) && !noAtual && !window.novaOK) { pixConfirm('Começar uma nova partida? Isso substitui o salvamento automático do mundo atual.').then(ok => { if (ok) { window.novaOK = true; try { $('form').requestSubmit(); } finally { window.novaOK = false; } } }); return; }try { localStorage.setItem('sandbox-nome', $('nick').value.trim()); } catch { }
+  e.preventDefault(); if ($('go').disabled || $('go').hidden || $('form').classList.contains('inicio')) return; const fr = play === 'amigo', god = play !== 'criar' && role === 'deus', perfil = play !== 'criar' && !god ? Herois.atual() : null;
+  if(play !== 'criar' && !god && !perfil){$('pinfo').textContent='Crie e selecione um personagem antes de jogar.';Herois.editor();return;}
+  if(perfil){race=perfil.race;cls=perfil.cls;if(perfil.especial&&SKILLS[perfil.especial])spSkill=perfil.especial;}
+  const name = perfil ? perfil.nome : (fr ? $('nick').value.trim() : '') || pick(NAMES[race]); if (comecou && !(fr && joining) && !noAtual && !window.novaOK) { pixConfirm('Começar uma nova partida? Isso substitui o salvamento automático do mundo atual.').then(ok => { if (ok) { window.novaOK = true; try { $('form').requestSubmit(); } finally { window.novaOK = false; } } }); return; }try { localStorage.setItem('sandbox-nome', $('nick').value.trim()); } catch { }
   $('go').disabled = true; $('go').textContent = fr ? 'Conectando…' : 'Criando…'; $('pinfo').textContent = ''; await new Promise(r => setTimeout(r, 30));
   try {
     if (fr && joining) { const c = $('code').value.trim().toLowerCase(); if (!/^[a-z0-9]{4}$/.test(c)) throw Error('codigo'); save(); net.criei = false; await openRoom(c, false, { name, race, style, god, cls, special: spSkill }); $('pinfo').textContent = 'Procurando a sala…'; return; }
@@ -1006,8 +1012,8 @@ function etapaCriacao(n) {
   $('pback').hidden = etapa === 1;
   nx.hidden = etapa === 3;
   nx.textContent = etapa === 1 ? 'Próximo: classe' : 'Próximo: finalizar herói';
-  $('go').hidden = heroi && etapa < 3;
-  if(heroi && etapa===3 && play==='aventura') $('go').textContent = 'Começar aventura';
+  $('go').hidden = heroi && etapa < 3 && !$('prace').hidden;
+  if(heroi && play==='aventura' && (etapa===3||$('prace').hidden)) $('go').textContent = 'Começar aventura';
 }
 function navegaForja(delta){
   etapaCriacao(Number($('prace').dataset.step)+delta);
