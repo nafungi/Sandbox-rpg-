@@ -11,7 +11,7 @@ const Herois = (() => {
   const PENTEADOS=['Curto','Volumoso','Laterais','Alto','Topete','Comprido','Careca','Moicano','Rabo'];
   const BARBAS=['Sem barba','Bigode','Curta','Cheia'];
   const PADRAO=[[0,0],[5,0],[0,3],[6,0]]; // [penteado, barba] inicial de cada povo
-  const LETRAS=/^[.shecpbw]{10}$/;
+  const LETRAS=/^[.shecpbwijklmnoq]{10}$/;
   const base = (race=0) => ({nome:'Novo herói',race,cls:'guerreiro',nivel:1,especial:null,aparencia:{v:2,pele:CORES[race][0],cabelo:CORES[race][1],olhos:CORES[race][2],roupa:CORES[race][3],calca:CORES[race][4],altura:100,penteado:PADRAO[race][0],barba:PADRAO[race][1],pixels:null,antigo:false,desenho:null},mundos:[],chefes:[],titulos:[]});
   const clean = v => {
     if(!v || typeof v !== 'object' || Array.isArray(v)) return null;
@@ -34,6 +34,7 @@ const Herois = (() => {
     if(Array.isArray(a.pixels)&&a.pixels.length===256&&a.pixels.every(x=>Number.isInteger(x)&&x>=0&&x<=5)) d.pixels=a.pixels.slice();
     // desenho 16×16 feito à mão na versão antiga continua valendo até o jogador trocar
     d.antigo=!!d.pixels&&(novo?a.antigo===true:d.pixels.join('')!==modelo(a.penteado|0,a.barba|0).join(''));
+    if(Array.isArray(a.cores)&&a.cores.length===8&&a.cores.every(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)))d.cores=a.cores.slice();
     if(Array.isArray(a.desenho)&&a.desenho.length>=5&&a.desenho.length<=12&&a.desenho.every(l=>typeof l==='string'&&LETRAS.test(l))) d.desenho=a.desenho.slice();
     for(const k of ['mundos','chefes','titulos']) q[k]=Array.isArray(v[k])?v[k].filter(x=>typeof x==='string').slice(-20).map(x=>x.slice(0,60)):[];
     return q;
@@ -143,11 +144,13 @@ const Herois = (() => {
     if(a.barba===3){for(let x=3;x<7;x++)set(x,3);set(4,4);set(5,4);set(5,2);}
     return [...g.map(l=>l.join('')),PERNAS[race][0]];
   }
-  const corDe=c=>({s:c[0],h:c[1],e:c[2],c:c[3],p:c[4],b:'#f1d36b',w:'#fff5d6'});
+  // letras i..q são cores livres do jogador (até 8), guardadas em aparencia.cores
+  const LIVRES='ijklmnoq';
+  const corDe=(c,extra=[])=>{const m={s:c[0],h:c[1],e:c[2],c:c[3],p:c[4],b:'#f1d36b',w:'#fff5d6'};[...LIVRES].forEach((k,i)=>{m[k]=extra[i]||'#808080';});return m;};
   // aparência compacta: é o que vai no save do mundo e para os outros jogadores
   function visual(q){
     const a=q.aparencia;
-    return {p:a.penteado,b:a.barba,h:a.altura<95?0:a.altura>105?2:1,c:PARTES.map(k=>a[k]),d:a.desenho?a.desenho.slice():null,x:a.antigo&&a.pixels?a.pixels.join(''):null};
+    return {p:a.penteado,b:a.barba,h:a.altura<95?0:a.altura>105?2:1,c:PARTES.map(k=>a[k]),d:a.desenho?a.desenho.slice():null,k:a.cores?a.cores.slice():null,x:a.antigo&&a.pixels?a.pixels.join(''):null};
   }
   const doVisual=v=>({penteado:v.p,barba:v.b,altura:[80,100,120][v.h]??100});
   function pintar16(x,c){ // desenho antigo 16×16
@@ -165,7 +168,7 @@ const Herois = (() => {
     else{
       let rows=v.d?v.d.slice():molde(race,doVisual(v));
       while(rows.length>1&&rows[0]==='..........')rows.shift();
-      const pal=corDe(v.c), pernas=rows.pop();
+      const pal=corDe(v.c,v.k||[]), pernas=rows.pop();
       const A=ar&&typeof DRESS!=='undefined'&&(DRESS[ar]||typeof ARMORS!=='undefined'&&ARMORS[ar]&&ARMORS[ar].dr);
       let legs=[pernas,PERNAS[race][1]];
       if(A){pal.A=A[0];pal.B=A[1];pal.C=A[2];rows=rows.map((l,i)=>l.replace(/c/g,i===rows.length-1?'B':'A').replace(/b/g,'B'));legs=legs.map(l=>l.replace(/p/g,'C'));}
@@ -288,12 +291,21 @@ const Herois = (() => {
         return;
       }
       const rows=()=>a().desenho||molde(p.race,a());
-      const cores=corDe(PARTES.map(k=>a()[k]));
+      const cores=corDe(PARTES.map(k=>a()[k]),a().cores||[]);
+      // código do corpo inteiro: a pintura é o desenho todo (uma linha por fileira), não só o rosto
+      const codigo=el_('textarea','hero-codigo');codigo.readOnly=true;codigo.rows=Math.min(12,rows().length);codigo.value=rows().join('\n');codigo.setAttribute('aria-label','Código do corpo inteiro');
+      const cod=el_('details','hero-codigo-box');cod.append(el_('summary','','Código do corpo inteiro'),codigo);corpo.append(cod);
       const paleta=el_('div','hero-colors');corpo.append(paleta);
       for(const [k,nome] of [['.','Apagar'],['s','Pele'],['h','Cabelo'],['e','Olhos'],['c','Roupa'],['p','Calça'],['b','Detalhe'],['w','Branco']]){
         const b=botao(k===tinta?'ativo':'',nome,()=>{tinta=k;paleta.querySelectorAll('button').forEach(x=>x.classList.toggle('ativo',x===b));});
         const q=el_('i');if(k!=='.')q.style.background=cores[k];b.prepend(q);paleta.append(b);
       }
+      // cores livres: 8 pixels com cor própria, escolhida pelo seletor
+      [...LIVRES].forEach((k,n)=>{const b=botao(k===tinta?'ativo':'','Livre '+(n+1),()=>{tinta=k;paleta.querySelectorAll('button').forEach(x=>x.classList.toggle('ativo',x===b));});const q=el_('i');q.style.background=cores[k];b.prepend(q);paleta.append(b);});
+      const seletor=el_('input','hero-livre');seletor.type='color';seletor.setAttribute('aria-label','Cor do pixel escolhido');
+      seletor.value=cores[LIVRES.includes(tinta)?tinta:'i'];
+      seletor.oninput=()=>{const alvo=LIVRES.includes(tinta)?tinta:'i';tinta=alvo;const cs=Array.from({length:8},(_,i)=>(a().cores||[])[i]||'#808080');cs[LIVRES.indexOf(alvo)]=seletor.value;a().cores=cs;cores[alvo]=seletor.value;paleta.querySelectorAll('button').forEach(x=>{const i=x.querySelector('i');if(i&&x.textContent.startsWith('Livre')){const n=+x.textContent.slice(6)-1;if(LIVRES[n]===alvo)i.style.background=seletor.value;}});pinta();previa();};
+      paleta.append(seletor);
       const c=el_('canvas','hero-editor-canvas'),N=24,h=rows().length;c.width=10*N;c.height=h*N;c.style.aspectRatio='10/'+h;c.setAttribute('aria-label','Desenho do personagem, pixel por pixel');
       const pinta=()=>{const g=c.getContext('2d'),r=rows();for(let y=0;y<h;y++)for(let x=0;x<10;x++){g.fillStyle=(x+y)%2?'#241a33':'#2b2040';g.fillRect(x*N,y*N,N,N);const k=r[y][x];if(k!=='.'){g.fillStyle=cores[k];g.fillRect(x*N,y*N,N,N);}}};
       const toca=e=>{const r=c.getBoundingClientRect();if(!r.width||!r.height)return;const x=Math.floor((e.clientX-r.left)*10/r.width),y=Math.floor((e.clientY-r.top)*h/r.height);

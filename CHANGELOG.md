@@ -7,6 +7,7 @@ Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes pri
 - personagens.js: sai a escolha da habilidade inicial; ela é sorteada ao criar o personagem e fica fixa. Personagens que já têm habilidade continuam com ela.
 - Testes: node --test tests/*.cjs 47/47; personagens-browser.mjs e personagens-integracao.mjs OK. Não testado em iPhone real.
 - Publicação: aguarda autorização do DAS.
+- Aba Desenho (pedido de DAS): mostra o código do corpo inteiro e tem 8 cores livres com seletor, para pintar o personagem todo.
 
 ## 2027-01-02 — 1.332: revisão do criador e da seleção de personagens
 - Autor: Claude (pedido de DAS). Branch: claude/project-thread-x5shne.
