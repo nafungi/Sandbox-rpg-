@@ -261,14 +261,26 @@ function populate() {
 }
 const society = () => ({ torre: null, torreTentou: 0, cria: [], predios: [], vest: {}, semCria: 0, foraOk: 0, marcos: [], restos: [], colhidas: {}, apod: 0, coveiroId: 0, coveiros: [], coveiroT: [], mer: null, camps: [], rel: { '0-3': -24, '1-3': -24, '2-3': -24 }, ally: {}, realms: [0, 1, 2, 3].map(() => ({ lvl: 0, king: 0, cap: 0 })), popN: [18, 18, 18, 18], gone: {}, home: {}, trades: 0, mixed: 0, dens: [], lairs: [], cool: {}, mis: null, evil: null, purge: null, modo: 'coop', round: null, saga: null, central: null, sedeSep: 0, dark: null, champs: null, events: true, nextEv: 9, ev: null, diff: 1, nextMyth: 0, myHouses: {}, rooms: {}, folds: {}, corpos: [], main: {}, side: {}, trono: {}, fichas: {}, tomadas: [] });
 function newWorld(seed, shape, peopled = true, events = true) {
-  generate(seed, shape); Object.assign(G, society(), { events }); units = []; vils = new Map(); fx = []; bigFx = []; haz = []; PL.clear(); burning.clear(); terrDirty = true;
+  generate(seed, shape); Object.assign(G, society(), { events }); delete G.ralo; matoBarrado.fill(0); units = []; vils = new Map(); fx = []; bigFx = []; haz = []; PL.clear(); burning.clear(); terrDirty = true;
   if (shape === 'saga') { G.saga = { ch: 0 }; paintSaga(); peopled = true; }
   if (shape === 'principal') paintSuper();
   G.roads = {}; makeBiomes();
   G.nextEvil = 1e9; if (peopled) { G.events = false; if (G.saga) sagaPopulate(); else populate(); for (let n = 0; n < 720; n++) tick(); if (G.saga) sagaRepoe(); G.events = events; fx = []; bigFx = []; }
   makeDens(); fillLairs(); makeMaps(); index(); G.repaint = null;
   if (peopled) developAll();
-  fillOres(); index(); centralTick(true); if (typeof foraDasVilas === 'function') foraDasVilas(); G.nextEvil = 0; if (G.saga) awaken(...SAGA.castle); else awaken();
+  fillOres(); index(); centralTick(true); if (typeof foraDasVilas === 'function') foraDasVilas(); ralearMata(); G.nextEvil = 0; if (G.saga) awaken(...SAGA.castle); else awaken();
+}
+// menos árvores (pedido do DAS): cerca de 20% no total, mais perto de vilas e construções.
+// As casas sorteadas ficam sem árvore também depois (senão a mata volta em minutos). As árvores saem uma vez por mundo.
+const matoBarrado = new Uint8Array(W * SH);
+function ralearMata() {
+  const perto = new Uint8Array(W * SH), marca = (x, y, r) => disc(x, y, r, i => { if (i < W * SH) perto[i] = 1; });
+  for (const v of vils.values()) marca(v.x | 0, v.y | 0, 12);
+  for (let i = 0; i < W * SH; i++) if (obj[i] >= OB.HOUSE && obj[i] <= OB.WALL || isBuilding(obj[i])) marca(X(i), Y(i), 5);
+  for (let i = 0; i < W * SH; i++) matoBarrado[i] = h2(X(i), Y(i), 977) < (perto[i] ? .42 : .21) ? 1 : 0;
+  if (G.ralo) return; G.ralo = 1;
+  for (let i = 0; i < W * SH; i++) if (matoBarrado[i] && isTree(obj[i])) { obj[i] = 0; od[i] = 0; }
+  terrDirty = true;
 }
 // ---- salvar ----
 const pack = a => { let s = '', c = 1; for (let i = 1; i <= a.length; i++) if (a[i] === a[i - 1] && i < a.length) c++; else { s += a[i - 1].toString(36) + (c > 1 ? ':' + c.toString(36) : '') + ','; c = 1; } return s; };
@@ -281,7 +293,7 @@ const load = (s, a, OW, rows) => { const old = new a.constructor(OW * rows); unp
 function restore(d) {
   if (!d || ![1, 2, 3, 4].includes(d.v)) return false;
   const OW = d.v === 4 ? d.W : 160;
-  for (const [s, a] of [[d.ter, ter], [d.obj, obj], [d.od, od], [d.own, own]]) load(s, a, OW, d.H || (d.v >= 3 ? MY : SH)); fire.fill(0); delete G.mapas; G.marcos = []; delete G.replanta; delete G.lava; delete G.lavaBase; delete G.cic; delete G.vulcoes; delete G.brechaT; burning.clear(); Object.assign(G, society(), d.G); units = d.units; vils = new Map(d.vils.map(v => [v.id, v])); fx = []; bigFx = []; haz = d.haz || []; PL.clear(); for (const p of d.pl || []) PL.set(p.id, p); terrDirty = true;
+  for (const [s, a] of [[d.ter, ter], [d.obj, obj], [d.od, od], [d.own, own]]) load(s, a, OW, d.H || (d.v >= 3 ? MY : SH)); fire.fill(0); delete G.mapas; G.marcos = []; delete G.replanta; delete G.ralo; delete G.lava; delete G.lavaBase; delete G.cic; delete G.vulcoes; delete G.brechaT; burning.clear(); Object.assign(G, society(), d.G); units = d.units; vils = new Map(d.vils.map(v => [v.id, v])); fx = []; bigFx = []; haz = d.haz || []; PL.clear(); for (const p of d.pl || []) PL.set(p.id, p); terrDirty = true;
   if (d.v === 1) { // mundo do primeiro rascunho: completa o que não existia
     G.home = { 0: 1, 1: 1, 2: 1, 3: 1, wild: 1 }; G.nextEv = year() + 5; const lv = eraOf(); G.realms.forEach(q => q.lvl = lv);
     for (const u of units) if (u.k < 4) { Object.assign(u, { st: rollStats(u.k), trait: pick(Object.keys(TRAITS)), lvl: 1, xp: 0, pts: 0, mate: 0, mix: -1 }); u.hp = maxHp(u); } else u.n = kind(u.k).sg;
@@ -292,5 +304,5 @@ function restore(d) {
     for (let i = 0; i < W * SH; i++) if (obj[i] >= OB.WALL && obj[i] <= OB.FLOOR) obj[i] = 0; units = units.filter(u => !u.den);
     makeBiomes(); makeDens(); fillLairs();
   }
-  if (!G.mapas) makeMaps(); else { if (!(G.mapas.v >= 2)) mapasV2(G.mapas); if (G.mapas.v < 3) { montaMapa(1, G.mapas); G.mapas.v = 3; } if (G.mapas.v < 4) { montaMapa(0, G.mapas); ruinaPorta(G.mapas.porta[0]); G.mapas.v = 4; } if (G.mapas.v < 5) { montaMapa(2, G.mapas); G.mapas.v = 5; } if (!G.mapas.rios) riosEPontes(); else if (G.mapas.pontes !== 2) consertaPontes(); if (!G.mapas.sai[8]) montaMapa(8, G.mapas); } if (G.mapas.cogus !== 3) enfeitaBruxa(); if (!oreCount()[0]) fillOres(); index(); if (!d.G.roads) { G.roads = {}; developAll(); } return true;
+  if (!G.mapas) makeMaps(); else { if (!(G.mapas.v >= 2)) mapasV2(G.mapas); if (G.mapas.v < 3) { montaMapa(1, G.mapas); G.mapas.v = 3; } if (G.mapas.v < 4) { montaMapa(0, G.mapas); ruinaPorta(G.mapas.porta[0]); G.mapas.v = 4; } if (G.mapas.v < 5) { montaMapa(2, G.mapas); G.mapas.v = 5; } if (!G.mapas.rios) riosEPontes(); else if (G.mapas.pontes !== 2) consertaPontes(); if (!G.mapas.sai[8]) montaMapa(8, G.mapas); } if (G.mapas.cogus !== 3) enfeitaBruxa(); if (!oreCount()[0]) fillOres(); index(); if (!d.G.roads) { G.roads = {}; developAll(); } ralearMata(); return true;
 }
