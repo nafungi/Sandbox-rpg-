@@ -11,7 +11,7 @@ Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes pri
 - Progressão: renomear não reinicia mais o nível; trocar povo ou classe pede confirmação; carregar um mundo antigo não rebaixa o perfil. Um mundo já começado mantém o nome antigo e para de alimentar o perfil renomeado.
 - Testes: node --test tests/*.cjs 46/46; personagens-browser.mjs e personagens-integracao.mjs (Chromium, tela de celular) OK; junção de teste com claude/project-thread-7sfpta sem conflito, monta.mjs + node --check + server-smoke OK; multiplayer entre duas páginas com sala simulada (anfitrião no navegador): os dois veem o herói um do outro.
 - Não testado: iPhone/Safari real; sala real na Cloudflare (mundo no servidor) com dois aparelhos.
-- Publicação: DAS autorizou merge e publicação em 2027-01-02 ("Pode subir", PR #353). Conferência dos links depois do merge. Antes, cerca de 11:25 UTC, main-sandbox-rpg e claude-project-thread-7sfpta respondiam 1.331.
+- Publicação: DAS autorizou merge e publicação em 2027-01-02 ("Pode subir", PR #353). PR #353 mergeado (e1a42d6) e sincronização do servidor concluída. Conferido em 2027-01-02, cerca de 11:36 UTC: claude-project-thread-7sfpta e main-sandbox-rpg em 1.332; sandbox-rpg e claude-project-thread-9dcp2j seguem em 1.328; o artefato não foi atualizado. Antes, cerca de 11:25 UTC, main-sandbox-rpg e claude-project-thread-7sfpta respondiam 1.331.
 
 ## 2027-01-02 — 1.331: personagens permanentes e seleção visual
 - Autor: ChatGPT, autorizado por Pedro. PR #350 integrado ao main, release 1.331 em preparação.
