@@ -46,6 +46,3 @@
 .hero-aviso{margin:0;padding:0 12px;font-size:13px;color:#ffd77a}.hero-aviso:not(:empty){padding:6px 12px}
 .hero-editor-nav{display:flex;gap:8px;padding:10px 12px;border-top:2px solid #6b4690;background:#241637}
 .hero-editor-nav button{flex:1;min-height:44px}.hero-editor-nav .hero-salvar{flex:2;background:#3f7a4a;color:#fff;border-color:#9fe0a8}
-/* seletor de cor da aba Desenho: redondo e do tamanho dos outros botões de cor */
-.hero-colors .hero-livre{justify-self:start;width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:50%;border:2px solid #1a1126}
-.hero-colors i{border-radius:50%}
