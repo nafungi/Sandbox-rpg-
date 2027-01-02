@@ -4,10 +4,10 @@
 const Cria = (() => {
   const TIPOS = ['ser', 'item', 'construcao', 'enfeite', 'pet', 'montaria'], LUGARES = ['cabeça', 'rosto', 'corpo'], TAMS = [8, 16, 32], LETRAS = 'abcdefghijklmnop';
   const EFEITOS = ['nenhum', 'cura', 'veneno', 'fogo', 'luz', 'roubar vida', 'veloz'];
-  const COMPORTAMENTOS = ['animal', 'predador', 'monstro', 'chefe', 'npc'], BIOMAS = ['campo', 'floresta', 'floresta negra', 'pantano', 'deserto', 'neve', 'montanha', 'cemiterio', 'caverna'];
+  const COMPORTAMENTOS = ['animal', 'predador', 'monstro', 'chefe', 'npc'], AO_MORRER = ['nenhum', 'explodir'], BIOMAS = ['campo', 'floresta', 'floresta negra', 'pantano', 'deserto', 'neve', 'montanha', 'cemiterio', 'caverna'];
   const CLASSES_ITEM = ['arma', 'armadura', 'acessorio', 'objeto'], FUNCOES = ['casa', 'enfeite', 'luz'];
   const MAX_TEXTO = 60000, MAX_BYTES = 40000;
-  const PROPRIOS = { ser: ['comportamento', 'vida', 'ataque', 'velocidade', 'bioma', 'efeito', 'falas'], item: ['classe', 'ataque', 'defesa', 'efeito'], construcao: ['funcao', 'efeito'], enfeite: ['lugar'], pet: [], montaria: [] };
+  const PROPRIOS = { ser: ['comportamento', 'vida', 'ataque', 'velocidade', 'bioma', 'efeito', 'falas', 'aoMorrer', 'raioExplosao', 'danoExplosao'], item: ['classe', 'ataque', 'defesa', 'efeito'], construcao: ['funcao', 'efeito'], enfeite: ['lugar'], pet: [], montaria: [] };
 
   class Erro extends Error { }
   const falha = m => { throw new Erro(m); };
@@ -66,7 +66,10 @@ const Cria = (() => {
       extra = {
         comportamento: escolha(b.comportamento, COMPORTAMENTOS, 'animal', '"ser.comportamento"'),
         vida: inteiro(b.vida, 1, 300, 20, '"ser.vida"'), ataque: inteiro(b.ataque, 0, 40, 0, '"ser.ataque"'),
-        velocidade: inteiro(b.velocidade, 1, 5, 2, '"ser.velocidade"'), bioma: escolha(b.bioma, BIOMAS, 'campo', '"ser.bioma"'), efeito
+        velocidade: inteiro(b.velocidade, 1, 5, 2, '"ser.velocidade"'), bioma: escolha(b.bioma, BIOMAS, 'campo', '"ser.bioma"'), efeito,
+        aoMorrer: escolha(b.aoMorrer, AO_MORRER, 'nenhum', '"ser.aoMorrer"'),
+        raioExplosao: inteiro(b.raioExplosao, 1, 4, 2, '"ser.raioExplosao"'),
+        danoExplosao: inteiro(b.danoExplosao, 1, 30, 8, '"ser.danoExplosao"')
       };
       if (b.falas !== undefined) {
         if (extra.comportamento !== 'npc') { if (!Array.isArray(b.falas) || b.falas.length) falha('"ser.falas" é só para npc'); }
@@ -101,6 +104,6 @@ const Cria = (() => {
   // um texto compacto, mas com cada linha do desenho em sua própria linha
   const paraTexto = c => JSON.stringify(c, null, 1);
 
-  return { LUGARES, TIPOS, TAMS, LETRAS, EFEITOS, COMPORTAMENTOS, BIOMAS, CLASSES_ITEM, FUNCOES, conferir, paraTexto, bytes };
+  return { LUGARES, TIPOS, TAMS, LETRAS, EFEITOS, COMPORTAMENTOS, AO_MORRER, BIOMAS, CLASSES_ITEM, FUNCOES, conferir, paraTexto, bytes };
 })();
 if (typeof module !== 'undefined') module.exports = Cria;
