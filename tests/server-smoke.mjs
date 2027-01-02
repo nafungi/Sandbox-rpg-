@@ -7,10 +7,12 @@ const m = criarMundo({ join: async () => room });
 m.criar({ forma: 'principal', semente: 'regressao', modo: 'coop', dif: 1, eventos: false, poder: false, god: false });
 await m.openRoom('test', true, {});
 try {
-  const guest = { peer: 'teste', sameTab: false, presence: { g: { nm: 'Teste', r: 0, cl: 'mago', sp: '', q: [] } } };
+  const ap = { p: 7, b: 2, h: 1, c: ['#f2c08d', '#d6203a', '#2a1a2e', '#e8b92e', '#3a3150'], d: null, x: null };
+  const guest = { peer: 'teste', sameTab: false, presence: { g: { nm: 'Teste', r: 0, cl: 'mago', sp: '', q: [], ap } } };
   onPeers({ peers: [guest] });
   const p = m.PL.get('pteste');
   assert.ok(p);
+  assert.deepEqual(p.ap, ap, 'aparência do convidado guardada no servidor');
   const before = m.dump().units.find(u => u.id === p.uid);
   assert.ok(before);
   const intBefore = before.st[3], ptsBefore = before.pts;

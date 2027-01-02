@@ -18,13 +18,18 @@ try{
  assert.equal(await page.locator('#hero-game-select .hero-figure').count(),3);
  await page.locator('#go').click();
  await page.locator('#hero-editor').waitFor();
- await page.locator('.hero-fields input[type=text]').fill('Aventureiro');
- await page.locator('.hero-fields select').nth(1).selectOption('mago');
- await page.locator('.hero-editor-nav button').last().click();
+ await page.locator('.hero-nome input').fill('Aventureiro');
+ await page.locator('.hero-classe [data-v="mago"]').click();
+ await page.locator('.hero-salvar').click();
  assert.equal(await page.locator('#hero-editor').count(),0);
  assert.match(await page.locator('#hero-game-select .hero-figure.principal').innerText(),/Aventureiro/);
  assert.equal(await page.locator('#prace').isVisible(),false);
  assert.equal(await page.locator('#go').isVisible(),true);
+ // entra no mundo: o herói usa quadros do mesmo tamanho dos outros bonecos
+ await page.locator('#go').click();
+ await page.waitForFunction(()=>typeof PL!=='undefined'&&PL.get('eu')?.ap&&meUnit());
+ const t=await page.evaluate(()=>{const u=meUnit(),q=Herois.quadros(u);return {n:q.length,w:q[0].width,h:q[0].height,wn:S.unit[u.k][0].width};});
+ assert.equal(t.n,4);assert.equal(t.w,12);assert.ok(t.h<=13);
  assert.equal(errors.length,0,'erros JS: '+errors.join('; '));
  console.log('OK: jogo completo, Nova aventura sem forja antiga, seleção e criação de personagem em viewport móvel');
 }finally{await browser.close();await new Promise(ok=>server.close(ok));}

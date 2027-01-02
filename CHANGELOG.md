@@ -2,6 +2,17 @@
 
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
+## 2027-01-02 — Revisão do criador e da seleção de personagens (em PR, sem nova versão)
+- Autor: Claude (pedido de DAS). Branch: claude/project-thread-x5shne.
+- Herói no jogo: o desenho 16×16 saía maior que os outros bonecos e sem andar. Agora usa o molde de cada povo, no mesmo tamanho, com quatro quadros de andar; cabelo (9), barba, cores de pele/cabelo/olhos/roupa/calça, altura e armadura aparecem no mapa.
+- Editor: abas Herói, Aparência e Desenho, botões no lugar das listas, paletas de cor, prévia andando, Cancelar/Salvar fixos, avisos na tela em vez de alert. Seleção com três pedestais.
+- Multiplayer: a aparência vai ao entrar na sala e é repassada aos outros (net.js; player.js valida). Convidado manda só até o mundo carregar.
+- Saves: mesma chave sandbox-herois-v1. O campo `pixels` antigo é preservado; desenho 16×16 feito à mão continua valendo (reduzido no mapa) até o jogador trocar. Perfil que nunca escolheu cor passa a usar as cores do povo.
+- Progressão: renomear não reinicia mais o nível; trocar povo ou classe pede confirmação; carregar um mundo antigo não rebaixa o perfil. Um mundo já começado mantém o nome antigo e para de alimentar o perfil renomeado.
+- Testes: node --test tests/*.cjs 46/46; personagens-browser.mjs e personagens-integracao.mjs (Chromium, tela de celular) OK; junção de teste com claude/project-thread-7sfpta sem conflito, monta.mjs + node --check + server-smoke OK; multiplayer entre duas páginas com sala simulada (anfitrião no navegador): os dois veem o herói um do outro.
+- Não testado: iPhone/Safari real; sala real na Cloudflare (mundo no servidor) com dois aparelhos.
+- Publicação: nenhuma. Em 2027-01-02, cerca de 11:25 UTC, main-sandbox-rpg e claude-project-thread-7sfpta respondiam 1.331. A versão deve subir na publicação.
+
 ## 2027-01-02 — 1.331: personagens permanentes e seleção visual
 - Autor: ChatGPT, autorizado por Pedro. PR #350 integrado ao main, release 1.331 em preparação.
 - Substitui a forja antiga nas telas Nova aventura e Multiplayer para heróis por seletor visual de três personagens de corpo inteiro, com anterior/próximo, destaque central e slots vazios. Exige criar um perfil antes de iniciar, sem criar personagem automaticamente por mundo.
