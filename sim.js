@@ -459,7 +459,7 @@ function lodLonge(u) {
 }
 function lodLeve(u, i) { // dá para fazer só o passo barato neste tick?
   if (!olhos.length || (G.t + u.id) % LOD_K === 0 || !lodVel.has(u)) return false; // os múltiplos de 6 e 12 (procurar briga) caem sempre no tick completo
-  if (u.pl || u.foe || u.flee > 0 || u.sick || u.ef || u.rg || u.hidden > G.t || u.frozen > G.t || u.apanhou > G.t || u.hero || u.deus || u.av || u.party || u.fol || u.ally || u.raid || u.marcha || u.escolta || u.coveiro || u.almas || u.totem || u.voa || u.boat || u.boss || u.wb || u.champ || u.bardo || u.hp <= 0 || u.hun > 150 || fire[i] || !walk(i, u.k)) return false;
+  if (u.pl || u.foe || u.flee > 0 || u.sick || u.ef || u.rg || u.hidden > G.t || u.frozen > G.t || u.apanhou > G.t || u.hero || u.deus || u.av || u.party || u.fol || u.ally || u.raid || u.marcha || u.escolta || u.coveiro || u.almas || u.totem || u.voa || u.boat || u.boss || u.wb || u.mal || u.champ || u.bardo || u.hp <= 0 || u.hun > 150 || fire[i] || !walk(i, u.k)) return false;
   return lodLonge(u);
 }
 function lodPasso(u, i) {

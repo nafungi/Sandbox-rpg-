@@ -64,7 +64,7 @@ test('multiplayer conserva os IDs textuais de ofício, pet, montaria e comandos 
   const source = read('net.js');
   const code = source.slice(source.indexOf('const TEXT_CMDS'), source.indexOf('const sig ='));
   const p = { id: 'pguest', peer: 'guest', q: [], seqIn: 0 };
-  const ctx = { net: { godPeer: '', velhos: new Set() }, PL: new Map([[p.id,p]]), performance:{now:()=>0} };
+  const ctx = { redeServidor: () => false, net: { godPeer: '', velhos: new Set() }, PL: new Map([[p.id,p]]), performance:{now:()=>0} };
   vm.runInNewContext(code,ctx);
   const q = [[1,'oficio','ferreiro'],[2,'pet','lobo'],[3,'av','comprar:balao:2'],[4,'ordem','lutar'],[5,'ponto','3'],[6,'codigo','TPA']];
   const peer={peer:'guest',presence:{g:{q}}};

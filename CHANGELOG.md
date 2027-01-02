@@ -10,6 +10,13 @@ Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes pri
 - Não testado: no navegador (PC e celular), atacar animal e monstro com o alvo marcado.
 - Situação: PR 339 aberto, sem publicação.
 
+## 2027-01-01 — 1.328: fila de sincronização multiplayer
+- Autores: ChatGPT e Claude (PR #331, otimização das unidades, integrado à proposta 1.328 mantendo o histórico). Branch: chatgpt/fix-fila-1328, PR a abrir; ainda não mergeado.
+- net.js: filas independentes de mapas por convidado com rodízio e deduplicação, fragmentos maiores no servidor, atualização de jogadores/unidades prioritária, limpeza de fragmentos por mensagem, atualização individual imediata na prontidão e preservação do cache ao receber novo convidado. Integra a otimização do Claude de unidades próximas/longínquas e retransmissão. Protocolo e saves preservados; sem novos serviços.
+- Testes ChatGPT: node --test tests/*.cjs (31/31); gerador (51 arquivos), sintaxe e server-smoke OK. tests/rede-fila.mjs: com 8 convidados simulados, versão 1.326 acumulou até 376 pacotes, terminou com 213 pendentes e só 3 mapas completos em 5,7 s; 1.328 teve pico de 1 na fila normal, terminou vazia, 8 mapas completos em 3,66 s, primeiro P enviado a todos em 407 ms. Com 2 convidados, mapas completos em 959 ms. Ambiente local, sem latência WAN; o tráfego agregado do teste aumentou porque a entrega foi concluída (não é evidência de economia de banda).
+- tests/rede.mjs (Claude, repetido com integração): 466 e 567 unidades, média 0 sumidas; 1520 unidades, média 6, máximo 12; 2762 unidades, média 13, máximo 22. Ainda há perdas temporárias no extremo. Teste com 1 convidado simulado. Não houve teste WebSocket real em iPhone nem medição de ping de combate nesta rodada.
+- Publicação: antes do merge, principal em 1.326 verificado em 2027-01-01; demais links ainda não reconferidos nesta rodada. Atualizar após deploy.
+
 ## 2027-01-01 — 1.326: correções de multiplayer e aprovação de criações
 - Autor: Claude (pedido de DAS: "só sobe"). Branch: claude/versao-1-326.
 - Inclui: PR 322 (Configuração, mobs, aviso de criação desligada, morte de mob direto), já no main. Versão sobe de 1.325 para 1.326 em index.html (VERSAO e texto do menu) e version.json.
@@ -37,6 +44,14 @@ Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes pri
 - Testes: node --test tests/*.cjs 29/29; server-smoke OK com o módulo gerado na branch do servidor; wrangler dev com 2 navegadores (andando em 3 direções voltou 0 a 0,18 casa, sem erros).
 - Pendente: travada de rede acima de ~1 s ainda pode dar um puxão; NÃO testado em celular real. Versão 1.324 está reservada pelo PR #331.
 - Situação: aprovado por DAS ("Pode subir") para merge e publicação em 2027-01-01 (PR #336).
+
+## 2027-01-01 — Monstros do Rei voltam a fazer o domínio crescer (sem nova versão)
+- Autor: Claude. Branch: claude/monstros-dominio. Pedido de DAS.
+- Causa: o LOD (perf-lod, PR 319) fazia os monstros do Rei longe dos heróis pensarem só a cada 6 ticks, e a conquista de terra (society.js, u.mal) só roda no pensamento completo. Com isso o domínio quase parou.
+- sim.js lodLeve(): unidades com u.mal (monstros do Rei) voltam ao tick completo, como chefes e lendários.
+- Testes: node --test tests/*.cjs 29/29. Não medi a velocidade do domínio antes e depois.
+- Versão: não alterada.
+- Situação: PR aberto para revisão; não mergeado, não publicado.
 
 ## 2027-01-01 — Rei do Mal: mais invocados e mais pontos (sem nova versão)
 - Autor: Claude. Branch: claude/equilibrio-rei-invocados. Pedido de DAS.
