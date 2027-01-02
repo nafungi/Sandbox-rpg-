@@ -2,6 +2,12 @@
 
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
+## 2027-01-02 — 1.333 (em PR): habilidade inicial sorteada
+- Autor: Claude (pedido de DAS). PR #354.
+- personagens.js: sai a escolha da habilidade inicial; ela é sorteada ao criar o personagem e fica fixa. Personagens que já têm habilidade continuam com ela.
+- Testes: node --test tests/*.cjs 47/47; personagens-browser.mjs e personagens-integracao.mjs OK. Não testado em iPhone real.
+- Publicação: aguarda autorização do DAS.
+
 ## 2027-01-02 — 1.332: revisão do criador e da seleção de personagens
 - Autor: Claude (pedido de DAS). Branch: claude/project-thread-x5shne.
 - Herói no jogo: o desenho 16×16 saía maior que os outros bonecos e sem andar. Agora usa o molde de cada povo, no mesmo tamanho, com quatro quadros de andar; cabelo (9), barba, cores de pele/cabelo/olhos/roupa/calça, altura e armadura aparecem no mapa.

@@ -52,7 +52,14 @@ const Herois = (() => {
   const todos=()=>slots.map(p=>p?clean(p):null);
   const existe=()=>!!atual();
   function selecionar(i){if(!Number.isInteger(i)||i<0||i>=MAX)return;escolhido=i;vinculo=false;guardar();preencher();mostrar();}
-  function preencher(){const p=atual();if(!p)return;try{
+  // habilidade inicial: sorteada uma vez por personagem, entre as de primeiro nível
+  function sortear(q){
+    if(typeof SKILLS==='undefined')return false;
+    const lista=Object.keys(SKILLS).filter(k=>Array.isArray(SKILLS[k])&&SKILLS[k][1]===1);
+    if(!lista.length||lista.includes(q.especial))return false;
+    q.especial=lista[Math.random()*lista.length|0];return true;
+  }
+  function preencher(){const p=atual();if(!p)return;if(sortear(p))guardar();try{
     if(typeof race!=='undefined')race=p.race;
     if(typeof cls!=='undefined'&&CLASSES[p.cls])cls=p.cls;
     if(typeof spSkill!=='undefined'&&p.especial&&SKILLS[p.especial])spSkill=p.especial;
@@ -261,11 +268,8 @@ const Herois = (() => {
       grupo('Povo',[0,1,2,3].map(r=>[r,nomePovo(r)]),p.race,trocaPovo,'hero-povo quatro');
       grupo('Classe',CLASSES_VALIDAS.map(k=>[k,nomeClasse(k)]),p.cls,k=>{p.cls=k;confirma=false;render();},'hero-classe');
       if(typeof CLASSES!=='undefined'&&CLASSES[p.cls]?.d)corpo.append(el_('p','hero-dica',CLASSES[p.cls].d));
-      if(typeof SKILLS!=='undefined'){
-        const lista=Object.entries(SKILLS).filter(([,v])=>Array.isArray(v)&&v[1]===1).map(([k,v])=>[k,v[0]]);
-        if(lista.length){if(!lista.some(([k])=>k===p.especial))p.especial=lista[0][0];
-          grupo('Habilidade inicial',lista,p.especial,k=>{p.especial=k;render();},'hero-especial');}
-      }
+      if(old&&p.especial&&typeof SKILLS!=='undefined'&&SKILLS[p.especial])corpo.append(el_('p','hero-dica','Habilidade inicial (sorteada): '+SKILLS[p.especial][0]));
+      else if(!old)corpo.append(el_('p','hero-dica','A habilidade inicial é sorteada ao criar o personagem.'));
     }
     function abaAparencia(){
       cor('Pele','pele',p.race===3?['#7fae3f','#5f8f4a','#a3c45a','#4f7d6a','#8c9a7a','#b5764a']:['#fbdcb8','#f2c08d','#d6a077','#b5764a','#8c5236','#5a3626']);
@@ -321,6 +325,7 @@ const Herois = (() => {
         if(!confirma){confirma=true;aviso.textContent='Trocar povo ou classe volta este personagem ao nível 1. Toque em Salvar de novo para confirmar.';return;}
         delete p.progresso;p.nivel=1;p.mundos=[];p.chefes=[];p.titulos=[];
       }
+      sortear(p);
       slots[escolhido]=clean(p);
       if(guardar()){preencher();mostrar();close();}
       else {slots[escolhido]=oldSlot;aviso.textContent='Não foi possível salvar. Confira o armazenamento do aparelho.';}
