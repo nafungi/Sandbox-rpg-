@@ -10,12 +10,20 @@ Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes pri
 - Não testado: no navegador (PC e celular), atacar animal e monstro com o alvo marcado.
 - Situação: PR 339 aberto, sem publicação.
 
+## 2027-01-01 — Aprovação de criações de convidados (sem mudança de versão)
+- Autor: Claude (pedido de DAS, opção "Tela de aprovar ou recusar"). Branch: claude/aprovar-criacao-convidado, empilhada sobre claude/fix-config-mobs (PR 322). PR a abrir, não mergeado.
+- mundo-cria.js: o pedido de convidado para criar vai para uma fila do anfitrião, em vez de entrar direto. Botão "Pedidos (n)" no Configuração abre a lista com Aprovar e Recusar. Aprovar usa as regras da Aventura; recusar avisa o convidado. Com "Convidados podem criar" desligado, o pedido continua recusado com aviso (como no PR 322). A fila zera ao sair da sala.
+- Testes: node --test tests/*.cjs (11/11); node --check mundo-cria.js; servidor 7sfpta (worktree temporária): monta.mjs gerou 51 arquivos, mundo.gen.mjs com sintaxe OK, tests/server-smoke.mjs OK.
+- Investigação do pedido que não chegava (DAS: com "Convidados podem criar" ligado, nada chega ao anfitrião): o transporte foi testado com o webroom.js real e um relé que imita servidor/sala.js (tests em /tmp, não versionados): a mensagem CG chega ao anfitrião com o id do convidado. Os descartes silenciosos em criaRecebe (convidado sem herói vivo, criação recusada pelo validador, erro de leitura) agora avisam o convidado e o anfitrião com o motivo. Causa exata ainda não reproduzida no jogo.
+- Não testado: a tela de pedidos no navegador, aprovar/recusar com convidado real, celular.
+- Situação: PR a abrir; nenhuma publicação. Versão não alterada.
+
 ## 2027-01-01 — 1.328: fila de sincronização multiplayer
-- Autores: ChatGPT e Claude (PR #331, otimização das unidades, integrado à proposta 1.328 mantendo o histórico). Branch: chatgpt/fix-fila-1328, PR a abrir; ainda não mergeado.
+- Autores: ChatGPT e Claude (PR #331, otimização das unidades, integrado à proposta 1.328 mantendo o histórico). Branch: chatgpt/fix-fila-1328. PR #342 mergeado em main (526946a); PR #331 do Claude também consta como mergeado.
 - net.js: filas independentes de mapas por convidado com rodízio e deduplicação, fragmentos maiores no servidor, atualização de jogadores/unidades prioritária, limpeza de fragmentos por mensagem, atualização individual imediata na prontidão e preservação do cache ao receber novo convidado. Integra a otimização do Claude de unidades próximas/longínquas e retransmissão. Protocolo e saves preservados; sem novos serviços.
 - Testes ChatGPT: node --test tests/*.cjs (31/31); gerador (51 arquivos), sintaxe e server-smoke OK. tests/rede-fila.mjs: com 8 convidados simulados, versão 1.326 acumulou até 376 pacotes, terminou com 213 pendentes e só 3 mapas completos em 5,7 s; 1.328 teve pico de 1 na fila normal, terminou vazia, 8 mapas completos em 3,66 s, primeiro P enviado a todos em 407 ms. Com 2 convidados, mapas completos em 959 ms. Ambiente local, sem latência WAN; o tráfego agregado do teste aumentou porque a entrega foi concluída (não é evidência de economia de banda).
 - tests/rede.mjs (Claude, repetido com integração): 466 e 567 unidades, média 0 sumidas; 1520 unidades, média 6, máximo 12; 2762 unidades, média 13, máximo 22. Ainda há perdas temporárias no extremo. Teste com 1 convidado simulado. Não houve teste WebSocket real em iPhone nem medição de ping de combate nesta rodada.
-- Publicação: antes do merge, principal em 1.326 verificado em 2027-01-01; demais links ainda não reconferidos nesta rodada. Atualizar após deploy.
+- Publicação verificada em 2027-01-01 (horário de Brasília): main e branch claude/project-thread-7sfpta no GitHub em 1.328; workflow Atualizar link do servidor concluído com sucesso, commit de sincronização 99bac316. Cloudflare: main-sandbox-rpg.microsftpedro18.workers.dev em 1.328; link principal claude-project-thread-7sfpta-sandbox-rpg.microsftpedro18.workers.dev ainda em 1.326; sandbox-rpg.microsftpedro18.workers.dev e claude-project-thread-9dcp2j-sandbox-rpg.microsftpedro18.workers.dev em 1.323. A atualização principal permanece sem confirmação pública; não confundir a sincronização da branch com o deploy. Abertura da hub e tela multiplayer conferidas no link principal anterior; lista sem medição disponível.
 
 ## 2027-01-01 — 1.326: correções de multiplayer e aprovação de criações
 - Autor: Claude (pedido de DAS: "só sobe"). Branch: claude/versao-1-326.
