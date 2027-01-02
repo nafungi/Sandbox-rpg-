@@ -20,7 +20,9 @@ try{
  await page.locator('#hero-editor').waitFor();
  await page.locator('.hero-nome input').fill('Aventureiro');
  await page.locator('.hero-classe [data-v="mago"]').click();
+ assert.equal(await page.locator('.hero-especial').count(),0,'sem escolha de habilidade');
  await page.locator('.hero-salvar').click();
+ assert.ok(await page.evaluate(()=>SKILLS[Herois.atual().especial]?.[1]===1),'habilidade sorteada');
  assert.equal(await page.locator('#hero-editor').count(),0);
  assert.match(await page.locator('#hero-game-select .hero-figure.principal').innerText(),/Aventureiro/);
  assert.equal(await page.locator('#prace').isVisible(),false);
