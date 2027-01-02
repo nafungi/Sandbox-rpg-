@@ -18,18 +18,23 @@ function cfPeer(base) {
     };
     const start = l => { l.open = true; l.emit('open'); };
     const gone = who => { const l = links.get(who); if (!l) return; links.delete(who); l.open = false; l.emit('close'); };
-    const open = sala => {
-      const mundo = !hid && /^sandboxrpg-mundo-([a-z0-9]{4})$/.exec(sala), novo = window.salaNova; window.salaNova = null; // o mundo roda no servidor
+    const open = (sala, novo = window.salaNova, vez = 0) => {
+      const mundo = !hid && /^sandboxrpg-mundo-([a-z0-9]{4})$/.exec(sala); window.salaNova = null; // o mundo roda no servidor
+      let veio = false; // já chegou alguma coisa do mundo por esta conexão
       const s = ws = new WebSocket(base.replace(/^http/, 'ws').replace(/\/+$/, '') + (mundo ? '/mundo/' + mundo[1] : '/sala/' + sala) + '?id=' + id + (hid ? '&h=1' : '') + (mundo && novo ? '&' + new URLSearchParams(novo) : ''));
       s.onmessage = e => {
         const o = JSON.parse(e.data);
         if (o.erro) return emit(ev.error, Object.assign(Error(o.erro), { type: o.erro }));
-        if (o.ok) { if (hid) { ready = true; emit(ev.open, id); } else start(links.get(sala)); }
+        if (o.m && o.m.t) veio = true;
+        if (o.ok) { if (hid) { ready = true; emit(ev.open, id); } else if (!vez) start(links.get(sala)); }
         else if (o.in) { const l = link(o.in, o.in); emit(ev.connection, l); start(l); }
         else if (o.out) gone(o.out);
         else if (o.m) { const l = links.get(o.de || sala); if (l) l.emit('data', o.m); }
       };
-      s.onclose = () => { if (peer.destroyed || ws !== s) return; for (const who of [...links.keys()]) gone(who); if (hid) setTimeout(() => emit(ev.disconnected), 2000); };
+      s.onclose = () => { if (peer.destroyed || ws !== s) return;
+        // o servidor às vezes derruba a primeira conexão logo depois de carregar um mundo; a seguinte entra
+        if (mundo && !veio && vez < 3 && links.has(sala)) return void setTimeout(() => { if (!peer.destroyed && links.has(sala)) open(sala, novo, vez + 1); }, 700 * (vez + 1));
+        for (const who of [...links.keys()]) gone(who); if (hid) setTimeout(() => emit(ev.disconnected), 2000); };
       s.onerror = () => { if (!ready && hid) emit(ev.error, Object.assign(Error('rede'), { type: 'network' })); };
     };
     const peer = { id, destroyed: false, on: (k, f) => { ev[k] = f; },
