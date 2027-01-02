@@ -127,6 +127,23 @@ const Herois = (() => {
     for(const [name,cb] of [['Espelhar',()=>{for(let y=0;y<16;y++)for(let x=0;x<8;x++){let a=y*16+x,b=y*16+15-x;[pontos[a],pontos[b]]=[pontos[b],pontos[a]];}desenha(canvas,p);}],['Cancelar',close],['Salvar',()=>{slots[escolhido]=clean(p);if(guardar()){preencher();mostrar();close();}else alert('Não há espaço para guardar o personagem.');}]]){const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=cb;nav.append(b);}
     document.body.append(wrap);desenha(canvas,p);nav.lastChild.focus();
   }
-  return {base,clean,ler,atual,selecionar,preencher,entrar,aplicar,atualizar,migrar,montar,mostrar,editor};
+  let cacheKey='', cacheSprite=null;
+  function spritePara(u){
+    const p=atual(), j=typeof net!=='undefined'?(net.guest?net.p:PL.get('eu')):null;
+    if(!p||!j||!u||p.nome!==j.name||p.race!==j.race||p.cls!==j.cls||!p.aparencia.pixels)return null;
+    if(typeof net!=='undefined'&&net.guest){if(!net.me||net.me.id!==u.id)return null;}
+    else if(u.pl!=='eu')return null;
+    if(typeof Cria==='undefined'||typeof spr!=='function')return null;
+    const a=p.aparencia, key=JSON.stringify(a);
+    if(key===cacheKey)return cacheSprite;
+    cacheKey=key;cacheSprite=null;
+    const c={a:a.pele,b:a.cabelo,c:a.olhos,d:'#51405a',e:'#d8c4aa'};
+    const map='.abcde',rows=[];
+    for(let y=0;y<16;y++)rows.push(a.pixels.slice(y*16,y*16+16).map(n=>map[n]).join(''));
+    const model=Cria.conferir({v:1,tipo:'enfeite',nome:'Herói',tam:16,cores:c,fps:1,quadros:[{camadas:[rows]}],enfeite:{lugar:'corpo'}});
+    if(model.ok)cacheSprite=spr(rows,c);
+    return cacheSprite;
+  }
+  return {base,clean,ler,atual,selecionar,preencher,entrar,aplicar,atualizar,migrar,montar,mostrar,editor,spritePara};
 })();
 if(typeof module!=='undefined')module.exports=Herois;
