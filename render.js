@@ -469,7 +469,7 @@ function drawUnit(u) {
   if (wet) { cx.drawImage(f, 0, 0, f.width, 6, x - (w >> 1), y - 5, w, 6); return; }
   if (!drawUnit.ar) { cx.fillStyle = 'rgba(30,20,60,.25)'; cx.fillRect(x - 3, y, 7, 2); }
   const lunge = u.hit && G.t - u.hit < 3 ? (u.dir ? -2 : 2) : 0;
-  if (u.hidden > G.t) cx.globalAlpha = .4; else if (u.k === K.GHOST) cx.globalAlpha = .7; if (u.k < 4 && !baby) lookBack(cx, u, x + lunge, y, u.dir === 2); cx.drawImage(f, x - (w >> 1) + lunge, y - h + 2, w, h); if (u.k < 4 && !baby) lookFront(cx, u, x + lunge, y, u.dir === 2); cx.globalAlpha = 1;
+  if (u.hidden > G.t) cx.globalAlpha = .4; else if (u.k === K.GHOST) cx.globalAlpha = .7; if (u.k < 4 && !baby) lookBack(cx, u, x + lunge, y, u.dir === 2); cx.drawImage(u.k < 4 && !baby && !u.ar && typeof Herois !== 'undefined' ? (Herois.spritePara(u) || f) : f, x - (w >> 1) + lunge, y - h + 2, w, h); if (u.k < 4 && !baby) lookFront(cx, u, x + lunge, y, u.dir === 2); cx.globalAlpha = 1;
   if (typeof fase6Marcas === 'function') fase6Marcas(u, x, y, h);
   if (G.vest && G.vest[u.id] && G.vest[u.id].enf && !baby && typeof drawEnfeites === 'function') drawEnfeites(G.vest[u.id].enf, u.dir === 2, x + lunge, y, h);
   const A = u.k < 4 && u.ar ? ARMORS[u.ar] : null; if (A && A.helm) cx.drawImage(S.helm[A.helm], x - 4 + lunge, y - h + 1 - (A.helm === 'hat' || A.helm === 'dragon' ? 3 : 1));
