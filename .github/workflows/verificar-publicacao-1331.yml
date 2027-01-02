@@ -1,0 +1,21 @@
+name: Verificar publicação 1.331 (sem deploy)
+on:
+  push:
+    branches:
+      - chatgpt/verify-public-1331
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checar os dois links públicos
+        shell: bash
+        run: |
+          set -u
+          for i in 1 2 3 4 5; do
+            a=$(curl -sSfL --max-time 20 -H 'Cache-Control: no-cache' "https://claude-project-thread-7sfpta-sandbox-rpg.microsftpedro18.workers.dev/version.json?check=${GITHUB_RUN_ID}-$i" 2>&1) || a="ERRO: $a"
+            b=$(curl -sSfL --max-time 20 -H 'Cache-Control: no-cache' "https://main-sandbox-rpg.microsftpedro18.workers.dev/version.json?check=${GITHUB_RUN_ID}-$i" 2>&1) || b="ERRO: $b"
+            echo "Tentativa $i: principal=$a main=$b"
+            if [[ "$a" == *'"1.331"'* && "$b" == *'"1.331"'* ]]; then exit 0; fi
+            sleep 12
+          done
+          exit 1
