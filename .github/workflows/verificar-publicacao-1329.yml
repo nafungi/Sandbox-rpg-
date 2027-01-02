@@ -17,3 +17,13 @@ jobs:
             output=$(curl -sSfL --connect-timeout 10 --max-time 20 -H 'Cache-Control: no-cache' "https://$host/version.json?check=${GITHUB_RUN_ID}" 2>&1) || output="ERRO: $output"
             echo "$host => $output"
           done
+          echo 'Nova verificacao apos sincronizacao:'
+          for tentativa in 1 2 3 4 5; do
+            sleep 12
+            main=$(curl -sSfL --connect-timeout 10 --max-time 20 -H 'Cache-Control: no-cache' "https://main-sandbox-rpg.microsftpedro18.workers.dev/version.json?check=${GITHUB_RUN_ID}-$tentativa" 2>&1) || main="ERRO: $main"
+            principal=$(curl -sSfL --connect-timeout 10 --max-time 20 -H 'Cache-Control: no-cache' "https://claude-project-thread-7sfpta-sandbox-rpg.microsftpedro18.workers.dev/version.json?check=${GITHUB_RUN_ID}-$tentativa" 2>&1) || principal="ERRO: $principal"
+            echo "Tentativa $tentativa: main=$main principal=$principal"
+            if [[ "$main" == *'"1.329"'* && "$principal" == *'"1.329"'* ]]; then exit 0; fi
+          done
+          echo "A publicacao 1.329 nao foi confirmada nos dois links" >&2
+          exit 1
