@@ -7,7 +7,7 @@ Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes pri
 - society.js (ralearMata): tira árvores uma vez por mundo, inclusive dos já salvos (42% das casas sorteadas perto de vilas e construções, 21% no resto). sim.js: nessas casas a mata não volta a nascer sozinha. Não dá para desfazer num mundo já aberto.
 - Medido no motor do servidor (3 mundos novos, antes → depois): início 2592–2674 → cerca de 1920–2220 árvores; após 15 min 4140/3515 → 2960/3173. Mundo salvo: 3360 → 2796 e 3557 → 2725, mesmas unidades, reabrir não tira mais.
 - Testes: node --test tests/*.cjs 31/31; server-smoke OK com o patch sobre a branch do servidor. Não testado em celular; ganho de desempenho não medido.
-- Situação: PR aberto; não mergeado, não publicado.
+- Situação: aprovado por DAS para publicar em todos os mundos, inclusive salvos (PR #349).
 
 ## 2027-01-01 — 1.329: três perfis de herói e melhorias do Criador de Pixels
 - Autor: ChatGPT, com aprovação explícita de Pedro para integrar/publicar. PR #345 (personagens) e #346 (criador) mergeados no main; release 1.329 nesta proposta.
