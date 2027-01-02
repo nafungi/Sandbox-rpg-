@@ -2,12 +2,12 @@
 
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
-## 2027-01-02 — desenvolvimento: personagens permanentes e seleção visual (sem publicação)
-- Autor: ChatGPT, autorizado por Pedro. Branch chatgpt/hero-creation-unified-1330, PR a abrir; ainda não integrado/publicado.
+## 2027-01-02 — 1.331: personagens permanentes e seleção visual
+- Autor: ChatGPT, autorizado por Pedro. PR #350 integrado ao main, release 1.331 em preparação.
 - Substitui a forja antiga nas telas Nova aventura e Multiplayer para heróis por seletor visual de três personagens de corpo inteiro, com anterior/próximo, destaque central e slots vazios. Exige criar um perfil antes de iniciar, sem criar personagem automaticamente por mundo.
 - Editor: modelo de corpo inteiro com cabeça, braços, pernas, cabelo, barba, cores, altura, raça, classe, habilidade inicial e desenho manual com desfazer/modelo base/espelho. Persistência em sandbox-herois-v1 sem alterar chaves de saves de mundo.
 - Corrige o risco de atualização de um perfil com identidade diferente; progressão solo existente e autoridade de salas multiplayer mantidas. Alterar nome/raça/classe redefine progressão do perfil para impedir importação indevida.
-- Testes: novos testes Node de modelo e integridade de identidade e teste Chromium móvel atualizado; execução pendente. Limitações: o jogo ainda não sincroniza sprites entre convidados nem transfere equipamentos/progressão entre servidores; não há teste Safari físico. Sem deploy até CI e revisão.
+- Testes: GitHub Actions concluído com sucesso; 43/43 testes Node, verificação de sintaxe, Chromium móvel para seleção/edição/persistência e teste integrado no HTML real: abrir Nova aventura, confirmar forja antiga oculta, criar perfil e verificar seleção. Limitações: o jogo ainda não sincroniza sprites entre convidados nem transfere equipamentos/progressão entre servidores; não há teste Safari físico. Release 1.331 submetida; deploy público requer confirmação externa.
 
 ## 2027-01-02 — 1.330 (em PR): cerca de 20% menos árvores
 - Autor: Claude (pedido de DAS). Branch: claude/feat-menos-arvores.
