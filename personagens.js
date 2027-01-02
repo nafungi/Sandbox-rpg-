@@ -4,12 +4,20 @@ const Herois = (() => {
   const KEY = 'sandbox-herois-v1', MAX = 3;
   const CLASSES_VALIDAS=['guerreiro','arqueiro','mago','clerigo','necromante','invocador','assassino'];
   let escolhido = 0, aberto = false, vinculo = false;
-  const base = () => ({nome:'Novo herói',race:0,cls:'guerreiro',nivel:1,especial:null,aparencia:{pele:'#d6a077',cabelo:'#563b30',olhos:'#3e8aaf',altura:100,penteado:0,barba:0,pixels:null},mundos:[],chefes:[],titulos:[]});
+  // cores de fábrica de cada povo: [pele, cabelo, olhos, roupa, calça]
+  const CORES=[['#f2c08d','#7a4526','#2a1a2e','#3d7fd6','#3a3150'],['#fbdcb8','#f6e08a','#1f4a3a','#2f9e6b','#6b5a3a'],['#f2bf94','#e06d2e','#2a1a2e','#7d4a8c','#4a3a2a'],['#7fae3f','#2e2418','#d6203a','#6e3a2a','#3b2320']];
+  const PARTES=['pele','cabelo','olhos','roupa','calca'];
+  const ANTIGAS={pele:'#d6a077',cabelo:'#563b30',olhos:'#3e8aaf'}; // padrão do editor 1.331: vale como "não escolhida"
+  const PENTEADOS=['Curto','Volumoso','Laterais','Alto','Topete','Comprido','Careca','Moicano','Rabo'];
+  const BARBAS=['Sem barba','Bigode','Curta','Cheia'];
+  const PADRAO=[[0,0],[5,0],[0,3],[6,0]]; // [penteado, barba] inicial de cada povo
+  const LETRAS=/^[.shecpbw]{10}$/;
+  const base = (race=0) => ({nome:'Novo herói',race,cls:'guerreiro',nivel:1,especial:null,aparencia:{v:2,pele:CORES[race][0],cabelo:CORES[race][1],olhos:CORES[race][2],roupa:CORES[race][3],calca:CORES[race][4],altura:100,penteado:PADRAO[race][0],barba:PADRAO[race][1],pixels:null,antigo:false,desenho:null},mundos:[],chefes:[],titulos:[]});
   const clean = v => {
     if(!v || typeof v !== 'object' || Array.isArray(v)) return null;
-    const q=base(), a=v.aparencia || {};
+    const race=Number.isInteger(v.race)&&v.race>=0&&v.race<4?v.race:0;
+    const q=base(race), a=v.aparencia || {}, novo=a.v===2;
     q.nome=String(v.nome||'Herói').replace(/[<>\x00-\x1f]/g,'').slice(0,16);
-    q.race=Number.isInteger(v.race)&&v.race>=0&&v.race<4?v.race:0;
     q.cls=CLASSES_VALIDAS.includes(v.cls)?v.cls:q.cls;
     q.nivel=Math.max(1,Math.min(999,Number(v.nivel)||1));
     q.especial=typeof v.especial==='string'?v.especial.slice(0,36):null;
@@ -18,10 +26,15 @@ const Herois = (() => {
       const num=(n,max=1000000000)=>Number.isSafeInteger(n)&&n>=0&&n<=max?n:0;
       q.progresso={lvl:Math.max(1,num(x.lvl,999)),xp:num(x.xp),pts:num(x.pts,999),st:Array.isArray(x.st)?x.st.slice(0,8).map(v=>num(v,999)):[],skills:Array.isArray(x.skills)?x.skills.filter(v=>typeof v==='string'&&/^[a-z0-9:._-]{1,40}$/i.test(v)).slice(0,4):[],known:Array.isArray(x.known)?x.known.filter(v=>typeof v==='string'&&/^[a-z0-9:._-]{1,40}$/i.test(v)).slice(0,60):[]};
     }
-    for(const k of ['pele','cabelo','olhos']) if(/^#[0-9a-f]{6}$/i.test(a[k])) q.aparencia[k]=a[k];
-    for(const k of ['penteado','barba']) if(Number.isInteger(a[k])) q.aparencia[k]=Math.max(0,Math.min(5,a[k]));
-    if(Number.isInteger(a.altura)) q.aparencia.altura=Math.max(80,Math.min(120,a.altura));
-    if(Array.isArray(a.pixels)&&a.pixels.length===256&&a.pixels.every(x=>Number.isInteger(x)&&x>=0&&x<=5)) q.aparencia.pixels=a.pixels.slice();
+    const d=q.aparencia;
+    for(const k of PARTES) if(/^#[0-9a-f]{6}$/i.test(a[k])&&(novo||a[k]!==ANTIGAS[k])) d[k]=a[k];
+    if(Number.isInteger(a.penteado)) d.penteado=Math.max(0,Math.min(PENTEADOS.length-1,a.penteado));
+    if(Number.isInteger(a.barba)) d.barba=Math.max(0,Math.min(BARBAS.length-1,a.barba));
+    if(Number.isInteger(a.altura)) d.altura=Math.max(80,Math.min(120,a.altura));
+    if(Array.isArray(a.pixels)&&a.pixels.length===256&&a.pixels.every(x=>Number.isInteger(x)&&x>=0&&x<=5)) d.pixels=a.pixels.slice();
+    // desenho 16×16 feito à mão na versão antiga continua valendo até o jogador trocar
+    d.antigo=!!d.pixels&&(novo?a.antigo===true:d.pixels.join('')!==modelo(a.penteado|0,a.barba|0).join(''));
+    if(Array.isArray(a.desenho)&&a.desenho.length>=5&&a.desenho.length<=12&&a.desenho.every(l=>typeof l==='string'&&LETRAS.test(l))) d.desenho=a.desenho.slice();
     for(const k of ['mundos','chefes','titulos']) q[k]=Array.isArray(v[k])?v[k].filter(x=>typeof x==='string').slice(-20).map(x=>x.slice(0,60)):[];
     return q;
   };
@@ -54,10 +67,12 @@ const Herois = (() => {
     q.nome=String(u.n||p.name||q.nome).slice(0,16);q.race=p.race;q.cls=p.cls;q.nivel=Math.max(q.nivel,Number(u.lvl)||1);
     if(p.special)q.especial=p.special;
     // Somente progressão conquistada no próprio mundo solo; sem economia/itens do Criador.
-    if(typeof net!=='undefined'&&!net.room&&p.id==='eu')q.progresso={lvl:Number(u.lvl)||1,xp:Number(u.xp)||0,pts:Number(u.pts)||0,st:Array.isArray(u.st)?u.st.slice():[],skills:Array.isArray(u.skills)?u.skills.slice(0,4):[],known:Array.isArray(u.known)?u.known.slice(0,60):[]};
+    const ant=q.progresso, lvl=Number(u.lvl)||1, xp=Number(u.xp)||0;
+    // carregar um mundo antigo, com o herói mais fraco, não apaga o que o perfil já conquistou
+    if(typeof net!=='undefined'&&!net.room&&p.id==='eu'&&(!ant||lvl>ant.lvl||lvl===ant.lvl&&xp>=ant.xp))q.progresso={lvl:Number(u.lvl)||1,xp:Number(u.xp)||0,pts:Number(u.pts)||0,st:Array.isArray(u.st)?u.st.slice():[],skills:Array.isArray(u.skills)?u.skills.slice(0,4):[],known:Array.isArray(u.known)?u.known.slice(0,60):[]};
     const mundo=String(typeof G==='object'&&(G.name||G.seed)||'Mundo').slice(0,60);
     if(mundo&&!q.mundos.includes(mundo))q.mundos.push(mundo);
-    q.mundos=q.mundos.slice(-20);slots[escolhido]=clean(q);
+    q.mundos=q.mundos.slice(-20);slots[escolhido]=clean(q);p.ap=visual(slots[escolhido]);
     return guardar();
   }
   function aplicar(p,u){
@@ -94,134 +109,225 @@ const Herois = (() => {
     for(let y=12;y<=15;y++)for(let x of [5,6,9,10])put(x,y,y===15?5:4);
     return a;
   }
-  function desenha(c,p){
-    const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,160,160);
-    const a=p.aparencia, pix=a.pixels;
-    const colors=['transparent',a.pele,a.cabelo,a.olhos,'#51405a','#d8c4aa'];
-    for(let y=0;y<16;y++)for(let x=0;x<16;x++){
-      let k=(pix||modelo(a.penteado,a.barba))[y*16+x];
-      if(k) {ctx.fillStyle=colors[k];ctx.fillRect(x*10,y*10,10,10);}
+  // ---- desenho no mesmo tamanho e estilo dos outros bonecos do jogo ----
+  // 10 colunas; a última linha são as pernas. s pele, h cabelo, e olhos, c roupa, p calça, b detalhe, w presas
+  const CORPOS=[
+    ['...hhhh...','...hhss...','...hese...','...cccc...','..sccccs..','...cbbc...'],
+    ['...hhhh...','...hhss...','..shese...','...cccc...','..scbccs..','...cccc...'],
+    ['...hhhh...','...hhss...','...hese...','..cccccc..','.scbbbbcs.'],
+    ['...ssss...','..sssese..','...swsw...','..ssccss..','.ssccccss.','.s.cccc.s.']];
+  const PERNAS=[['...p..p...','....pp....'],['...p..p...','....pp....'],['..pp..pp..','...pppp...'],['...p..p...','....pp....']];
+  function molde(race,a){
+    const g=[Array(10).fill('.'),Array(10).fill('.'),...CORPOS[race].map(l=>[...l])];
+    if(a.altura<95) g.splice(g.length-1,1); else if(a.altura>105) g.splice(g.length-1,0,[...g[g.length-1]]);
+    const set=(x,y,c='h')=>{if(g[y+2]&&x>=0&&x<10)g[y+2][x]=c;};
+    const n=a.penteado;
+    if(n===6||n===7){for(let y=0;y<3;y++)for(let x=0;x<10;x++)if(g[y+2][x]==='h')set(x,y,'s');}
+    else if(race===3) for(let x=3;x<7;x++)set(x,0);
+    if(n===1){for(let x=3;x<7;x++)set(x,-1);set(2,0);set(7,0);set(2,1);}
+    if(n===2){set(2,0);set(2,1);set(2,2);set(7,0);set(7,1);}
+    if(n===3){for(let x=3;x<7;x++)set(x,-1);set(4,-2);set(5,-2);}
+    if(n===4){set(5,-1);set(6,-1);set(7,-1);set(7,0);}
+    if(n===5){for(let y=0;y<5;y++)set(2,y);set(3,3);set(7,0);}
+    if(n===7){set(4,-1);set(5,-1);set(4,0);set(5,0);}
+    if(n===8){set(2,0);set(2,1);set(1,1);set(1,2);set(1,3);}
+    if(a.barba===1) set(5,2);
+    if(a.barba===2){set(4,3);set(5,3);set(6,3);}
+    if(a.barba===3){for(let x=3;x<7;x++)set(x,3);set(4,4);set(5,4);set(5,2);}
+    return [...g.map(l=>l.join('')),PERNAS[race][0]];
+  }
+  const corDe=c=>({s:c[0],h:c[1],e:c[2],c:c[3],p:c[4],b:'#f1d36b',w:'#fff5d6'});
+  // aparência compacta: é o que vai no save do mundo e para os outros jogadores
+  function visual(q){
+    const a=q.aparencia;
+    return {p:a.penteado,b:a.barba,h:a.altura<95?0:a.altura>105?2:1,c:PARTES.map(k=>a[k]),d:a.desenho?a.desenho.slice():null,x:a.antigo&&a.pixels?a.pixels.join(''):null};
+  }
+  const doVisual=v=>({penteado:v.p,barba:v.b,altura:[80,100,120][v.h]??100});
+  function pintar16(x,c){ // desenho antigo 16×16
+    const cv=document.createElement('canvas');cv.width=cv.height=16;const g=cv.getContext('2d'),cor=[null,c[0],c[1],c[2],'#51405a','#d8c4aa'];
+    for(let i=0;i<256;i++)if(+x[i]){g.fillStyle=cor[+x[i]];g.fillRect(i%16,i/16|0,1,1);}
+    // reduzido para o tamanho dos bonecos do jogo (o desenho guardado continua inteiro)
+    const m=document.createElement('canvas');m.width=m.height=12;const h=m.getContext('2d');h.imageSmoothingEnabled=false;h.drawImage(cv,0,0,12,12);return m;
+  }
+  const artes=new Map();
+  // quatro quadros como os do jogo: [direita A, direita B, esquerda A, esquerda B]
+  function quadrosDe(race,v,ar=0){
+    const key=race+'|'+ar+'|'+JSON.stringify(v);let q=artes.get(key);if(q)return q;
+    let par;
+    if(v.x){const s=pintar16(v.x,v.c);par=[s,s];}
+    else{
+      let rows=v.d?v.d.slice():molde(race,doVisual(v));
+      while(rows.length>1&&rows[0]==='..........')rows.shift();
+      const pal=corDe(v.c), pernas=rows.pop();
+      const A=ar&&typeof DRESS!=='undefined'&&(DRESS[ar]||typeof ARMORS!=='undefined'&&ARMORS[ar]&&ARMORS[ar].dr);
+      let legs=[pernas,PERNAS[race][1]];
+      if(A){pal.A=A[0];pal.B=A[1];pal.C=A[2];rows=rows.map((l,i)=>l.replace(/c/g,i===rows.length-1?'B':'A').replace(/b/g,'B'));legs=legs.map(l=>l.replace(/p/g,'C'));}
+      par=legs.map(l=>spr([...rows,l],pal));
     }
+    q=[par[0],par[1],flip(par[0]),flip(par[1])];
+    if(artes.size>60)artes.clear();artes.set(key,q);return q;
   }
-  function mini(p,classe='hero-preview'){
-    const c=document.createElement('canvas');c.width=160;c.height=160;c.className=classe;
-    if(p)desenha(c,p);return c;
+  // o visual de uma unidade no mapa: anfitrião e solo leem o jogador; convidado lê o mapa G.ap
+  function quadros(u){
+    const p=typeof PL!=='undefined'&&u.pl?PL.get(u.pl):null;
+    const v=p&&p.uid===u.id&&p.ap||typeof G!=='undefined'&&G.ap&&G.ap[u.id];
+    return v?quadrosDe(u.k,v,u.ar||0):null;
   }
+  function tela(classe){const c=document.createElement('canvas');c.width=18;c.height=18;c.className=classe;return c;}
+  function desenha(c,p,passo=0){
+    const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,c.width,c.height);
+    const s=quadrosDe(p.race,visual(p))[passo];
+    g.drawImage(s,(c.width-s.width)>>1,c.height-1-s.height);
+  }
+  function mini(p,classe='hero-preview'){const c=tela(classe);if(p)desenha(c,p);else c.classList.add('vazio');return c;}
   function montar(){
     if(typeof document==='undefined')return;
     const hub=document.getElementById('hub-modes');if(!hub||document.getElementById('hero-slots'))return;
     const box=document.createElement('section');box.id='hero-slots';box.className='hero-slots';
     hub.parentNode.insertBefore(box,hub);mostrar();
   }
+  const nomePovo=i=>typeof RACES!=='undefined'?RACES[i].n:['Humanos','Elfos','Anões','Orcs'][i];
+  const nomeClasse=k=>typeof CLASSES!=='undefined'&&CLASSES[k]?CLASSES[k].n:k[0].toUpperCase()+k.slice(1);
+  function el_(tag,classe,texto){const e=document.createElement(tag);if(classe)e.className=classe;if(texto!==undefined)e.textContent=texto;return e;}
+  function botao(classe,texto,cb){const b=el_('button',classe,texto);b.type='button';b.onclick=cb;return b;}
   function seletor(alvo){
     if(!alvo)return;
     alvo.replaceChildren();
-    const section=document.createElement('section');section.className='hero-selector';
-    const h=document.createElement('h3');h.textContent='Escolha seu personagem';section.append(h);
-    const palco=document.createElement('div');palco.className='hero-stage';section.append(palco);
-    const left=document.createElement('button');left.type='button';left.className='hero-turn';left.textContent='◀';left.setAttribute('aria-label','Personagem anterior');
-    const right=document.createElement('button');right.type='button';right.className='hero-turn';right.textContent='▶';right.setAttribute('aria-label','Próximo personagem');
-    left.onclick=()=>selecionar((escolhido+MAX-1)%MAX);
-    right.onclick=()=>selecionar((escolhido+1)%MAX);
-    palco.append(left);
-    const chars=document.createElement('div');chars.className='hero-stage-chars';palco.append(chars);
+    const section=el_('section','hero-selector');
+    section.append(el_('h3','','Seus personagens'));
+    const palco=el_('div','hero-stage');section.append(palco);
+    const left=botao('hero-turn','◀',()=>selecionar((escolhido+MAX-1)%MAX));left.setAttribute('aria-label','Personagem anterior');
+    const right=botao('hero-turn','▶',()=>selecionar((escolhido+1)%MAX));right.setAttribute('aria-label','Próximo personagem');
+    const chars=el_('div','hero-stage-chars');
     for(const offset of [-1,0,1]){
-      const i=(escolhido+offset+MAX)%MAX,p=slots[i],b=document.createElement('button');
-      b.type='button';b.className='hero-figure'+(offset===0?' principal':' secundario');
+      const i=(escolhido+offset+MAX)%MAX,p=slots[i];
+      const b=botao('hero-figure'+(offset===0?' principal':' secundario'),undefined,()=>{if(i===escolhido){editor();}else selecionar(i);});
       b.setAttribute('aria-label',p?p.nome:'Criar personagem '+(i+1));
-      b.append(mini(p||base()));
-      const label=document.createElement('span');label.textContent=p?p.nome:'＋ Criar';b.append(label);
-      b.onclick=()=>{if(i===escolhido){if(!p)editor();}else selecionar(i);};
+      const pe=el_('span','hero-plinth');pe.append(p?mini(p):el_('i','hero-plus','＋'));
+      b.append(pe,el_('span','hero-name',p?p.nome:'Vazio'));
       chars.append(b);
     }
-    palco.append(right);
-    const p=atual(),details=document.createElement('p');details.className='hero-selected-info';
-    details.textContent=p?('Nível '+p.nivel+' · '+(typeof RACES!=='undefined'?RACES[p.race]?.n||'Povo '+(p.race+1):'Povo '+(p.race+1))+' · '+(typeof CLASSES!=='undefined'?CLASSES[p.cls]?.n||p.cls:p.cls)):'Espaço '+(escolhido+1)+' vazio · crie seu personagem antes de jogar';
-    section.append(details);
-    const edit=document.createElement('button');edit.type='button';edit.className='hero-edit';
-    edit.textContent=p?'Personalizar personagem':'Criar personagem';edit.onclick=editor;section.append(edit);
+    palco.append(left,chars,right);
+    const p=atual();
+    section.append(el_('p','hero-selected-info',p?nomePovo(p.race)+' · '+nomeClasse(p.cls)+' · Nível '+p.nivel:'Espaço '+(escolhido+1)+' de '+MAX+' livre'));
+    section.append(botao('hero-edit',p?'Editar personagem':'Criar personagem',editor));
     alvo.append(section);
   }
   function mostrar(){
     if(typeof document==='undefined')return;
-    const box=document.getElementById('hero-slots');
-    if(box){seletor(box);const hint=document.createElement('p');hint.textContent='Três heróis permanentes, disponíveis em diferentes mundos. Os saves dos mundos continuam separados.';box.append(hint);}
-    const local=document.getElementById('hero-game-select');
-    if(local)seletor(local);
+    seletor(document.getElementById('hero-slots'));
+    seletor(document.getElementById('hero-game-select'));
   }
   function editor(){
     if(aberto||typeof document==='undefined')return;
-    aberto=true;const old=atual(),p=clean(old||base()),wrap=document.createElement('div');wrap.id='hero-editor';
+    aberto=true;const old=atual();let p=clean(old||base());if(!old)p.nome='';
+    const wrap=el_('div');wrap.id='hero-editor';
     wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');wrap.setAttribute('aria-label','Criador de personagem');
-    const panel=document.createElement('section');panel.className='hero-editor-panel';wrap.append(panel);
-    const h=document.createElement('h2');h.textContent=old?'Personalizar personagem':'Criar personagem';panel.append(h);
-    const subtitle=document.createElement('p');subtitle.textContent='Escolha um modelo e personalize. Toque ou arraste no desenho para mudar os pixels.';panel.append(subtitle);
-    const preview=mini(p,'hero-editor-preview');panel.append(preview);
-    const fields=document.createElement('div');fields.className='hero-fields';panel.append(fields);
-    const label=(name,control)=>{const l=document.createElement('label');l.textContent=name;l.append(control);fields.append(l);return control;};
-    const input=(name,type,value,change)=>{const el=document.createElement('input');el.type=type;el.value=value;el.oninput=()=>change(el.value);return label(name,el);};
-    input('Nome','text',p.nome,v=>p.nome=v.slice(0,16));
-    const select=(name,options,value,change)=>{const el=document.createElement('select');for(const [key,text] of options){const op=document.createElement('option');op.value=key;op.textContent=text;el.append(op);}el.value=String(value);el.onchange=()=>change(el.value);return label(name,el);};
-    select('Povo',Array.from({length:4},(_,i)=>[i,typeof RACES!=='undefined'?RACES[i].n:'Povo '+(i+1)]),p.race,v=>p.race=+v);
-    select('Classe',CLASSES_VALIDAS.map(k=>[k,typeof CLASSES!=='undefined'&&CLASSES[k]?CLASSES[k].n:k]),p.cls,v=>p.cls=v);
-    if(typeof SKILLS!=='undefined'){
-      const choices=Object.entries(SKILLS).filter(([k,v])=>Array.isArray(v)&&v[1]===1).map(([k,v])=>[k,v[0]]);
-      if(choices.length){if(!p.especial||!choices.some(([k])=>k===p.especial))p.especial=choices[0][0];
-        select('Habilidade inicial',choices,p.especial,v=>p.especial=v);}
+    const panel=el_('section','hero-editor-panel');wrap.append(panel);
+    const topo=el_('header','hero-top');panel.append(topo);
+    const preview=tela('hero-editor-preview'),resumo=el_('div','hero-resumo');
+    const titulo=el_('h2','',old?'Editar personagem':'Novo personagem'),linha=el_('p');
+    resumo.append(titulo,linha);topo.append(preview,resumo);
+    const abas=el_('nav','hero-tabs'),corpo=el_('div','hero-body'),aviso=el_('p','hero-aviso');aviso.setAttribute('role','status');
+    const nav=el_('footer','hero-editor-nav');panel.append(abas,corpo,aviso,nav);
+    let aba=0,tinta='s',history=[],confirma=false,passo=0;
+    const a=()=>p.aparencia;
+    const guardaPasso=()=>{history.push(JSON.stringify(a()));if(history.length>40)history.shift();};
+    const mudaForma=(k,v)=>{guardaPasso();a()[k]=v;a().desenho=null;a().antigo=false;render();};
+    function previa(){desenha(preview,p,passo);linha.textContent=nomePovo(p.race)+' · '+nomeClasse(p.cls);}
+    function grupo(nome,opcoes,valor,cb,classe=''){
+      const f=el_('fieldset','hero-group '+classe);f.append(el_('legend','',nome));
+      const d=el_('div','hero-chips');f.append(d);
+      for(const [k,txt] of opcoes){const b=botao('hero-chip'+(k===valor?' ativo':''),txt,()=>cb(k));b.dataset.v=k;b.setAttribute('aria-pressed',k===valor);d.append(b);}
+      corpo.append(f);return f;
     }
-    select('Cabelo',Array.from({length:6},(_,i)=>[i,['Curto','Longo','Laterais','Alto','Topete','Comprido'][i]]),p.aparencia.penteado,v=>{p.aparencia.penteado=+v;p.aparencia.pixels=modelo(+v,p.aparencia.barba);refresh();});
-    select('Barba',Array.from({length:4},(_,i)=>[i,['Sem barba','Bigode','Barba curta','Barba cheia'][i]]),p.aparencia.barba,v=>{p.aparencia.barba=+v;p.aparencia.pixels=modelo(p.aparencia.penteado,+v);refresh();});
-    for(const [key,name] of [['pele','Cor do corpo'],['cabelo','Cor do cabelo'],['olhos','Cor dos olhos']])input(name,'color',p.aparencia[key],v=>{p.aparencia[key]=v;refresh();});
-    input('Altura','range',p.aparencia.altura,v=>{p.aparencia.altura=+v;preview.style.height=(160*+v/100)+'px';});
-    const actions=document.createElement('div');actions.className='hero-colors';panel.append(actions);
-    const add=(container,name,cb)=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=cb;container.append(b);return b;};
-    const canvas=mini(p,'hero-editor-canvas');canvas.style.touchAction='none';canvas.setAttribute('aria-label','Editor de pixels 16 por 16');panel.append(canvas);
-    let tinta=1,history=[];
-    const palette=['Apagar','Pele','Cabelo','Olhos','Roupa','Detalhe'];
-    palette.forEach((name,i)=>add(actions,name,()=>{tinta=i;actions.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('ativo',i===j));}));
-    actions.children[1].classList.add('ativo');
-    if(!p.aparencia.pixels)p.aparencia.pixels=modelo(p.aparencia.penteado,p.aparencia.barba);
-    function refresh(){desenha(preview,p);desenha(canvas,p);}
-    function pintar(e){const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;const x=Math.floor((e.clientX-r.left)*16/r.width),y=Math.floor((e.clientY-r.top)*16/r.height);if(x>=0&&x<16&&y>=0&&y<16){p.aparencia.pixels[y*16+x]=tinta;refresh();}}
-    canvas.onpointerdown=e=>{history.push(p.aparencia.pixels.slice());if(history.length>30)history.shift();canvas.setPointerCapture(e.pointerId);pintar(e);};
-    canvas.onpointermove=e=>{if(e.buttons)pintar(e);};
-    const nav=document.createElement('div');nav.className='hero-editor-nav';panel.append(nav);
-    const close=()=>{aberto=false;wrap.remove();};
-    add(nav,'Desfazer',()=>{if(history.length){p.aparencia.pixels=history.pop();refresh();}});
-    add(nav,'Modelo base',()=>{history.push(p.aparencia.pixels.slice());p.aparencia.pixels=modelo(p.aparencia.penteado,p.aparencia.barba);refresh();});
-    add(nav,'Espelhar',()=>{history.push(p.aparencia.pixels.slice());for(let y=0;y<16;y++)for(let x=0;x<8;x++){const a=y*16+x,b=y*16+15-x;[p.aparencia.pixels[a],p.aparencia.pixels[b]]=[p.aparencia.pixels[b],p.aparencia.pixels[a]];}refresh();});
-    add(nav,'Cancelar',close);
-    add(nav,'Salvar personagem',()=>{
+    function cor(nome,parte,lista){
+      const f=el_('fieldset','hero-group hero-cor');f.dataset.parte=parte;f.append(el_('legend','',nome));
+      const d=el_('div','hero-swatches');f.append(d);
+      for(const c of lista){const b=botao('hero-swatch'+(a()[parte]===c?' ativo':''),'',()=>{guardaPasso();a()[parte]=c;render();});b.style.background=c;b.setAttribute('aria-label',nome+' '+c);d.append(b);}
+      const livre=el_('input','hero-livre');livre.type='color';livre.value=a()[parte];livre.setAttribute('aria-label',nome+': outra cor');
+      livre.onchange=()=>{guardaPasso();a()[parte]=livre.value;render();};d.append(livre);corpo.append(f);
+    }
+    function trocaPovo(r){
+      const antes=CORES[p.race];
+      PARTES.forEach((k,i)=>{if(a()[k]===antes[i])a()[k]=CORES[r][i];}); // cores não escolhidas acompanham o povo
+      if(a().penteado===PADRAO[p.race][0])a().penteado=PADRAO[r][0];
+      if(a().barba===PADRAO[p.race][1])a().barba=PADRAO[r][1];
+      p.race=r;a().desenho=null;a().antigo=false;confirma=false;render();
+    }
+    function abaHeroi(){
+      const l=el_('label','hero-nome','Nome'),i=el_('input');i.type='text';i.maxLength=16;i.value=p.nome;i.placeholder='Nome do herói';i.autocomplete='off';
+      i.oninput=()=>{p.nome=i.value;aviso.textContent='';};l.append(i);corpo.append(l);
+      grupo('Povo',[0,1,2,3].map(r=>[r,nomePovo(r)]),p.race,trocaPovo,'hero-povo quatro');
+      grupo('Classe',CLASSES_VALIDAS.map(k=>[k,nomeClasse(k)]),p.cls,k=>{p.cls=k;confirma=false;render();},'hero-classe');
+      if(typeof CLASSES!=='undefined'&&CLASSES[p.cls]?.d)corpo.append(el_('p','hero-dica',CLASSES[p.cls].d));
+      if(typeof SKILLS!=='undefined'){
+        const lista=Object.entries(SKILLS).filter(([,v])=>Array.isArray(v)&&v[1]===1).map(([k,v])=>[k,v[0]]);
+        if(lista.length){if(!lista.some(([k])=>k===p.especial))p.especial=lista[0][0];
+          grupo('Habilidade inicial',lista,p.especial,k=>{p.especial=k;render();},'hero-especial');}
+      }
+    }
+    function abaAparencia(){
+      cor('Pele','pele',p.race===3?['#7fae3f','#5f8f4a','#a3c45a','#4f7d6a','#8c9a7a','#b5764a']:['#fbdcb8','#f2c08d','#d6a077','#b5764a','#8c5236','#5a3626']);
+      grupo('Cabelo',PENTEADOS.map((n,i)=>[i,n]),a().penteado,v=>mudaForma('penteado',v),'hero-cabelo');
+      cor('Cor do cabelo','cabelo',['#2e2418','#7a4526','#e06d2e','#f6e08a','#c9ced8','#d6203a','#7a5ad0']);
+      grupo('Barba',BARBAS.map((n,i)=>[i,n]),a().barba,v=>mudaForma('barba',v),'hero-barba quatro');
+      cor('Olhos','olhos',['#2a1a2e','#1f4a3a','#2f6fd0','#7a4526','#d6203a','#ffd23f']);
+      cor('Roupa','roupa',['#3d7fd6','#2f9e6b','#7d4a8c','#c23b4e','#e8b92e','#6e3a2a','#d8dce8','#2b2440']);
+      cor('Calça','calca',['#3a3150','#6b5a3a','#4a3a2a','#3b2320','#2e4152','#8a8fa3']);
+      grupo('Altura',[[80,'Baixa'],[100,'Média'],[120,'Alta']],a().altura<95?80:a().altura>105?120:100,v=>mudaForma('altura',v),'hero-altura');
+    }
+    function abaDesenho(){
+      if(a().antigo){
+        corpo.append(el_('p','hero-dica','Este personagem usa um desenho 16×16 feito na versão anterior. Ele continua valendo.'));
+        corpo.append(botao('hero-chip hero-trocar','Trocar pelo modelo novo',()=>{guardaPasso();a().antigo=false;render();}));
+        return;
+      }
+      const rows=()=>a().desenho||molde(p.race,a());
+      const cores=corDe(PARTES.map(k=>a()[k]));
+      const paleta=el_('div','hero-colors');corpo.append(paleta);
+      for(const [k,nome] of [['.','Apagar'],['s','Pele'],['h','Cabelo'],['e','Olhos'],['c','Roupa'],['p','Calça'],['b','Detalhe'],['w','Branco']]){
+        const b=botao(k===tinta?'ativo':'',nome,()=>{tinta=k;paleta.querySelectorAll('button').forEach(x=>x.classList.toggle('ativo',x===b));});
+        const q=el_('i');if(k!=='.')q.style.background=cores[k];b.prepend(q);paleta.append(b);
+      }
+      const c=el_('canvas','hero-editor-canvas'),N=24,h=rows().length;c.width=10*N;c.height=h*N;c.style.aspectRatio='10/'+h;c.setAttribute('aria-label','Desenho do personagem, pixel por pixel');
+      const pinta=()=>{const g=c.getContext('2d'),r=rows();for(let y=0;y<h;y++)for(let x=0;x<10;x++){g.fillStyle=(x+y)%2?'#241a33':'#2b2040';g.fillRect(x*N,y*N,N,N);const k=r[y][x];if(k!=='.'){g.fillStyle=cores[k];g.fillRect(x*N,y*N,N,N);}}};
+      const toca=e=>{const r=c.getBoundingClientRect();if(!r.width||!r.height)return;const x=Math.floor((e.clientX-r.left)*10/r.width),y=Math.floor((e.clientY-r.top)*h/r.height);
+        if(x<0||x>9||y<0||y>=h)return;const d=rows().slice();if(d[y][x]===tinta)return;d[y]=d[y].slice(0,x)+tinta+d[y].slice(x+1);a().desenho=d;pinta();previa();};
+      c.onpointerdown=e=>{guardaPasso();try{c.setPointerCapture(e.pointerId);}catch{}toca(e);};
+      c.onpointermove=e=>{if(e.buttons)toca(e);};
+      corpo.append(c);pinta();
+      const acoes=el_('div','hero-acoes');corpo.append(acoes);
+      acoes.append(botao('hero-chip','Desfazer',()=>{if(history.length){p.aparencia=JSON.parse(history.pop());render();}}),
+        botao('hero-chip','Espelhar',()=>{guardaPasso();a().desenho=rows().map(l=>[...l].reverse().join(''));render();}),
+        botao('hero-chip','Voltar ao modelo',()=>{guardaPasso();a().desenho=null;render();}));
+      corpo.append(el_('p','hero-dica','Toque ou arraste para pintar. A última linha são os pés. Mudar cabelo, barba, altura ou povo refaz o desenho.'));
+    }
+    const ABAS=[['Herói',abaHeroi],['Aparência',abaAparencia],['Desenho',abaDesenho]];
+    function render(){
+      const y=corpo.scrollTop;
+      abas.querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('ativo',i===aba);b.setAttribute('aria-pressed',i===aba);});
+      corpo.replaceChildren();ABAS[aba][1]();corpo.scrollTop=y;previa();
+    }
+    ABAS.forEach(([nome],i)=>abas.append(botao('',nome,()=>{aba=i;corpo.scrollTop=0;render();})));
+    const anda=setInterval(()=>{passo=passo?0:1;desenha(preview,p,passo);},350);
+    const close=()=>{aberto=false;clearInterval(anda);wrap.remove();};
+    wrap.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')close();};
+    const salvar=botao('hero-salvar','Salvar',()=>{
       p.nome=p.nome.trim();
-      if(!p.nome){alert('Informe um nome para o personagem.');return;}
+      if(!p.nome){aba=0;render();aviso.textContent='Dê um nome ao personagem.';corpo.querySelector('input')?.focus();return;}
       const oldSlot=slots[escolhido];
-      if(oldSlot&&(oldSlot.nome!==p.nome||oldSlot.race!==p.race||oldSlot.cls!==p.cls)){
-        // Identidade alterada: não importar automaticamente progressão de outra raça/classe.
+      if(oldSlot&&(oldSlot.race!==p.race||oldSlot.cls!==p.cls)&&(oldSlot.nivel>1||oldSlot.progresso)){
+        if(!confirma){confirma=true;aviso.textContent='Trocar povo ou classe volta este personagem ao nível 1. Toque em Salvar de novo para confirmar.';return;}
         delete p.progresso;p.nivel=1;p.mundos=[];p.chefes=[];p.titulos=[];
       }
       slots[escolhido]=clean(p);
       if(guardar()){preencher();mostrar();close();}
-      else {slots[escolhido]=oldSlot;alert('Não foi possível salvar. Confira o armazenamento do aparelho.');}
+      else {slots[escolhido]=oldSlot;aviso.textContent='Não foi possível salvar. Confira o armazenamento do aparelho.';}
     });
-    document.body.append(wrap);refresh();
+    nav.append(botao('hero-cancelar','Cancelar',close),salvar);
+    document.body.append(wrap);render();
   }
-  let cacheKey='', cacheSprite=null;
-  function spritePara(u){
-    const p=atual(), j=typeof net!=='undefined'?(net.guest?net.p:PL.get('eu')):null;
-    if(!p||!j||!u||p.nome!==j.name||p.race!==j.race||p.cls!==j.cls||!p.aparencia.pixels)return null;
-    if(typeof net!=='undefined'&&net.guest){if(!net.me||net.me.id!==u.id)return null;}
-    else if(u.pl!=='eu')return null;
-    if(typeof Cria==='undefined'||typeof spr!=='function')return null;
-    const a=p.aparencia, key=JSON.stringify(a);
-    if(key===cacheKey)return cacheSprite;
-    cacheKey=key;cacheSprite=null;
-    const c={a:a.pele,b:a.cabelo,c:a.olhos,d:'#51405a',e:'#d8c4aa'};
-    const map='.abcde',rows=[];
-    for(let y=0;y<16;y++)rows.push(a.pixels.slice(y*16,y*16+16).map(n=>map[n]).join(''));
-    const model=Cria.conferir({v:1,tipo:'enfeite',nome:'Herói',tam:16,cores:c,fps:1,quadros:[{camadas:[rows]}],enfeite:{lugar:'corpo'}});
-    if(model.ok)cacheSprite=spr(rows,c);
-    return cacheSprite;
-  }
-  return {base,clean,ler,atual,indice,todos,existe,selecionar,preencher,entrar,aplicar,atualizar,migrar,montar,mostrar,editor,modelo,spritePara};
+  return {base,clean,ler,atual,indice,todos,existe,selecionar,preencher,entrar,aplicar,atualizar,migrar,montar,mostrar,editor,modelo,molde,visual,quadros,quadrosDe,PENTEADOS};
 })();
 if(typeof module!=='undefined')module.exports=Herois;

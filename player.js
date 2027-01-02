@@ -2,6 +2,14 @@
 const PL = new Map();
 function tell(p, text) { if (!p) return; p.n = (p.n || 0) + 1; p.msg = text; }
 function quest(u, k, n = 1) { if (u.pl) misAdd(k, n); const p = u.pl && PL.get(u.pl); if (p) mainAdd(p, k, n), provaAdd(p, k, n), mundoFeito(p, u, k, n); if (p && typeof diarioAdd === 'function') diarioAdd(p, u, k, n); if (!p || !p.quest || p.quest.k !== k) return; p.quest.c += n; if (p.quest.c >= p.quest.m) { p.done = (p.done || 0) + 1; const prize = p.quest.pay || 25; p.gold += prize; reputa(p.id, p.quest.own >= 0 ? p.quest.own : p.race, 6); newQuest(p); tell(p, `Missão cumprida! +${prize} de ouro. Nova: ${p.quest.t}`); gain(u, 16 + u.lvl * 14); } }
+// só números, cores e letras conhecidas: é o que chega pela rede para o desenho dos outros
+function limpaAp(a) {
+  if (!a || typeof a !== 'object') return null;
+  const n = (v, max) => Number.isInteger(v) && v >= 0 && v <= max ? v : 0;
+  if (!Array.isArray(a.c) || a.c.length !== 5 || !a.c.every(c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c))) return null;
+  const d = Array.isArray(a.d) && a.d.length >= 5 && a.d.length <= 12 && a.d.every(l => typeof l === 'string' && /^[.shecpbw]{10}$/.test(l)) ? a.d.slice() : null;
+  return { p: n(a.p, 8), b: n(a.b, 3), h: n(a.h, 2), c: a.c.slice(), d, x: typeof a.x === 'string' && /^[0-5]{256}$/.test(a.x) ? a.x : null };
+}
 function addPlayer(id, name, race, peer = '', style = 'linhagem', cls = 'guerreiro', special = null) { const p = { style, cls: CLASSES[cls] ? cls : 'guerreiro', party: '', inv: null, gold: 20, cd2: 0, special: null, hero: null, id, name: String(name || 'Jogador').slice(0, 16), race, uid: 0, x: 0, y: 0, hold: 0, q: [], score: 0, lives: 0, legacy: 0, wait: 0, cd: 0, last: 0, home: 0, peer }; p.special = SKILLS[special] ? special : null; newQuest(p); PL.set(id, p); embody(p); return p; }
 // ficha do convidado: fica salva no mundo do anfitrião e volta quando o mesmo aparelho entra de novo
 function fichaDe(p) {
