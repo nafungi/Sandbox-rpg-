@@ -11,3 +11,22 @@
 .hero-editor-panel h2{margin:0 0 8px}.hero-editor-panel canvas{display:block;width:min(100%,240px);height:auto;aspect-ratio:1;image-rendering:pixelated;margin:auto;background:#21182a;outline:2px solid #806a91}
 .hero-colors,.hero-editor-nav{display:flex;gap:5px;flex-wrap:wrap;margin:12px 0}.hero-colors button,.hero-editor-nav button{flex:1;min-height:32px}
 .hero-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hero-fields label{display:grid;gap:4px;font-size:13px}.hero-fields input{min-width:0;width:100%;box-sizing:border-box}
+
+/* Seleção de corpo inteiro, sem reabrir a forja antiga ao iniciar aventuras. */
+.hero-selector h3{text-align:center;margin:2px 0 10px}
+.hero-stage{display:flex;align-items:center;justify-content:center;gap:2px;min-height:190px;background:linear-gradient(180deg,#302046,#1a122a);border:2px solid #6b4c8d;border-radius:12px;padding:8px 2px}
+.hero-stage-chars{display:flex;align-items:end;justify-content:center;gap:4px;flex:1;min-width:0}
+.hero-figure{display:flex;flex-direction:column;align-items:center;justify-content:end;flex:1;min-width:0;max-width:130px;padding:5px 1px;background:transparent;border:0;color:#f9e4bb;gap:3px;cursor:pointer}
+.hero-figure canvas{width:100%;max-width:112px;height:auto;aspect-ratio:1;image-rendering:pixelated;object-fit:contain;filter:drop-shadow(0 5px 1px #0007)}
+.hero-figure.secundario{opacity:.55;transform:scale(.77);transform-origin:bottom}
+.hero-figure.principal{transform:scale(1.12);z-index:1}
+.hero-figure span{font-size:clamp(10px,2.6vw,15px);overflow-wrap:anywhere;text-align:center}
+.hero-turn{flex:0 0 28px;min-height:58px;background:#513563;color:#ffe2a4;border:1px solid #9877aa;border-radius:8px}
+.hero-selected-info{text-align:center;font-size:13px!important;opacity:1!important;margin:10px 0!important}
+.hero-game-select{margin:12px 0;padding:10px;background:#241a37;border:2px solid #755a9c;border-radius:9px}
+.hero-game-select[hidden]{display:none!important}
+.hero-editor-preview{display:block;margin:8px auto 12px;width:132px;height:132px;image-rendering:pixelated;filter:drop-shadow(0 6px 0 #110b18)}
+.hero-editor-canvas{display:block;width:min(100%,256px);height:auto;aspect-ratio:1;image-rendering:pixelated;margin:12px auto;background:#21182a;outline:2px solid #806a91}
+.hero-colors button.ativo{border-color:#f3d17f;background:#634473}
+.hero-editor-panel select{min-width:0;width:100%;background:#39244d;color:white;padding:7px}
+.hero-editor-panel>p{font-size:13px;line-height:1.4;color:#d7c7e9}

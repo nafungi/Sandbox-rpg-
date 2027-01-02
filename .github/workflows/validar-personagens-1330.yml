@@ -1,0 +1,28 @@
+name: Validar personagens permanentes (sem deploy)
+on:
+  push:
+    branches:
+      - chatgpt/hero-creation-unified-1330
+  pull_request:
+    paths:
+      - personagens.js
+      - personagens.css
+      - ui.js
+      - index.html
+      - tests/**
+jobs:
+  validar:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check personagens.js && node --check ui.js && node --check render.js
+      - run: node --test tests/*.cjs
+      - run: npm install --no-save --ignore-scripts playwright@1.58.0
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/personagens-browser.mjs
+      - run: node tests/personagens-integracao.mjs
