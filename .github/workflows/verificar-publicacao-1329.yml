@@ -1,0 +1,19 @@
+name: Verificar versoes publicas 1.329 (sem deploy)
+on:
+  push:
+    branches:
+      - chatgpt/verify-cloudflare-1329
+jobs:
+  verificar:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Consultar URLs publicas sem cache
+        shell: bash
+        run: |
+          set -u
+          for host in main-sandbox-rpg.microsftpedro18.workers.dev claude-project-thread-7sfpta-sandbox-rpg.microsftpedro18.workers.dev sandbox-rpg.microsftpedro18.workers.dev claude-project-thread-9dcp2j-sandbox-rpg.microsftpedro18.workers.dev; do
+            output=$(curl -sSfL --connect-timeout 10 --max-time 20 -H 'Cache-Control: no-cache' "https://$host/version.json?check=${GITHUB_RUN_ID}" 2>&1) || output="ERRO: $output"
+            echo "$host => $output"
+          done
