@@ -2,6 +2,13 @@
 
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
+## 2027-01-01 — 1.329: três perfis de herói e melhorias do Criador de Pixels
+- Autor: ChatGPT, com aprovação explícita de Pedro para integrar/publicar. PR #345 (personagens) e #346 (criador) mergeados no main; release 1.329 nesta proposta.
+- Hub e Forja: três perfis de personagem no armazenamento local, independentes dos três saves de mundo já existentes. Editor pixel 16×16 com cores, desenho e persistência; sprite personalizado do herói local; migração não destrutiva do herói legado. Progressão básica (nível, XP, atributos e habilidades) reaproveitada entre mundos solo, sem carregar ouro, equipamentos ou progresso de missões locais. Salas multiplayer seguem com progressão autoritativa do anfitrião: ainda não há transferência completa nem compartilhamento de aparência com outros jogadores. Os perfis são locais ao navegador, não sincronizados entre dispositivos.
+- Criador: ajuda contextual e atalhos; criatura criada pode explodir ao morrer com raio de 1–4 e dano de 1–30, limites de Aventura, dano em área e reações em cadeia processadas pelo anfitrião. Criações antigas permanecem válidas.
+- Testes antes da release: PR #345 CI aprovada, 36/36 testes Node, sintaxe de ui.js/render.js e teste Chromium com viewport móvel para editar/salvar/recarregar perfis; PR #346 CI aprovada, 35/35 Node, sintaxe de criar.js, criar-ui.js, mundo-cria.js, sim.js, geração do servidor e server-smoke. Não houve teste real multiplayer com dois aparelhos ou teste Safari iPhone físico; mudanças combinadas ainda requerem confirmação de publicação/integração no servidor.
+- Publicação: após merge de #345 e #346 no main, versionamento 1.329 submetido à integração; não presumir deploy até verificar as URLs.
+
 ## 2027-01-01 — Marca do alvo de volta e ataque pelo alvo marcado
 - Autor: Claude (pedido de DAS). Branch: claude/alvo-visual. PR 339, não mergeado.
 - render.js: alvo visível na tela ganha de volta a marca vermelha de cantos (sinalizador antigo). A seta na borda continua para alvo fora da tela.
