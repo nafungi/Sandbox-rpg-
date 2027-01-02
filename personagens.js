@@ -2,7 +2,7 @@
 // Não importa inventário/XP de uma sala remota: o anfitrião valida a progressão.
 const Herois = (() => {
   const KEY = 'sandbox-herois-v1', MAX = 3;
-  let escolhido = 0, aberto = false, perfil = null, historico = [];
+  let escolhido = 0, aberto = false, vinculo = false;
   const base = () => ({nome:'Novo herói',race:0,cls:'guerreiro',nivel:1,especial:null,aparencia:{pele:'#d6a077',cabelo:'#563b30',olhos:'#3e8aaf',altura:100,penteado:0,barba:0,pixels:null},mundos:[],chefes:[],titulos:[]});
   const clean = v => {
     if(!v || typeof v !== 'object' || Array.isArray(v)) return null;
@@ -29,7 +29,7 @@ const Herois = (() => {
   let slots=ler();
   function guardar(){try {localStorage.setItem(KEY,JSON.stringify({v:1,ativo:escolhido,slots}));return true;}catch{return false;}}
   const atual=()=>slots[escolhido];
-  function selecionar(i){if(!Number.isInteger(i)||i<0||i>=MAX)return;escolhido=i;guardar();preencher();mostrar();}
+  function selecionar(i){if(!Number.isInteger(i)||i<0||i>=MAX)return;escolhido=i;vinculo=false;guardar();preencher();mostrar();}
   function preencher(){const p=atual();if(!p)return;try{
     if(typeof race!=='undefined')race=p.race;
     if(typeof cls!=='undefined'&&CLASSES[p.cls])cls=p.cls;
@@ -48,7 +48,13 @@ const Herois = (() => {
     q.mundos=q.mundos.slice(-20);slots[escolhido]=clean(q);
     return guardar();
   }
-  function migrar(p,u){if(!slots.some(Boolean)&&p&&u){slots[0]=base();escolhido=0;registrar(p,u);}}
+  function entrar(p,u){vinculo=true;return registrar(p,u);}
+  function atualizar(p,u){if(!vinculo||!p||!u)return false;const q=atual();if(!q||q.nome!==p.name||q.race!==p.race||q.cls!==p.cls){vinculo=false;return false;}return registrar(p,u);}
+  function migrar(p,u){vinculo=false;if(!p||!u)return;
+    const i=slots.findIndex(q=>q&&q.nome===p.name&&q.race===p.race&&q.cls===p.cls);
+    if(i>=0){escolhido=i;vinculo=true;registrar(p,u);return;}
+    if(!slots.some(Boolean)){slots[0]=base();escolhido=0;entrar(p,u);}
+  }
   function desenha(c,p){
     const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,160,160);
     const a=p.aparencia, pix=a.pixels;
@@ -102,6 +108,6 @@ const Herois = (() => {
     for(const [name,cb] of [['Espelhar',()=>{for(let y=0;y<16;y++)for(let x=0;x<8;x++){let a=y*16+x,b=y*16+15-x;[pontos[a],pontos[b]]=[pontos[b],pontos[a]];}desenha(canvas,p);}],['Cancelar',close],['Salvar',()=>{slots[escolhido]=clean(p);if(guardar()){preencher();mostrar();close();}else alert('Não há espaço para guardar o personagem.');}]]){const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=cb;nav.append(b);}
     document.body.append(wrap);desenha(canvas,p);nav.lastChild.focus();
   }
-  return {base,clean,ler,atual,selecionar,preencher,registrar,migrar,montar,mostrar,editor};
+  return {base,clean,ler,atual,selecionar,preencher,entrar,atualizar,migrar,montar,mostrar,editor};
 })();
 if(typeof module!=='undefined')module.exports=Herois;
