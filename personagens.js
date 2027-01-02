@@ -71,6 +71,7 @@ const Herois = (() => {
     hub.parentNode.insertBefore(box,hub);mostrar();
   }
   function mostrar(){
+    if(typeof document==='undefined')return;
     const box=document.getElementById('hero-slots');if(!box)return;
     box.replaceChildren();
     const h=document.createElement('h3');h.textContent='Seus personagens · até 3';box.append(h);
