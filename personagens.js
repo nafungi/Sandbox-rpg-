@@ -12,6 +12,11 @@ const Herois = (() => {
     q.cls=String(v.cls||q.cls).slice(0,24);
     q.nivel=Math.max(1,Math.min(999,Number(v.nivel)||1));
     q.especial=typeof v.especial==='string'?v.especial.slice(0,36):null;
+    if(v.progresso&&typeof v.progresso==='object'){
+      const x=v.progresso;
+      const num=(n,max=1000000000)=>Number.isSafeInteger(n)&&n>=0&&n<=max?n:0;
+      q.progresso={lvl:Math.max(1,num(x.lvl,999)),xp:num(x.xp),pts:num(x.pts,999),st:Array.isArray(x.st)?x.st.slice(0,8).map(v=>num(v,999)):[],skills:Array.isArray(x.skills)?x.skills.filter(v=>typeof v==='string'&&/^[a-z0-9:._-]{1,40}$/i.test(v)).slice(0,4):[],known:Array.isArray(x.known)?x.known.filter(v=>typeof v==='string'&&/^[a-z0-9:._-]{1,40}$/i.test(v)).slice(0,60):[]};
+    }
     for(const k of ['pele','cabelo','olhos']) if(/^#[0-9a-f]{6}$/i.test(a[k])) q.aparencia[k]=a[k];
     for(const k of ['penteado','barba']) if(Number.isInteger(a[k])) q.aparencia[k]=Math.max(0,Math.min(5,a[k]));
     if(Number.isInteger(a.altura)) q.aparencia.altura=Math.max(80,Math.min(120,a.altura));
@@ -43,10 +48,23 @@ const Herois = (() => {
     const old=atual(), q=old?clean(old):base();
     q.nome=String(u.n||p.name||q.nome).slice(0,16);q.race=p.race;q.cls=p.cls;q.nivel=Math.max(q.nivel,Number(u.lvl)||1);
     if(p.special)q.especial=p.special;
+    // Somente progressão conquistada no próprio mundo solo; sem economia/itens do Criador.
+    if(typeof net!=='undefined'&&!net.room&&p.id==='eu')q.progresso={lvl:Number(u.lvl)||1,xp:Number(u.xp)||0,pts:Number(u.pts)||0,st:Array.isArray(u.st)?u.st.slice():[],skills:Array.isArray(u.skills)?u.skills.slice(0,4):[],known:Array.isArray(u.known)?u.known.slice(0,60):[]};
     const mundo=String(typeof G==='object'&&(G.name||G.seed)||'Mundo').slice(0,60);
     if(mundo&&!q.mundos.includes(mundo))q.mundos.push(mundo);
     q.mundos=q.mundos.slice(-20);slots[escolhido]=clean(q);
     return guardar();
+  }
+  function aplicar(p,u){
+    const q=atual();if(!p||!u||!q||!q.progresso||q.nome!==p.name||q.race!==p.race||q.cls!==p.cls)return false;
+    if(typeof net!=='undefined'&&net.room)return false; // salas têm autoridade própria
+    const d=q.progresso;if(!Array.isArray(d.st)||d.st.length!==u.st.length)return false;
+    u.lvl=Math.max(u.lvl,d.lvl);u.xp=d.xp;u.pts=d.pts;u.st=d.st.slice();
+    u.skills=d.skills.filter(x=>typeof SKILLS==='undefined'||SKILLS[x]||typeof treeNode==='function'&&treeNode(x));
+    u.known=d.known.filter(x=>typeof SKILLS==='undefined'||SKILLS[x]||typeof treeNode==='function'&&treeNode(x));
+    if(typeof maxHp==='function')u.hp=maxHp(u);
+    p.hero={n:u.n,st:u.st.slice(),trait:u.trait,lvl:u.lvl,xp:u.xp,pts:u.pts,skills:u.skills.slice(),known:u.known.slice()};
+    return true;
   }
   function entrar(p,u){vinculo=true;return registrar(p,u);}
   function atualizar(p,u){if(!vinculo||!p||!u)return false;const q=atual();if(!q||q.nome!==p.name||q.race!==p.race||q.cls!==p.cls){vinculo=false;return false;}return registrar(p,u);}
@@ -109,6 +127,6 @@ const Herois = (() => {
     for(const [name,cb] of [['Espelhar',()=>{for(let y=0;y<16;y++)for(let x=0;x<8;x++){let a=y*16+x,b=y*16+15-x;[pontos[a],pontos[b]]=[pontos[b],pontos[a]];}desenha(canvas,p);}],['Cancelar',close],['Salvar',()=>{slots[escolhido]=clean(p);if(guardar()){preencher();mostrar();close();}else alert('Não há espaço para guardar o personagem.');}]]){const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=cb;nav.append(b);}
     document.body.append(wrap);desenha(canvas,p);nav.lastChild.focus();
   }
-  return {base,clean,ler,atual,selecionar,preencher,entrar,atualizar,migrar,montar,mostrar,editor};
+  return {base,clean,ler,atual,selecionar,preencher,entrar,aplicar,atualizar,migrar,montar,mostrar,editor};
 })();
 if(typeof module!=='undefined')module.exports=Herois;
