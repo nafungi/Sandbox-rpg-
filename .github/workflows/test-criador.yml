@@ -1,0 +1,34 @@
+name: Testar editor de criaturas (sem deploy)
+on:
+  pull_request:
+    paths:
+      - 'criar.js'
+      - 'criar-ui.js'
+      - 'mundo-cria.js'
+      - 'sim.js'
+      - 'tests/**'
+      - '.github/workflows/test-criador.yml'
+  push:
+    branches:
+      - 'chatgpt/editor-explosoes-1330'
+jobs:
+  testes:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check criar.js && node --check criar-ui.js && node --check mundo-cria.js && node --check sim.js
+      - run: node --test tests/*.cjs
+      - name: Montar motor e verificar simulação sem publicar
+        run: |
+          git fetch origin claude/project-thread-7sfpta
+          git worktree add /tmp/sandbox-server FETCH_HEAD
+          cp criar.js criar-ui.js mundo-cria.js sim.js /tmp/sandbox-server/
+          cd /tmp/sandbox-server
+          node servidor/monta.mjs
+          node --check servidor/mundo.gen.mjs
+          node tests/server-smoke.mjs
