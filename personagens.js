@@ -164,6 +164,11 @@ const Herois = (() => {
     const select=(name,options,value,change)=>{const el=document.createElement('select');for(const [key,text] of options){const op=document.createElement('option');op.value=key;op.textContent=text;el.append(op);}el.value=String(value);el.onchange=()=>change(el.value);return label(name,el);};
     select('Povo',Array.from({length:4},(_,i)=>[i,typeof RACES!=='undefined'?RACES[i].n:'Povo '+(i+1)]),p.race,v=>p.race=+v);
     select('Classe',CLASSES_VALIDAS.map(k=>[k,typeof CLASSES!=='undefined'&&CLASSES[k]?CLASSES[k].n:k]),p.cls,v=>p.cls=v);
+    if(typeof SKILLS!=='undefined'){
+      const choices=Object.entries(SKILLS).filter(([k,v])=>Array.isArray(v)&&v[1]===1).map(([k,v])=>[k,v[0]]);
+      if(choices.length){if(!p.especial||!choices.some(([k])=>k===p.especial))p.especial=choices[0][0];
+        select('Habilidade inicial',choices,p.especial,v=>p.especial=v);}
+    }
     select('Cabelo',Array.from({length:6},(_,i)=>[i,['Curto','Longo','Laterais','Alto','Topete','Comprido'][i]]),p.aparencia.penteado,v=>{p.aparencia.penteado=+v;p.aparencia.pixels=modelo(+v,p.aparencia.barba);refresh();});
     select('Barba',Array.from({length:4},(_,i)=>[i,['Sem barba','Bigode','Barba curta','Barba cheia'][i]]),p.aparencia.barba,v=>{p.aparencia.barba=+v;p.aparencia.pixels=modelo(p.aparencia.penteado,+v);refresh();});
     for(const [key,name] of [['pele','Cor do corpo'],['cabelo','Cor do cabelo'],['olhos','Cor dos olhos']])input(name,'color',p.aparencia[key],v=>{p.aparencia[key]=v;refresh();});
