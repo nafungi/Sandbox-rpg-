@@ -24,3 +24,6 @@ jobs:
       - run: node --check personagens.js
       - run: node --check ui.js
       - run: node --test tests/*.cjs
+      - run: npm install --no-save --ignore-scripts playwright@1.58.0
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/personagens-browser.mjs
