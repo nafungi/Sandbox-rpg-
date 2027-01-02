@@ -76,7 +76,7 @@ const Herois = (() => {
   function migrar(p,u){vinculo=false;if(!p||!u)return;
     const i=slots.findIndex(q=>q&&q.nome===p.name&&q.race===p.race&&q.cls===p.cls);
     if(i>=0){escolhido=i;vinculo=true;registrar(p,u);return;}
-    if(!slots.some(Boolean)){slots[0]=base();escolhido=0;entrar(p,u);}
+    if(!slots.some(Boolean)){escolhido=0;entrar(p,u);}
   }
   function modelo(penteado=0,barba=0){
     const a=Array(256).fill(0),put=(x,y,v)=>{if(x>=0&&x<16&&y>=0&&y<16)a[y*16+x]=v;};
