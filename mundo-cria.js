@@ -255,7 +255,7 @@ function drawCriatura(u) {
 // ---- multiplayer ----
 // o anfitrião manda as criações do mundo quando elas mudam (ou chega alguém); o convidado confere de novo
 function criaRede() {
-  if (!net.room) { criaEnviado = ''; criaConv.clear(); return; }
+  if (!net.room) { criaEnviado = ''; criaConv.clear(); criaPend.length = 0; return; }
   if (net.guest) return;
   if (!net.criaOuve) { net.criaOuve = net.room; net.off.push(net.room.on(TOPIC, m => criaRecebe(m), () => { })); }
   if (net.criaOuve !== net.room) { net.criaOuve = net.room; net.off.push(net.room.on(TOPIC, m => criaRecebe(m), () => { })); }
@@ -300,6 +300,8 @@ function criaDoConvidado(h, id, c) {
 async function criaRecebe(m) { // no anfitrião
   const d = m && m.data; if (!d || d.k !== 'CG') return;
   const p = PL.get('p' + m.peer), u = p && byId.get(p.uid);
+  const recusa = t => { if (d.i === 0 && net.room) net.room.emit(TOPIC, { k: 'C', n: 'Anfitrião', t, to: m.peer }).catch(() => { }); if (d.i === 0) toast(t, true); }; // nunca mais some em silêncio
+  if (d.i === 0 && (!p || !u) && Number.isInteger(d.n)) recusa(`${p ? p.name : 'Um convidado'} precisa estar vivo para criar algo agora`);
   if (!u || !Number.isInteger(d.n) || d.n < 1 || d.n > 30 || !(d.i >= 0 && d.i < d.n) || typeof d.d !== 'string' || d.d.length > LIM + 10) return;
   const chave = m.peer + ':' + d.seq, partes = criaConv.get(chave) || []; criaConv.set(chave, partes); partes[d.i] = d.d;
   if (criaConv.size > 20) criaConv.delete(criaConv.keys().next().value);
@@ -311,9 +313,44 @@ async function criaRecebe(m) { // no anfitrião
   }
   try {
     const texto = await ungz(un64(partes.join(''))); if (texto.length > 70000) return;
-    const o = JSON.parse(texto), r = Cria.conferir(o.c); if (!r.ok || !/^c[a-z0-9]{4,30}$/.test(o.id)) return;
-    const msg = criaDoConvidado({ p, u }, o.id + 'g' + m.peer.slice(0, 6).replace(/[^a-z0-9]/gi, ''), r.c); if (msg) tell(p, msg);
-  } catch { }
+    const o = JSON.parse(texto), r = Cria.conferir(o.c); if (!r.ok) return recusa(`Criação recusada: ${r.erro}`); if (!/^c[a-z0-9]{4,30}$/.test(o.id)) return recusa('Criação recusada: identificador inválido');
+    criaPend.push({ peer: m.peer, id: o.id, c: r.c, quem: p.name || 'Convidado' }); if (criaPend.length > 10) criaPend.shift(); // espera o anfitrião decidir
+    criaPendUI(); toast(`${p.name || 'Um convidado'} quer criar ${r.c.nome || 'algo'}: veja em Pedidos`, true);
+  } catch { recusa('Não consegui ler a criação do convidado'); }
+}
+// pedidos de convidados que esperam o anfitrião (só no anfitrião)
+const criaPend = [];
+let criaPendBtn = null, criaPendDlg = null;
+function criaAprova(i, ok) {
+  const x = criaPend.splice(i, 1)[0]; if (!x) return criaPendUI();
+  const p = PL.get('p' + x.peer), u = p && byId.get(p.uid);
+  let msg = ok ? 'Pedido recusado pelo anfitrião' : '';
+  if (ok && u && G.convCria) msg = criaDoConvidado({ p, u }, x.id + 'g' + x.peer.slice(0, 6).replace(/[^a-z0-9]/gi, ''), x.c) || `${x.c.nome} criado`; // mesmas regras da Aventura
+  else if (ok && !u) msg = 'O convidado saiu da sala';
+  else if (ok) msg = 'O anfitrião não aceita criações agora';
+  if (msg && p) tell(p, msg);
+  if (net.room) net.room.emit(TOPIC, { k: 'C', n: 'Anfitrião', t: msg || 'Pedido decidido', to: x.peer }).catch(() => { });
+  criaPendUI();
+}
+function criaPendUI() {
+  if (!net.room || net.guest) return;
+  if (!criaPendBtn) {
+    criaPendBtn = document.createElement('button'); criaPendBtn.type = 'button'; criaPendBtn.id = 'pedbtn'; criaPendBtn.className = 'box';
+    criaPendBtn.onclick = () => criaPendDlg.showModal();
+    criaPendDlg = document.createElement('dialog'); criaPendDlg.id = 'peddlg'; criaPendDlg.className = 'box';
+    document.body.append(criaPendDlg); $('cfgpanel').append(criaPendBtn);
+  }
+  criaPendBtn.hidden = !criaPend.length; criaPendBtn.textContent = `Pedidos (${criaPend.length})`;
+  const lista = criaPend.map((x, i) => {
+    const row = document.createElement('div'), b = document.createElement('b'), ok = document.createElement('button'), no = document.createElement('button');
+    b.textContent = `${x.quem} quer criar ${x.c.nome || 'algo'}`; ok.type = no.type = 'button'; ok.textContent = 'Aprovar'; no.textContent = 'Recusar';
+    ok.onclick = () => criaAprova(i, true); no.onclick = () => criaAprova(i, false);
+    row.append(b, ok, no); return row;
+  });
+  const fechar = document.createElement('button'); fechar.type = 'button'; fechar.textContent = 'Fechar'; fechar.onclick = () => criaPendDlg.close();
+  criaPendDlg.replaceChildren(document.createElement('h2'), ...lista, fechar);
+  criaPendDlg.firstChild.textContent = 'Pedidos dos convidados';
+  if (!lista.length) criaPendDlg.close();
 }
 
 // ---- casas ----
