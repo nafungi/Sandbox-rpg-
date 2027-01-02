@@ -3,7 +3,7 @@
   const CHAVE = 'sandbox-criacoes', MAX_N = 40, MAX_TOTAL = 500000, NOMES = { ser: 'Seres', item: 'Itens', construcao: 'Construções', enfeite: 'Enfeites', pet: 'Pets', montaria: 'Montarias' };
   const PALETA = ['#231530', '#fff5e4', '#e8404f', '#ff8a2b', '#ffd23f', '#3fa34d', '#8fe36a', '#3d7fd6', '#4fb0ff', '#7d4a8c', '#e08bff', '#8a5a3a', '#f2c08d', '#9aa3b5', '#5a4a6a', '#000000'];
   const L = Cria.LETRAS;
-  const ROTULO = { animal: 'Animal', predador: 'Predador', monstro: 'Monstro', npc: 'Morador (NPC)', campo: 'Campo', floresta: 'Floresta', 'floresta negra': 'Floresta negra', pantano: 'Pântano', deserto: 'Deserto', neve: 'Neve', montanha: 'Montanha', cemiterio: 'Cemitério', caverna: 'Caverna', arma: 'Arma', armadura: 'Armadura', acessorio: 'Acessório', objeto: 'Objeto', casa: 'Casa', enfeite: 'Enfeite', luz: 'Luz', nenhum: 'Nenhum', cura: 'Cura', veneno: 'Veneno', fogo: 'Fogo', 'roubar vida': 'Roubar vida', veloz: 'Veloz', ser: 'Ser', item: 'Item', construcao: 'Construção', enfeite: 'Enfeite de roupa', pet: 'Visual de pet', montaria: 'Visual de montaria', chefe: 'Chefe', 'cabeça': 'Cabeça', rosto: 'Rosto', corpo: 'Corpo' };
+  const ROTULO = { animal: 'Animal', predador: 'Predador', monstro: 'Monstro', npc: 'Morador (NPC)', campo: 'Campo', floresta: 'Floresta', 'floresta negra': 'Floresta negra', pantano: 'Pântano', deserto: 'Deserto', neve: 'Neve', montanha: 'Montanha', cemiterio: 'Cemitério', caverna: 'Caverna', arma: 'Arma', armadura: 'Armadura', acessorio: 'Acessório', objeto: 'Objeto', casa: 'Casa', enfeite: 'Enfeite', luz: 'Luz', nenhum: 'Nenhum', cura: 'Cura', veneno: 'Veneno', fogo: 'Fogo', 'roubar vida': 'Roubar vida', veloz: 'Veloz', ser: 'Ser', item: 'Item', construcao: 'Construção', enfeite: 'Enfeite de roupa', pet: 'Visual de pet', montaria: 'Visual de montaria', chefe: 'Chefe', explodir: 'Explodir', 'cabeça': 'Cabeça', rosto: 'Rosto', corpo: 'Corpo' };
 
   const el = (tag, props, ...kids) => { const e = document.createElement(tag); Object.assign(e, props); e.append(...kids.filter(k => k !== null && k !== undefined && k !== false)); return e; };
   const btn = (texto, onclick, props) => el('button', { type: 'button', textContent: texto, onclick, ...props });
@@ -272,6 +272,8 @@ Minha ideia é: `;
     let campos;
     if (ed.tipo === 'ser') {
       campos = [escolha('Comportamento', 'comportamento', Cria.COMPORTAMENTOS, 'animal', true), numero('Vida', 'vida', 1, 300, 20), numero('Ataque', 'ataque', 0, 40, 0), numero('Velocidade', 'velocidade', 1, 5, 2), escolha('Onde vive', 'bioma', Cria.BIOMAS, 'campo'), escolha('Efeito', 'efeito', Cria.EFEITOS, 'nenhum')];
+      campos.push(escolha('Ao morrer', 'aoMorrer', Cria.AO_MORRER, 'nenhum', true));
+      if (x.aoMorrer === 'explodir') campos.push(numero('Raio da explosão', 'raioExplosao', 1, 4, 2), numero('Dano da explosão', 'danoExplosao', 1, 30, 8), el('p', { textContent: 'Explode ao morrer e atinge criaturas próximas, inclusive aliadas. Na Aventura pede nível 10.' }));
       if (x.comportamento === 'npc') { const t = el('textarea', { value: (x.falas || []).join('\n'), placeholder: 'Uma fala por linha (até 5)', oninput: () => { x.falas = t.value.split('\n'); ed.sujo = true; } }); campos.push(t); }
     } else if (ed.tipo === 'item') campos = [escolha('Classe', 'classe', Cria.CLASSES_ITEM, 'objeto'), numero('Ataque', 'ataque', 0, 40, 0), numero('Defesa', 'defesa', 0, 20, 0), escolha('Efeito', 'efeito', Cria.EFEITOS, 'nenhum')];
     else if (ed.tipo === 'enfeite') campos = [escolha('Lugar', 'lugar', Cria.LUGARES, 'cabeça')];

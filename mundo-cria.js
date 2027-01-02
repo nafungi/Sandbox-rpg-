@@ -78,6 +78,21 @@ function criaBate(a, b, ef) { // o efeito do atacante no alvo
   else if (ef === 'roubar vida') a.hp = Math.min(maxHp(a), a.hp + d);
   else if (ef === 'veloz' && rnd() < .25) hurt(b, d * 3);
 }
+// Habilidade declarativa limitada: efeito apenas uma vez, no servidor, ao morrer.
+function criaAoMorrer(u) {
+  if (net.guest || !u || !u.cri || u.expFeita) return;
+  const c = criaPorId(u.cri)?.c?.ser;
+  if (!c || c.aoMorrer !== 'explodir') return;
+  u.expFeita = 1;
+  const r = Math.max(1, Math.min(4, c.raioExplosao | 0));
+  const dano = Math.max(1, Math.min(30, c.danoExplosao | 0));
+  puff(u.x, u.y, '#ff8a2b', 10 + r * 4, 1);
+  for (const alvo of units) {
+    if (alvo === u || alvo.hp <= 0) continue;
+    const dist = Math.max(Math.abs(alvo.x - u.x), Math.abs(alvo.y - u.y));
+    if (dist <= r) hurt(alvo, dano * (1 - dist / (r + 1)));
+  }
+}
 function criaGolpe(a, b) { // chamado a cada golpe do jogo
   if (a.cri && BEASTS[a.k - 4]) criaBate(a, b, BEASTS[a.k - 4].dados.ser.efeito);
   const w = a.wp && WEAPONS[a.wp]; if (w && w.ef) criaBate(a, b, w.ef);
@@ -110,6 +125,7 @@ function criaForca(c, u, p, convidado) {
   const L = u.lvl;
   if (c.tipo === 'ser') {
     const e = c.ser;
+    if (e.aoMorrer === 'explodir' && (L < 10 || e.danoExplosao > 4 + L)) return 'Explosão pede nível 10 e dano máximo de 4 + seu nível';
     if ((e.comportamento === 'animal' || e.comportamento === 'npc') && e.vida > 80) return 'Animais e moradores criados têm no máximo 80 de vida';
     if (e.comportamento === 'predador' || e.comportamento === 'monstro') { const v = 20 + 8 * L, a = 2 + (L >> 1); if (e.vida > v || e.ataque > a) return `No nível ${L}: vida até ${v} e ataque até ${a}`; }
     if (e.comportamento === 'chefe' && (e.vida > 300 || e.ataque > 2 + (L >> 1))) return `No nível ${L}: ataque de chefe até ${2 + (L >> 1)}`;
