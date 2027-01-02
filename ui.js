@@ -508,7 +508,7 @@ function cooldowns() { if (mode !== 'deus') return; for (const b of $('tools').c
 // o Rei do Mal começa olhando para o próprio castelo
 function toEvil() { if (G.evil) { cam.x = G.evil.x * T; cam.y = G.evil.y * T; } toast('Você é o Rei do Mal: crie monstros na terra sombria e atrase os heróis'); }
 function setMode(m) { $('diplo').hidden = true; $('ptoggle').textContent = m === 'aventura' ? 'Mapa' : 'Povos e mapa'; setFree(false); $('freecam').hidden = m !== 'aventura' && m !== 'deus'; kingLock = false; if (m === 'deus') { $('freecam').textContent = 'Travar no rei'; $('freecam').setAttribute('aria-pressed', false); } if (net.room) setSpeed(1); cam.pad = cam.padx = 0; shop(false); bagKey = ''; $('social').hidden = true; mode = G.mode = m; document.body.dataset.mode = m; $('new').textContent = m === 'deus' ? 'Menu' : 'Jogar'; document.body.classList.remove('hab', 'cfg'); if (m === 'aventura') setSpeed(Math.min(speed, 1)); document.body.classList.toggle('net', !!net.room); $('bar').hidden = $('tools').hidden = $('tip').hidden = m === 'aventura'; $('brush').style.display = m === 'deus' ? 'none' : ''; $('godleave').hidden = m !== 'deus'; $('godleave').textContent = net.room ? 'Sair da sala' : 'Sair'; $('kingbtn').hidden = m !== 'deus'; $('kingcard').hidden = true; if (m === 'deus') setSpeed(Math.min(speed, 1)); $('layer').hidden = m === 'aventura'; setTab(m === 'deus' ? 'mal' : 'povos'); $('hud').hidden = m !== 'aventura'; $('leave').textContent = net.room ? 'Sair da sala' : 'Sair do corpo'; $('room').hidden = !net.room; if (net.room) $('room').textContent = `Sala ${net.code.toUpperCase()}`; setTool(LOOK); msgN = null; cardKey = null; input.x = input.y = input.hold = 0; }
-function enter(o) { PL.delete('eu'); units = units.filter(u => !(u.hero && u.pl === 'eu')); for (const u of units) if (u.pl === 'eu') u.pl = 0; if (!net.room) setSpeed(1); const p = addPlayer('eu', o.name || 'Você', o.race, '', o.unit ? 'linhagem' : o.style, o.unit ? (o.unit.cls || cls) : o.cls, o.special); if (o.unit) { const w = byId.get(p.uid); if (w && w !== o.unit) { w.pl = 0; p.uid = 0; embody(p, o.unit); } p.lives = 1; } sel = null; setMode('aventura'); const u = meUnit(); if (u) { cam.x = u.x * T; cam.y = u.y * T; } panels(); save(); }
+function enter(o) { PL.delete('eu'); units = units.filter(u => !(u.hero && u.pl === 'eu')); for (const u of units) if (u.pl === 'eu') u.pl = 0; if (!net.room) setSpeed(1); const p = addPlayer('eu', o.name || 'Você', o.race, '', o.unit ? 'linhagem' : o.style, o.unit ? (o.unit.cls || cls) : o.cls, o.special); if (o.unit) { const w = byId.get(p.uid); if (w && w !== o.unit) { w.pl = 0; p.uid = 0; embody(p, o.unit); } p.lives = 1; } sel = null; setMode('aventura'); const u = meUnit(); if (u) { cam.x = u.x * T; cam.y = u.y * T; } panels(); if(!o.unit && !net.room) Herois.aplicar(p,meUnit()); Herois.entrar(p,meUnit()); save(); }
 $('godleave').onclick = () => $('leave').onclick();
 $('leave').onclick = () => { const g = net.guest; leaveRoom(); dropPlayer('eu'); if (g) reopen(); if (G.champs) { G.dark = null; dropChamps(); } setMode('criar'); cardKey = null; panels(); };
 function reopen() { let ok = false; try { ok = restore(JSON.parse(localStorage.getItem(KEY))); } catch { } if (!ok) newWorld('ipê-2026', 'principal'); dropPlayer('eu'); home(); }
@@ -755,6 +755,7 @@ function dadosHub(p, u, vilas, mundo, ativo) {
   return { nome: u?.n || p.name || 'Continuar aventura', info: [CLASSES[u?.cls || p.cls]?.n, nivel ? 'Nível ' + nivel : '', vila?.n || 'Mundo salvo'].filter(Boolean).join(' · '), race: u?.k ?? p.race };
 }
 function atualizarHub() {
+  Herois.montar();
   const d = dadosHub(PL.get('eu'), meUnit(), vils, G, comecou && !net.room);
   $('s-cont').hidden = !d && !net.room;
   if (net.room) {
@@ -769,7 +770,7 @@ function atualizarHub() {
 }
 function entradaHub(modo) {
   viaHub = true; noAtual = false; joining = false; play = modo; role = 'heroi'; slots(null);
-  etapaCriacao(1); inicioTela(false); menu();
+  etapaCriacao(1); inicioTela(false); menu(); Herois.preencher();
 }
 $('s-solo').onclick = () => entradaHub('aventura');
 $('s-multi').onclick = () => entradaHub('amigo');
@@ -848,7 +849,7 @@ function home() { showLayer(0); paintLand(); paintBorders(); miniDirty = true; c
 
 // ---- salvar, tamanho e laço ----
 let semEspaco = false;
-function save() { if (net.guest || !comecou) return; try { localStorage.setItem(KEY, JSON.stringify(dump())); semEspaco = false; } catch { if (!semEspaco) toast('Sem espaço no navegador: o salvamento automático não está funcionando', true); semEspaco = true; } }
+function save() { if (net.guest || !comecou) return; Herois.atualizar(PL.get('eu'), meUnit()); try { localStorage.setItem(KEY, JSON.stringify(dump())); semEspaco = false; } catch { if (!semEspaco) toast('Sem espaço no navegador: o salvamento automático não está funcionando', true); semEspaco = true; } }
 // três espaços de salvamento (o automático continua à parte). O espaço 1 usa a chave do antigo "salvo", para não perdê-lo
 const slotKey = n => KEY + '-ponto' + (n > 1 ? '-' + n : '');
 // os espaços ficam compactados (LZW): o navegador guarda uns 5 MB e três jogos inteiros não cabiam com folga
@@ -926,7 +927,7 @@ function loop(t) {
 }
 function start(d) {
   let ok = false; try { ok = restore(d && d.v ? d : JSON.parse(localStorage.getItem(KEY))); } catch { ok = false; }
-  try { comecou = ok && (localStorage.getItem('sandbox-comecou') === '1' || PL.has('eu') || !!G.dark); } catch { comecou = ok; } temSalvo = ok; if (!comecou) $('shape').value = 'principal'; if (!ok) newWorld('ipê-2026', 'principal'); evN = G.ev ? G.ev.n : 0; try { $('nick').value = localStorage.getItem('sandbox-nome') || ''; } catch { }
+  try { comecou = ok && (localStorage.getItem('sandbox-comecou') === '1' || PL.has('eu') || !!G.dark); } catch { comecou = ok; } temSalvo = ok; if(ok) Herois.migrar(PL.get('eu'), PL.has('eu') ? byId.get(PL.get('eu').uid) : null); if (!comecou) $('shape').value = 'principal'; if (!ok) newWorld('ipê-2026', 'principal'); evN = G.ev ? G.ev.n : 0; try { $('nick').value = localStorage.getItem('sandbox-nome') || ''; } catch { }
   resize(); cam.s = Math.max(ZMIN(), Math.round(2.6 * dpr)); setTab('povos'); setTool(LOOK); setSpeed(1); home(); const back = PL.has('eu'); setMode(back ? 'aventura' : G.dark ? 'deus' : 'criar'); $('load').remove(); requestAnimationFrame(loop); const mp = !!(window.claude && window.claude.use) || !!(typeof webRoom !== 'undefined' && webRoom); $('p-amigo').hidden = !mp; $('s-multi').hidden = !mp; const h = mp ? /^#sala-([a-z0-9]{4})$/.exec(location.hash) : null; if (h) { play = 'amigo'; joining = true; $('code').value = h[1].toUpperCase(); openMenu(); } else { openMenu(); inicioTela(true); if (location.hash) history.replaceState(null, '', location.pathname); }
 }
 const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => net.guest ? {} : dump());
