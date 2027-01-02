@@ -292,9 +292,7 @@ const Herois = (() => {
       }
       const rows=()=>a().desenho||molde(p.race,a());
       const cores=corDe(PARTES.map(k=>a()[k]),a().cores||[]);
-      // código do corpo inteiro: a pintura é o desenho todo (uma linha por fileira), não só o rosto
-      const codigo=el_('textarea','hero-codigo');codigo.readOnly=true;codigo.rows=Math.min(12,rows().length);codigo.value=rows().join('\n');codigo.setAttribute('aria-label','Código do corpo inteiro');
-      const cod=el_('details','hero-codigo-box');cod.append(el_('summary','','Código do corpo inteiro'),codigo);corpo.append(cod);
+
       const paleta=el_('div','hero-colors');corpo.append(paleta);
       for(const [k,nome] of [['.','Apagar'],['s','Pele'],['h','Cabelo'],['e','Olhos'],['c','Roupa'],['p','Calça'],['b','Detalhe'],['w','Branco']]){
         const b=botao(k===tinta?'ativo':'',nome,()=>{tinta=k;paleta.querySelectorAll('button').forEach(x=>x.classList.toggle('ativo',x===b));});
