@@ -2,6 +2,14 @@
 
 Registro compartilhado entre Pedro, Claude e ChatGPT. Entradas mais recentes primeiro. Registre código e documentação; distinga desenvolvimento, teste e publicação. Não registre segredos.
 
+## 2027-01-01 — Marca do alvo de volta e ataque pelo alvo marcado
+- Autor: Claude (pedido de DAS). Branch: claude/alvo-visual. PR 339, não mergeado.
+- render.js: alvo visível na tela ganha de volta a marca vermelha de cantos (sinalizador antigo). A seta na borda continua para alvo fora da tela.
+- player.js: o golpe ('Agir', Espaço/J e o botão) ataca primeiro o alvo marcado, se estiver ao alcance. Antes atacava sempre o mais próximo, o que podia não ser o marcado.
+- Testes: node --test tests/*.cjs (29/29); servidor 7sfpta (worktree temporária): monta.mjs gera 51 arquivos, mundo.gen.mjs com sintaxe OK, server-smoke OK.
+- Não testado: no navegador (PC e celular), atacar animal e monstro com o alvo marcado.
+- Situação: PR 339 aberto, sem publicação.
+
 ## 2027-01-01 — Aprovação de criações de convidados (sem mudança de versão)
 - Autor: Claude (pedido de DAS, opção "Tela de aprovar ou recusar"). Branch: claude/aprovar-criacao-convidado, empilhada sobre claude/fix-config-mobs (PR 322). PR a abrir, não mergeado.
 - mundo-cria.js: o pedido de convidado para criar vai para uma fila do anfitrião, em vez de entrar direto. Botão "Pedidos (n)" no Configuração abre a lista com Aprovar e Recusar. Aprovar usa as regras da Aventura; recusar avisa o convidado. Com "Convidados podem criar" desligado, o pedido continua recusado com aviso (como no PR 322). A fila zera ao sair da sala.
